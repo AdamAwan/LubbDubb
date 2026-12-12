@@ -5,7 +5,7 @@ import { issueForPr } from '../pr/prIssue.js';
 import { prState } from '../pr/prHealth.js';
 import { prNumberOf } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface LandingToRecord {
   prNumber: number;
@@ -159,12 +159,12 @@ function issueRefFor(pr: PullRequest, world: WorldSnapshot): string | null {
   return issue === null ? null : issueOriginRef('root', issue.number);
 }
 
-/** A goal's landed commits on the integration branch. → docs/spec/24-environments.md#what-counts-as-a-landing */
+/** A goal's landed commits on the integration branch. → docs/spec/environments.md#what-counts-as-a-landing */
 export function landedCommits(landings: readonly GoalLanding[], goalRef: string): string[] {
   return landings.filter((l) => l.goalRef === goalRef && l.onIntegration !== false).map((l) => l.sha);
 }
 
-/** The instant the goal's last pull request merged, or null while none has. → docs/spec/29-post-deploy-watch.md */
+/** The instant the goal's last pull request merged, or null while none has. → docs/spec/post-merge.md#the-post-deploy-watch */
 export function goalMergedAt(landings: readonly GoalLanding[], goalRef: string): number | null {
   let last: number | null = null;
   for (const l of landings) {

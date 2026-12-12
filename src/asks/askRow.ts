@@ -1,7 +1,7 @@
 import type { SetupCheck } from '../setup/reading.js';
 import type { AskFrame, AskKind } from './cards/card.js';
 
-// → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+// → docs/spec/cockpit.md#the-ask-queue
 
 export type { AskKind } from './cards/card.js';
 
@@ -14,7 +14,7 @@ export type AskDestination = 'goal' | 'ask' | 'config' | 'build' | 'provider' | 
 
 /**
  * The record an ask is about, which is what answers it and what says it has been answered.
- * → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+ * → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
  */
 export type AskSubject =
   | {
@@ -52,7 +52,7 @@ export interface AskRow {
   urgency: AskUrgency;
   /**
    * Its place in the order Focus mode — and a one-at-a-time reader — walks the queue, `0` first.
-   * The array itself is in the rail's order. → docs/spec/17-cockpit.md#one-ask-at-a-time
+   * The array itself is in the rail's order. → docs/spec/cockpit.md#one-ask-at-a-time
    */
   focusRank: number;
   /**
@@ -61,7 +61,7 @@ export interface AskRow {
    */
   standing: boolean;
   title: string;
-  /** Why it is yours and what waits on it: every card carries both. → docs/spec/11-needs-you.md#one-card */
+  /** Why it is yours and what waits on it: every card carries both. → docs/spec/needs-you.md#one-card */
   frame: AskFrame;
   /** The ask without the goal `title` appends, where the row was built by `askTitle`. */
   summary?: string;
@@ -84,6 +84,6 @@ export interface AskRow {
   refusal?: AskRefusal;
   /** Why this ask should be handled before the rest; absent for an ordinary ask. */
   priority?: { reason: string };
-  /** The snooze on its goal, which takes it out of the queue (`standing` false) but leaves it on the goal's train. → docs/spec/44-snooze.md */
+  /** The snooze on its goal, which takes it out of the queue (`standing` false) but leaves it on the goal's train. → docs/spec/snooze.md */
   snoozed?: { until: string | null };
 }

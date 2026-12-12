@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { runGit } from '../git/gitCli.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 export function harnessVersion(): string {
   try {

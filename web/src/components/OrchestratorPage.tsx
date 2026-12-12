@@ -28,7 +28,7 @@ import { Tag, type TagTone } from './tag.js';
 import { age, relTime } from './util.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/06-feed.md#the-orchestrator-tab
+// → docs/spec/feed.md#the-orchestrator-tab
 
 const VIEW_LABEL: Record<Exclude<OrchView, 'trace'>, string> = {
   cycles: 'Cycles',

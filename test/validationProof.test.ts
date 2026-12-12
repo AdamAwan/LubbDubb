@@ -25,8 +25,8 @@ import type { ValidationCheck, ValidationCheckInput, ValidationStep } from '../s
  * an obligation on *what comes back*. Both channels that can record a reading carry the rule, because
  * a rule on one of them is a rule the other walks around without noticing.
  *
- * → docs/spec/20-validation.md#proof
- * → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself
+ * → docs/spec/validation.md#proof
+ * → docs/spec/remote-validation.md#a-check-the-agent-drives-itself
  */
 
 const GOAL = 'issue:12';

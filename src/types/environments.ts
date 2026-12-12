@@ -14,7 +14,7 @@ export type EnvironmentReachStatus = 'reached' | 'absent' | 'unknown';
  * `observedAt` is "last probed" — what `due()` and the arrival freshness guard read. `statusSince`
  * is when `status` last changed (including through `unknown`); a pre-migration row with no stored
  * value reads it as `observedAt`, the honest answer for a status nobody tracked separately before
- * now. → docs/spec/18-releases.md#a-readings-status-since
+ * now. → docs/spec/releases.md#a-readings-status-since
  */
 export interface EnvironmentReading {
   sha: string;
@@ -41,7 +41,7 @@ export interface EnvironmentHealthReading {
 
 /**
  * Where one environment's `at` probe last said it is. `changedAt` is when the harness noticed the
- * head move — null for the first head it ever read, which is no deploy. → docs/spec/24-environments.md#the-head
+ * head move — null for the first head it ever read, which is no deploy. → docs/spec/environments.md#the-head
  */
 export interface DeployedHead {
   environment: string;
@@ -53,7 +53,7 @@ export interface DeployedHead {
 
 /**
  * One deploy: a head the environment moved to, and the release it went out as where the probe named
- * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/18-releases.md
+ * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/releases.md
  */
 export interface EnvironmentDeploy {
   environment: string;
@@ -80,7 +80,7 @@ export interface GoalEnvironmentReach {
  * three regions of production read as the one place they are. The laggard governs, exactly as
  * several commits printed by one environment's `at` do: the group holds the goal's work only
  * when every environment in it does. Computed on the server off the same rows the per-environment
- * card draws, so the two cannot disagree. → docs/spec/24-environments.md#groups
+ * card draws, so the two cannot disagree. → docs/spec/environments.md#groups
  */
 export interface GoalGroupReach {
   group: string;

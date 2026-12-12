@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { sameItem } from './sameItem.js';
 import type { ListenItem, ListenerState, ListenerView } from '../types.js';
 
-// → docs/spec/44-needs-you.md#the-wait
+// → docs/spec/needs-you.md#the-wait
 
 export const LISTEN_WAIT_MS = 10 * 60_000;
 export const LISTEN_GRACE_MS = 60_000;
@@ -40,7 +40,7 @@ interface Sent {
   sentAt: number;
 }
 
-/** What the listener keeps across a restart: the queue and the sent list. → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart */
+/** What the listener keeps across a restart: the queue and the sent list. → docs/spec/needs-you.md#the-listen-loop-across-a-restart */
 export interface ListenerMemo {
   queue: Sent[];
   sent: Sent[];

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import type { Config } from '../config/config.js';
 
-// → docs/spec/39-app-errors.md#the-key
+// → docs/spec/app-errors.md#the-key
 
 const HASH_HEX = 8;
 

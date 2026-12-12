@@ -4,7 +4,7 @@ import { checked, PrNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 import { prAgents } from '../prAgents.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { store } = system;

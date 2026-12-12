@@ -7,7 +7,7 @@ import {
 } from '../integrations/azure/policyKinds.js';
 import { ruleStates, type CiFailureAction, type CiWatchState } from './ciPolicy.js';
 
-// → docs/spec/07-pull-requests.md#ci
+// → docs/spec/pull-requests.md#ci-checks
 
 export interface CiRuleDescription {
   match: string;

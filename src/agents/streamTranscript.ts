@@ -1,6 +1,6 @@
 import { DONE_SENTINEL, extractWaitingReason, stripSentinels } from './sentinels.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface ContentBlock {
   type: string;

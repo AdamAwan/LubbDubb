@@ -6,7 +6,7 @@ import type { EnvironmentConfig } from './policy.js';
 import { routeByEnvironment, watchFromExtension } from './readingExtensions.js';
 import { preparedQuery, readWatchRows, unanswered, type WatchResult } from './watchResult.js';
 
-// → docs/spec/29-post-deploy-watch.md#from-the-projects-extension
+// → docs/spec/post-merge.md#from-the-projects-extension
 
 type ReadingHost = Pick<ExtensionHost<ExtensionSlots>, 'call'>;
 

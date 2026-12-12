@@ -3,7 +3,7 @@ import { ExtLink, refLink } from './util.js';
 import { BareButton } from './button.js';
 import type { ControlUsage } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface RefWorld {
   refUrls: Record<string, string>;

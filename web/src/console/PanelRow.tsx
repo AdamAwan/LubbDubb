@@ -2,7 +2,7 @@ import { Fragment, useRef, useState, type CSSProperties, type JSX, type ReactNod
 import type { Destination } from '../components/button.js';
 import { BareButton } from '../components/button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface RowGroup {
   key: string;

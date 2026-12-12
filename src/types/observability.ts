@@ -12,7 +12,7 @@ export type ErrorLogInput = Omit<ErrorLogEntry, 'id' | 'createdAt' | 'detail'> &
 
 /**
  * The fleet has work it could start and room to start it, and has started nothing for
- * `fleetStallCycles` pulses running. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+ * `fleetStallCycles` pulses running. → docs/spec/pulse.md#when-the-fleet-stops-dispatching
  */
 export interface FleetStall {
   since: string;
@@ -21,7 +21,7 @@ export interface FleetStall {
   refusal: string | null;
 }
 
-/** One window of event-loop delay, in milliseconds. → docs/spec/18-observability.md#the-runtime-watch */
+/** One window of event-loop delay, in milliseconds. → docs/spec/observability.md#the-runtime-watch */
 export interface EventLoopWindow {
   at: string;
   windowMs: number;
@@ -38,7 +38,7 @@ export interface SlowRead {
   lastAt: string;
 }
 
-/** One timed step of a cycle. → docs/spec/18-observability.md#where-the-time-goes */
+/** One timed step of a cycle. → docs/spec/observability.md#where-the-time-goes */
 export interface CycleStepTiming {
   phase: string;
   step: string;
@@ -57,7 +57,7 @@ export interface CycleTiming {
 /**
  * What became of one pulse pass on the cycle that last met it. `notDue`: its cadence had not come
  * round. `noRead`: it needs a fresh read and this cycle made none. `off`: the desk it drives is not
- * built on this deployment. → docs/spec/23-pulse.md#what-each-pass-did
+ * built on this deployment. → docs/spec/pulse.md#what-each-pass-did
  */
 export type PulsePassOutcome = 'ran' | 'notDue' | 'noRead' | 'off';
 

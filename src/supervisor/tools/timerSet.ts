@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { timerRefusal } from '../timers.js';
+import { awaitingArrival } from '../watch.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/04-post-merge.md#timers
+// → docs/spec/post-merge.md#timers
 
 const schema = z.object({
   inMinutes: z
@@ -31,6 +32,7 @@ export const timerSet: SupervisorToolFactory = (ctx) => ({
       inMinutes,
       pending: store.pendingTimers(caller.goal).length,
       watchLimitAt: store.get(caller.goal)?.watchLimitAt ?? null,
+      awaitingArrival: awaitingArrival(deps, caller.goal),
     });
     if (why !== null) return refuse(ctx, 'timer_set', why);
     const timer = store.addTimer({

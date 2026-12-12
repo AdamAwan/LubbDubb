@@ -13,7 +13,7 @@ import { credentialVar } from './remote.js';
 import type { SetupProbes } from './probes.js';
 import { setupSkillIn, type SetupSkill } from './skill.js';
 
-// → docs/spec/31-setup-health.md
+// → docs/spec/setup.md
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 

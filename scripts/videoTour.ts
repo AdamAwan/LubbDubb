@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 
 // The demo video's tour: one goal, #333, walked through its life on the demo cockpit.
-// → docs/spec/10-development.md#the-demo-video
+// → docs/spec/development.md#the-demo-video
 
 const ROOT = resolve(import.meta.dirname, '..');
 

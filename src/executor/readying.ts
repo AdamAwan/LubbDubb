@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type { ReadyingAction, ReadyingStep, ReadyingStepTiming } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ReadyingEvents {
   changed: [];

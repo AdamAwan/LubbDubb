@@ -1,7 +1,7 @@
 import type { Task } from '../types.js';
 import type { TaskStore } from '../store/tasks.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface LiftProfile {
   name: string;

@@ -1,4 +1,4 @@
-// → docs/spec/43-handled-for-you.md
+// → docs/spec/handled.md
 
 export type HandledKind = 'placement' | 'profile';
 

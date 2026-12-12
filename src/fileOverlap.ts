@@ -1,6 +1,6 @@
 import type { Agent, AgentFile, AgentStatus, TaskSummary } from './types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface OverlapWriter {
   agentId: string;

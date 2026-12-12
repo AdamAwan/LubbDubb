@@ -4,7 +4,7 @@ import { localValidationFixOrigin } from '../../validation/local/origin.js';
 import { issueWatchGateReason } from '../issuePickup.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `local-validation-fix`)
+// → docs/spec/dispatch.md (rule `local-validation-fix`)
 
 export function localValidationFix(s: StageContext): void {
   for (const row of s.localValidations) {

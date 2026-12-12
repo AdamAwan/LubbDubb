@@ -5,7 +5,7 @@ import { partSettled, planInFlight } from '../../plans/parts.js';
 import type { Issue, PlanPart } from '../../types.js';
 import type { StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rules `work-item-in-review` / `work-item-back-to-pickup`)
+// → docs/spec/dispatch.md (rules `work-item-in-review` / `work-item-back-to-pickup`)
 
 export type WorkItemReleaseVerdict =
   { kind: 'more_work'; conclusion: ReturnType<typeof resolveIssueConclusion> } | { kind: 'replanning' } | null;

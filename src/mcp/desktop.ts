@@ -15,7 +15,7 @@ import { buildCallLog, type McpCallLog } from './callLog.js';
 import type { DesktopChange, DesktopSession, DesktopToolDeps } from './desktopContext.js';
 import { buildDesktopTools } from './desktopTools.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 interface McpDesktopServerOptions extends Omit<DesktopToolDeps, 'changed'> {
   socketPath: string;

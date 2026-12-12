@@ -5,7 +5,7 @@ import type { ButtonLook, Usage } from './button.js';
 import type { ControlUsage } from '../types.js';
 import { logControl, placeNow } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type AsyncPhase = 'idle' | 'pending' | 'done' | 'error';
 
@@ -73,7 +73,7 @@ export function useAsyncAction(): {
   return { phase, refusal, run };
 }
 
-/** → docs/spec/34-usage-metrics.md#every-button-names-its-event */
+/** → docs/spec/usage-metrics.md#every-button-names-its-event */
 export async function actThenLog(usage: ControlUsage, act: () => Promise<unknown> | unknown): Promise<void> {
   const at = placeNow();
   await act();

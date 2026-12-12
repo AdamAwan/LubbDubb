@@ -9,7 +9,7 @@ import { NOWHERE, placeQuery, readPlace } from '../web/src/cockpit/place.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/04-post-merge.md#the-watch-tab
+// → docs/spec/post-merge.md#the-watch-tab
 
 const NOW = Date.parse('2026-12-07T12:00:00.000Z');
 const DAY = 86_400_000;

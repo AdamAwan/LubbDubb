@@ -1,6 +1,6 @@
 export const HANDLED_SCHEMA = `
 -- Small asks the harness answered itself, one row per action, kept so each can be
--- shown afterwards and put back. → docs/spec/43-handled-for-you.md
+-- shown afterwards and put back. → docs/spec/handled.md
 CREATE TABLE IF NOT EXISTS handled_actions (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   kind         TEXT NOT NULL,

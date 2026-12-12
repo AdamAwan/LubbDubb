@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { BareButton } from './button.js';
 import { copyText } from './util.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * A fenced block that names a language, with the one control a query needs: a

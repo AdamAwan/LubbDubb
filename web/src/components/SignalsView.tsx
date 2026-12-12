@@ -7,7 +7,7 @@ import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 import { fmtUsd, relAge, relTime, timeLeft } from './util.js';
 
-// → docs/spec/20-signals.md#in-the-cockpit
+// → docs/spec/signals.md#in-the-cockpit
 
 const REFRESH_MS = 30_000;
 

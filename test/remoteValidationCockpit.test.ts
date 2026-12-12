@@ -21,7 +21,7 @@ import type { ValidationCheckInput } from '../src/types.js';
 
 /*
  * What the sheet card and the Environments card draw once a run has said something.
- * → docs/spec/36-remote-validation.md#the-cockpit
+ * → docs/spec/remote-validation.md#the-cockpit
  *
  * Everything a surface here draws is folded on the **server**, off the rows the sheet card draws. A
  * cockpit that worked an outcome out for itself would be a second opinion drawn beside the reading
@@ -192,7 +192,7 @@ test('a reading carries the way to the transcript of the agent that produced it'
     seed(sys);
     // The chain the wire has to close: a reading names its run, a run names the task it was
     // dispatched as, and the task names the agent whose transcript is the record of what it did.
-    // → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+    // → docs/spec/remote-validation.md#the-reading-an-agent-produced
     const run = sys.store.remoteValidation.listRemoteRuns()[0];
     assert.ok(run);
     const task = sys.store.tasks.createTask({

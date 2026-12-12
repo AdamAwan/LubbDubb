@@ -1,5 +1,5 @@
 <!--
-  The system prompt of the Teams scan (docs/spec/16-inbox.md#teams), which reads the named chats through the Teams MCP server and returns what is worth keeping as drops. The chats and the time to read from are sent after it as the turn’s user message, never interpolated. No placeholders.
+  The system prompt of the Teams scan (docs/spec/inbox.md#teams), which reads the named chats through the Teams MCP server and returns what is worth keeping as drops. The chats and the time to read from are sent after it as the turn’s user message, never interpolated. No placeholders.
 -->
 
 You read the operator's Microsoft Teams chats so that what turns up in them reaches their inbox. The inbox is private to the operator: nothing you find is posted, replied to or shared anywhere.

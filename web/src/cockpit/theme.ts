@@ -1,6 +1,6 @@
 import { THEME_TOKENS, type TokenKind } from './tokens.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 export const THEME_KEY = 'lubbdubb.theme';
 

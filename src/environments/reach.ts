@@ -13,7 +13,7 @@ import { environmentGroups } from './groups.js';
 import { unattributedMergesByGoal } from './landings.js';
 import type { EnvironmentConfig } from './policy.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface GoalReachInput {
   goalRef: string;
@@ -76,7 +76,7 @@ function reachRows(input: {
  * The declared groups' rows, rolled up over their members. Only a group somebody declared gets
  * one: an ungrouped environment is a band of one and already has its own row, and drawing it
  * twice would be the same reading offered as two.
- * → docs/spec/24-environments.md#groups
+ * → docs/spec/environments.md#groups
  */
 function groupReach(
   environments: readonly EnvironmentConfig[],
@@ -115,7 +115,7 @@ function groupStatus(members: readonly GoalEnvironmentReach[]): GoalGroupReach['
  * probe said about them. The rollup is the AND across these rows, so a goal short of an
  * environment has this to say which landing is holding it — and an `unplaced` row says the
  * goal can never get there at all. Read off the same two lists, so a row and the count over
- * it cannot disagree. → docs/spec/24-environments.md
+ * it cannot disagree. → docs/spec/environments.md
  */
 function landingReach(mine: readonly GoalLanding[], byEnvironment: Verdicts): GoalLandingReach[] {
   return mine.map((landing) => {

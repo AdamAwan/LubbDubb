@@ -9,7 +9,7 @@ import { localQueueRun } from '../src/dispatcher/rules/localQueueRun.js';
 import type { StageContext } from '../src/dispatcher/rules/context.js';
 import type { LocalQueueEntry } from '../src/types.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 interface Told {
   goal: number;
@@ -101,14 +101,42 @@ test('a second ask for a goal updates its entry and keeps its place', () => {
   assert.equal(h.store.localQueue.queued()[0]?.goal, 1);
 });
 
-test('the run is on the merge commit, and starts with a Check out step', async () => {
+test('a second ask while the entry runs keeps the items its worker was given', async () => {
+  const h = build();
+  const first = h.desk.request({
+    goal: 1,
+    kind: 'test',
+    items: ['a'],
+    ref: 'feat/1',
+    askedBy: 'supervisor',
+    why: 'first',
+  });
+  await h.desk.run();
+  assert.equal(h.store.localQueue.running()?.id, first.entry.id);
+  const again = h.desk.request({
+    goal: 1,
+    kind: 'test',
+    items: ['b'],
+    ref: 'feat/1',
+    askedBy: 'supervisor',
+    why: 'again',
+  });
+  assert.equal(again.created, false);
+  assert.deepEqual(again.entry.items, ['a']);
+  assert.equal(again.entry.why, 'again');
+});
+
+test('the run is on the merge commit, and starts with the environment found free, then a Check out step', async () => {
   const h = build();
   ask(h, 1);
   await h.desk.run();
   const running = h.store.localQueue.running();
   assert.equal(running?.commit, 'c0ffee1234567');
   assert.equal(running?.head, 'abc1234567890');
-  assert.equal(running?.steps[0]?.name, 'Check out');
+  assert.deepEqual(
+    running?.steps.map((s) => s.name),
+    ['Environment free', 'Check out'],
+  );
 });
 
 test('a merge conflict blocks the entry and tells the goal, and the next one starts', async () => {
@@ -215,7 +243,7 @@ test('the running entry is dispatched once, read-only at its commit', async () =
   const entry = h.store.localQueue.running()!;
   const candidates: StageContext['candidates'] = [];
   const stage = {
-    localQueueRun: { entry, items: [], title: 'Goal one' },
+    localQueueRun: { entry, items: [], title: 'Goal one', prs: [], landings: [] },
     activeOrigins: new Set<string>(),
     candidates,
     validationRoot: '/tmp/validation',

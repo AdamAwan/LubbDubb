@@ -1,7 +1,7 @@
 import type { AccountRateLimits } from '../types.js';
 import { roundUsd } from './issueSpend.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const FIT_MS = 48 * 3_600_000;
 

@@ -5,7 +5,7 @@ import { planIsWedged, wedgedPlanPrompt } from '../../plans/planWedge.js';
 import { liveParts, planIssueNumber } from '../../plans/parts.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `plan-blocked`)
+// → docs/spec/dispatch.md (rule `plan-blocked`)
 
 export function planBlocked(s: StageContext): void {
   const { ctx } = s;

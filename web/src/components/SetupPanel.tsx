@@ -5,7 +5,7 @@ import { Button } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function resolveAfterPause(
   query: { email: string; repoRoot: string },

@@ -1,6 +1,6 @@
 import type { RemoteCapturePost, RemoteReading, RemoteSheetRow } from '../../types.js';
 
-// → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+// → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
 
 const MARKER = '<!-- lubbdubb:validation-capture -->\n_LubbDubb remote validation_';
 
@@ -72,7 +72,7 @@ export function postableCaptures(input: {
  *
  * Both shapes say plainly that nothing here judges the screen. A `captured` row is waiting on a
  * person, and a comment that read as a result would be the one thing this whole design refuses: a
- * result derived rather than declared. → docs/spec/20-validation.md#states
+ * result derived rather than declared. → docs/spec/validation.md#states
  */
 export function captureComment(input: PostableCapture & { url: string | null; attached: string | null }): string {
   const what = input.title === null ? `row \`${input.rowId}\`` : `**${input.title}** (\`${input.rowId}\`)`;

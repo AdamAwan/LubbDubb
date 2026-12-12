@@ -1,11 +1,11 @@
 import type { PluginCli, PluginCliResult } from './desk.js';
 
-// → docs/spec/11-mcp-tools.md#the-plugin
+// → docs/spec/tool-channel.md#the-plugin
 
 /** Answers `claude plugin list --json` from `installed`, records every call, and fails what `refuse` names. */
 export class FakePluginCli implements PluginCli {
   readonly calls: string[][] = [];
-  installed: { id: string; version: string; scope: string }[] = [];
+  installed: { id: string; version: string; scope: string; enabled?: boolean; installPath?: string }[] = [];
   refuse = new Map<string, PluginCliResult>();
   /** What `claude mcp get lubbdubb` prints; empty is a registration that is not there. */
   registered = '';

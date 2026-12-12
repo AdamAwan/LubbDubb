@@ -24,7 +24,7 @@ import type {
 } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const PROJECT = 'inkwell-books';
 const REPO = 'https://github.com/inkwell-books/shop';

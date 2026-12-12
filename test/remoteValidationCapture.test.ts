@@ -26,8 +26,8 @@ import type { RemoteReading, ValidationCheckInput, ValidationStep } from '../src
  * theirs — and until the reading carried the file name itself that decline also hid the screen: the
  * only URL anything could build came off the check row.
  *
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
- * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
  */
 
 const GOAL = 'issue:12';

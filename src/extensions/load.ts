@@ -9,7 +9,7 @@ import {
 } from './contract.js';
 import { thrownText } from './thrown.js';
 
-// → docs/spec/42-extensions.md#loading
+// → docs/spec/extensions.md#loading
 
 const KNOWN_KEYS = new Set(['apiVersion', 'name', 'slots']);
 

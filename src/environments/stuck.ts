@@ -3,7 +3,7 @@ import { environmentGateHolds } from './arrival.js';
 import type { EnvironmentConfig } from './policy.js';
 import { groupBy } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 const STUCK_INTERVALS = 6;
 

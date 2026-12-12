@@ -5,7 +5,7 @@ import type { ErrorLogEntry } from '../types.js';
 import type { FaultReport } from '../wire.js';
 import { errorClass, harnessFrames, isKnown, scrubText, wordsOf, type HarnessFrame } from './scrub.js';
 
-// → docs/spec/18-observability.md#reporting-a-fault-to-lubbdubb
+// → docs/spec/observability.md#reporting-a-fault-to-lubbdubb
 
 const MAX_TITLE = 120;
 
@@ -112,13 +112,12 @@ function suggestion(group: Group): string[] {
 }
 
 const SOURCE_HINT: Record<ErrorLogEntry['source'], string> = {
-  cycle: 'A cycle-level failure: check the harness cycle’s catch and what it called (docs/spec/04-harness-cycle.md).',
-  provider: 'A provider failure: check the integration and its retry path (docs/spec/15-integrations.md).',
-  agent: 'An agent failure: check the agent runtime, spawn and reaping (docs/spec/10-agent-runtimes.md).',
-  server: 'A route threw: check the route’s validation and error handling (docs/spec/16-http-api.md).',
-  boot: 'A boot failure: check restore and orphan handling (docs/spec/04-harness-cycle.md).',
-  runtime:
-    'A runtime-watch reading: a blocked loop or slow store read (docs/spec/18-observability.md#the-runtime-watch).',
+  cycle: 'A cycle-level failure: check the harness cycle’s catch and what it called (docs/spec/pulse.md).',
+  provider: 'A provider failure: check the integration and its retry path (docs/spec/integrations.md).',
+  agent: 'An agent failure: check the agent runtime, spawn and reaping (docs/spec/runtime.md).',
+  server: 'A route threw: check the route’s validation and error handling (docs/spec/http-api.md).',
+  boot: 'A boot failure: check restore and orphan handling (docs/spec/pulse.md).',
+  runtime: 'A runtime-watch reading: a blocked loop or slow store read (docs/spec/observability.md#the-runtime-watch).',
 };
 
 export function leakTerms(instanceTerms: readonly string[], vocabulary: ReadonlySet<string>): string[] {

@@ -15,7 +15,7 @@ import type {
 } from '../types.js';
 import type { LocalQueueEntryView } from './localQueue.js';
 
-// → docs/spec/06-feed.md
+// → docs/spec/feed.md
 
 export type {
   EvidenceVerdict,
@@ -51,13 +51,13 @@ export interface SupervisorLine extends Pick<
 
 /** A goal's supervisor. */
 export interface GoalSupervisorLine extends SupervisorLine {
-  /** Its feature was placed in no module. → docs/spec/24-module-supervisor.md#in-no-module */
+  /** Its feature was placed in no module. → docs/spec/module-supervisor.md#in-no-module */
   noModule: boolean;
 }
 
 /**
  * A goal whose ticket has no parent Feature, and the module the extension placed its own item in, drawn on the
- * line alone; whether or not the goal has a supervisor. → docs/spec/24-module-supervisor.md#a-goal-with-no-feature
+ * line alone; whether or not the goal has a supervisor. → docs/spec/module-supervisor.md#a-goal-with-no-feature
  */
 export interface PlacedGoal {
   goal: number;
@@ -67,10 +67,10 @@ export interface PlacedGoal {
 /** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */
 export interface FeatureSupervisorLine extends SupervisorLine {
   title: string | null;
-  /** It was placed in no module. → docs/spec/24-module-supervisor.md#in-no-module */
+  /** It was placed in no module. → docs/spec/module-supervisor.md#in-no-module */
   noModule: boolean;
   notes: string;
-  /** Its case for the ranking, where it wrote one. → docs/spec/14-priorities.md#the-owners-case */
+  /** Its case for the ranking, where it wrote one. → docs/spec/priorities.md#the-owners-case */
   case: OwnerCase | null;
   goals: number[];
   questions: WaitingQuestion[];
@@ -87,7 +87,7 @@ export interface ModuleSupervisorLine extends SupervisorLine {
   questions: WaitingQuestion[];
 }
 
-/** A question waiting on a feature's or module's supervisor, which the operator can answer before it is passed on. → docs/spec/24-module-supervisor.md#waiting-questions */
+/** A question waiting on a feature's or module's supervisor, which the operator can answer before it is passed on. → docs/spec/module-supervisor.md#waiting-questions */
 export interface WaitingQuestion extends Pick<
   ModuleQuestion,
   'id' | 'feature' | 'goal' | 'prompt' | 'options' | 'recommend' | 'reason' | 'note' | 'createdAt'
@@ -96,7 +96,7 @@ export interface WaitingQuestion extends Pick<
   passesOnAt: string;
 }
 
-/** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/02-supervisor.md#budget */
+/** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/supervisor.md#budget */
 interface SupervisorBudget {
   maxWakes: number;
   wakesPerHour: number;
@@ -113,11 +113,11 @@ export interface SupervisorSection {
   feed: SupervisorFeedRow[];
   /** Every goal's supervisor; the fleet supervisor is `fleet`. */
   supervisors: GoalSupervisorLine[];
-  /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
+  /** The fleet supervisor, once born. → docs/spec/fleet-supervisor.md */
   fleet: SupervisorLine | null;
-  /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+  /** Each feature's supervisor. → docs/spec/feature-supervisor.md#in-the-cockpit */
   features: FeatureSupervisorLine[];
-  /** Each module's supervisor. → docs/spec/24-module-supervisor.md#in-the-cockpit */
+  /** Each module's supervisor. → docs/spec/module-supervisor.md#in-the-cockpit */
   modules: ModuleSupervisorLine[];
   /** Every goal with no Feature placed in a module; empty with modules off. */
   placedGoals: PlacedGoal[];
@@ -126,7 +126,7 @@ export interface SupervisorSection {
   timers: SupervisorTimer[];
 }
 
-/** `PUT /api/supervisor/:key/notes`: whether the notes changed, and who below was told. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+/** `PUT /api/supervisor/:key/notes`: whether the notes changed, and who below was told. → docs/spec/feature-supervisor.md#in-the-cockpit */
 export interface NotesCorrectedPayload {
   written: boolean;
   told: number[];
@@ -138,7 +138,7 @@ export interface SupervisorFeedPage {
   more: boolean;
 }
 
-/** A reading, plus where its capture can be looked at. Null where it has none. → docs/spec/04-post-merge.md#evidence */
+/** A reading, plus where its capture can be looked at. Null where it has none. → docs/spec/post-merge.md#evidence */
 export interface GoalEvidenceView extends GoalEvidence {
   captureUrl: string | null;
   captureKind: ValidationMediaKind | null;
@@ -159,7 +159,7 @@ export interface SupervisorGoalPayload {
   wakes: SupervisorWake[];
   /** Every saved conversation, newest first; the first is the one in use. */
   sessions: SupervisorSession[];
-  /** Each pull request's newest preview decision, and each open one with none. → docs/spec/42-previews.md#in-the-cockpit */
+  /** Each pull request's newest preview decision, and each open one with none. → docs/spec/previews.md#in-the-cockpit */
   previews: PreviewView[];
 }
 
@@ -170,7 +170,7 @@ export interface PreviewView {
   run: LocalQueueEntryView | null;
 }
 
-/** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/06-feed.md#the-transcript */
+/** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/feed.md#the-transcript */
 export interface SupervisorTranscriptPayload {
   goal: number;
   session: string | null;

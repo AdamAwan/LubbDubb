@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from './errorLog.js';
 import type { Decision, FleetStall } from './types.js';
 
-// → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+// → docs/spec/pulse.md#when-the-fleet-stops-dispatching
 
 interface StallCycle {
   at: string;

@@ -23,7 +23,7 @@ import { triageBriefing } from '../src/appErrors/triage.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { AppErrorsPayload, AppErrorGroupView } from '../src/wire.js';
 
-// → docs/spec/39-app-errors.md#the-output-contract, docs/spec/39-app-errors.md#the-detail-query
+// → docs/spec/app-errors.md#the-output-contract, docs/spec/app-errors.md#the-detail-query
 
 const ROW = {
   fingerprint: 'Orders.Submit',

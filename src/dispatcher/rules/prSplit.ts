@@ -5,7 +5,7 @@ import { prBreadth, splitBranch, splitOrigin } from '../../pr/prSplit.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `pr-split`)
+// → docs/spec/dispatch.md (rule `pr-split`)
 
 const NO_PLAN =
   'This issue has no plan, so there is nothing to correct. Report the concepts you found with `split_assess` ' +

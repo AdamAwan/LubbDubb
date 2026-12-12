@@ -3,7 +3,7 @@ import type { LiveTicketFacts } from '../store/tickets.js';
 import type { Store } from '../store/store.js';
 import type { Issue, TrackerItem } from '../types.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 const TICKET_BACKFILL_MS = 30 * 24 * 60 * 60 * 1000;
 

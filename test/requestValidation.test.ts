@@ -292,7 +292,7 @@ function routeSources(): [string, string][] {
    one press, and what they do instead of demanding an account is record who took them and stay
    reversible. `defer` keeps its reason because a deferral is the one act that names something the
    check is waiting *for*, which nothing else on the row carries.
-   → docs/spec/20-validation.md, test/validationResultNote.test.ts for the two that were relaxed */
+   → docs/spec/validation.md, test/validationResultNote.test.ts for the two that were relaxed */
 test('the deferral route refuses a missing account by naming the field it takes', async () => {
   const system = build();
   const { app } = await buildApp(system);

@@ -42,6 +42,7 @@ function worldWithThread(opts: {
   author?: string;
   body?: string;
   properties?: Record<string, string>;
+  authorIsBot?: boolean;
 }): WorldSnapshot {
   return {
     takenAt: new Date().toISOString(),
@@ -63,6 +64,7 @@ function worldWithThread(opts: {
             replies: [],
             ...(opts.path === undefined ? {} : { path: opts.path }),
             ...(opts.properties === undefined ? {} : { properties: opts.properties }),
+            ...(opts.authorIsBot === undefined ? {} : { authorIsBot: opts.authorIsBot }),
           },
         ],
       },
@@ -287,5 +289,24 @@ test('a marker the project declared is folded in at record time', async () => {
 
   const [row] = system.store.prThreadLabels.listThreadLabelsSince('');
   assert.equal(row!.authorIsBot, true, 'posted under a person’s own account, caught by the marker');
+  system.store.close();
+});
+
+test('a marker wins over a provider that reports the poster as a person', async () => {
+  const system = build({ review: { ...DEFAULT_PR_REVIEW, enabled: true, machineMarkers: ['<!-- bot -->'] } });
+  system.store.world.setWorldBaseline(
+    worldWithThread({
+      path: 'src/system.ts',
+      author: 'a-person',
+      body: 'Rename this.\n<!-- bot -->',
+      authorIsBot: false,
+    }),
+  );
+  const agent = reviewAgent(system);
+
+  await callReply(system, agent, { body: 'Done.', thread: 'c-1', about_comment: true, changed_code: true });
+
+  const [row] = system.store.prThreadLabels.listThreadLabelsSince('');
+  assert.equal(row!.authorIsBot, true, 'GitHub says false for a person’s login; the first source saying machine wins');
   system.store.close();
 });

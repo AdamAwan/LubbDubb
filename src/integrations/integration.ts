@@ -48,7 +48,7 @@ import type {
 } from '../types.js';
 import type { ReadPlan } from '../world/readPlan.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export type WorldCapability = 'sourceControl' | 'issues';
 
@@ -361,7 +361,7 @@ export interface IssueCommentCapable {
   upsertIssueComment(input: IssueCommentInput): Promise<SendResult>;
 }
 
-/** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/40-tracker-fields.md */
+/** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/tracker-fields.md */
 export interface TrackerSlotCapable {
   slotField(slot: TrackerSlot | undefined): string | null;
   setIssueSlot(input: IssueSlotInput): Promise<SendResult>;
@@ -379,7 +379,7 @@ export function isIssueCommentCapable(x: Integration): x is Integration & IssueC
   return typeof (x as Partial<IssueCommentCapable>).upsertIssueComment === 'function';
 }
 
-/** → docs/spec/40-discussions.md#pulling-tracker-comments-in */
+/** → docs/spec/discussions.md#pulling-tracker-comments-in */
 export interface IssueCommentReadable {
   listIssueComments(number: number, since: string | null): Promise<TrackerComment[]>;
 }

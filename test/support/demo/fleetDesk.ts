@@ -1,7 +1,7 @@
 import type { SignalsPage, StandupsPage } from '../../../web/src/types.js';
 import { ago } from './fleetClock.js';
 
-// → docs/spec/20-signals.md, docs/spec/17-standup.md
+// → docs/spec/signals.md, docs/spec/standup.md
 
 export function fixtureSignals(now: number, limit: number): SignalsPage {
   return {

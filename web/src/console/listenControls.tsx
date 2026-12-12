@@ -15,7 +15,7 @@ import { relTime } from '../components/util.js';
 import { askRef } from './askCard.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 
-// → docs/spec/44-needs-you.md#the-claude-button
+// → docs/spec/needs-you.md#the-claude-button
 
 export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
   const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
@@ -168,31 +168,26 @@ function listenWaiting(view: CockpitView): string | null {
   return parts.length === 0 ? null : parts.join(' and ');
 }
 
-/** The listen loop's state on the top bar, on every page. → docs/spec/11-needs-you.md#the-listen-pill */
-export function ListenPill({ view }: { view: CockpitView }): JSX.Element {
+/** A line under the wordmark: whether a Claude chat listens, and a way to start one while none does. → docs/spec/needs-you.md#the-listen-mark */
+export function ListenMark({ view }: { view: CockpitView }): JSX.Element {
   const [open, setOpen] = useState(false);
   const { listener, config } = view.state;
-  if (listener.state === 'listening') {
+  if (listener.state !== 'off') {
+    const title =
+      listener.state === 'busy'
+        ? 'Your listening Claude chat is working an item'
+        : 'A Claude chat is listening: Talk it through hands items to it';
     return (
-      <span className="cn-listen cn-listen-on" title="A Claude chat is listening: Talk it through hands items to it">
+      <span className={`cn-listen-mark cn-listen-mark-${listener.state}`} title={title}>
         <i className="cn-listen-dot" aria-hidden="true" />
-        Listening
-      </span>
-    );
-  }
-  if (listener.state === 'busy') {
-    return (
-      <span className="cn-listen cn-listen-busy" title="Your listening Claude chat is working an item">
-        <i className="cn-listen-dot" aria-hidden="true" />
-        Claude is on <OnItem item={listener.on} asks={view.needsYou} />
-        {listener.queued > 0 && <> · {listener.queued} queued</>}
+        {listener.state === 'busy' ? 'Claude working' : 'Claude listening'}
       </span>
     );
   }
   const waiting = listenWaiting(view);
   return (
-    <div
-      className="cn-menu-wrap"
+    <span
+      className="cn-listen-mark-wrap"
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(false);
       }}
@@ -202,15 +197,14 @@ export function ListenPill({ view }: { view: CockpitView }): JSX.Element {
     >
       <BareButton
         usage={open ? 'listen.close' : 'listen.expand'}
-        className="cn-listen cn-listen-off"
+        className="cn-listen-mark cn-listen-mark-off"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
         title="No Claude chat is listening — open to start one"
       >
         <i className="cn-listen-dot" aria-hidden="true" />
-        Listen off
-        <i className="cn-chev">⌄</i>
+        Claude off
       </BareButton>
       {open && (
         <div className="cn-listen-pop" role="dialog" aria-label="Start the listen loop">
@@ -224,7 +218,7 @@ export function ListenPill({ view }: { view: CockpitView }): JSX.Element {
           </div>
         </div>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -251,7 +245,7 @@ function writeSnoozed(): void {
   }
 }
 
-/** Under the top bar while nobody listens and something is waiting. → docs/spec/11-needs-you.md#the-listen-band */
+/** Under the top bar while nobody listens and something is waiting. → docs/spec/needs-you.md#the-listen-band */
 export function ListenBand({ view }: { view: CockpitView }): JSX.Element | null {
   const [snoozed, setSnoozed] = useState(readSnoozed);
   const waiting = listenWaiting(view);

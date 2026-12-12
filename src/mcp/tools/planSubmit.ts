@@ -8,7 +8,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function plannerIssue(task: Task): { ok: true; number: number } | { ok: false; error: string } {
   const number = planOriginIssue(task.originRef);

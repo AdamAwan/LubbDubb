@@ -2,9 +2,10 @@ import type { CockpitView } from '../view/viewModel.js';
 import type { ControlUsage, EnvironmentHealthReading } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { age, fmtUsd, relTime } from '../components/util.js';
-import { panelUsage } from '../cockpit/usage.js';
+import { panelUsage, tabUsage } from '../cockpit/usage.js';
+import { CALL_LABEL } from '../components/TenantCommandsPanel.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface EnvironmentsReading {
   value: string;
@@ -147,9 +148,9 @@ interface MenuReading {
   title: string;
 }
 
-interface MenuEntry extends MenuReading {
+export interface MenuEntry extends MenuReading {
   key: string;
-  icon: 'alert' | 'rocket' | 'download' | 'globe' | 'bolt' | 'book' | 'layers' | 'gear';
+  icon: 'robot' | 'alert' | 'download' | 'globe' | 'flask' | 'gear';
   label: string;
   pending?: boolean;
   usage: ControlUsage;
@@ -175,25 +176,57 @@ function envEntries(view: CockpitView, actions: CockpitActions): MenuEntry[] {
   ];
 }
 
-function roadmapEntry(actions: CockpitActions): MenuEntry {
-  return {
-    key: 'roadmap',
-    icon: 'layers',
-    label: 'Roadmap',
-    value: null,
-    tone: null,
-    quiet: false,
-    title: 'Where the harness has been and where it is going — every feature, and why it exists',
-    usage: panelUsage('roadmap'),
-    onPick: () => actions.openPanel('roadmap'),
-  };
+/* Present whenever an environment declares a tenant command, so what is configured is one click away;
+   it reads as running only while one is. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs */
+function tenantEntries(view: CockpitView, actions: CockpitActions): MenuEntry[] {
+  const commands = view.state.tenantCommands;
+  if (commands.length === 0) return [];
+  const running = commands.filter((c) => c.preparation !== null && c.preparation.finishedAt === null);
+  const one = running.length === 1 ? (running[0]?.preparation ?? null) : null;
+  const failed = running.length === 0 && commands.some((c) => c.preparation !== null && c.preparation.ok !== true);
+  const value =
+    one !== null
+      ? `${(one.call === null ? 'Preparing' : CALL_LABEL[one.call]).toLowerCase()} ${one.environment} · ${age(one.startedAt, view.now)}`
+      : running.length > 1
+        ? `${String(running.length)} running`
+        : String(commands.length);
+  const title =
+    running.length > 0
+      ? `${running.map((c) => c.environment).join(', ')}: a tenant command is running — open to watch its output`
+      : `Tenant commands on ${commands.map((c) => c.environment).join(', ')}${failed ? ' · the last run on one failed or ended unknown' : ''} — open to see what is configured and how the last run ended`;
+  return [
+    {
+      key: 'tenant',
+      icon: 'flask',
+      label: 'Tenant',
+      value,
+      tone: failed ? 'watch' : null,
+      quiet: running.length === 0 && !failed,
+      title,
+      usage: { counted: 'environment.view' },
+      onPick: () => actions.openPanel('tenants'),
+    },
+  ];
 }
 
 export function menuEntries(view: CockpitView, actions: CockpitActions, themeUnsaved = false): MenuEntry[] {
   const faults = view.state.errors.length;
-  const queued = view.state.jobs.filter((job) => job.status === 'queued').length;
   const build = buildReading(view);
   return [
+    {
+      key: 'orchestrator',
+      icon: 'robot',
+      label: 'Orchestrator',
+      value: null,
+      tone: null,
+      quiet: false,
+      title: 'The orchestrator — what it decided each cycle, and why',
+      usage: tabUsage('feed'),
+      onPick: () => {
+        actions.selectGoal(null);
+        actions.openTab('feed');
+      },
+    },
     {
       key: 'faults',
       icon: 'alert',
@@ -204,17 +237,6 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
       title: 'Recorded faults — open the fault log',
       usage: panelUsage('faults'),
       onPick: () => actions.openPanel('faults'),
-    },
-    {
-      key: 'launch',
-      icon: 'rocket',
-      label: 'Launch',
-      value: `${queued}`,
-      tone: null,
-      quiet: queued === 0,
-      title: 'Briefs waiting for a free slot — open the launch desk',
-      usage: panelUsage('launch'),
-      onPick: () => actions.openPanel('launch'),
     },
     {
       key: 'build',
@@ -228,18 +250,7 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
       onPick: () => actions.openPanel('build'),
     },
     ...envEntries(view, actions),
-    {
-      key: 'record',
-      icon: 'book',
-      label: 'Record',
-      value: null,
-      tone: null,
-      quiet: false,
-      title: 'What the harness did, after the world snapshot forgot it — operator jobs, and the goals it has worked',
-      usage: panelUsage('record'),
-      onPick: () => actions.openPanel('record'),
-    },
-    roadmapEntry(actions),
+    ...tenantEntries(view, actions),
     {
       key: 'config',
       icon: 'gear',

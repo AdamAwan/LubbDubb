@@ -3,7 +3,7 @@ import { needsBaseUpdate } from '../../../pr/prHealth.js';
 import type { RawAction, StageContext } from '../context.js';
 import { directActUnperformed, type PrConcern } from './concern.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 export function baseUpdateConcern(pr: PullRequest, s: StageContext): PrConcern | null {
   if (!needsBaseUpdate(pr)) return null;

@@ -2,7 +2,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import { jobStillGoing, schedulePass, scheduleJobRequest } from './schedule.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export class ScheduleDesk {
   constructor(private readonly deps: { store: Store; errors: ErrorRecorder }) {}

@@ -5,7 +5,7 @@ import { isEnvironment } from './environment.js';
 import { isModuleKey, moduleIdOf } from './module/moduleKey.js';
 import { eventLines, timerLines } from './wakeMessage.js';
 
-// → docs/spec/19-fleet-supervisor.md
+// → docs/spec/fleet-supervisor.md
 
 /** The fleet supervisor's row in every supervisor table: no issue is numbered 0. */
 export const FLEET_GOAL = 0;
@@ -32,8 +32,18 @@ export function supervisorName(goal: number): string {
 }
 
 /** Whether the fleet supervisor may be born and woken. */
-function fleetOn(deps: Pick<SupervisorDeps, 'config'>): boolean {
+function fleetOn(deps: { config: Pick<SupervisorDeps['config'], 'supervisor'> }): boolean {
   return deps.config.supervisor.fleet;
+}
+
+/** Whether the setting that turns a supervisor's kind on is on: off, it is neither enqueued for nor woken. */
+export function supervisorOn(
+  deps: { store: Pick<SupervisorDeps['store'], 'features'>; config: Pick<SupervisorDeps['config'], 'supervisor'> },
+  goal: number,
+): boolean {
+  if (isFleet(goal)) return fleetOn(deps);
+  if (isModuleKey(goal)) return deps.config.supervisor.module;
+  return !deps.store.features.isFeature(goal) || deps.config.supervisor.feature;
 }
 
 interface FleetWakeInput {
@@ -42,6 +52,8 @@ interface FleetWakeInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** The fleet's counts and LubbDubb's open issues, on the daily look's wake only. */
+  look: readonly string[] | null;
 }
 
 const RENEWED = [
@@ -54,7 +66,7 @@ const RENEWED = [
 
 const CLOSING =
   'Call fleet_read for the state of the fleet. Then choose: tell the supervisor of a goal what it should ' +
-  'know with notify_supervisor, raise a card, set a timer, or hold. Give each a one-line reason for the ' +
+  'know with notify_supervisor, raise a card, set a timer, file a suggestion from a look with fleet_suggest, or hold. Give each a one-line reason for the ' +
   'operator, and end your turn.';
 
 export function renderFleetWakeMessage(input: FleetWakeInput): string {
@@ -79,6 +91,7 @@ export function renderFleetWakeMessage(input: FleetWakeInput): string {
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',
+    ...(input.look === null ? [] : input.look),
     CLOSING,
   ].join('\n');
 }

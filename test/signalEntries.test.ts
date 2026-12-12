@@ -18,7 +18,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/20-signals.md#who-it-wakes
+// → docs/spec/signals.md#who-it-wakes
 
 const FRESH = { minFreshMinutes: 15, maxFreshMinutes: 10_080 };
 const FEATURE = 50;

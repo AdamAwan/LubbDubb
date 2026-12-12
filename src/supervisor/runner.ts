@@ -9,7 +9,7 @@ import type { SupervisorCredential } from '../mcp/supervisorChannel.js';
 import type { SupervisorBrain, TurnInput } from './brain.js';
 import type { SupervisorCaller } from './tools/context.js';
 
-// → docs/spec/02-supervisor.md#the-turn
+// → docs/spec/supervisor.md#the-turn
 
 interface ChannelPort {
   open(caller: SupervisorCaller): SupervisorCredential;
@@ -25,7 +25,7 @@ interface RunnerDeps {
   systemPrompt: (goal: number) => string;
   /** The tool names a supervisor's turn is allowed; a goal's or the fleet's where left out. */
   toolNames?: (goal: number) => readonly string[];
-  /** The project's sources a supervisor's turn may read; none where left out. → docs/spec/22-feature-supervisor.md#sources */
+  /** The project's sources a supervisor's turn may read; none where left out. → docs/spec/feature-supervisor.md#sources */
   sources?: (goal: number) => ProjectSources | null;
   channel: ChannelPort;
   spawn: Spawner;
@@ -78,11 +78,10 @@ export class ClaudeSupervisorBrain implements SupervisorBrain {
   async runTurn(input: TurnInput): Promise<TurnOutcome> {
     const credential = this.deps.channel.open({ goal: input.goal, wakeId: input.wakeId });
     try {
-      if (credential.configPath === null)
-        return { kind: 'failed', why: 'the supervisor tool channel is not listening', usage: null };
+      if (credential.configPath === null) return { kind: 'failed', why: credential.why, usage: null, unlaunched: true };
       const sources = this.deps.sources?.(input.goal) ?? null;
       const refusal = sources === null ? null : sourcesRefusal(sources);
-      if (refusal !== null) return { kind: 'failed', why: refusal, usage: null };
+      if (refusal !== null) return { kind: 'failed', why: refusal, usage: null, unlaunched: true };
       const args = supervisorArgs(this.deps, input, credential.configPath, sources);
       return await this.turns.run(args, input.message);
     } finally {

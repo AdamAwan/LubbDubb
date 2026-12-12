@@ -12,7 +12,7 @@ import { Tag } from './tag.js';
 import { relTime } from './util.js';
 import { INBOX_KIND, Later, wholeNumber } from './inboxLater.js';
 
-// → docs/spec/16-inbox.md#in-the-cockpit
+// → docs/spec/inbox.md#in-the-cockpit
 
 const REFRESH_MS = 10_000;
 

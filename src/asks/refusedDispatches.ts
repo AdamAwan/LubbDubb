@@ -2,7 +2,7 @@ import type { CockpitDecision } from '../wire.js';
 import type { AskDraft, AskInputs } from './queue.js';
 import { askTitle, goalOf, opensAt } from './lines.js';
 
-// → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+// → docs/spec/cockpit.md#the-ask-queue
 
 const REFUSAL_PULSES = 3;
 

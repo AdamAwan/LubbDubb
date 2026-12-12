@@ -20,6 +20,7 @@ import {
   linkEdges,
   sequenceHoldReason,
   sequenceReadiness,
+  unansweredOrderHolds,
   unansweredOrderReason,
   type UnansweredOrderWait,
 } from '../sequence/readiness.js';
@@ -31,7 +32,7 @@ import { sequenceableFeatures as sequenceable, DEFAULT_SEQUENCE_MAX_CHILDREN } f
 import { isActive, type Candidate, type ConsiderOptions, type StageContext } from './rules/context.js';
 import { blockedGoals } from '../escalation/blocked.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export function activeOriginsOf(ctx: DispatchContext): Set<string> {
   const activeOrigins = new Set(ctx.tasks.filter((t) => isActive(t) && t.originRef).map((t) => t.originRef as string));
@@ -122,15 +123,11 @@ export function sequencingView(
     watched: (issue) => issueWatchGateReason(issue, pickup) === null,
   });
   const unansweredOrderWaits = new Map<number, UnansweredOrderWait>();
-  if (sequencing === 'full') {
-    for (const order of sequences.values()) {
-      if (order.status !== 'proposed') continue;
-      const feature = issueOriginNumber('root', order.originRef);
-      if (feature === null) continue;
-      const waits = sequenceReadiness(order.edges, { issues: ctx.world.issues });
-      for (const [story, wait] of waits) {
-        if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
-      }
+  for (const order of sequences.values()) {
+    const feature = issueOriginNumber('root', order.originRef);
+    if (feature === null) continue;
+    for (const [story, wait] of unansweredOrderHolds(sequencing, order, ctx.world.issues)) {
+      if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
     }
   }
   const sequenceableFeatures =
@@ -246,6 +243,7 @@ export function cycleLookups(
   | 'descriptionDrafts'
   | 'uncheckedDescriptions'
   | 'answersOwed'
+  | 'answerGaps'
   | 'prReviews'
   | 'prReviewedElsewhere'
   | 'liveLocalRun'
@@ -271,6 +269,7 @@ function decisionLookups(ctx: DispatchContext) {
     descriptionDrafts: ctx.descriptionDrafts ?? [],
     uncheckedDescriptions: ctx.uncheckedDescriptions ?? [],
     answersOwed: ctx.answersOwed ?? [],
+    answerGaps: new Map((ctx.answerGaps ?? []).map((g) => [g.prNumber, g])),
     prReviews: new Map((ctx.prReviews ?? []).map((review) => [review.prNumber, review])),
     prReviewedElsewhere: ctx.prReviewedElsewhere ?? new Set<number>(),
   };
@@ -289,7 +288,7 @@ function runLookups(ctx: DispatchContext) {
   };
 }
 
-/** What the watch's author reads off the pulse. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+/** What the watch's author reads off the pulse. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
 export function watchLookups(
   ctx: DispatchContext,
 ): Pick<StageContext, 'watchPlans' | 'watchedGoals' | 'watchTickWords'> {

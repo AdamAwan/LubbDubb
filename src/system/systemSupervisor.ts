@@ -1,3 +1,5 @@
+import type { ErrorRecorder } from '../errorLog.js';
+import { ProjectSkills } from '../skills/projectSkills.js';
 import { isEnvironment } from '../supervisor/environment.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
 import type { Config } from '../config/config.js';
@@ -18,6 +20,8 @@ import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
 import { SupervisorFeed } from '../supervisor/feed.js';
 import { FleetStallSource, isFleet } from '../supervisor/fleet.js';
+import { FleetLook } from '../supervisor/fleetLook.js';
+import type { UpstreamIssues } from '../tickets/upstream.js';
 import { supervisorGoalView } from '../supervisor/goalView.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
@@ -46,7 +50,7 @@ import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.
 import type { EnvironmentDesks } from './systemDesks.js';
 import type { FleetStallWatch } from '../fleetStall.js';
 
-// → docs/spec/02-supervisor.md
+// → docs/spec/supervisor.md
 
 export interface SupervisorParts {
   feed: SupervisorFeed;
@@ -54,18 +58,20 @@ export interface SupervisorParts {
   deps: SupervisorDeps;
   desk: SupervisorDesk;
   featureOf: FeatureOf;
-  /** Places goals under their features and passes on questions left too long. → docs/spec/22-feature-supervisor.md */
+  /** Places goals under their features and passes on questions left too long. → docs/spec/feature-supervisor.md */
   features: FeatureDesk;
-  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
+  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/module-supervisor.md */
   modules: ModuleDesk;
-  /** Tells a tripped count's owner, at most every half hour. → docs/spec/25-insights.md#who-counts-and-who-judges */
+  /** Tells a tripped count's owner, at most every half hour. → docs/spec/insights.md#who-counts-and-who-judges */
   trips: CountTripDesk;
   checks: BeforeAfterDesk;
   channel: SupervisorChannel;
-  /** Runs the standing reads that are due. → docs/spec/26-source-reads.md#standing-reads */
+  /** Runs the standing reads that are due. → docs/spec/source-reads.md#standing-reads */
   standingReads: StandingReadDesk;
-  /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
+  /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
+  /** The fleet supervisor's daily look, and the operator's look now. → docs/spec/fleet-supervisor.md#the-daily-look */
+  fleetLook: FleetLook;
 }
 
 interface SupervisorWiring {
@@ -74,25 +80,38 @@ interface SupervisorWiring {
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   envs: Pick<EnvironmentDesks, 'appErrorPayloads' | 'environmentObserver'>;
+  bench: { upstream: Pick<UpstreamIssues, 'listOpen'> };
+}
+
+function scriptLibrary(config: Config, errors: ErrorRecorder): ScriptLibrary {
+  return new ScriptLibrary(
+    config.scriptsDir,
+    config.repoRoot,
+    () => config.sources.folder,
+    (what) => errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
+  );
 }
 
 export function buildSupervisor(
   config: Config,
   opts: Pick<
     BuildOptions,
-    'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
+    | 'supervisorBrain'
+    | 'supervisorSpawner'
+    | 'supervisorTranscripts'
+    | 'scriptRunner'
+    | 'questionBrain'
+    | 'projectSkills'
   >,
-  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector'>,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector' | 'worktrees'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
-  const events = new SupervisorEvents({ store, errors });
+  const events = new SupervisorEvents({ store, errors, config });
   const reads = new SourceReads({
     store,
-    library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
-      errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
-    ),
+    library: scriptLibrary(config, errors),
     scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
     observer: wiring.envs.environmentObserver,
     environments: () => config.environments,
@@ -107,7 +126,6 @@ export function buildSupervisor(
     events,
 
     now: () => new Date(),
-
     menu: supervisorMenus(store),
 
     triggerCycle: () => {},
@@ -133,6 +151,9 @@ export function buildSupervisor(
     }),
 
     canSetIssueField: (field) => base.connector.canSetIssueField(field),
+
+    slots: () => base.worktrees.reading(),
+    skills: opts.projectSkills ?? new ProjectSkills(config.repoRoot),
 
     localQueue: () => {
       throw new Error('The local queue was read before buildSystem bound it.');
@@ -160,9 +181,11 @@ export function buildSupervisor(
   const checks = new BeforeAfterDesk({ deps, errors });
 
   const standingReads = new StandingReadDesk(deps, errors);
+  const fleetLook = new FleetLook({ deps, upstream: wiring.bench.upstream, errors });
   deps.questions.recover();
 
-  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts, standingReads };
+  const parts = { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts };
+  return { ...parts, standingReads, fleetLook };
 }
 
 /** The supervisor passes in the reconcile phase that are not the timers. */
@@ -202,7 +225,7 @@ export function launchableSpawner(
   return runtime.spawner;
 }
 
-/** The reading turn a source question is asked in, on the signals model. → docs/spec/26-source-reads.md#questions */
+/** The reading turn a source question is asked in, on the signals model. → docs/spec/source-reads.md#questions */
 function realQuestionBrain(config: Config, wiring: SupervisorWiring): QuestionBrain | null {
   const spawn = launchableSpawner({}, wiring.runtime);
   if (spawn === null) return null;
@@ -270,6 +293,7 @@ export function wireSupervisor(
     parts.modules.run();
     parts.trips.run();
     parts.checks.run();
+    parts.fleetLook.run();
   });
   wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
   wireStoryChanges({

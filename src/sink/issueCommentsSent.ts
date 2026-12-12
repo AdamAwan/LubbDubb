@@ -1,6 +1,6 @@
 import type { ActionSink, IssueCommentInput, SendResult } from './actionSink.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export function recordIssueComments<T extends Pick<ActionSink, 'upsertIssueComment'>>(
   sink: T,

@@ -4,7 +4,7 @@ import type { Store } from '../store/store.js';
 import type { WorldEvent, WorldSnapshot } from '../types.js';
 import { issueBehind } from './issueSpend.js';
 
-// → docs/spec/25-insights.md#send-backs
+// → docs/spec/insights.md#send-backs
 
 export function recordWorldSendBacks(
   store: Store,

@@ -16,7 +16,7 @@ import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 type Profiles = NonNullable<McpToolDeps['profiles']>;
 type Areas = ReturnType<typeof truncateAreaPaths>;

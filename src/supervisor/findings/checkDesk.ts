@@ -8,7 +8,7 @@ import { isFleet } from '../fleet.js';
 import { isModuleKey } from '../module/moduleKey.js';
 import { moduleLive } from '../module/modules.js';
 
-// → docs/spec/25-insights.md#after-you-act
+// → docs/spec/insights.md#after-you-act
 
 interface CheckDeskDeps {
   deps: Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'now'>;

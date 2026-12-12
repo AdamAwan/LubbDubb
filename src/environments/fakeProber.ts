@@ -1,6 +1,6 @@
 import type { EnvironmentHead, EnvironmentProber } from './prober.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export class FakeEnvironmentProber implements EnvironmentProber {
   readonly asked: string[] = [];

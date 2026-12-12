@@ -10,7 +10,7 @@ import type {
   PlanPart,
 } from '../types.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 type TicketOutcome = 'delivered' | 'fell short' | 'concluded' | 'abandoned';
 

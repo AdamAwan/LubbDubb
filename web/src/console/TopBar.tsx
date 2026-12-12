@@ -8,24 +8,15 @@ import { Icon } from '../components/icons.js';
 import { Tip, useTip } from '../components/tip.js';
 import { PulseTipBody } from './PulseTip.js';
 import { Logo } from '../components/Logo.js';
-import { ExtLink } from '../components/util.js';
-import { ControlButton } from '../components/controls.js';
-import { RaiseIssueModal } from '../components/RaiseIssueModal.js';
-import { DesktopLink } from '../components/DesktopLink.js';
-import { questionPrompt } from '../cockpit/desktopLink.js';
-import { untriagedCount } from '../worldBuckets.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
-import { ListenPill } from './listenControls.js';
-import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
-import type { LocalQueueGlance } from '../types.js';
+import { ListenMark } from './listenControls.js';
+import { menuEntries, usageReading, type MenuEntry } from './topBarReadings.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'local', 'inbox', 'insights'];
-
-const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
+export const NAV_TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'watch', 'inbox', 'local', 'insights'];
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   home: 'Home',
@@ -54,7 +45,7 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 
   return (
     <nav className="cn-nav">
-      {TABS.map((tab) => {
+      {NAV_TABS.map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton
@@ -78,10 +69,6 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 }
 
 function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: string; urgent?: boolean } | null {
-  if (tab === 'tickets') {
-    const count = untriagedCount(view.state.world.issues, view.state.config.watchLabel);
-    return count === 0 ? null : { count, title: `${count} untriaged — nothing has said whether the fleet works these` };
-  }
   if (tab === 'needs') {
     const count = view.needsYou.filter((r) => r.priority !== undefined).length;
     return count === 0 ? null : { count, title: `${count} urgent — handle these first`, urgent: true };
@@ -95,95 +82,18 @@ function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: s
 
 function Ident({ view }: { view: CockpitView }): JSX.Element {
   return (
-    <div className="cn-ident" title={view.connected ? 'LubbDubb — connected' : 'LubbDubb — the link is down'}>
+    <div
+      className={view.connected ? `cn-ident cn-ident-${view.state.listener.state}` : 'cn-ident'}
+      title={view.connected ? 'LubbDubb — connected' : 'LubbDubb — the link is down'}
+    >
       <Logo alive={view.connected} />
-      <span className="cn-wordmark">
-        Lubb<b>Dubb</b>
+      <span className="cn-ident-text">
+        <span className="cn-wordmark">
+          Lubb<b>Dubb</b>
+        </span>
+        {view.connected && <ListenMark view={view} />}
       </span>
     </div>
-  );
-}
-
-function Asks({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const [composing, setComposing] = useState(false);
-
-  const canCompose = view.connected;
-
-  return (
-    <div className="cn-asks">
-      {canCompose ? (
-        <ControlButton
-          icon="bug"
-          usage="ticket.expand"
-          title="Write an issue about LubbDubb and file it on its own tracker, without leaving the cockpit"
-          onClick={() => setComposing(true)}
-        >
-          Issue!
-        </ControlButton>
-      ) : (
-        <ExtLink href={NEW_ISSUE_URL} control usage="ticket.open" title="Raise an issue on the LubbDubb repo">
-          <Icon name="bug" />
-          Issue! ↗
-        </ExtLink>
-      )}
-      {/* The bar's second way out, and the one that answers rather than files.
-          Most of what arrives as an issue about the fleet is not a fault in it —
-          it is "why has this not moved", which the harness's own record answers in
-          a sentence and which nobody asks because asking meant opening a client,
-          finding the checkout and remembering the skill. This is that, as a
-          control: a `DesktopLink` onto the repository the fleet works, with
-          `/lubbdubb ` in the composer and the question left to the operator.
-
-          The one deep link that says `Question?` rather than `Open in Claude
-          Code`. The other five are drawn beside the thing they open and are named
-          for the destination for that reason; this one addresses nothing, and the
-          destination is not the offer — named for it, it read as a developer's
-          control parked between `Issue!` and the usage meters rather than as the
-          invitation to ask. The questions it is for are in the title, which is the
-          only place a label of one word can put them.
-
-          Unconditional, like every other deep link: it reaches only the machine
-          the browser is on, and `DesktopLink` puts the command in the title for
-          exactly the operator it cannot reach. */}
-      <DesktopLink
-        usage="fleet.open"
-        control
-        folder={view.state.config.desktopFolder}
-        prompt={questionPrompt()}
-        label="Question?"
-        ready="waiting for your question"
-        explain="so you can ask why something has not been picked up, what a goal is doing or what any of this means — answered from the harness’s own record of the work, and said so when the record is silent."
-      />
-      {composing && (
-        <RaiseIssueModal
-          probe={actions.probeFilingTarget}
-          fallbackUrl={NEW_ISSUE_URL}
-          onSubmit={actions.raiseIssue}
-          onClose={() => setComposing(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-function Environments({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
-  const readings = view.state.environmentHealth ?? [];
-  if (readings.length === 0) return null;
-  const reading = environmentsReading(readings, view.now);
-  if (reading.quiet) return null;
-  const title = `${reading.title} Open the readings.`;
-  return (
-    <BareButton
-      usage={{ counted: 'environment.view' }}
-      className={`cn-read cn-act cn-env-${reading.tone ?? 'watch'}`}
-      onClick={() => actions.openPanel('environments')}
-      title={title}
-      aria-label={title}
-    >
-      <span>Env</span>
-      <b>{reading.value}</b>
-      <i className="cn-chev">›</i>
-    </BareButton>
   );
 }
 
@@ -217,98 +127,6 @@ function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions })
         </Tip>
       )}
     </BareButton>
-  );
-}
-
-/* With the local queue on, the chip is the queue's and opens its tab. → docs/spec/37-the-local-queue.md#in-the-cockpit */
-function LocalChip({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const queue = view.state.localQueue;
-  return queue === null ? (
-    <LocalRun view={view} actions={actions} />
-  ) : (
-    <LocalQueueChip queue={queue} actions={actions} />
-  );
-}
-
-function LocalRun({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const run = view.state.localRun;
-  const live = run !== null && run.live;
-  const number = run === null ? null : originIssueNumber(run.originRef);
-  const stale = live && run.freshness !== null && run.freshness.behindTip !== null && run.freshness.behindTip > 0;
-  const title = live
-    ? `Goal #${String(number)} is running locally${run.url === null ? '' : ` on ${run.url}`}${stale ? ' · behind the branch tip' : ''} — open to stop it or swap goals`
-    : run === null
-      ? 'Nothing has been run locally — open to start a goal on this machine'
-      : `Nothing is running locally; the last attempt ${run.status === 'failed' ? 'did not start' : 'was stopped'} — open for the reason`;
-  return (
-    <BareButton
-      usage={{ counted: 'local-run.view' }}
-      className={`cn-sub cn-act ${live ? '' : 'cn-quiet'} ${stale ? 'cn-stale' : ''}`}
-      onClick={() => actions.openPanel('localRun')}
-      title={title}
-      aria-label={title}
-    >
-      <span>Local</span>
-      <b>{live && number !== null ? `#${String(number)}` : 'off'}</b>
-    </BareButton>
-  );
-}
-
-function LocalQueueChip({ queue, actions }: { queue: LocalQueueGlance; actions: CockpitActions }): JSX.Element {
-  const running = queue.running === null ? 'nothing running' : `#${String(queue.running)}`;
-  const title = `Local queue: ${queue.running === null ? 'nothing running' : `goal #${String(queue.running)} is running`} · ${String(queue.waiting)} waiting${queue.paused ? ' · paused' : ''} — open the Local tab`;
-  return (
-    <BareButton
-      usage={{ counted: 'local-run.view' }}
-      className={`cn-sub cn-act ${queue.running === null ? 'cn-quiet' : ''}`}
-      onClick={() => actions.openTab('local')}
-      title={title}
-      aria-label={title}
-    >
-      <span>Local</span>
-      <b>
-        {queue.paused ? 'paused' : running}
-        {queue.waiting > 0 ? ` · ${String(queue.waiting)} waiting` : ''}
-      </b>
-    </BareButton>
-  );
-}
-
-/* Present whenever an environment declares a tenant command, so what is configured
-   is one click away; it reads as running only while one is. The live output is
-   in the panel. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs */
-function Tenants({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
-  const commands = view.state.tenantCommands;
-  if (commands.length === 0) return null;
-  const running = commands.filter((c) => c.preparation !== null && c.preparation.finishedAt === null);
-  const one = running.length === 1 ? running[0]!.preparation! : null;
-  const failed = running.length === 0 && commands.some((c) => c.preparation !== null && c.preparation.ok !== true);
-  const mins = one === null ? 0 : Math.floor(Math.max(0, view.now - new Date(one.startedAt).getTime()) / 60_000);
-  const label = one === null ? 'Tenants' : one.call === 'ensure' ? 'Provision' : 'Reseed';
-  const value =
-    one !== null
-      ? `${one.environment} · ${String(mins)}m`
-      : running.length > 1
-        ? `${String(running.length)} running`
-        : String(commands.length);
-  const title =
-    running.length > 0
-      ? `${running.map((c) => c.environment).join(', ')}: a tenant command is running — open to watch its output`
-      : `Tenant commands on ${commands.map((c) => c.environment).join(', ')}${failed ? ' · the last run on one failed or ended unknown' : ''} — open to see what is configured and how the last run ended`;
-  return (
-    <>
-      <i className="cn-pill-sep" />
-      <BareButton
-        usage={{ counted: 'environment.view' }}
-        className={`cn-sub cn-act ${running.length > 0 ? '' : 'cn-quiet'} ${failed ? 'cn-stale' : ''}`}
-        onClick={() => actions.openPanel('tenants')}
-        title={title}
-        aria-label={title}
-      >
-        <span>{label}</span>
-        <b>{value}</b>
-      </BareButton>
-    </>
   );
 }
 
@@ -357,16 +175,11 @@ function Usage({ view, actions }: { view: CockpitView; actions: CockpitActions }
   );
 }
 
-function originIssueNumber(originRef: string): number | null {
-  const m = /^issue:(\d+)$/.exec(originRef);
-  return m ? Number(m[1]) : null;
-}
-
-function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+function BarMenu({ entries, flagged }: { entries: MenuEntry[]; flagged: boolean }): JSX.Element {
   const [open, setOpen] = useState(false);
-  const entries = menuEntries(view, actions, useThemeUnsaved());
-  const flagged = entries.some((entry) => entry.tone !== null || entry.pending === true);
-  const title = flagged ? 'More — something in here wants a look' : 'More — faults, launch, build, record and config';
+  const title = flagged
+    ? 'More — something in here wants a look'
+    : 'More — orchestrator, faults, build, environments and config';
   return (
     <div
       className="cn-menu-wrap"
@@ -416,13 +229,30 @@ function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions
   );
 }
 
+function PetsButton({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
+  if (view.state.pets === null) return null;
+  const on = view.goalPage === null && view.tab === 'pets';
+  return (
+    <BareButton
+      usage={tabUsage('pets')}
+      className={`cn-read cn-act cn-icon ${on ? 'cn-on' : ''}`}
+      onClick={() => {
+        actions.selectGoal(null);
+        actions.openTab('pets');
+      }}
+      title="Pets — the vivarium"
+      aria-label="Pets — the vivarium"
+    >
+      <Icon name="paw" size={15} />
+    </BareButton>
+  );
+}
+
 export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { state } = view;
   const [more, setMore] = useState(false);
-  const health = state.environmentHealth ?? [];
-  const flagged =
-    menuEntries(view, actions, useThemeUnsaved()).some((entry) => entry.tone !== null || entry.pending === true) ||
-    (health.length > 0 && !environmentsReading(health, view.now).quiet);
+  const entries = menuEntries(view, actions, useThemeUnsaved());
+  const flagged = entries.some((entry) => entry.tone !== null || entry.pending === true);
 
   if (!view.connected) {
     return (
@@ -431,12 +261,6 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
         <div className="cn-read">
           <span>Link</span>
           <b>offline</b>
-        </div>
-        {/* The offline bar keeps them, and the socket being down is the moment they
-            matter most: `Asks` falls back to the tracker's own form when it cannot
-            compose, which is the whole reason that fallback exists. */}
-        <div className="cn-reads">
-          <Asks view={view} actions={actions} />
         </div>
       </div>
     );
@@ -472,31 +296,12 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
         <Scan view={view} actions={actions} />
       </div>
 
-      {/* Only when it has something to say — see {@link Environments}. */}
-      <Environments view={view} actions={actions} />
-
       <div className="cn-reads">
-        <ListenPill view={view} />
-        <Asks view={view} actions={actions} />
-        {/* One pill, two readings — three where an environment declares a tenant
-            command. Each is a gauge of *this machine and this account* rather than
-            of the work — what the allowance has left, whether anything is up
-            locally, and whether a tenant command is running — and each is short. Two boxes around six characters was more chrome than reading; one
-            box with a rule down the middle is the same two ways-in at half the
-            width. Each half still opens its own surface, which is why they are two
-            buttons and not one. */}
         <div className="cn-read cn-pill">
           <Usage view={view} actions={actions} />
-          <i className="cn-pill-sep" />
-          <LocalChip view={view} actions={actions} />
-          <Tenants view={view} actions={actions} />
         </div>
-        {/* Everything that is not a gauge, behind one button. Usage and Local stay
-            on the strip because each is a number that moves on its own and is
-            glanced at; the six inside are counts that are usually zero and ways-in
-            that are aimed at, and a strip carrying all eight wrapped to two rows on
-            a laptop. See {@link menuEntries}. */}
-        <BarMenu view={view} actions={actions} />
+        <PetsButton view={view} actions={actions} />
+        <BarMenu entries={entries} flagged={flagged} />
       </div>
     </div>
   );

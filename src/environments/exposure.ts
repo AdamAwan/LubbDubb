@@ -2,7 +2,7 @@ import type { WatchWindow } from '../types.js';
 import type { EnvironmentConfig } from './policy.js';
 import type { WatchPeriod } from './watchResult.js';
 
-// → docs/spec/29-post-deploy-watch.md#exposure
+// → docs/spec/post-merge.md#exposure
 
 export const EXPOSURE_ECHO_COLUMN = 'lubbdubbWatchCommits';
 

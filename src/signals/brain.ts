@@ -1,6 +1,6 @@
 import type { TurnOutcome } from '../agents/headlessTurn.js';
 
-// → docs/spec/20-signals.md#the-turn
+// → docs/spec/signals.md#the-turn
 
 export interface RefreshInput {
   refreshId: string;

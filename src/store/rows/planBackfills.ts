@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export function absorbSinglePlanStatus(db: Database.Database): void {
   db.prepare(`UPDATE plans SET status='active' WHERE status='single'`).run();

@@ -8,7 +8,7 @@ import { heldTitle } from './CaveatChecklist.js';
 import { HeadRow } from './panel.js';
 import type { CaveatAnswerInput, ControlUsage, PlanCaveat } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PlanAnswers({
   proposalId,

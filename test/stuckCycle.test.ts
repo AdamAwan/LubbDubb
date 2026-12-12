@@ -12,7 +12,7 @@ import { desktopDeps } from './support/desktop.js';
 import type { WorldSnapshot } from '../src/types.js';
 
 // A cycle that never returns takes the heartbeat with it, so nothing else is left to notice.
-// → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+// → docs/spec/pulse.md#when-a-cycle-does-not-come-back
 
 const tick = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 

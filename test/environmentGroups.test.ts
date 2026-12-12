@@ -8,7 +8,7 @@ import { buildFeatureBoard } from '../src/features/featureBoard.js';
 import type { MirroredTicket } from '../src/store/tickets.js';
 import type { EnvironmentReading, GoalArrival, GoalLanding } from '../src/types.js';
 
-// → docs/spec/24-environments.md#groups
+// → docs/spec/environments.md#groups
 
 const PROD: EnvironmentConfig[] = [
   { name: 'liveEu', at: 'eu', group: 'prod', arrival: { opens: ['close_out'], comment: true } },

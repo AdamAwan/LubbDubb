@@ -11,7 +11,7 @@ import {
   type ConfigFieldType,
 } from '../config/configFields.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface RunningConfigEntry {
   path: string;
@@ -35,7 +35,7 @@ export interface RunningConfigGroup {
 }
 
 const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
-  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup', 'signals', 'sources'] },
+  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup', 'signals', 'sources', 'skillPlugin'] },
   {
     title: 'Dispatch',
     keys: [

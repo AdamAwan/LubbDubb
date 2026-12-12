@@ -1,14 +1,14 @@
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import { issueOriginRef, issueSubtreeNumber } from '../../issueOrigins.js';
+import { issueOriginId, issueOriginRef, issueSubtreeNumber } from '../../issueOrigins.js';
 import { validationGoalDir } from '../../validation/resources.js';
 import type { ProofPlan } from '../../types.js';
 import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/04-post-merge.md#evidence
+// → docs/spec/post-merge.md#evidence
 
 const DETAIL_MAX = 64 * 1024;
 
@@ -70,6 +70,12 @@ export const evidenceRecord: ToolFactory = ({ deps, agent, task, ok }) => ({
     const goal = issueSubtreeNumber(task.originRef);
     if (goal === null)
       return toolError('evidence_record: your task belongs to no goal, so there is nowhere to record it.');
+    const run = issueOriginId('localQueue', task.originRef);
+    if (run !== null && deps.store.localQueue.forRun(run.id)?.kind === 'preview')
+      return toolError(
+        'evidence_record: you are running a preview, and a preview records no evidence — it proves nothing. ' +
+          'Save the screenshots and video, then finish with `local_queue_report`.',
+      );
     if (input.detail.trim() === '')
       return toolError('evidence_record: detail is empty; a reading with nothing under it is refused.');
     const capture = captureOf(deps.postMerge?.validationRoot, goal, input.capture);

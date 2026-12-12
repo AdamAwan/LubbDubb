@@ -10,7 +10,7 @@ import type {
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const SCRATCH_COLUMNS: ColumnMigrations = {
   scratch_entries: { decision: 'TEXT' },

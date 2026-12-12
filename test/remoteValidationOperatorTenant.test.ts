@@ -20,7 +20,7 @@ import { queryDigest } from '../src/store/remoteValidation.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { StateQueryInput } from '../src/types.js';
 
-// → docs/spec/36-remote-validation.md#an-operators-own-tenant
+// → docs/spec/remote-validation.md#an-operators-own-tenant
 
 const NOW = Date.parse('2026-09-30T12:00:00.000Z');
 const LANDED = 'aaaaaaa1111111111111111111111111111111aa';

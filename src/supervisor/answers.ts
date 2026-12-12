@@ -8,7 +8,7 @@ import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 
-// → docs/spec/05-reaching-the-operator.md#the-answer
+// → docs/spec/reaching-the-operator.md#the-answer
 
 const VERDICT_WORD: Record<HumanTask['status'], string> = {
   done: 'signed off',
@@ -61,7 +61,7 @@ function escalationSettled(
   moduleHears(events, escalation, mark.goal, how);
 }
 
-/** A question its module passed on: the module hears the operator's answer too. → docs/spec/24-module-supervisor.md#questions */
+/** A question its module passed on: the module hears the operator's answer too. → docs/spec/module-supervisor.md#questions */
 function moduleHears(
   events: SupervisorEvents,
   escalation: Escalation,
@@ -83,7 +83,7 @@ function moduleHears(
   });
 }
 
-/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/22-feature-supervisor.md#questions */
+/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/feature-supervisor.md#questions */
 function featureHears(
   events: SupervisorEvents,
   escalation: Escalation,
@@ -147,9 +147,10 @@ function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): v
 
 /** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
 export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
-  escalations.on('answered', ({ escalation }: { escalation: Escalation }) =>
-    escalationSettled(store, events, escalation, 'answered'),
-  );
+  escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
+    if (routing === 'resolved_out_of_band' && supervisorMark(escalation.context)?.kind === 'not_waking') return;
+    escalationSettled(store, events, escalation, 'answered');
+  });
   escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
   onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));

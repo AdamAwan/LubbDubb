@@ -2,7 +2,7 @@ import type { GoalPause, GoalPauseSpan, Issue } from './types.js';
 import { issueOriginNumber, issueOriginRef } from './issueOrigins.js';
 import { cascadeToChildren } from './issueRelations.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export function goalPauseOrigin(issueNumber: number): string {
   return issueOriginRef('root', issueNumber);

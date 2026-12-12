@@ -1,4 +1,5 @@
 import type {
+  Escalation,
   FeatureQuestion,
   ModuleQuestion,
   ReadQuestion,
@@ -8,7 +9,7 @@ import type {
   SupervisedModule,
 } from '../types.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 /** A script in the library, with how often it ran and answered `unknown`. */
 interface ScriptListing extends SourceScript {
@@ -45,6 +46,8 @@ export interface SourceHistoryPage {
   /** A `question_ask` of a source. */
   askedSource: ReadQuestion[];
   reads: ReadRun[];
+  /** The operator's card for each question above passed to them, so its answer is drawn on the thread. */
+  cards: Escalation[];
   /** Every module, so a negative supervisor key can be named. */
   modules: SupervisedModule[];
 }

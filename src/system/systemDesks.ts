@@ -65,7 +65,7 @@ import { BotPrRiskDesk } from '../botPrs/riskDesk.js';
 import type { Fleet } from './systemFleet.js';
 import type { Channels } from './system.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export type IntakeDesks = ReturnType<typeof buildIntakeDesks>;
 
@@ -249,7 +249,7 @@ function appErrorReader(config: Config, opts: BuildOptions, base: Foundation): A
 
 export type LessonDesks = ReturnType<typeof buildLessonDesks>;
 
-/** → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+/** → docs/spec/repo-lessons.md#the-record-and-the-desk */
 export function buildLessonDesks(config: Config, base: Foundation) {
   const { store, sink, errors, connector, watchLabel, lessonReading } = base;
   const lessonPrs = new LessonPrReading({ source: connector, errors });
@@ -347,7 +347,7 @@ function buildRemoteValidationDesks(
 
   // A tenant preparation the last process left open. The command outlives the harness, so one still
   // running is followed, and only one that is gone is closed as not knowable from here.
-  // → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+  // → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
   remoteRuns.resumeTenantPrepares();
 
   const remoteIntents = new RemoteIntentDesk({

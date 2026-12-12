@@ -10,23 +10,23 @@ import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
 import { withOffered } from '../supervisor/menus.js';
 
-/** The current ranking's urgent asks; none while priorities is off. → docs/spec/14-priorities.md#urgent-asks */
+/** The current ranking's urgent asks; none while priorities is off. → docs/spec/priorities.md#urgent-asks */
 export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<string, string> {
   return system.config.priorities.enabled ? system.store.rankings.urgentAsks() : new Map();
 }
 
-// → docs/spec/16-http-api.md#sections
+// → docs/spec/http-api.md#sections
 
 /**
  * Parts with a pull request open and no description written, which is the rail's ask. Read here
  * rather than derived in the cockpit: the described set is not on the wire. Open is the cut the
- * store cannot make. → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+ * store cannot make. → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
  */
 export function undescribedParts(store: Store, open: Set<number>): UndescribedPart[] {
   return store.prDescriptions.undescribedOpenParts().filter((part) => open.has(part.prNumber));
 }
 
-/** Checked descriptions that found something, on pull requests still open. → docs/spec/07-pull-requests.md#what-the-check-raises */
+/** Checked descriptions that found something, on pull requests still open. → docs/spec/pull-request-descriptions.md#what-the-check-raises */
 export function descriptionFeedback(store: Store, open: Set<number>): DescriptionFeedback[] {
   return store.prDescriptions.descriptionFeedback().filter((f) => open.has(f.prNumber));
 }
@@ -42,7 +42,7 @@ export function inbox(r: Reads): Pick<CockpitState, 'escalations' | 'proposals'>
  */
 const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, (r: Reads) => Partial<AskInputs>> = {
   harness: (r) => ({
-    config: { watchLabel: r.watchLabel, desktopFolder: r.config.repoRoot },
+    config: { watchLabel: r.watchLabel, desktopFolder: r.config.repoRoot, issueSequencing: r.config.issueSequencing },
     build: r.system.updates.reading(),
     fleetStall: r.system.fleetStall.reading(),
     recovery: r.system.recovery.pending(),
@@ -56,6 +56,7 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
     },
     archivedPullRequests: r.archivedPullRequests,
     retainedRuns: r.retainedRuns(),
+    featureSequences: r.store.sequences.listFeatureSequences(),
   }),
   plans: (r) => ({
     plans: r.wirePlans,
@@ -91,7 +92,7 @@ export function prReadInputs(r: Reads): PrReadInputs {
   };
 }
 
-/** Every other section feeds the asks. → docs/spec/16-http-api.md#the-asks-section */
+/** Every other section feeds the asks. → docs/spec/http-api.md#the-asks-section */
 export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partial<CockpitState>): AskInputs {
   const inputs: Partial<AskInputs> = { ...out, refUrls: r.refUrls };
   for (const [section, read] of Object.entries(ASK_READS) as [StateSection, (r: Reads) => Partial<AskInputs>][]) {
@@ -100,7 +101,7 @@ export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partia
   return inputs as AskInputs;
 }
 
-/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/05-reaching-the-operator.md#a-conversation */
+/** The `asks` and `listener` sections, as `want` names them. → docs/spec/needs-you.md#the-wait, docs/spec/reaching-the-operator.md#a-conversation */
 export function askSections(
   system: System,
   r: Reads,

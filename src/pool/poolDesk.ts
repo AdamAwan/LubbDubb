@@ -7,7 +7,7 @@ import { utcDay } from '../primitives.js';
 import { parsePoolDocument, poolContentHash, poolStaleBefore } from './document.js';
 import type { PoolTransport } from './transport.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 export class PoolDesk {
   private polledAt: string | null = null;

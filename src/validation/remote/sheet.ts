@@ -14,7 +14,7 @@ import { handsBackAScreen, stepArea, stepDriven, stepScript } from '../steps.js'
 import { liveChecks } from '../verdict.js';
 import { selectorFault } from './runner.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 /** What the desk executes for a row, once nothing has blocked it. `null` is a row a person runs. */
 type SheetRowRun = 'state' | null;
@@ -43,7 +43,7 @@ interface SheetInput {
    * The tenant this environment resolves to, and why it has none where it has none. A one-off script
    * **acts**, so it needs one — and the harness generates and infers no tenant identifier anywhere,
    * so an environment that names none blocks the row rather than running the script somewhere it
-   * should not. → docs/spec/36-remote-validation.md#the-one-off-script
+   * should not. → docs/spec/remote-validation.md#the-one-off-script
    */
   tenant?: { tenant: string | null; blockedReason: string | null };
 }
@@ -62,7 +62,7 @@ interface SheetInput {
  * Whether a check is a row on a sheet: live, and not declined. A row the operator declined at the accept
  * gate is settled, and a sheet is a list of what is still to run — assembled, it would be pressed,
  * dispatched for and reported on, the decline undone by the one surface that never saw it. The page and
- * the bench read the same rule. → docs/spec/36-remote-validation.md#a-declined-row-is-not-on-the-sheet
+ * the bench read the same rule. → docs/spec/remote-validation.md#a-declined-row-is-not-on-the-sheet
  */
 export function onSheet(check: ValidationCheck): boolean {
   return liveChecks([check]).length === 1 && check.state !== 'declined';
@@ -157,7 +157,7 @@ function areaFault(area: string | null): string | null {
  * step's one-off script, a `screenshot` step's screen, or a `browser` step the fleet carries, which
  * the run's own agent drives. The three arms are the three ways a check names none of them, and each
  * says what would.
- * → docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 function idleReason(check: ValidationCheck, environment: EnvironmentConfig): string | null {
   const runnable = environment.validate?.browser?.runner !== undefined;
@@ -198,7 +198,7 @@ function idleReason(check: ValidationCheck, environment: EnvironmentConfig): str
  * reaped within the hour and its disappearance presents as mysterious mass failure.
  *
  * A check that only runs the reviewed suite or hands a screen back never reaches this.
- * → docs/spec/36-remote-validation.md#tenants
+ * → docs/spec/remote-validation.md#tenants
  */
 function actingTenantFault(check: ValidationCheck, tenant: SheetInput['tenant'], environment: string): string | null {
   const script = stepScript(check.steps) !== null;
@@ -266,7 +266,7 @@ export function sheetFoldLine(rows: readonly SheetFoldRow[]): string | null {
   ].join(' · ');
 }
 
-/** Why a validating environment holds no sheet for a goal. → 36-remote-validation.md#when-there-is-no-sheet */
+/** Why a validating environment holds no sheet for a goal. → docs/spec/remote-validation.md#when-there-is-no-sheet */
 export function noSheetReason(input: {
   environment: string;
   status: GoalReachStatus;

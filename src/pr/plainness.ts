@@ -1,4 +1,4 @@
-// → docs/spec/07-pull-requests.md#plain-words
+// → docs/spec/pull-requests.md#plain-words
 
 export const PLAINNESS = {
   sentenceWords: 24,

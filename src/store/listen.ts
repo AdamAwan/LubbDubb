@@ -1,6 +1,6 @@
 import type { StoreContext } from './context.js';
 
-// → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart
+// → docs/spec/needs-you.md#the-listen-loop-across-a-restart
 
 export type ListenHolder = 'listener' | 'autoSend';
 

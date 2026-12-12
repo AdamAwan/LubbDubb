@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#people-and-bots
+// → docs/spec/insights.md#people-and-bots
 
 type Split = InsightsPagePayload['page']['reviewSplit'];
 type Count = Split['people']['labels'][number];

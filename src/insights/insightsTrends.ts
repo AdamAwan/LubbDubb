@@ -11,7 +11,7 @@ import { clippedMs, median, within, type Stretch } from './agentTime.js';
 import { effortByKind, type KindInput } from './insightsEffort.js';
 import { cleanShare, countWindow, goalTimeBand, type Counting } from './insightsVitals.js';
 
-// → docs/spec/25-insights.md#trends
+// → docs/spec/insights.md#trends
 
 export const WEEK_MS = 7 * 24 * 3_600_000;
 export const TREND_WEEKS = 12;

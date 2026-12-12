@@ -1,4 +1,4 @@
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 export function appErrorTriageOrigin(runId: string): string {
   return `app-errors:triage:${runId}`;

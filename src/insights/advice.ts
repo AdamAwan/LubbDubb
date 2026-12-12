@@ -4,7 +4,7 @@ import { proofPlanAnswer } from '../supervisor/proofPlans.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 
-// → docs/spec/25-insights.md#is-the-advice-any-good
+// → docs/spec/insights.md#is-the-advice-any-good
 
 const DAY = 24 * 3_600_000;
 /** A suggestion nobody answered for this long has gone stale. */

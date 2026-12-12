@@ -11,7 +11,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#proof-plans
+// → docs/spec/source-reads.md#proof-plans
 
 const GOAL = 12;
 const FEATURE = 40;

@@ -1,11 +1,11 @@
 import type { LabelQuestion } from '../types.js';
 
-// → docs/spec/25-insights.md#configuration
+// → docs/spec/insights.md#configuration
 
 export interface InsightsPolicy {
   bugLabels: string[];
   techDebtLabels: string[];
-  /** A project's labels per question, beyond the core list. → docs/spec/25-insights.md#labels */
+  /** A project's labels per question, beyond the core list. → docs/spec/insights.md#labels */
   labels: Partial<Record<LabelQuestion, string[]>>;
 }
 

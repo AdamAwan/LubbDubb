@@ -19,7 +19,7 @@ import { notesWrite } from './tools/notesWrite.js';
 import { timerSet } from './tools/timerSet.js';
 import { eventLines, timerLines } from './wakeMessage.js';
 
-// → docs/spec/37-the-local-queue.md#the-environment-supervisor
+// → docs/spec/local-queue.md#the-environment-supervisor
 
 export const ENVIRONMENT_TOOL_NAMES = [
   'local_queue_read',

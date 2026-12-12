@@ -1,7 +1,7 @@
 import type { AppState, Issue, PrReviewThread, PrThreadState, PullRequest, TaskSummary } from '../types.js';
 import { closedPrs, goalNumber as goalNumberOf, goalOfPr } from './goalRefs.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface PrPageView {
   pr: PullRequest;

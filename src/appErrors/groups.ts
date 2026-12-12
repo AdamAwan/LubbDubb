@@ -2,7 +2,7 @@ import { DAY_MS, utcDay } from '../primitives.js';
 import type { AppErrorDay, AppErrorDetail, AppErrorGroup } from '../types.js';
 import type { AppErrorRow } from './report.js';
 
-// → docs/spec/39-app-errors.md#what-is-stored-and-for-how-long
+// → docs/spec/app-errors.md#what-is-stored-and-for-how-long
 
 /** Absent this long, a group reads `gone`; seen again after a gap this long, it reads `returned`. */
 export const QUIET_MS = 3 * DAY_MS;

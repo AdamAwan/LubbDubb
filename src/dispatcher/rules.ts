@@ -1,4 +1,4 @@
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 type RuleKind = 'rule' | 'admission' | 'terminal' | 'retired' | 'supervisor';
 
@@ -39,7 +39,7 @@ const RULES = [
     kind: 'rule',
     name: 'Test the head of the local queue',
     description:
-      "The local queue has started its head entry: the harness prepared a detached checkout of the goal's branch with the integration branch merged in, and this puts one read-only code agent on it to run the project's `test-local` skill against the goal's `local` proof items, report each step with `local_queue_step`, record each item with `evidence_record` and end with `local_queue_report`. It passes through with no supervisor pick, because the environment supervisor already put the queue in order, and ranks straight after operator-launched jobs: the machine's one environment is waiting on it. Hard limits in code kill a run that does not start, runs too long or goes quiet. → docs/spec/37-the-local-queue.md",
+      "The local queue has started its head entry: the harness prepared a detached checkout of the goal's branch with the integration branch merged in, and this puts one read-only code agent on it to run the project's local test skill (`localQueue.skill`, `test-local` by default) against the goal's `local` proof items, report each step with `local_queue_step`, record each item with `evidence_record` and end with `local_queue_report`. It passes through with no supervisor pick, because the environment supervisor already put the queue in order, and ranks straight after operator-launched jobs: the machine's one environment is waiting on it. Hard limits in code kill a run that does not start, runs too long or goes quiet. → docs/spec/local-queue.md",
   },
   {
     id: 'local-validation',
@@ -83,7 +83,7 @@ const RULES = [
     kind: 'rule',
     name: 'Answer the four questions on a pull request',
     description:
-      'Every described pull request the fleet watches \u2014 one it opened, or one a person opened and tagged for watching \u2014 gets one read-only agent per head commit to answer the four questions a reviewer must be able to answer: is this what we asked for, what can\u2019t be undone if it is wrong, what is missing, and how far it reaches if it is wrong. Each answer names what it rests on, or is `unknown` with why. It reads the diff always, and the plan, the alignment note and the signal entries where they exist. The harness writes the answers into the body as a marked block, inside the footer of one it opened or at the end of one a person opened, and replaces the block on re-answer. Only after a description exists, so the person writes first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/41-answers-on-a-pull-request.md',
+      'Every described pull request the fleet watches \u2014 one it opened, or one a person opened and tagged for watching \u2014 gets one read-only agent per head commit to answer the four questions a reviewer must be able to answer: is this what we asked for, what can\u2019t be undone if it is wrong, what is missing, and how far it reaches if it is wrong. Each answer names what it rests on, or is `unknown` with why. It reads the diff always, and the plan, the alignment note and the signal entries where they exist. The harness writes the answers into the body as a marked block, inside the footer of one it opened or at the end of one a person opened, and replaces the block on re-answer. Only after a description exists, so the person writes first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/pull-request-answers.md',
     enabled: (c) => c.prAnswers,
   },
   {
@@ -140,7 +140,16 @@ const RULES = [
     emittedBy: 'pr-ci-failing',
     name: 'Conflicts with base',
     description:
-      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Last of the concerns, for the reason the behind arm is second-to-last.',
+      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Below the other concerns but `pr-answers-fix`, for the reason the behind arm is.',
+  },
+  {
+    id: 'pr-answers-fix',
+    kind: 'rule',
+    emittedBy: 'pr-ci-failing',
+    enabled: (c) => c.prAnswers,
+    name: 'Close what the four questions found',
+    description:
+      'A pull request the harness opened whose answers on its current head name a `fix` \u2014 a small change on the branch that would turn a 🟡 or 🔴 answer green: the missing test or spec update, a feature flag that bounds the reach, a down migration that makes it undoable \u2014 gets one code agent on its branch to make those fixes. The answers agent names a fix only where it is cheap next to what it buys, so the harness aims for green without chasing it: an answer with no fix is left as it is. The push is answered again, and a fix that turned it green ends it. One origin per pull request, `pr:<n>:answers-fix`, so every round counts toward one attempt cap and the loop escalates once and stops. Never on a pull request a person opened, whose branch is theirs. Last of the concerns: review, CI and the base come first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/pull-request-answers.md#striving-for-green',
   },
   {
     id: 'pr-merge-ready',

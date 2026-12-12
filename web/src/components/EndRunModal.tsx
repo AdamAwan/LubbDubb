@@ -5,7 +5,7 @@ import { Button } from './button.js';
 import { Tag } from './tag.js';
 import { plural } from '../view/plural.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function EndRunModal({
   issueNumber,

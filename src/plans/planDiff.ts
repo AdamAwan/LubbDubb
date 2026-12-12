@@ -1,6 +1,6 @@
 import type { PlanNarrative, PlanPartInput, PlanRevision } from '../types.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 type Snapshot = { seq: number; narrative: PlanNarrative; parts: PlanPartInput[] };
 

@@ -4,7 +4,7 @@ import { checked, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { StandupsPage, StandupStarted } from '../../wire.js';
 
-// → docs/spec/17-standup.md#the-record
+// → docs/spec/standup.md#the-record
 
 const MAX_STANDUPS = 50;
 

@@ -1,7 +1,7 @@
 import type { PlanPartView, QueueItem } from '../types.js';
 import { SvgButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface Node {
   part: PlanPartView;

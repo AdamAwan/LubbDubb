@@ -9,7 +9,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 
-// → docs/spec/25-insights.md#agent-time
+// → docs/spec/insights.md#agent-time
 
 test('a span opens when an agent starts, closes when it parks, and reopens when it runs again', () => {
   const store = new Store(':memory:');

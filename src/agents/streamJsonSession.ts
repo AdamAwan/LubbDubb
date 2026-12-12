@@ -9,7 +9,7 @@ import type { AccountRateLimits, AgentUsage, ApiErrorReading, RateLimitWindow } 
 import { debugLog } from '../debug.js';
 import { inheritableEnv } from './spawnEnv.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface StreamChild {
   readonly pid: number | undefined;

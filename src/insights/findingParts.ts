@@ -1,6 +1,6 @@
 import type { Finding, FindingAction, FindingCheck, FindingLine } from '../types.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 export type Draft = Omit<Finding, 'acted'>;
 

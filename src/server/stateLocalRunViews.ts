@@ -26,7 +26,7 @@ import { isActiveTask } from '../tasks.js';
 import { mediaKind } from '../validation/media.js';
 import { groupBy } from '../primitives.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function localRunView(
   run: LocalRun | null,

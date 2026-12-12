@@ -33,12 +33,14 @@ import {
   type Mark,
   type Request,
   type SalvageReport,
+  type SlotReading,
   type Survey,
   type WorktreeEntry,
 } from './slots.js';
+import { slotReading, stashToSalvage } from './salvage.js';
 import { lockAge, lockPaths, slotNotSwitchable, STALE_LOCK_MS, staleLockCleared } from './staleLocks.js';
 
-// → docs/spec/09-execution.md#worktrees
+// → docs/spec/worktrees.md
 
 export interface Worktrees {
   ensure(branch: string, base?: string): Promise<string>;
@@ -48,6 +50,7 @@ export interface Worktrees {
   previewCommit(ref: string): Promise<string>;
   remove(branch: string): Promise<void>;
   deleteBranch(branch: string): Promise<void>;
+  reading(): Promise<SlotReading>;
 }
 
 export class WorktreeManager implements Worktrees {
@@ -113,6 +116,16 @@ export class WorktreeManager implements Worktrees {
       return survey.spare;
     }
     return null;
+  }
+
+  reading(): Promise<SlotReading> {
+    return this.serialised(async () => {
+      const slots = await this.slots();
+      const standings = [];
+      for (const slot of slots)
+        standings.push({ slot, standing: await this.standing(slot, { readOnly: false, name: '' }) });
+      return slotReading(standings, this.nextSlotPath(slots) !== null);
+    });
   }
 
   private serialised<T>(work: () => Promise<T>): Promise<T> {
@@ -299,7 +312,7 @@ export class WorktreeManager implements Worktrees {
     for (const slot of blocked) {
       if (!slot.stuck) continue;
       try {
-        const ref = await this.stash(slot.path);
+        const ref = await stashToSalvage(this.repoRoot, slot.path);
         freed += 1;
         notes.push(ref === null ? `${slot.path} (nothing left to save)` : `${slot.path} → ${ref}`);
         if (ref !== null) this.errors?.record({ source: 'cycle', message: salvaged(slot.path, ref) });
@@ -310,26 +323,6 @@ export class WorktreeManager implements Worktrees {
       }
     }
     return { freed, notes };
-  }
-
-  private async stash(dir: string): Promise<string | null> {
-    const before = await this.stashTip();
-    await runGit(dir, ['stash', 'push', '--include-untracked', '--message', `lubbdubb: reclaimed ${basename(dir)}`]);
-    const tip = await this.stashTip();
-    if (tip === null || tip === before) return null;
-    const ref = `${SALVAGE_REFS}/${basename(dir)}/${tip.slice(0, 12)}`;
-    await this.git(['update-ref', ref, tip]);
-    if ((await this.stashTip()) === tip) await this.git(['stash', 'drop']);
-    return ref;
-  }
-
-  private async stashTip(): Promise<string | null> {
-    try {
-      const { stdout } = await this.git(['rev-parse', '--verify', '--quiet', 'refs/stash']);
-      return stdout.trim() || null;
-    } catch {
-      return null;
-    }
   }
 
   private async handedOver(dir: string, req: Request): Promise<boolean> {
@@ -498,7 +491,7 @@ export class WorktreeManager implements Worktrees {
       return stdout.trim();
     }
     // A base the clone does not hold is refused, never fetched for: on a partial clone the lazy
-    // fetch of one commit is its whole history. → docs/spec/09-execution.md#a-missing-base-is-refused
+    // fetch of one commit is its whole history. → docs/spec/git.md#a-missing-base-is-refused-never-fetched-for
     const startPoint = await resolveCommit(this.repoRoot, base, { noLazyFetch: true });
     if (!startPoint)
       throw new Error(
@@ -594,5 +587,3 @@ export function defaultPoolSize(cap: number): number {
 const HARNESS_ARTEFACTS = '.lubbdubb';
 
 const HANDLES_SETTLE_MS = 500;
-
-const SALVAGE_REFS = 'refs/lubbdubb/salvage';

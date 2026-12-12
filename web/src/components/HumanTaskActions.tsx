@@ -6,7 +6,7 @@ import { Button, ButtonRow, expected, refusing } from './button.js';
 import type { ButtonLook } from './button.js';
 import { logUsage } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type Verb = 'done' | 'declined' | 'close';
 

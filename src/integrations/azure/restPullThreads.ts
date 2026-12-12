@@ -1,7 +1,7 @@
 import type { AzCommentRef } from './azureDevOpsApi.js';
 import { withApiVersion, type AzureTransport } from './azureTransport.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export class RestPullThreads {
   constructor(

@@ -11,7 +11,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { listRunCaptures, runCaptureDir } from '../../localQueue/captures.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, ctx: RouteContext): void {
   registerArtifactFiles(app, ctx);
@@ -106,7 +106,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
    * The screen a `screenshot` step handed back. The file **name** is never a parameter: it is read
    * off the check's own row, so the only thing a caller can name is a check — a capture is held with
    * the goal's validation directory, which also holds its resources, and a route that took a name
-   * would serve any of them. → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+   * would serve any of them. → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
    */
   app.get(
     '/validation-captures/:originRef/:checkId',
@@ -132,7 +132,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
    *
    * The file name is no more a parameter here than it is on the check's route — it is read off the
    * reading, and the goal it resolves against comes off the reading too.
-   * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+   * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
    */
   app.get(
     '/validation-captures/run/:runId/:rowId',
@@ -152,7 +152,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
 
   /**
    * A remote run's video. The file name is never a parameter: it is read off the run's own row, so
-   * the only thing a caller can name is a run. → docs/spec/36-remote-validation.md#the-runs-recording
+   * the only thing a caller can name is a run. → docs/spec/remote-validation.md#the-runs-recording
    */
   app.get(
     '/validation-captures/recording/:runId',
@@ -172,7 +172,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
 
   /**
    * A supervisor worker's capture, a screenshot or a video. The file name is read off the evidence
-   * row, so a caller names only a goal and a row. → docs/spec/04-post-merge.md#evidence
+   * row, so a caller names only a goal and a row. → docs/spec/post-merge.md#evidence
    */
   app.get(
     '/validation-captures/evidence/:goal/:id',
@@ -193,7 +193,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
   /**
    * A local queue run's video or screenshot. The name must be one the run's own capture folder lists,
    * which holds only media, so nothing else in the goal's directory can be named.
-   * → docs/spec/37-the-local-queue.md#what-a-run-records
+   * → docs/spec/local-queue.md#what-a-run-records
    */
   app.get(
     '/validation-captures/local/:entry/:name',
@@ -269,7 +269,7 @@ export function remoteCaptureSignerFor(key: Buffer): (runId: string, rowId: stri
  * minted per boot (`src/server/app.ts`), so a posted link stops verifying at the next restart — which
  * is why the comment's **prose** is what it really carries — and the URL is a bearer capability, which
  * is why its subject is this one `(run, row)` and nothing wider.
- * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+ * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
  */
 export function remoteCaptureLinkSignerFor(key: Buffer): (runId: string, rowId: string) => string {
   return (runId, rowId) =>
@@ -341,7 +341,7 @@ function sendGoalFile(
 
 /**
  * A validation file, sandboxed, or the one byte range asked for — what lets a `<video>` seek before
- * it has loaded. → docs/spec/16-http-api.md#byte-ranges
+ * it has loaded. → docs/spec/http-api.md#byte-ranges
  */
 function streamFile(req: FastifyRequest, reply: FastifyReply, file: string): FastifyReply {
   const size = statSync(file).size;

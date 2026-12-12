@@ -2,7 +2,7 @@ import { inIssueOriginFamily, issueOriginNumber, issueOriginRef, issueSubtreeNum
 import { normalizeAreaPath } from '../intake/placement.js';
 import type { GoalKind } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const GOAL_APPRAISAL_VERDICTS = ['workable', 'unclear'] as const;
 

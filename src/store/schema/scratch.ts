@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS retrospectives (
   misses_at  TEXT                     -- first retro_submit that answered misses; null never did
 );
 
--- A retrospective's structured misses → docs/spec/41-repo-lessons.md#retrospective-misses
+-- A retrospective's structured misses → docs/spec/repo-lessons.md#retrospective-misses
 CREATE TABLE IF NOT EXISTS retro_misses (
   id         TEXT PRIMARY KEY,
   origin_ref TEXT NOT NULL,           -- the retrospective's goal, "issue:12"

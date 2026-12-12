@@ -10,11 +10,11 @@ import { oneLine } from '../view/needLines.js';
 import { assignAskOf, assignGroupLine, type AssignAsk } from '../view/askGroups.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * Every person on the shortlist and "Nah" are drawn alike, so declining costs no more than
- * picking. → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * picking. → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 export function assignBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const ask = assignAskOf(row, view.state);
@@ -86,7 +86,7 @@ function ShortlistButtons({
 /**
  * Several assign asks with one shortlist, answered once: every pull request is ticked, and a name
  * or "Nah" is the same write per ticked one that its own row's button makes. Untick one to leave it
- * for its own answer. → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask
+ * for its own answer. → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask
  */
 export function AssignGroup({
   asks,
@@ -189,7 +189,7 @@ function PersonButton({
 
 /**
  * The shortlist is a hint, not the limit: anyone the tracker would take is a search away.
- * → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 function AssigneeSearch({
   shortlisted,

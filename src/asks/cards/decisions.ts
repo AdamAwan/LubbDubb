@@ -2,7 +2,7 @@ import type { Proposal } from '../../types.js';
 import type { AskDraft, AskInputs } from '../queue.js';
 import { agentParked, authoredFrame, escalationOf, goalTag, type AskFrame, type FamilyCards } from './card.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 function proposalOf(row: AskDraft, inputs: AskInputs): Proposal | undefined {
   const escalation = escalationOf(row, inputs);

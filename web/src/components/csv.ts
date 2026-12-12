@@ -1,4 +1,4 @@
-// → docs/spec/25-insights.md#records
+// → docs/spec/insights.md#records
 
 type CsvCell = string | number | null;
 

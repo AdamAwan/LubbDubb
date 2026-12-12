@@ -1,4 +1,4 @@
-// → docs/spec/09-execution.md
+// → docs/spec/git.md
 
 const queues = new Map<string, Promise<unknown>>();
 

@@ -51,7 +51,7 @@ import type {
 } from '../integration.js';
 import type { FakeWorld, FakeWorldStore } from './fakeWorld.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const KINDS: ReadonlySet<InjectableEvent['kind']> = new Set([
   'new_pr',

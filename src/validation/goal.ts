@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { ValidationVerdict } from '../types.js';
 import { outstandingChecks, validationVerdict } from './verdict.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export interface GoalValidation {
   verdict: ValidationVerdict;

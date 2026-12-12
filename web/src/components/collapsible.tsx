@@ -2,7 +2,7 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 import type { ControlUsage, UsageSubject } from '../types.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export type FoldSubject = {
   [S in UsageSubject]: `${S}.expand` | `${S}.close` extends ControlUsage ? S : never;

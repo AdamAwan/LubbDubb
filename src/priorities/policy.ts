@@ -1,6 +1,6 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
 
-// → docs/spec/14-priorities.md#configuration
+// → docs/spec/priorities.md#configuration
 
 export interface PrioritiesPolicy {
   enabled: boolean;

@@ -1,6 +1,6 @@
 import type { ListenItem, ListenerView } from '../types.js';
 
-// → docs/spec/44-needs-you.md#the-wait
+// → docs/spec/needs-you.md#the-wait
 
 export function sameItem(a: ListenItem, b: ListenItem): boolean {
   switch (a.kind) {

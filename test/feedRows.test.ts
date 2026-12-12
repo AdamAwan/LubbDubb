@@ -10,7 +10,7 @@ import { ScriptedBrain } from './support/scriptedBrain.js';
 import { REPO_ROOT } from './support/paths.js';
 import { buildSystem } from './support/system.js';
 
-// → docs/spec/06-feed.md#rows
+// → docs/spec/feed.md#rows
 
 const GOAL = 7;
 const REASONING = 'Thinking it over: the pull request looks risky, so I lean towards holding.';

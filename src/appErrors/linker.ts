@@ -17,7 +17,7 @@ import {
   type LinkFacts,
 } from './link.js';
 
-// → docs/spec/39-app-errors.md#where-it-is-computed
+// → docs/spec/app-errors.md#where-it-is-computed
 
 const LINK_DEADLINE_MS = 5_000;
 const DIFF_CONCURRENCY = 4;

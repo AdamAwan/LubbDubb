@@ -3,7 +3,7 @@ import type { Store } from './store/store.js';
 import type { HumanTask, PlanPart } from './types.js';
 import { goalValidation } from './validation/goal.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 type HumanTaskSettleInput = {
   id: string;
@@ -19,7 +19,7 @@ type SettledListener = (task: HumanTask) => void;
 
 const settledListeners = new WeakMap<object, SettledListener[]>();
 
-/** Hears every task `settleHumanTask` settles on this store. → docs/spec/05-reaching-the-operator.md#the-answer */
+/** Hears every task `settleHumanTask` settles on this store. → docs/spec/reaching-the-operator.md#the-answer */
 export function onHumanTaskSettled(store: Store, listener: SettledListener): void {
   settledListeners.set(store, [...(settledListeners.get(store) ?? []), listener]);
 }

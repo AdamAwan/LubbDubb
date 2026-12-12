@@ -1,4 +1,4 @@
-// → docs/spec/42-previews.md#the-decision
+// → docs/spec/previews.md#the-decision
 
 export interface Preview {
   id: number;

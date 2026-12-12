@@ -12,7 +12,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const POOL_RETIRED_TABLES: readonly string[] = ['pool_claims'];
 
@@ -314,7 +314,7 @@ function digestSections(document: PoolDigestDocument): [PoolDigestSection, reado
     // work. The declaration is the publisher's because only it knows what scoped its
     // world. Cutting here rather than in the fold makes a reader that forgot the rule
     // unreachable, which is what `byCheck` does with its project argument.
-    // -> docs/spec/28-cross-fleet-pool.md
+    // -> docs/spec/pool.md
     ['throughput', document.byThroughput.filter((row) => poolable.has(row.key))],
   ];
 }

@@ -1,6 +1,6 @@
 import type { EnvironmentHealthState, EnvironmentHealthTier } from '../types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 const MAX_REASONS = 12;
 

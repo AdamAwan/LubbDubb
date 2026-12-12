@@ -4,7 +4,7 @@ import type { ExtensionHost } from '../../extensions/host.js';
 import type { ExtensionSlots } from '../../extensions/slots.js';
 import type { Issue } from '../../types.js';
 
-// → docs/spec/22-feature-supervisor.md#which-feature
+// → docs/spec/feature-supervisor.md#which-feature
 
 /** An answer, or `unknown` where the extension could not give one: an unknown never moves a goal. */
 type FeatureAnswer = { feature: number | null } | 'unknown';

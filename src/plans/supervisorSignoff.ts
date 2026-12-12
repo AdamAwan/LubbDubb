@@ -1,7 +1,7 @@
 import type { Action, PlanCaveat, Proposal } from '../types.js';
 import { proposedCaveats } from './planCaveats.js';
 
-// → docs/spec/03-moves.md#a-plan-goes-straight-to-the-operator
+// → docs/spec/moves.md#a-plan-goes-straight-to-the-operator
 
 const UNSIGNED = 'supervisor';
 const CONCERNS = 'supervisor-concerns';

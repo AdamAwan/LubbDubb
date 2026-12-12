@@ -4,7 +4,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { RawAction, StageContext } from './context.js';
 import { workItemRelease } from './workItemRelease.js';
 
-// → docs/spec/05-dispatcher.md (rule `work-item-back-to-pickup`)
+// → docs/spec/dispatch.md (rule `work-item-back-to-pickup`)
 
 export function workItemBackToPickup(s: StageContext): void {
   if (!s.workItemStates) return;

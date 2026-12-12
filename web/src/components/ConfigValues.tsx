@@ -8,7 +8,7 @@ import { Row, type Draft } from './ConfigRow.js';
 import { chosenIn, configured, parseValue, render, stagedFor, unmetRequirements, type Unmet } from './configEntries.js';
 import { FoldToggle } from './collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface Staged {
   set: Record<string, unknown>;

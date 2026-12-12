@@ -6,7 +6,7 @@ import type { Issue, Plan, WatchPlanRecord } from '../../types.js';
 import type { DispatchRuleId } from '../rules.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rules `validation-plan` and `watch-plan`)
+// → docs/spec/dispatch.md (rules `validation-plan` and `watch-plan`)
 
 /**
  * The shape `validation-plan` and `watch-plan` share: a goal parked as delivered, with a plan, that is still

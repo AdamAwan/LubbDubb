@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { TranscriptEntry, TranscriptUsage } from '../types.js';
 
-// → docs/spec/06-feed.md#the-transcript
+// → docs/spec/feed.md#the-transcript
 
 const ENTRY_CHARS = 8000;
 

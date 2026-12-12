@@ -20,7 +20,7 @@ import { retainedDays } from './groups.js';
 import { appErrorKey } from './key.js';
 import { appErrorCount, appErrorReading, STATE_RANK } from './states.js';
 
-// → docs/spec/39-app-errors.md#on-the-wire
+// → docs/spec/app-errors.md#on-the-wire
 
 interface AppErrorsViewInput {
   environments: readonly EnvironmentConfig[];

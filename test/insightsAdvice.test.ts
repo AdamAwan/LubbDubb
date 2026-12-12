@@ -4,7 +4,7 @@ import { adviceDeclined, adviceRecords, buildAdviceSplit } from '../src/insights
 import type { FindingsInput } from '../src/insights/findings.js';
 import type { Escalation, SupervisorLevel } from '../src/types.js';
 
-// → docs/spec/25-insights.md#is-the-advice-any-good
+// → docs/spec/insights.md#is-the-advice-any-good
 
 const DAY = 24 * 3_600_000;
 const NOW = Date.parse('2026-12-09T12:00:00.000Z');

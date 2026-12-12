@@ -20,7 +20,7 @@ import type { Issue, IssueDelivery, RemoteReading, ValidationCheckInput, Validat
 
 /*
  * Folding the report into readings, and saying so.
- * → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+ * → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
  *
  * Every system here injects `FakeStateReader`, `FakeTenantKeeper`, `FakeEnvironmentProber` and
  * `FakeWorktreeManager`. The defaults are the command implementations and the real worktree manager,

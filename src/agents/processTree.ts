@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export type ProcessReaper = (pid: number) => void;
 

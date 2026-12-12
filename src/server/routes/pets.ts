@@ -5,7 +5,7 @@ import { checked, IdParams, optionalText, requiredBoolean } from '../validation.
 import type { RouteContext } from './context.js';
 import { PET_CATALOGUE } from '../../pets/compendium.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { pets } = system;

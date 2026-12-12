@@ -4,7 +4,7 @@ import type { AskKind } from './askRow.js';
 import type { AskDraft, AskInputs } from './queue.js';
 import { agentLabelOf, askTitle, goalOf, oneLine, opensAt } from './lines.js';
 
-// → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+// → docs/spec/cockpit.md#the-ask-queue
 
 export function partHolding(planId: string, slug: string, parts: readonly PlanPart[]): number {
   return parts.filter((p) => p.status !== 'retired' && p.planId === planId && p.dependsOn.includes(slug)).length;
@@ -33,7 +33,7 @@ function proposedCheckTitles(proposal: Proposal): string[] {
   return titles;
 }
 
-/** → docs/spec/17-cockpit.md#a-check-set-ask-is-named-by-its-checks */
+/** → docs/spec/cockpit.md#a-check-set-ask-is-named-by-its-checks */
 function checkSetLine(proposal: Proposal): string {
   const titles = proposedCheckTitles(proposal);
   const [first] = titles;

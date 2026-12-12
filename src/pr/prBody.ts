@@ -1,6 +1,6 @@
 import { PLAINNESS, plainnessRefusal, readingEase } from './plainness.js';
 
-// → docs/spec/07-pull-requests.md#the-body-is-not-templated
+// → docs/spec/pull-requests.md#the-body-is-not-templated
 
 export const PR_BODY = {
   bullets: 5,

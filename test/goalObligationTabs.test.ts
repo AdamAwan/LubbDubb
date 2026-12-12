@@ -13,7 +13,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 
 // The goal page's tabs are the obligations a goal owes, each naming the environment that
 // carries it — derived from `arrival.opens` and the `watch` block, never hard-coded.
-// → docs/spec/17-cockpit.md#the-panes
+// → docs/spec/cockpit.md#the-panes
 
 const TEST: EnvironmentConfig = {
   name: 'test',

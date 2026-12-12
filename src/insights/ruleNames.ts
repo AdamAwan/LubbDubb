@@ -1,6 +1,6 @@
 import { DISPATCH_RULES, type DispatchRuleId } from '../dispatcher/rules.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export function isDispatchRule(rule: string): rule is DispatchRuleId {
   return Object.hasOwn(DISPATCH_RULES, rule);

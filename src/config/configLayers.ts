@@ -1,6 +1,6 @@
 import type { Config } from './config.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export function envLayer(): Partial<Config> {
   const fromEnv: Partial<Config> = {};
@@ -45,6 +45,7 @@ export const DEEP_MERGED_BLOCKS = [
   'localRun',
   'localValidation',
   'localQueue',
+  'skillPlugin',
   'lessons',
   'insights',
   'remoteValidation',

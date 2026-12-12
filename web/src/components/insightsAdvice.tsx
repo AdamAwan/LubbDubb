@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#is-the-advice-any-good
+// → docs/spec/insights.md#is-the-advice-any-good
 
 type Advice = InsightsPagePayload['page']['advice'];
 type Tally = Advice['byLevel'][number];

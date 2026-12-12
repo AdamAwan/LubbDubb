@@ -5,7 +5,7 @@ import { supervisorMenus } from '../../supervisor/menus.js';
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/03-moves.md#lifting-a-cooldown
+// → docs/spec/moves.md#lifting-a-cooldown
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { store, harness } = system;

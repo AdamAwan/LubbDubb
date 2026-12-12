@@ -3,7 +3,7 @@ import type { EnvironmentConfig } from '../environments/policy.js';
 import type { ReadRun, SourceScript, StandingRead } from '../types.js';
 import { conditionText, readLabel } from './condition.js';
 
-// → docs/spec/26-source-reads.md#in-the-wake-message
+// → docs/spec/source-reads.md#in-the-wake-message
 
 export interface ReadsWakeInput {
   scripts: readonly SourceScript[];

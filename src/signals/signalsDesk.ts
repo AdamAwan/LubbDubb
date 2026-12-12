@@ -10,7 +10,7 @@ import type { SignalsBrain } from './brain.js';
 import { renderSignalsMessage, type SignalOwners } from './message.js';
 import type { SignalsPolicy } from './policy.js';
 
-// → docs/spec/20-signals.md#when-it-wakes
+// → docs/spec/signals.md#when-it-wakes
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;

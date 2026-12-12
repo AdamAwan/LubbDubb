@@ -8,7 +8,7 @@ import { DesktopLink } from './DesktopLink.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 
-// → docs/spec/16-inbox.md#later
+// → docs/spec/inbox.md#later
 
 export const INBOX_KIND: Record<InboxItemKind, { label: string; tone: TagTone }> = {
   work: { label: 'Work', tone: 'blue' },

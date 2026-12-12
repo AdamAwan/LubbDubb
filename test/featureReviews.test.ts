@@ -16,7 +16,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/22-feature-supervisor.md#the-plan, #the-whole, #building-to-the-ruling
+// → docs/spec/feature-supervisor.md#the-plan, #the-whole, #building-to-the-ruling
 
 const FEATURE = 50;
 const GOAL = 12;

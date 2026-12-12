@@ -16,7 +16,7 @@ import { TimeLeft } from './Elapsed.js';
 import { Tag, type TagTone } from './tag.js';
 import { Page } from './Page.js';
 
-// → docs/spec/37-bot-prs.md#the-tab
+// → docs/spec/bot-prs.md#the-tab
 
 const REFRESH_MS = 60_000;
 

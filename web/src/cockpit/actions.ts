@@ -3,8 +3,6 @@ import type {
   TenantCommandOutput,
   GoalWatchDeclaration,
   FaultReports,
-  FilingTargetProbe,
-  IssueFiled,
   RecoveryVerdict,
   UpgradeAction,
   SnoozeTarget,
@@ -18,7 +16,7 @@ import type { FeatureMode, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type ValidationAct =
   | { kind: 'result'; result: 'passed' | 'failed'; note: string }
@@ -99,12 +97,12 @@ export interface CockpitActions {
   saveWatchCheck(issueNumber: number, check: GoalWatchDeclaration): Promise<string[]>;
   deleteWatchCheck(issueNumber: number, checkId: string): Promise<void>;
   extendWatch(issueNumber: number, environment: string): Promise<void>;
-  /** A person's answer to a reading only they can take. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** A person's answer to a reading only they can take. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   answerWatchAsk(id: string, answer: string, presence: string | null): Promise<void>;
   /** Writes the watch's outcome to the goal's discussion file; the link that calls it opens `/lubbdubb:discuss <n>` itself. */
   discussWatchOutcome(issueNumber: number): Promise<void>;
   setValidation(issueNumber: number, checkId: string, act: ValidationAct): Promise<void>;
-  /** Mark these checks passed in one write. → docs/spec/20-validation.md#marking-them-all-passed */
+  /** Mark these checks passed in one write. → docs/spec/validation.md#marking-them-all-passed */
   passValidation(issueNumber: number, checkIds: string[]): Promise<void>;
   viewPlan(planId: string | null): void;
   regroupPlanView(on: boolean): void;
@@ -119,7 +117,7 @@ export interface CockpitActions {
    * alone drops the pane and leaves
    * the landing to the lifecycle rule, which sends a goal whose checks have begun to
    * Validate however the press was about its plan — an ask that opens a pane it is not
-   * drawn in, with nothing red. → docs/spec/17-cockpit.md#which-pane-opens
+   * drawn in, with nothing red. → docs/spec/cockpit.md#which-pane-opens
    */
   openGoalPane(ref: string, pane: GoalTab): void;
   selectPr(prNumber: number | null): void;
@@ -228,7 +226,7 @@ export interface CockpitActions {
   setIssueWatched(issueNumber: number, watched: boolean): Promise<void>;
   setIssueState(issueNumber: number, state: string): Promise<void>;
   setGoalPriority(issueNumber: number, priority: boolean): Promise<void>;
-  /** Snoozes a goal until `until`, or until woken where null; `snoozed` false wakes it. → docs/spec/44-snooze.md */
+  /** Snoozes a goal until `until`, or until woken where null; `snoozed` false wakes it. → docs/spec/snooze.md */
   snoozeGoal(issueNumber: number, snoozed: boolean, until: string | null): Promise<void>;
   liftCooldown(issueNumber: number, origins: string[]): Promise<void>;
   setIssueProfile(issueNumber: number, profile: string | null): Promise<void>;
@@ -252,16 +250,12 @@ export interface CockpitActions {
 
   raiseBug(issueNumber: number, summary: string, title?: string): Promise<void>;
 
-  probeFilingTarget(): Promise<FilingTargetProbe>;
-
   loadFaultReports(): Promise<FaultReports>;
-
-  raiseIssue(title: string, body: string, watch: boolean): Promise<IssueFiled>;
 
   dismissRun(issueNumber: number, note?: string): Promise<void>;
 
   fetchWorkSubtree(ref: string): Promise<{ nodes: WorkNodeView[] }>;
 
-  /** Called from the Needs you page and nowhere else. → docs/spec/44-needs-you.md#scope */
+  /** Called from the Needs you page and nowhere else. → docs/spec/needs-you.md#scope */
   listenSend(item: ListenItem): Promise<void>;
 }

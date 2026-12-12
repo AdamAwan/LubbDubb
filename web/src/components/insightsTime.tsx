@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth } from './insightsText.js';
 
-// → docs/spec/25-insights.md#where-the-time-goes
+// → docs/spec/insights.md#where-the-time-goes
 
 type Time = InsightsPagePayload['page']['time'];
 type Stage = Time['stages'][number];

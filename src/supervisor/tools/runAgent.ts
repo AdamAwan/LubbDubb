@@ -17,7 +17,7 @@ import {
 } from './context.js';
 import { pickRoomRefusal } from './picks.js';
 
-// → docs/spec/03-moves.md#free-moves
+// → docs/spec/moves.md#free-moves
 
 const schema = z.object({
   kind: z

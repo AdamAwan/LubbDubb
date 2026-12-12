@@ -7,7 +7,7 @@ import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
 import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './featureReviews.js';
 
-// → docs/spec/22-feature-supervisor.md#which-feature
+// → docs/spec/feature-supervisor.md#which-feature
 
 /** How long an answer to "which feature" stands before a goal is asked about again. */
 const REASK_MS = 60 * 60_000;

@@ -6,7 +6,7 @@ import type { InboxBrain } from './runner.js';
 import { parseSort } from './sortAnswer.js';
 import { renderSortMessage } from './sortMessage.js';
 
-// → docs/spec/16-inbox.md#sorting-a-drop
+// → docs/spec/inbox.md#sorting-a-drop
 
 const HOUR_MS = 60 * 60_000;
 

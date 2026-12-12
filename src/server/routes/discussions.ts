@@ -11,7 +11,7 @@ import { goalWatchOutcome, readGoalWatchRecords } from '../stateEnvironmentViews
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md, docs/spec/40-discussions.md#in-the-cockpit
+// → docs/spec/http-api.md, docs/spec/discussions.md#in-the-cockpit
 
 const EntryParams = IssueNumberParams.extend({ id: z.string().min(1) });
 
@@ -25,7 +25,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  /** → docs/spec/16-inbox.md#private-until-shared */
+  /** → docs/spec/inbox.md#private-until-shared */
   app.post(
     '/api/discussions/:number/entries/:id/share',
     checked({ params: EntryParams }, ({ params, reply }) => {
@@ -37,7 +37,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  /** → docs/spec/29-post-deploy-watch.md#discussing-an-outcome */
+  /** → docs/spec/post-merge.md#discussing-an-outcome */
   app.post(
     '/api/discussions/:number/watch-outcome',
     checked({ params: IssueNumberParams }, ({ params, reply }) => {

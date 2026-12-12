@@ -11,7 +11,7 @@ import type { SupervisorToolName } from '../tools.js';
 
 type ToolName = SupervisorToolName | FleetToolName | FeatureToolName | ModuleToolName | EnvironmentToolName;
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 export interface SupervisorCaller {
   goal: number;

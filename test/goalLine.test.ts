@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
-import { allWorking, branchesOpen, goalLine, shownParts, type LineGoal } from '../web/src/view/goalLine.js';
+import {
+  allWorking,
+  branchesOpen,
+  foldedOwner,
+  goalLine,
+  shownParts,
+  type LineGoal,
+} from '../web/src/view/goalLine.js';
 import { buildAskQueue } from '../src/asks/queue.js';
 import { withAsks } from './support/asks.js';
 
@@ -307,4 +314,46 @@ test('a goal whose planner or appraiser is out stands at Plan or Intake, not Bui
   assert.equal(at('issue:332:plan', 'planning'), 1, 'the planner');
   assert.equal(at('issue:332:appraisal', 'eligible'), 0, 'the appraiser');
   assert.equal(at('issue:332', 'eligible'), 2, 'an agent on the goal itself is building');
+});
+
+test('a folded owner carries every ask and agent under it as one train, at the first busy station', () => {
+  const goals = goalLine(view()).goals;
+  const order = new Map(
+    goals.flatMap((g) => g.asks.concat(g.parts.flatMap((p) => p.asks))).map((a, i) => [a.id, i + 1]),
+  );
+  const asks = goals.flatMap((g) => g.asks.length + g.parts.reduce((n, p) => n + p.asks.length, 0));
+  const train = foldedOwner('module:', 'Everything', goals, order);
+  assert.ok(train !== null);
+  assert.equal(
+    train.asks.length,
+    asks.reduce((a, b) => a + b, 0),
+    'no ask goes out of sight in a fold',
+  );
+  assert.deepEqual(
+    train.asks.map((a) => order.get(a.id)),
+    [...train.asks.map((a) => order.get(a.id))].sort((a, b) => (a ?? 0) - (b ?? 0)),
+    'in queue order',
+  );
+  assert.equal(
+    train.working.length,
+    goals.reduce((n, g) => n + allWorking(g).length, 0),
+    'nor an agent',
+  );
+  const busy = goals.filter((g) => g.stopped || allWorking(g).length > 0).map((g) => g.at);
+  assert.equal(train.at, Math.min(...busy));
+  assert.equal(train.state, 'stopped');
+  assert.equal(foldedOwner('module:', 'Nothing', [], order), null);
+});
+
+test('a folded owner leaves a snoozed goal out of its train, as the open line does', () => {
+  const goals = goalLine(view()).goals;
+  const live = goals.find((g) => g.asks.length > 0);
+  assert.ok(live !== undefined, 'the fixture holds a goal stopped on an ask');
+  const snoozed = { ...live, snoozed: { until: null }, state: 'snoozed' as const };
+  assert.equal(foldedOwner('feature::1', 'Only snoozed', [snoozed], new Map()), null);
+  const other = goals.find((g) => g !== live && g.asks.length === 0 && allWorking(g).length === 0);
+  if (other !== undefined) {
+    const train = foldedOwner('feature::1', 'Mixed', [snoozed, other], new Map());
+    assert.equal(train?.asks.length, 0, 'the snoozed goal’s ask is not a stop');
+  }
 });

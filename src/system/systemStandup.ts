@@ -8,7 +8,7 @@ import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
-// → docs/spec/17-standup.md
+// → docs/spec/standup.md
 
 export function buildStandup(
   config: Config,

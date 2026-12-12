@@ -3,7 +3,7 @@ import type { SupervisorDeps } from '../deps.js';
 import { moduleContextFor } from '../module/modules.js';
 import { featureContextFor } from './features.js';
 
-// → docs/spec/22-feature-supervisor.md#building-to-the-ruling
+// → docs/spec/feature-supervisor.md#building-to-the-ruling
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config'>;
 

@@ -1,7 +1,7 @@
 import { sentence } from '../primitives.js';
 import type { EnvironmentConfig } from './policy.js';
 
-// → docs/spec/42-extensions.md#the-slots — the reading keys, each refused beside the command it replaces.
+// → docs/spec/extensions.md#the-slots — the reading keys, each refused beside the command it replaces.
 
 type EnvironmentErrors = NonNullable<EnvironmentConfig['errors']>;
 type EnvironmentWatch = NonNullable<EnvironmentConfig['watch']>;
@@ -61,7 +61,7 @@ export function validateWatchExtension(watch: EnvironmentWatch, where: string): 
     );
 }
 
-/** A release name comes only from the project's extension, so a tag where none can be named is refused. → docs/spec/18-releases.md */
+/** A release name comes only from the project's extension, so a tag where none can be named is refused. → docs/spec/releases.md */
 export function validateTagRelease(env: EnvironmentConfig, where: string): void {
   const tag = env.arrival?.tagRelease;
   if (tag !== undefined && typeof tag !== 'boolean')

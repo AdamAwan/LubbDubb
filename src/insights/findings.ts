@@ -26,7 +26,7 @@ import { adviceDeclined } from './advice.js';
 import { shippedUnchecked, type ProofFacts } from './shippedChecked.js';
 import { triageMissed, type AimedThread } from './triageAim.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

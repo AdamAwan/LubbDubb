@@ -2,7 +2,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { WorldSnapshot } from '../types.js';
 
-// → docs/spec/25-insights.md#flaky-checks
+// → docs/spec/insights.md#flaky-checks
 
 /** Each open pull request's checks, red or green, against the head commit they ran on. */
 export function recordCheckVerdicts(store: Store, world: WorldSnapshot, errors: ErrorRecorder): void {

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { subscribeThemeUnsaved, themeUnsaved } from './cockpit/theme.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 class Ticker {
   now = Date.now();

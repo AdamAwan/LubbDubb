@@ -14,7 +14,7 @@ import { snapshotRemoteSheets } from '../server/stateEnvironmentViews.js';
 import type { Foundation, LateBinding } from './systemFoundation.js';
 import type { Listener } from '../listen/listener.js';
 
-// → docs/spec/11-mcp-tools.md#the-desktop-channel
+// → docs/spec/tool-channel.md#the-desktop-channel
 
 export function buildDesktop(
   config: Config,

@@ -2,7 +2,7 @@ import type { AppState, OpenPullRequest } from '../types.js';
 import type { NeedRow } from './needsYou.js';
 import { plural } from './plural.js';
 
-// → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask
+// → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask
 
 export type AssignAsk = Required<Pick<OpenPullRequest, 'number' | 'title' | 'assignAsk'>>;
 
@@ -25,7 +25,7 @@ const sameButtons = (row: NeedRow, ask: AssignAsk): string =>
  * Folds the assign asks `key` puts together into one item, drawn where the first of them stood; a
  * group of one is the ordinary row. By default two asks with different shortlists or goals are two
  * questions and stay apart; the rail passes a constant key and folds every one.
- * → docs/spec/17-cockpit.md#every-reviewer-ask-is-one-page
+ * → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask
  */
 export function groupAsks(
   rows: readonly NeedRow[],

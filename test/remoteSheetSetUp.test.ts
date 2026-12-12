@@ -10,7 +10,7 @@ import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
 import { FakeTenantKeeper } from '../src/validation/remote/fakeTenantKeeper.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 
-// → docs/spec/36-remote-validation.md#setting-one-up-by-hand
+// → docs/spec/remote-validation.md#setting-one-up-by-hand
 
 const HALLWAY: EnvironmentConfig = {
   name: 'hallway',

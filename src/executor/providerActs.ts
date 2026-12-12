@@ -4,7 +4,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { ValidatedAction } from '../dispatcher/actions.js';
 import type { RecordOutcome } from './proposalActs.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ProviderDeps {
   store: Store;

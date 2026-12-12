@@ -4,7 +4,7 @@ import { liveParts, partsToRetire } from './parts.js';
 import { REFUSED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
 import { followupPartInput, followupSlot } from '../delivery/shortfall.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function describeProposedParts(parts: PlanPart[]): string {
   const live = liveParts(parts);

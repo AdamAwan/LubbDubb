@@ -50,8 +50,6 @@ import type {
   AppErrorSearchPayload,
   AppErrorTriagePressPayload,
   FaultReports,
-  FilingTargetProbe,
-  IssueFiled,
   PetCatalogue,
   PlanHistory,
   McpChannelPayload,
@@ -83,7 +81,7 @@ import { authFetch, del, json, post, put } from './apiTransport.js';
 export { UnauthorizedError } from './apiTransport.js';
 export type { WsClient } from './apiSocket.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const api = {
   getState: (sections?: ReadonlySet<StateSection> | null) =>
@@ -134,7 +132,7 @@ export const api = {
      is written. The part is resolved server-side from the record `open_pr` wrote, so
      the cockpit holds no mapping of its own; `originRef` comes back null for a pull
      request that is not a part's and the panel draws nothing.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   getPrDescription: (prNumber: number) =>
     authFetch(`/api/prs/${prNumber}/description`).then((r) =>
       json<{
@@ -364,8 +362,6 @@ export const api = {
     ),
   raiseBug: (issueNumber: number, summary: string, title?: string) =>
     post<{ ok: true; filing: BugFiling }>(`/api/issues/${issueNumber}/bug`, { summary, title }),
-  probeFilingTarget: () => authFetch('/api/issues/filing-target').then((r) => json<FilingTargetProbe>(r)),
-  raiseIssue: (title: string, body: string, watch: boolean) => post<IssueFiled>('/api/issues', { title, body, watch }),
   dismissRun: (issueNumber: number, note?: string) =>
     post<{ ok: true; cleared: RunClearOut }>(
       `/api/issues/${issueNumber}/dismiss-run`,
@@ -485,7 +481,8 @@ export const api = {
   startLocalRun: (issue: number, ref?: string) =>
     post<{ ok: true }>('/api/local-run', { issue, ...(ref === undefined ? {} : { ref }) }),
   getLocalQueue: () => authFetch('/api/local-queue').then((r) => json<LocalQueuePayload>(r)),
-  queueLocal: (issue: number, kind: 'test' | 'look') => post<{ ok: true }>('/api/local-queue', { issue, kind }),
+  queueLocal: (body: { issue: number; kind: 'test' | 'preview' | 'look'; ref?: string; show?: string; why?: string }) =>
+    post<{ ok: true }>('/api/local-queue', body),
   removeLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/remove`, {}),
   requeueLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/requeue`, {}),
   stopLocalQueue: () => post<{ ok: true }>('/api/local-queue/stop', {}),

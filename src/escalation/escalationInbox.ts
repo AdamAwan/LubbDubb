@@ -7,7 +7,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import { blockOf } from './blocked.js';
 import { supervisorMark } from './context.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const DEAD_AGENT_STATUSES: ReadonlySet<AgentStatus> = new Set<AgentStatus>(['done', 'failed', 'killed', 'interrupted']);
 
@@ -130,7 +130,7 @@ export class EscalationInbox extends EventEmitter {
    * Settle every merge ask whose pull request has already left the open set, and
    * withdraw the proposal under it. Run once per pulse, and idempotent.
    *
-   * → docs/spec/07-pull-requests.md#a-merge-ask-outlives-its-pull-request
+   * → docs/spec/pull-requests.md#a-merge-ask-outlives-its-pull-request
    *
    * @public reached through `HarnessDeps.escalations`, a structural seam.
    */
@@ -160,7 +160,7 @@ export class EscalationInbox extends EventEmitter {
    * Settle every open block whose issue has left the open set. Run once per pulse on
    * a fresh read, and idempotent.
    *
-   * → docs/spec/06-issue-pickup.md#blocked-parks-the-goal-for-you
+   * → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
    *
    * @public reached through `HarnessDeps.escalations`, a structural seam.
    */

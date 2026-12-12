@@ -17,7 +17,7 @@
 // from a credential file the harness rewrites at every start, and once it has
 // connected it outlives the harness: `claude` never respawns a stdio server that
 // exited, so a bridge that died with a harness restart would take the desktop
-// tools away for the rest of the session. → docs/spec/05-reaching-the-operator.md
+// tools away for the rest of the session. → docs/spec/reaching-the-operator.md
 import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';

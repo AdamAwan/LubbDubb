@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/14-priorities.md#the-owners-case
+// → docs/spec/priorities.md#the-owners-case
 
 const CASE_MAX = 1000;
 

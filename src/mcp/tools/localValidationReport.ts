@@ -5,7 +5,7 @@ import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 import type { LocalValidation } from '../../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const VISITED = z
   .array(z.string())

@@ -11,6 +11,7 @@ import type {
   FindingActed,
   InsightsPage,
   LabelToDecide,
+  LayerSpend,
   LabelUse,
   McpCall,
   PrThreadLabel,
@@ -30,17 +31,26 @@ import { buildReviewSplit } from './reviewSplit.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { countFindings, type FindingsInput, type MissingResource } from './findings.js';
-import { beforeAfterLines, CHECK_MS, countCheck, returnedLine, type CheckCount } from './beforeAfter.js';
+import {
+  beforeAfterLines,
+  CHECK_MS,
+  countCheck,
+  returnedLine,
+  type CheckCount,
+  type CountInput,
+} from './beforeAfter.js';
 import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
+import { countFleet, fleetLook } from './fleetLook.js';
 import { waitedMs, type AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
+import { buildLayerSpend } from './layerSpend.js';
 import { buildAdviceSplit } from './advice.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 export const WINDOW_MS = 7 * 24 * 3_600_000;
 
@@ -161,7 +171,7 @@ function findingsInput(
   span: { window: Span; before: Span },
   askWait: { now: number | null; before: number | null },
   reviewStacks: FindingsInput['reviewStacks'],
-): FindingsInput {
+): CountInput {
   const { window, before } = span;
   return {
     now: window.to,
@@ -185,6 +195,7 @@ function findingsInput(
     advice: input.advice,
     proof: basis.proof,
     aimed: basis.aimed,
+    wakes: input.wakes,
     acted: input.acted,
   };
 }
@@ -310,6 +321,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       Array.from({ length: TREND_WEEKS }, (_, i) => now - (TREND_WEEKS - i) * WEEK_MS),
       WEEK_MS,
     ),
+    layers: layersOf(input, byGoal, window, before),
     supervisors: buildSupervisorSpend(
       input.wakes,
       (level) => input.filings.filter((f) => f.filedBy === level).length,
@@ -324,6 +336,27 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+/** Spend by layer, from the window's worker cost on each goal. */
+function layersOf(
+  input: InsightsPageInput,
+  byGoal: ReadonlyMap<number | null, { costUsd: number }>,
+  window: Span,
+  before: Span,
+): LayerSpend {
+  return buildLayerSpend(
+    {
+      usageEvents: input.usageEvents,
+      wakes: input.wakes,
+      otherTurns: input.turns
+        .filter((t) => t.kind === 'ranking' || t.kind === 'standup' || t.kind === 'signals')
+        .map((t) => ({ at: Date.parse(t.startedAt), costUsd: t.costUsd })),
+      workerUsdByGoal: new Map([...byGoal].map(([goal, r]) => [goal, r.costUsd])),
+    },
+    window,
+    before,
+  );
 }
 
 /** A finding whose last check came back says so. */
@@ -343,9 +376,13 @@ function judged(
 ): Finding[] {
   if (input.filings.length === 0) return findings;
   const counting: ModuleCountsInput = { ...spans, facts: input.facts, labelUses: input.labelUses };
-  return applyFilings(findings, input.filings, (module, why) =>
-    counting.facts.module === null ? null : moduleLook(countModule(counting, module), why),
-  ).map((f) => ({ ...f, acted: input.acted(f.subject) }));
+  const fleet = countFleet(input.wakes, [], [], spans.window, spans.before);
+  return applyFilings(findings, input.filings, (filing) => {
+    if (filing.filedBy === 'fleet') return fleetLook(filing, fleet);
+    if (filing.module === null || filing.subject !== `module:${filing.module}` || counting.facts.module === null)
+      return null;
+    return moduleLook(countModule(counting, filing.module), filing.why);
+  }).map((f) => ({ ...f, acted: input.acted(f.subject) }));
 }
 
 function span(w: { from: number; to: number }): WindowSpan {

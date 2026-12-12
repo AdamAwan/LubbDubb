@@ -11,7 +11,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 const MODULE = -1;
 
@@ -112,7 +112,9 @@ test('Promote queues a worker with the script’s manifest entry and code, and r
     assert.equal(res.statusCode, 202);
     const job = b.sys.store.jobs.getJob((res.json() as { job: string }).job)!;
     assert.equal(job.kind, 'code');
-    assert.match(job.prompt, /\.claude\/skills\/lubbdubb-sources\/scripts\/error-count\.mjs/);
+    assert.match(job.prompt, /`scripts\/error-count\.mjs` in the sources folder/);
+    assert.match(job.prompt, /sources folder: `\.claude\/skills\/lubbdubb-sources` \(`sources\.folder`\)/);
+    assert.match(job.prompt, /sources skill: `lubbdubb-sources`/);
     assert.match(job.prompt, /"path": "scripts\/error-count\.mjs"/);
     assert.match(job.prompt, /count checkout errors/);
     assert.ok(job.prompt.includes(SCRIPT));
@@ -161,7 +163,7 @@ test('the history lists every question asked up and how it was settled, question
       reason: 'format',
     });
     const { module } = store.modules.upsert('billing', 'docs/billing.md');
-    store.modules.ask({
+    const passed = store.modules.ask({
       module: module.id,
       feature: 50,
       goal: 52,
@@ -170,7 +172,14 @@ test('the history lists every question asked up and how it was settled, question
       recommend: null,
       reason: 'format',
       note: null,
+      fromQuestion: waiting.id,
     });
+    const card = b.sys.escalations.create({
+      type: 'answer_question',
+      prompt: 'Is CSV enough?',
+      context: { originRef: 'issue:52:root' },
+    });
+    store.modules.settle(passed.id, 'forwarded', null, card.id);
     store.readQuestions.open({
       owner: 50,
       standing: null,
@@ -190,8 +199,14 @@ test('the history lists every question asked up and how it was settled, question
       'a settled question stays, newest first',
     );
     assert.deepEqual(
-      page.askedModule.map((q) => [q.module, q.goal, q.status]),
-      [[module.id, 52, 'open']],
+      page.askedModule.map((q) => [q.module, q.goal, q.status, q.fromQuestion]),
+      [[module.id, 52, 'forwarded', waiting.id]],
+      'a question passed up names the goal question it came from',
+    );
+    assert.deepEqual(
+      page.cards.map((c) => c.id),
+      [card.id],
+      'the card a question was passed to comes with it, so its answer is drawn on the thread',
     );
     assert.deepEqual(
       page.modules.map((m) => m.name),

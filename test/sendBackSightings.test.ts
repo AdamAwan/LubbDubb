@@ -5,7 +5,7 @@ import { recordWorldSendBacks } from '../src/insights/sendBackSightings.js';
 import { diffWorlds } from '../src/world/worldDiff.js';
 import type { Issue, PullRequest, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/25-insights.md#send-backs
+// → docs/spec/insights.md#send-backs
 
 const errors = { record: (): void => assert.fail('nothing fails') } as never;
 

@@ -10,7 +10,7 @@ import { planIssueNumber } from '../plans/parts.js';
 import { MoveSort, type AdmittedPick } from './moveSort.js';
 import type { RuleDispatcher } from './ruleDispatcher.js';
 
-// → docs/spec/03-moves.md
+// → docs/spec/moves.md
 
 interface SupervisedDispatcherDeps {
   rules: RuleDispatcher;

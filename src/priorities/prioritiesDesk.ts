@@ -11,7 +11,7 @@ import { parseRanking } from './answer.js';
 import { rankable, renderQueueMessage, type QueueOwner } from './message.js';
 import type { PrioritiesPolicy } from './policy.js';
 
-// → docs/spec/14-priorities.md#when-it-wakes
+// → docs/spec/priorities.md#when-it-wakes
 
 const HOUR_MS = 60 * 60_000;
 
@@ -129,7 +129,7 @@ export class PrioritiesDesk {
     return null;
   }
 
-  /** → docs/spec/14-priorities.md#urgent-asks */
+  /** → docs/spec/priorities.md#urgent-asks */
   private whyAsks(asks: readonly AskRow[], current: PriorityRanking | null): string | null {
     if (asks.length === 0) return null;
     if (current === null) return "there is no reading of the operator's asks yet";
@@ -145,7 +145,7 @@ export class PrioritiesDesk {
     return written !== null && written !== this.fetchedShown && Date.parse(written) > Date.parse(current.startedAt);
   }
 
-  /** → docs/spec/14-priorities.md#the-owners-case */
+  /** → docs/spec/priorities.md#the-owners-case */
   private caseRewritten(current: PriorityRanking): boolean {
     const written = this.d.store.supervisor.lastCaseAt();
     return written !== null && written !== this.caseShown && Date.parse(written) > Date.parse(current.startedAt);

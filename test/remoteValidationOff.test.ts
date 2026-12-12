@@ -27,7 +27,7 @@ import type { StateQueryInput } from '../src/types.js';
  * surface, no prompt note and no spawned command; the same run with one `validate` block on one
  * environment gets all of it.
  *
- * → docs/spec/36-remote-validation.md#off-by-default-and-off-in-one-place
+ * → docs/spec/remote-validation.md#off-by-default-and-off-in-one-place
  */
 
 const QUERY: StateQueryInput = {

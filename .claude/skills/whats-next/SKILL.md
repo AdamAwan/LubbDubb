@@ -12,7 +12,7 @@ Three files decide focus. Read them before answering:
 - [`docs/ideas.md`](../../../docs/ideas.md): the parking lot. Nothing on it starts while the finish list
   has items.
 - [`docs/roadmap.md`](../../../docs/roadmap.md): the stages. It is also drawn in the cockpit from
-  `web/src/console/roadmap.ts` ([21](../../../docs/spec/21-roadmap.md)). Change both together.
+  `web/src/console/roadmap.ts` ([roadmap](../../../docs/spec/roadmap.md)). Change both together.
 
 The user wants short answers. Give one item, not a survey.
 

@@ -28,6 +28,8 @@ import {
   type SupervisorTurn,
 } from './insightsPage.js';
 import { supervisorWakes } from './supervisorWakes.js';
+import { buildAdviceSplit } from './advice.js';
+import { countFleet, type FleetCounts } from './fleetLook.js';
 import { adviceRecords } from './advice.js';
 import type { MissingResource } from './findings.js';
 import { validationResourcePath } from '../validation/resources.js';
@@ -41,7 +43,7 @@ import type { ModuleCounts } from './moduleCounts.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { moduleLive } from '../supervisor/module/modules.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const EPOCH = new Date(0).toISOString();
 const RUNWAY_LOOKBACK_MS = 3 * 24 * 3_600_000;
@@ -56,6 +58,18 @@ export function readInsightsPage(store: Store, config: Config, now: number, fili
 /** A module's own counts this week and the week before. */
 export function readModuleCounts(store: Store, config: Config, now: number, module: string): ModuleCounts {
   return countModuleOf(insightsInput(store, config, now, false), module);
+}
+
+/** The fleet's supervisors over the last seven days against the seven before, as the daily look reads them. */
+export function readFleetCounts(store: Store, config: Config, now: number): FleetCounts {
+  const input = insightsInput(store, config, now, false);
+  const window = { from: now - WINDOW_MS, to: now };
+  const before = { from: now - 2 * WINDOW_MS, to: now - WINDOW_MS };
+  const holds = store.supervisor
+    .listFeedSince(new Date(before.from).toISOString(), ['refused'], ALL)
+    .filter((r) => r.wakeId === null && /^wakes? held/.test(r.text))
+    .map((r) => Date.parse(r.at));
+  return countFleet(input.wakes, holds, buildAdviceSplit(input.advice, window, before).byKind, window, before);
 }
 
 /** A check's count over the seven days to now: its before, when the finding is acted on. */

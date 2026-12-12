@@ -9,8 +9,9 @@ import type {
 } from '../types.js';
 import type { Decline } from './declines.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
+import type { SlotReading } from '../worktree/slots.js';
 
-// → docs/spec/02-supervisor.md#the-wake
+// → docs/spec/supervisor.md#the-wake
 
 const PAYLOAD_MAX = 400;
 const FEED_EVENT_MAX = 80;
@@ -18,14 +19,24 @@ const FEED_EVENT_MAX = 80;
 interface WakeCard {
   id: string;
   prompt: string;
+  /** The card's mark; a kind outside `OWN_CARD_KINDS` was raised by the harness, not by this supervisor. */
+  kind?: string;
 }
+
+const OWN_CARD_KINDS: ReadonlySet<string> = new Set([
+  'card',
+  'conversation_fallback',
+  'proof_plan',
+  'story_change',
+  'doc_change',
+]);
 
 interface WakeMessageInput {
   goal: number;
-  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/feature-supervisor.md#the-record-and-the-notes */
   feature?: FeatureContext | null;
   questions?: readonly FeatureQuestion[];
-  /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
+  /** Its questions its feature passed up to the feature's module. → docs/spec/module-supervisor.md#questions */
   passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
@@ -34,12 +45,18 @@ interface WakeMessageInput {
   /** The goal's plan proposal on the operator's card that its supervisor has not yet signed off. */
   signoff?: string | null;
   cards: readonly WakeCard[];
+  /** The worktree pool as the wake started; null where it could not be read. */
+  slots?: SlotReading | null;
+  /** Its asks of the operator its last wake made and had refused, so nothing was asked. */
+  refusedAsks?: readonly string[];
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
-  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
+  /** The session already holds an earlier wake of this one, so what only changes with an event is not sent again. */
+  resumed?: boolean;
+  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/insights.md#labels */
   unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
-  /** Its declined plans no gap label says what was missing for yet. → docs/spec/25-insights.md#from-a-declined-plan */
+  /** Its declined plans no gap label says what was missing for yet. → docs/spec/insights.md#from-a-declined-plan */
   declines?: { declines: readonly Decline[]; labels: string };
 }
 
@@ -116,23 +133,49 @@ function menuLines(menu: readonly MenuItem[]): string[] {
   ];
 }
 
+function cardLine(card: WakeCard): string {
+  if (card.kind === undefined || OWN_CARD_KINDS.has(card.kind))
+    return `- Card ${card.id} you raised to the operator, unanswered: ${oneLine(card.prompt)}`;
+  return `- Card ${card.id} raised by the harness (${card.kind}), not by you — it asks nothing on your behalf: ${oneLine(card.prompt)}`;
+}
+
 function pickLines(
   picks: readonly SupervisorPick[],
   cards: readonly WakeCard[],
   questions: readonly FeatureQuestion[],
   passedUp: readonly ModuleQuestion[],
+  refusedAsks: readonly string[],
 ): string[] {
   const lines = [
+    ...refusedAsks.map(
+      (r) => `- Not asked: your last wake's ask was refused, so the operator has seen nothing of it — ${oneLine(r)}`,
+    ),
     ...picks.map(
       (p) => `- Pick ${p.id}: ${p.key === null ? 'a move of your own' : `\`${p.key}\``} — ${oneLine(p.reason)}`,
     ),
-    ...cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${oneLine(c.prompt)}`),
+    ...cards.map(cardLine),
     ...questions.map((q) => `- Question ${q.id} to feature #${q.feature}, unanswered: ${oneLine(q.prompt)}`),
     ...passedUp.map(
       (q) => `- Question passed up by feature #${q.feature} to its module, unanswered: ${oneLine(q.prompt)}`,
     ),
   ];
   return lines.length > 0 ? lines : ['- Nothing.'];
+}
+
+function slotSection(slots: SlotReading | null, wanted: boolean): string[] {
+  if (slots === null || !wanted) return [];
+  return [
+    '## Worktree slots, read as this wake started',
+    '',
+    slots.free
+      ? '- A move whose branch is in no slot would get one now.'
+      : '- No slot would be free now for a move whose branch is in no slot: it waits for one.',
+    ...slots.slots.map((s) => `- ${s.name}${s.branch === null ? '' : ` on ${s.branch}`}: ${s.state}`),
+    '',
+    'A move on a branch already in a slot uses that slot. Trust this over a slot refusal you saw in an earlier ' +
+      'wake: the pool changes without telling you, and a hold for a slot that is now free waits on nothing.',
+    '',
+  ];
 }
 
 export function timerLines(timers: readonly SupervisorTimer[]): string[] {
@@ -158,8 +201,16 @@ function ticketLines(ticket: FeatureContext['ticket']): string[] {
   ];
 }
 
-function featureSection(feature: FeatureContext | null): string[] {
+function featureSection(feature: FeatureContext | null, unchanged: boolean): string[] {
   if (feature === null) return [];
+  if (unchanged)
+    return [
+      `## Your feature: #${feature.feature}${feature.ticket === null ? '' : ` "${feature.ticket.title}"`}`,
+      '',
+      'Its ticket and its supervisor’s notes are as this session last showed them; a change to either arrives ' +
+        'as a `feature_note` event.',
+      '',
+    ];
   const notes = feature.notes.trim();
   return [
     `## Your feature: #${feature.feature}`,
@@ -236,6 +287,7 @@ function signoffLines(proposal: string | null): string[] {
 }
 
 export function renderWakeMessage(input: WakeMessageInput): string {
+  const resumed = input.resumed === true && !input.renewed;
   return [
     `# Wake: #${input.goal}`,
     '',
@@ -254,19 +306,24 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     '## Already chosen and waiting',
     '',
-    ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? []),
+    ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? [], input.refusedAsks ?? []),
     '',
     ...signoffLines(input.signoff ?? null),
+    ...slotSection(input.slots ?? null, input.menu.length > 0 || input.picks.length > 0),
     '## Your timers',
     '',
     ...timerLines(input.timers),
     '',
-    ...featureSection(input.feature ?? null),
+    ...featureSection(input.feature ?? null, resumed && !input.events.some((e) => e.kind === 'feature_note')),
     ...sendBackSection(input.unlabelled),
     ...declineSection(input.declines),
     '## Your notes',
     '',
-    input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
+    resumed
+      ? 'As you last wrote them in this session; goal_read has them.'
+      : input.notes.trim() === ''
+        ? '(none yet)'
+        : input.notes.trim(),
     '',
     CLOSING,
   ].join('\n');

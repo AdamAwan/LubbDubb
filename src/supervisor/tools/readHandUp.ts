@@ -15,7 +15,7 @@ import {
 } from './context.js';
 import { conditionField, deliverField } from './standingReadTools.js';
 
-// → docs/spec/26-source-reads.md#handing-a-read-up
+// → docs/spec/source-reads.md#handing-a-read-up
 
 const schema = z.object({
   id: z.number().int().describe('Your standing read to hand up.'),

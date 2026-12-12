@@ -3,7 +3,7 @@ import { oneLine } from '../asks/lines.js';
 import type { Store } from '../store/store.js';
 import type { Label, LabelProposal, LabelQuestion, LabelStatus, LabelToDecide, LabelUse } from '../types.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 const OTHER = 'other';
 const MAX_PROVISIONAL = 3;

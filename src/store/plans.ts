@@ -41,7 +41,7 @@ import {
 } from './rows/plans.js';
 import { keptProse, redeclaredPart } from '../plans/redeclare.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PLAN_COLUMNS: ColumnMigrations = {
   plans: {

@@ -13,7 +13,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/17-standup.md
+// → docs/spec/standup.md
 
 test('the update is the last markdown fence, or the whole answer, and an empty one fails', () => {
   assert.deepEqual(parseStandup('Thinking\n```markdown\n**Done**: #12\n```'), { ok: true, text: '**Done**: #12' });

@@ -7,7 +7,7 @@ import { loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
-// → docs/spec/08-runtime.md#fakes
+// → docs/spec/runtime.md#fakes
 
 test('a test that brings no spawner launches its agent on the fake transport, never a real binary', () => {
   const system = buildSystem(

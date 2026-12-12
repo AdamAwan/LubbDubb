@@ -68,6 +68,9 @@ function render(v: CockpitView): string {
   );
 }
 
+/** The address with the queue's first ask opened, so its card and its Claude button are drawn. */
+const firstOpen = (): { needsAsk: string | null } => ({ needsAsk: view('needs').needsYou[0]?.id ?? null });
+
 const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
 const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs"'));
 
@@ -89,14 +92,13 @@ test('no page draws the queue rail; Needs you is the queue', () => {
   }
 });
 
-test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles below the ask', () => {
+test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles below the line', () => {
   const v = view('needs');
   const html = render(v);
   assert.ok(html.includes('fleet-control'), 'the controls stay on the bar');
   const cols = page(html);
   assert.ok(cols.includes('cn-ny-fleet"'));
-  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('cn-ny-focus"'), 'the line sits above the ask');
-  assert.ok(cols.indexOf('cn-ny-fleet"') > cols.indexOf('cn-ny-focus"'), 'and the fleet below it');
+  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('cn-ny-fleet"'), 'the fleet sits below the line');
   assert.ok(!cols.includes('cn-ny-prbox'), 'the pull requests are on their own tab');
   assert.ok(cols.includes(`<b>${v.live.length}</b> of ${v.state.control.cap} out`));
   assert.ok(cols.includes(`${v.upNext.length} queued`));
@@ -109,31 +111,82 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
   assert.ok(!render(view('home')).includes('cn-ny-fleet"'));
 });
 
-test('the heading counts the asks, and one ask is in front', () => {
+const railIds = (html: string): string[] =>
+  [...html.matchAll(/class="cn-ny-rail-row[^"]*"[^>]*><i class="cn-gl-num">(\d+)<\/i><b>([^<]*)<\/b>/g)].map(
+    (m) => `${m[1] ?? ''}:${m[2] ?? ''}`,
+  );
+
+test('the heading counts the asks, and no ask opens until one is picked', () => {
   const v = view('needs');
   const html = page(render(v));
   assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
   assert.match(html, /<h1 class="pg-title">Needs you<\/h1><span class="pg-count">\d+ asks?<\/span>/);
-  assert.ok(html.includes(`Ask 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
-  assert.equal(html.split('class="cn-ny-item').length - 1, 1, 'and only that one is drawn as a card');
-  assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
+  assert.ok(!html.includes('role="dialog"'), 'nothing is opened on arrival');
+  assert.equal(html.split('class="cn-ny-item').length - 1, 0, 'and no ask is drawn as a card');
   assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
 });
 
-test('an ask on the line opens in a callout on the line, and one off it in the card below', () => {
+test('the rail lists every ask, numbered, each goal’s asks together in the order of its most pressing', () => {
   const v = view('needs');
+  const html = page(render(v));
+  const rows = railIds(html);
+  assert.equal(rows.length, v.needsYou.length, 'every ask is on the rail');
+  assert.deepEqual(
+    rows.map((r) => Number(r.split(':')[0])),
+    rows.map((_, i) => i + 1),
+    'numbered from one, in the rail’s order',
+  );
   const first = v.needsYou[0];
-  assert.ok(first?.goalRef != null, 'the queue’s first ask is on a goal');
-  const line = page(render(v)).split('class="cn-card cn-ny-fleet"')[0] ?? '';
-  const callout = line.slice(line.indexOf('class="cn-gl-callout'));
-  assert.ok(line.indexOf('class="cn-gl-callout') > line.indexOf('class="cn-card cn-gl"'), 'drawn inside the line');
-  assert.ok(callout.includes('cn-ny-ask-open') && callout.includes('cn-ny-front'), 'with the ask card in it');
-  assert.ok(callout.includes('aria-label="Enlarge"') && callout.includes('aria-label="Close"'));
+  assert.ok(first !== undefined);
+  assert.ok(rows[0]?.endsWith(`:${first.summary ?? first.title}`), 'the queue’s first ask is number one');
+  const seen: string[] = [];
+  const order = v.needsYou.map((row) => row.goalRef ?? 'loose');
+  for (const key of order) if (!seen.includes(key)) seen.push(key);
+  const rail = html.slice(html.indexOf('class="cn-card cn-ny-rail"'));
+  const heads = [...rail.matchAll(/class="cn-ny-rail-group"/g)].length;
+  assert.equal(heads, seen.length, 'each goal is headed once, and the asks on none once');
+  assert.ok(rail.includes('Not on the line'), 'the asks on no goal have their own group');
+});
+
+test('a train with several asks draws one numbered stop per ask, each naming its kind', () => {
+  const v = view('needs', (state) => {
+    const open = state.escalations.find((e) => e.id === 'esc-6');
+    assert.ok(open !== undefined);
+    state.escalations.push({ ...open, id: 'esc-6b', prompt: 'A second question on the same goal?' });
+  });
+  const html = page(render(v));
+  const stops = [
+    ...html.matchAll(
+      /class="cn-gl-signal[^"]*"[^>]*>(?:<i class="cn-gl-dot[^"]*"><\/i>)?<i class="cn-gl-num">(\d+)<\/i><span class="cn-gl-kind">([^<]+)<\/span>/g,
+    ),
+  ];
+  const onLine = v.needsYou.filter((row) => row.goalRef !== null);
+  assert.ok(stops.length >= 2, 'the line draws stops');
+  assert.ok(
+    stops.every((m) => (m[2] ?? '').length > 0),
+    'every stop names its kind',
+  );
+  assert.equal(new Set(stops.map((m) => m[1])).size, stops.length, 'no two stops share a number');
+  assert.ok(stops.length <= onLine.length);
+  const goal = v.needsYou.find((row) => row.id === 'esc-6b')?.goalRef;
+  assert.ok(goal != null, 'the added ask is on a goal');
+});
+
+test('a picked ask opens in a modal, wherever it is, and its arrows follow the rail', () => {
+  const v = view('needs');
+  const rows = railIds(page(render(v)));
+  const onGoal = v.needsYou.find((row) => row.goalRef != null);
   const loose = v.needsYou.find((row) => row.goalRef == null);
-  assert.ok(loose !== undefined, 'the fixture world has an ask on no goal');
-  const off = page(render(view('needs', undefined, { needsAsk: loose.id })));
-  assert.ok(!off.includes('class="cn-gl-callout'), 'no callout for an ask the line does not hold');
-  assert.ok(/class="cn-card cn-ny-focus"[\s\S]*cn-ny-ask-open/.test(off), 'it opens in the card below the line');
+  assert.ok(onGoal !== undefined && loose !== undefined, 'the fixture world has asks on and off the line');
+  for (const ask of [onGoal, loose]) {
+    const html = page(render(view('needs', undefined, { needsAsk: ask.id })));
+    const modal = html.slice(html.indexOf('class="cn-gl-callout-shade"'));
+    assert.ok(html.includes('class="cn-gl-callout-shade"'), `${ask.id} opens in the modal`);
+    assert.ok(modal.includes('role="dialog"') && modal.includes('cn-ny-ask-open'), 'with the ask card in it');
+    const n = rows.findIndex((r) => r.endsWith(`:${ask.summary ?? ask.title}`)) + 1;
+    assert.ok(modal.includes(`<i class="cn-gl-num">${String(n)}</i>`), 'numbered as the rail numbers it');
+    assert.ok(modal.includes('aria-label="Close"'));
+  }
 });
 
 test('the ask in front, its fold and the line’s folds are kept in the address', () => {
@@ -146,7 +199,7 @@ test('the ask in front, its fold and the line’s folds are kept in the address'
   const second = view('needs').needsYou[1];
   assert.ok(second !== undefined);
   const html = page(render(view('needs', undefined, { needsAsk: second.id, needsFolded: true })));
-  assert.ok(html.includes('Ask 2 of'), 'the ask the address names is the one in front');
+  assert.ok(html.includes('role="dialog"'), 'the ask the address names is open');
   assert.ok(!html.includes('cn-ny-ask-open'), 'folded, as the address says');
 });
 
@@ -170,19 +223,14 @@ test('a goal or pull request holding an ask opens that ask in front, and its pag
   );
 });
 
-test('a goal or pull request opened from Needs you is drawn over the page, not in its place', () => {
+test('a goal opened from Needs you is a page, drawn in its place like from any tab', () => {
   const base = view('needs');
   const goalRef = base.needsYou.find((row) => row.goalRef !== null)?.goalRef ?? null;
   assert.ok(goalRef !== null);
-  const v = view('needs', undefined, { selectedGoal: goalRef });
-  const html = render(v);
-  const at = html.indexOf('class="pg pg-full cn-ny"');
-  assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
-  assert.ok(html.includes('Back to Needs you'));
-  assert.ok(
-    !render(view('tickets', undefined, { selectedGoal: goalRef })).includes('cn-side'),
-    'other tabs open it in place',
-  );
+  const html = render(view('needs', undefined, { selectedGoal: goalRef }));
+  assert.ok(!html.includes('class="pg pg-full cn-ny"'), 'the goal page replaces Needs you');
+  assert.ok(!html.includes('cn-backdrop'), 'nothing is drawn over it');
+  assert.match(html, /class="cn-crumb"[\s\S]*Needs you/, 'the crumb leads back to Needs you');
 });
 
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {
@@ -255,7 +303,9 @@ test('the pull requests are grouped under their goal and a stack drawn as one bl
 });
 
 test('listening: a filled pill, and every Claude button sends', () => {
-  const html = page(render(view('needs', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] }))));
+  const html = page(
+    render(view('needs', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] }), firstOpen())),
+  );
   assert.ok(html.includes('cn-ny-on">Claude is listening'));
   assert.ok(html.includes('Talk it through'));
   assert.ok(!html.includes('Open in Claude'));
@@ -265,9 +315,13 @@ test('listening: a filled pill, and every Claude button sends', () => {
 test('busy: the pill names what the chat is on and what is queued', () => {
   const html = page(
     render(
-      view('needs', (s) => {
-        s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 1, sent: [] };
-      }),
+      view(
+        'needs',
+        (s) => {
+          s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 1, sent: [] };
+        },
+        firstOpen(),
+      ),
     ),
   );
   assert.match(html, /Claude is on <span class="ref-pair">.*?PR 412.*?<\/span> · 1 queued/);
@@ -275,7 +329,7 @@ test('busy: the pill names what the chat is on and what is queued', () => {
 });
 
 test('off: a dashed pill, a deep link to start the loop, Copy, and a listen link on every row', () => {
-  const v = view('needs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }));
+  const v = view('needs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }), firstOpen());
   const html = page(render(v));
   assert.ok(html.includes('cn-ny-off">No Claude chat listening'));
   assert.ok(html.includes('Start listen loop ↗'));
@@ -303,15 +357,20 @@ test('off with no desktop folder: no deep links drawn, Copy still offered', () =
   assert.ok(html.includes('>Copy<'));
 });
 
-test('the top bar carries the listen pill on every tab', () => {
+test('the top bar says under its name whether a Claude chat is listening, on every tab', () => {
   const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
-  assert.ok(on.includes('cn-listen cn-listen-on'));
+  assert.ok(on.includes('cn-listen-mark cn-listen-mark-listening'));
+  assert.ok(on.includes('Claude listening'));
+  assert.ok(on.includes('cn-ident cn-ident-listening'), 'the logo glows while a chat listens');
   const busy = render(
     view('feed', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 2, sent: [] })),
   );
-  assert.match(busy, /cn-listen-busy.*?Claude is on .*?PR 412.*? · 2 queued/);
+  assert.ok(busy.includes('Claude working'));
+  const ident = /<span class="cn-ident-text">([\s\S]*?)<\/div>/.exec(busy)?.[1] ?? '';
+  assert.ok(ident.includes('Claude working') && !ident.includes('412'), 'the line says a chat is working, not on what');
   const off = render(view('tickets', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
-  assert.ok(off.includes('Listen off'));
+  assert.ok(off.includes('Claude off'));
+  assert.ok(off.includes('cn-ident cn-ident-off'), 'and no glow while none does');
 });
 
 test('the listen band stands under the bar only while nobody listens and something waits', () => {
@@ -410,27 +469,55 @@ test('the PRs tab ends with every open pull request not waiting on the operator'
   for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
 });
 
+test('a folded feature hides its goals, and its row carries every ask under it', () => {
+  const open = render(view('needs'));
+  const stops = (html: string): number => html.match(/class="cn-gl-signal[ "]/g)?.length ?? 0;
+  assert.ok(open.includes('Fold the goals under the feature Checkout and payments'));
+  assert.ok(open.includes('Fold the parts of Move checkout to the new payment provider'));
+  const shut = render(view('needs', () => undefined, { needsShut: ['feature:payments:350'] }));
+  assert.ok(shut.includes('Show the goals under the feature Checkout and payments'), 'the node shows a plus');
+  assert.ok(!shut.includes('Fold the parts of Move checkout to the new payment provider'), 'its goals are hidden');
+  assert.match(shut, /\d+ goals/, 'the row says how many goals it holds');
+  assert.ok(stops(open) > 0, 'the fixture holds asks on the line');
+  assert.equal(stops(shut), stops(open), 'every ask under a folded feature is still a stop on the line');
+});
+
 test('a feature’s name on the line opens it on the Features tab; a module’s name is plain', async () => {
   const { OwnerLabel } = await import('../web/src/console/goalLineOwners.js');
   const opened: number[] = [];
-  const head = { key: 'f', label: 'Checkout', ref: 'issue:350', y: 0, from: 0, urgent: false };
-  const found = (node: unknown): (() => void) | null => {
-    if (node === null || typeof node !== 'object') return null;
-    if (Array.isArray(node)) return node.map(found).find((f) => f !== null) ?? null;
+  const folds: [string, boolean][] = [];
+  const head = {
+    key: 'f',
+    fold: 'feature::350',
+    folded: false,
+    label: 'Checkout',
+    ref: 'issue:350',
+    y: 0,
+    count: 2,
+    train: null,
+  };
+  const clicks = (node: unknown): (() => void)[] => {
+    if (node === null || typeof node !== 'object') return [];
+    if (Array.isArray(node)) return node.flatMap(clicks);
     const props = (node as { props?: { onClick?: () => void; children?: unknown } }).props;
-    return props?.onClick ?? found(props?.children);
+    return [...(props?.onClick === undefined ? [] : [props.onClick]), ...clicks(props?.children)];
   };
   const feature = OwnerLabel({
-    head: { ...head, kind: 'feature', feature: 350 },
+    head: { ...head, urgent: false, kind: 'feature', feature: 350 },
     height: 20,
+    waiting: 0,
     onFeature: (n) => opened.push(n),
+    onFold: (key, open) => folds.push([key, open]),
   });
-  found(feature)?.();
-  assert.deepEqual(opened, [350]);
+  for (const click of clicks(feature)) click();
+  assert.deepEqual(opened, [350], 'the name opens the Feature');
+  assert.deepEqual(folds, [['feature::350', false]], 'the node folds it');
   const module = OwnerLabel({
-    head: { ...head, kind: 'module', ref: null, feature: null },
+    head: { ...head, fold: 'module:', urgent: false, kind: 'module', ref: null, feature: null },
     height: 20,
+    waiting: 0,
     onFeature: () => assert.fail('a module opens nothing'),
+    onFold: () => undefined,
   });
-  assert.equal(found(module), null);
+  assert.equal(clicks(module).length, 1, 'a module’s only control is its fold');
 });

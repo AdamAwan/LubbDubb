@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 /* Two sentences of lede and a handful of short bullets under it. The caps were
    1200 and 2000, which is four paragraphs — long enough that the board's one
-   piece of prose became the thing a reader skipped. → docs/spec/17-cockpit.md#the-feature-summary */
+   piece of prose became the thing a reader skipped. → docs/spec/cockpit.md#the-feature-summary */
 /** A headline is repeated out loud, so it is a clause and not a sentence. */
 const MAX_HEADLINE = 90;
 const MAX_STANDING = 360;
@@ -104,7 +104,7 @@ export interface FeatureChildStandingFacts {
   landedAt: string | null;
 }
 
-// → docs/spec/05-dispatcher.md#feature-summary--where-a-feature-is
+// → docs/spec/dispatch.md#feature-summary--where-a-feature-is
 export const FEATURE_SUMMARY_REPEAT_CAP = 3;
 
 export function featureStandingLine(c: FeatureChildStandingFacts): string {

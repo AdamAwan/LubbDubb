@@ -1,6 +1,6 @@
 import type { Issue, IssueRelative } from './types.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export const DEFAULT_CONTAINER_TYPES: readonly string[] = ['Feature', 'Epic'];
 
@@ -94,7 +94,7 @@ export function watchCascadeTargets(
  *
  * A number naming an issue the mirror does not hold is kept as itself rather than
  * dropped: a mark on work the harness cannot see is still the operator's instruction.
- * → docs/spec/05-dispatcher.md#marking-a-goal-a-priority, docs/spec/06-issue-pickup.md
+ * → docs/spec/dispatch.md#marking-a-goal-a-priority, docs/spec/issue-pickup.md
  */
 export function cascadeToChildren(
   numbers: readonly number[],

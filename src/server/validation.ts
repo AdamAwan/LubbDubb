@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-// → docs/spec/16-http-api.md#request-validation
+// → docs/spec/http-api.md#request-validation
 
 interface Refused {
   ok: false;

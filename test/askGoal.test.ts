@@ -5,7 +5,7 @@ import type { AppState, Issue, PlanPartView, PlanView } from '../web/src/types.j
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 
-/* → docs/spec/17-cockpit.md#the-setting-beside-the-act */
+/* → docs/spec/tool-channel.md#the-card */
 
 const fixture: AppState = buildFixtureState();
 const [baseIssue] = fixture.world.issues;

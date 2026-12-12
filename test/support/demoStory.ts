@@ -4,7 +4,7 @@ import type { InboxPayload, InsightsPagePayload, LocalQueuePayload, SupervisorGo
 import { demoLocalQueue, GUEST_SAVE_CAPTURES } from './demoLocal.js';
 import type { AppState, StandupsPage } from '../../web/src/types.js';
 
-// → docs/spec/10-development.md#the-story
+// → docs/spec/development.md#the-story
 
 const GOAL = { number: 333, title: 'Let customers save books for later' };
 const ORIGIN = `issue:${GOAL.number}`;

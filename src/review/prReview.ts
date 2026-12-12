@@ -2,7 +2,7 @@ import type { PrReview, PrReviewRoute, PullRequest } from '../types.js';
 import type { PrReviewPolicy } from './policy.js';
 import { isStackedPr } from '../pr/prHealth.js';
 
-// → docs/spec/07-pull-requests.md#the-fleet-review
+// → docs/spec/pull-requests.md#the-fleet-review
 
 export function reviewOrigin(prNumber: number): string {
   return `pr:${prNumber}:review`;

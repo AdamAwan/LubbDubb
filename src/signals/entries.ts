@@ -1,6 +1,6 @@
 import type { SignalEntry } from '../types.js';
 
-// → docs/spec/20-signals.md#the-answer
+// → docs/spec/signals.md#the-answer
 
 /** What an entry is told apart by within its signal: its feature, its module, or everyone. */
 export function entryScope(entry: Pick<SignalEntry, 'feature' | 'module'>): string {

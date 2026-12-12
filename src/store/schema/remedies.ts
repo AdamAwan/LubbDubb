@@ -7,7 +7,7 @@ export const REMEDIES_SCHEMA = `
 -- green whether or not one was filed. Its readers are the Causes reading on the
 -- Yield panel, the prior-remedy note a later dispatch on the same check carries,
 -- and — where lessons.minGoals is on — LessonDesk, whose grouping can put an agent
--- on drafting a repo lesson (docs/spec/41-repo-lessons.md). cause and guard are the
+-- on drafting a repo lesson (docs/spec/repo-lessons.md). cause and guard are the
 -- agent's word, so what keeps acting on them safe is the threshold of distinct
 -- goals, the opt-in, and that the only outcome is a pull request a person reviews.
 --

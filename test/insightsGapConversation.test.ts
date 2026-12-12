@@ -11,7 +11,7 @@ import { McpDesktopServer } from '../src/mcp/desktop.js';
 import { desktopDeps } from './support/desktop.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
 
-// → docs/spec/25-insights.md#from-a-conversation
+// → docs/spec/insights.md#from-a-conversation
 
 const NOW = '2025-01-01T00:00:00.000Z';
 

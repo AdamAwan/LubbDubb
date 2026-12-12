@@ -63,7 +63,7 @@ test('a supervisor turn with an empty effort passes the model alone', async () =
     model: 'haiku',
     effort: '',
     systemPrompt: () => 's',
-    channel: { open: () => ({ token: 't', configPath: '/tmp/t.json' }), release: () => undefined },
+    channel: { open: () => ({ token: 't', configPath: '/tmp/t.json', why: null }), release: () => undefined },
     spawn: rec.spawn,
     reap: () => undefined,
     turnLimitMs: 20,

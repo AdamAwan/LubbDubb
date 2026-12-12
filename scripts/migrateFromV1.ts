@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 // Copies v1's database to v2's path, so v2 starts with the work v1 had in flight. The original is only
-// read. → docs/spec/09-configuration.md#migrating-from-v1
+// read. → docs/spec/configuration.md#migrating-from-v1
 
 export type CopyResult = { ok: true; from: string; to: string } | { ok: false; error: string };
 

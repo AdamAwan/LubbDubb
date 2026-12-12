@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { chromium } from 'playwright';
 import { repoPath } from './support/paths.js';
 
-// → docs/spec/12-look.md#phone
+// → docs/spec/look.md#phone
 
 const PAGES = [
   'home',

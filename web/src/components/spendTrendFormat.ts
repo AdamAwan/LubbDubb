@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function fmtPct(fraction: number): string {
   const pct = fraction * 100;

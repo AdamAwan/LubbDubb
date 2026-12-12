@@ -3,7 +3,7 @@ import { ConfirmButton } from './ConfirmButton.js';
 
 /**
  * One press for every check a person has already confirmed, armed like every other control that is
- * awkward to undo. → docs/spec/20-validation.md#marking-them-all-passed
+ * awkward to undo. → docs/spec/validation.md#marking-them-all-passed
  */
 export function MarkAllPassed({
   checks,

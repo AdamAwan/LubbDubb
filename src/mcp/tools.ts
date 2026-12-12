@@ -50,7 +50,7 @@ import { evidenceRecord } from './tools/evidenceRecord.js';
 import { localQueueReport } from './tools/localQueueReport.js';
 import { localQueueStep } from './tools/localQueueStep.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const TOOLS: Record<McpToolName, ToolFactory> = {
   plan_submit: planSubmit,

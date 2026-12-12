@@ -1,6 +1,6 @@
 export const FINDINGS_SCHEMA = `
 -- A finding acted on: which action, when, and what the finding said then, one row per act.
--- → docs/spec/25-insights.md#acting-on-a-finding
+-- → docs/spec/insights.md#acting-on-a-finding
 CREATE TABLE IF NOT EXISTS findings (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
   subject  TEXT NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS findings (
 CREATE INDEX IF NOT EXISTS findings_subject ON findings (subject, acted_at);
 
 -- A supervisor's judgement of a finding: its why and the actions it chose. Never a number.
--- → docs/spec/25-insights.md#who-counts-and-who-judges
+-- → docs/spec/insights.md#who-counts-and-who-judges
 CREATE TABLE IF NOT EXISTS finding_filings (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
   filer    INTEGER NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS finding_trips (
 CREATE UNIQUE INDEX IF NOT EXISTS finding_trips_open ON finding_trips (subject, check_key) WHERE cleared_at IS NULL;
 
 -- A finding acted on, watched for fourteen days: its count before and after, and how it ended.
--- → docs/spec/25-insights.md#after-you-act
+-- → docs/spec/insights.md#after-you-act
 CREATE TABLE IF NOT EXISTS finding_checks (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   subject      TEXT NOT NULL,

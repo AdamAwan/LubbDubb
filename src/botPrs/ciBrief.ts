@@ -2,7 +2,7 @@ import type { BotPrRisk, PullRequest } from '../types.js';
 import { readDependencyUpdate } from './dependencyUpdate.js';
 import { capped, releaseNotesInBody, sourceRepoInBody } from './riskBrief.js';
 
-// → docs/spec/37-bot-prs.md#when-ci-fails-on-one
+// → docs/spec/bot-prs.md#when-ci-fails-on-one
 
 const MAX_NOTES = 6_000;
 

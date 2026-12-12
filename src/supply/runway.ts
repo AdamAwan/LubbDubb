@@ -7,7 +7,7 @@ import { investigationStanding } from '../intake/investigation.js';
 import { liveParts } from '../plans/parts.js';
 import { sentence } from '../primitives.js';
 
-// → docs/spec/25-supply.md
+// → docs/spec/supply.md
 
 type SupplyState = 'healthy' | 'thin' | 'dry' | 'starved' | 'unknown';
 

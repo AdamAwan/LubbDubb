@@ -1,6 +1,6 @@
 export const RANKINGS_SCHEMA = `
 -- Each priorities turn: the order it gave the queue, or why it gave none.
--- → docs/spec/14-priorities.md#the-record
+-- → docs/spec/priorities.md#the-record
 CREATE TABLE IF NOT EXISTS priority_rankings (
   id         TEXT PRIMARY KEY,
   started_at TEXT NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS priority_ranking_entries (
 );
 
 -- The operator's asks a ranking was shown; a reason marks one it said to handle first.
--- → docs/spec/14-priorities.md#urgent-asks
+-- → docs/spec/priorities.md#urgent-asks
 CREATE TABLE IF NOT EXISTS priority_ranking_asks (
   ranking_id TEXT NOT NULL,
   ask_id     TEXT NOT NULL,

@@ -216,14 +216,14 @@ test('the files the goal has been edited in are carried, attributed and in the o
     ...bare(),
     files: [
       file({ path: 'src/dispatcher/rules/issuePickup.ts', originRef: 'issue:12:part:pickup' }),
-      file({ path: 'docs/spec/06-issue-pickup.md', createdAt: '2026-07-29T10:00:00.000Z' }),
+      file({ path: 'docs/spec/issue-pickup.md', createdAt: '2026-07-29T10:00:00.000Z' }),
     ],
   });
   assert.match(text, /src\/dispatcher\/rules\/issuePickup\.ts/);
   assert.match(text, /issue:12:part:pickup/, 'attributed to the work that wrote it, as the pad is');
-  assert.match(text, /docs\/spec\/06-issue-pickup\.md/, 'a promoted doc is a place this goal has been written too');
+  assert.match(text, /docs\/spec\/issue-pickup\.md/, 'a promoted doc is a place this goal has been written too');
   assert.ok(
-    text.indexOf('issuePickup.ts') < text.indexOf('06-issue-pickup.md'),
+    text.indexOf('issuePickup.ts') < text.indexOf('spec/issue-pickup.md'),
     'most recently written first, as the store returned them',
   );
 });

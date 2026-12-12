@@ -11,7 +11,7 @@ import { toolSchema } from './schema.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 
-// → docs/spec/40-discussions.md#the-desktop-tools
+// → docs/spec/discussions.md#the-desktop-tools
 
 const OFF = `${DISCUSSIONS_OFF} Say so — there is no file to read or write until the operator names a folder.`;
 

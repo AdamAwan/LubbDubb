@@ -25,7 +25,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { GoalLanding } from '../src/types.js';
 import type { AppErrorGroupView, AppErrorsPayload } from '../src/wire.js';
 
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 const NOW = Date.parse('2026-11-01T12:00:00.000Z');
 

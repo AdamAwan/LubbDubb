@@ -15,7 +15,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 // A real supervisor on a fake world: the real brain (a headless `claude` per wake, through the real
 // supervisor channel), the fake tracker, and workers faked at the streamSpawner seam. It never touches
 // the repository's `.lubbdubb/` or a real tracker: everything lives in a temp directory it removes.
-// → docs/spec/10-development.md#the-supervisor-walk-and-smoke
+// → docs/spec/development.md#the-supervisor-walk-and-smoke
 
 const { values: flags } = parseArgs({
   options: {

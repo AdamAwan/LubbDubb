@@ -1,7 +1,7 @@
 import type { Label, LabelProposal, LabelQuestion, LabelStatus, LabelUse, LabelUseInput } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 const FOLD_DEPTH = 16;
 

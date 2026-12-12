@@ -1,7 +1,7 @@
 import type { AgentFile, PlanPart, TaskSummary } from '../types.js';
 import { partOrigin } from './parts.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 interface ScopeDrift {
   partId: string;

@@ -1,6 +1,6 @@
 import type { MergeMethod } from '../../sink/actionSink.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface GitHubApi {
   viewerLogin(): Promise<string>;

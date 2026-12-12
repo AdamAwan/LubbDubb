@@ -1,7 +1,7 @@
 import { lessonBranch, lessonDraftOrigin } from '../../lessons/lessonOrigin.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/41-repo-lessons.md#drafting-a-lesson
+// → docs/spec/repo-lessons.md#drafting-a-lesson
 
 export function repoLesson(s: StageContext): void {
   const draft = s.lessonDraft;

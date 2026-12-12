@@ -3,7 +3,7 @@ import type { ConsolePanel, ConsoleTab } from './actions.js';
 import type { Place } from './place.js';
 import { api } from '../api.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 export function logUsage(event: UiUsageEvent, at?: PlaceKey): void {
   try {

@@ -5,13 +5,13 @@ import type { WorldSnapshot } from '../types.js';
 import { prState } from './prHealth.js';
 import { withAnswersBlock } from './prAnswersBlock.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 interface PrDescriptionDeskDeps {
   sink: ActionSink;
   store: Store;
   errors?: ErrorRecorder;
-  /** The answers block a pull request carries, composed into every body pushed. → docs/spec/41-answers-on-a-pull-request.md#the-block */
+  /** The answers block a pull request carries, composed into every body pushed. → docs/spec/pull-request-answers.md#the-block */
   answersBlock?: (prNumber: number) => string | null;
 }
 

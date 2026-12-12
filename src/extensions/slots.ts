@@ -5,7 +5,7 @@ import { READING_TIMEOUT_MS } from '../environments/prober.js';
 import type { WatchSourceLanguage } from '../types.js';
 import type { WatchQueryKind, WatchRow } from '../environments/watchResult.js';
 
-// → docs/spec/42-extensions.md#the-slots
+// → docs/spec/extensions.md#the-slots
 
 const ROUTE_REVIEW_TIMEOUT_MS = 2 * 60 * 1000;
 const PUBLISH_REVIEW_TIMEOUT_MS = 5 * 60 * 1000;

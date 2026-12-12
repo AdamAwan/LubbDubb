@@ -13,7 +13,6 @@ import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
 import { tallyRunOutcomes } from '../insights/runOutcomes.js';
-import { readRunway } from '../supply/runway.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
 import { trackerCoordinates } from '../mcp/findings.js';
 import { featureBoardOn, featureSummariesOn } from '../features/featureBoard.js';
@@ -35,13 +34,12 @@ import {
 } from './stateEnvironmentViews.js';
 import { localRunView, localRunRefFacts, localRunTargetViews, tasksByBranch } from './stateLocalRunViews.js';
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
-import { watchSourceDeclarations } from '../environments/watchSource.js';
 import { withOffered } from '../supervisor/menus.js';
 import { supervisorSection } from './stateSupervisor.js';
-import { trackerName, workItemStateRules } from './stateConfigRules.js';
+import { cockpitEnvironments, trackerName, workItemStateRules } from './stateConfigRules.js';
 import type { PartTimer } from '../runtimeHealth.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const STATE_SECTIONS: readonly StateSection[] = [
   'harness',
@@ -189,23 +187,14 @@ function harnessSection(
   const { system, connector, config, watchLabel, world, placementCtx, planPartsOf, prByBranch } = r;
   return {
     config: {
-      /* The declaration, in promotion order, and never a goal's reading of it: the goal page's
-         obligation tabs are the deployment's shape, so a goal that has reached nothing draws the
-         same row as one that has arrived everywhere.
-         → docs/spec/17-cockpit.md#the-panes */
-      environments: config.environments.map((env) => ({
-        name: env.name,
-        opens: [...(env.arrival?.opens ?? [])],
-        watched: env.watch !== undefined,
-        watchSources: watchSourceDeclarations(env.watch),
-        validates: env.validate !== undefined,
-      })),
+      environments: cockpitEnvironments(config),
       heartbeatIntervalMs: config.heartbeatIntervalMs,
       maxConcurrentAgents: config.maxConcurrentAgents,
       watchLabel,
       profiles: orderedProfiles(config.agentModels),
       defaultProfile: config.agentModels?.default ?? null,
       desktopFolder: config.repoRoot,
+      issueSequencing: config.issueSequencing,
       localRunConfigured: localRunConfigured(config.localRun),
       localValidationBrowserConfigured: config.localValidation.browser !== null,
       localRunStopConfigured: config.localRun.stopInstruction.trim() !== '',
@@ -453,22 +442,12 @@ function liveAgentProgress(r: Reads): AgentProgress[] {
   });
 }
 
-function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming' | 'runway'> {
-  const { system, store, config, world, control, allHumanTasks } = r;
+function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming'> {
+  const { system, store } = r;
   return {
     jobs: r.jobs(),
     schedules: store.schedules.listJobSchedules(),
     upcoming: withOffered(system.harness.upcoming, store),
-    runway: readRunway({
-      policy: config.runway,
-      issues: world.issues,
-      pickup: r.pickupCtx(),
-      runs: r.issueRuns,
-      humanTasks: allHumanTasks(),
-      escalations: store.escalations.listEscalationSpans(),
-      cap: control.cap,
-      standing: allHumanTasks().some((t) => t.kind === 'supply' && t.status === 'open'),
-    }),
   };
 }
 

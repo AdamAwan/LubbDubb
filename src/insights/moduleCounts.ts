@@ -5,7 +5,7 @@ import { duration } from './findings.js';
 import { action, line, type Draft } from './findingParts.js';
 import type { GoalFacts } from './insightsEffort.js';
 
-// → docs/spec/25-insights.md#who-counts-and-who-judges
+// → docs/spec/insights.md#who-counts-and-who-judges
 
 const TITLE_MAX = 80;
 

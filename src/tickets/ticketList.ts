@@ -10,7 +10,7 @@ import type {
   TicketWatchFilter,
 } from '../wire.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 export const TICKET_PAGE = 40;
 

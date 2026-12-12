@@ -11,7 +11,7 @@ import type {
   StateBuildTimings,
 } from './types.js';
 
-// → docs/spec/18-observability.md#the-runtime-watch
+// → docs/spec/observability.md#the-runtime-watch
 
 /** The part of `perf_hooks`' `IntervalHistogram` the watch reads. Values are nanoseconds. */
 export interface LoopDelaySampler {
@@ -70,7 +70,7 @@ export class SlowReadTally implements ReadObserver {
   }
 }
 
-// → docs/spec/18-observability.md#where-the-time-goes
+// → docs/spec/observability.md#where-the-time-goes
 export class TimingLedger {
   private lastCycle: CycleTiming | null = null;
   private lastWorldCycle: CycleTiming | null = null;

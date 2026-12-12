@@ -20,7 +20,7 @@ import { buildTools } from './tools.js';
 import type { AgentToolTarget, McpIdentity, McpToolDeps } from './tools/context.js';
 import type { AreaPathTree } from '../intake/placement.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
 
@@ -35,6 +35,7 @@ interface McpBridgeServerOptions {
   reviewPublisher?: McpToolDeps['reviewPublisher'];
   checkSets?: boolean;
   autoUseAgentDescriptions?: boolean;
+  prAnswerBounds?: McpToolDeps['prAnswerBounds'];
   areaPaths?: () => AreaPathTree | null;
   permissions?: () => import('../agents/permissionDesk.js').PermissionDesk | undefined;
   openPr?: () => McpToolDeps['openPr'];
@@ -105,6 +106,7 @@ export class McpBridgeServer {
     if (!this.listening) return { token, configPath: null };
     const configPath = join(this.opts.configDir, `${token}.json`);
     try {
+      mkdirSync(this.opts.configDir, { recursive: true });
       writeFileSync(configPath, JSON.stringify(this.launchConfig(token, extra)), { mode: 0o600 });
     } catch (err) {
       this.opts.errors?.record({
@@ -216,6 +218,7 @@ export class McpBridgeServer {
         reviewPublisher: this.opts.reviewPublisher,
         checkSets: this.opts.checkSets,
         autoUseAgentDescriptions: this.opts.autoUseAgentDescriptions,
+        prAnswerBounds: this.opts.prAnswerBounds,
         areaPaths: this.opts.areaPaths,
         permissions: this.opts.permissions?.(),
         openPr: this.opts.openPr?.(),

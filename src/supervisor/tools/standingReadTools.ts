@@ -16,7 +16,7 @@ import { questionField } from './questionAsk.js';
 import { isFeature } from '../feature/features.js';
 import { isModuleKey } from '../module/moduleKey.js';
 
-// → docs/spec/26-source-reads.md#standing-reads
+// → docs/spec/source-reads.md#standing-reads
 
 const MAX_EVERY_MINUTES = 7 * 24 * 60;
 const MAX_FOR_HOURS = 90 * 24;
@@ -148,7 +148,7 @@ function promptRefusal(ctx: SupervisorToolContext, prompt: string | null): strin
 
 function capRefusal(ctx: SupervisorToolContext): string | null {
   const cap = ctx.deps.config.sources.readsPerOwner;
-  const held = ctx.deps.store.reads.activeStanding(ctx.caller.goal).length;
+  const held = ctx.deps.store.reads.ownActiveStandingCount(ctx.caller.goal);
   return held >= cap ? `you already hold ${String(held)} standing reads; the most is ${String(cap)}` : null;
 }
 

@@ -8,7 +8,7 @@ import type {
   WorldSnapshot,
 } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#attribution-is-a-record-never-an-identity
+// → docs/spec/pull-requests.md#attribution-is-a-record-never-an-identity
 
 export function threadState(opts: { resolved: boolean; answered: boolean }): PrThreadState {
   if (opts.resolved) return 'resolved';

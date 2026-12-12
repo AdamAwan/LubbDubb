@@ -6,7 +6,7 @@ import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 import { relTime } from './util.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 /**
  * The triage agent's word beside the deterministic link, kept apart from it: what it said, whether a

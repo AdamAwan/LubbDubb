@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import type { LocalQueueCaptureView } from '../types.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/37-the-local-queue.md#in-the-cockpit
+// → docs/spec/local-queue.md#in-the-cockpit
 
 /** "2 videos · 3 screenshots", or null with none. */
 function countLine(captures: readonly LocalQueueCaptureView[]): string | null {

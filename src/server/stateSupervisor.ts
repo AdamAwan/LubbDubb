@@ -23,7 +23,7 @@ import type {
   WaitingQuestion,
 } from '../wire.js';
 
-// → docs/spec/06-feed.md#streaming
+// → docs/spec/feed.md#streaming
 
 export const SECTION_FEED_ROWS = 200;
 
@@ -56,7 +56,7 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
   };
 }
 
-/** → docs/spec/24-module-supervisor.md#waiting-questions */
+/** → docs/spec/module-supervisor.md#waiting-questions */
 function waiting(question: FeatureQuestion | ModuleQuestion): WaitingQuestion {
   return {
     id: question.id,
@@ -74,7 +74,7 @@ function waiting(question: FeatureQuestion | ModuleQuestion): WaitingQuestion {
 
 type ModuleConfig = Pick<Config, 'supervisor'>;
 
-/** The extension answered that this feature is in no module; false where modules are off or it was never asked. → docs/spec/24-module-supervisor.md#in-no-module */
+/** The extension answered that this feature is in no module; false where modules are off or it was never asked. → docs/spec/module-supervisor.md#in-no-module */
 function inNoModule(store: Store, config: ModuleConfig, feature: number | null): boolean {
   if (feature === null || !config.supervisor.module || !config.supervisor.moduleExtension) return false;
   return store.modules.moduleOf(feature)?.module === null;
@@ -85,7 +85,7 @@ function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): G
   return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
 }
 
-/** → docs/spec/24-module-supervisor.md#a-goal-with-no-feature */
+/** → docs/spec/module-supervisor.md#a-goal-with-no-feature */
 function placedGoals(store: Store, config: ModuleConfig): PlacedGoal[] {
   if (!config.supervisor.module || !config.supervisor.moduleExtension) return [];
   const parented = new Set(
@@ -99,7 +99,7 @@ function fleetLine(store: Store): SupervisorLine | null {
   return fleet === null ? null : supervisorLine(store, fleet);
 }
 
-/** Every live feature supervisor, its notes and goals, read only. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+/** Every live feature supervisor, its notes and goals, read only. → docs/spec/feature-supervisor.md#in-the-cockpit */
 function featureLines(store: Store, config: ModuleConfig): FeatureSupervisorLine[] {
   const issues = store.world.getWorldBaseline()?.issues ?? [];
   return store.supervisor
@@ -119,7 +119,7 @@ function featureLines(store: Store, config: ModuleConfig): FeatureSupervisorLine
     }));
 }
 
-/** Every module supervisor born, its notes and features, read only. → docs/spec/24-module-supervisor.md#in-the-cockpit */
+/** Every module supervisor born, its notes and features, read only. → docs/spec/module-supervisor.md#in-the-cockpit */
 function moduleLines(store: Store): ModuleSupervisorLine[] {
   return store.modules.list().flatMap((module) => {
     const row = store.supervisor.get(moduleKey(module.id));
@@ -167,7 +167,7 @@ export function supervisorSection(store: Store, config: ModuleConfig): Superviso
   };
 }
 
-/** → docs/spec/42-previews.md#in-the-cockpit */
+/** → docs/spec/previews.md#in-the-cockpit */
 function goalPreviews(store: Store, goal: number, files: LocalCaptureFiles | undefined): PreviewView[] {
   const world = store.world.getWorldBaseline();
   const goalOf = prGoals(store, world ?? { issues: [] });

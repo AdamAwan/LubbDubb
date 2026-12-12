@@ -41,7 +41,7 @@ import type { AgentToolTarget } from '../mcp/tools/context.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 import * as verdicts from './agentVerdicts.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 type LinkTicketResult = { ok: true; bug: BugFiling } | { ok: false; error: string };
 
@@ -383,10 +383,10 @@ export class AgentToolDesk implements AgentToolTarget {
    */
   private threadAuthorIsMachine(thread: PrReviewThread | null): boolean | null {
     if (thread === null) return null;
-    if (thread.authorIsBot !== undefined) return thread.authorIsBot;
+    if (thread.authorIsBot === true) return true;
     const policy = this.opts.reviewPolicy;
     if (policy !== undefined && (threadStamped(thread, policy) || threadMarkedMachine(thread, policy))) return true;
-    return null;
+    return thread.authorIsBot ?? null;
   }
 
   private findReviewThread(prNumber: number, threadId: string): PrReviewThread | null {

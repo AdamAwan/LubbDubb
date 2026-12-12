@@ -7,7 +7,7 @@ import { Tag } from './tag.js';
 import { RefSummary } from './LocalRunReadings.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface Pick {
   issueNumber: number;

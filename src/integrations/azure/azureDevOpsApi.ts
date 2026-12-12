@@ -1,7 +1,7 @@
 import type { AreaPathTree } from '../../intake/placement.js';
 import type { MergeMethod } from '../../sink/actionSink.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface AzureDevOpsApi {
   viewerUniqueName(): Promise<string>;

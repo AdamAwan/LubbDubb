@@ -15,7 +15,7 @@ import { ThemeSettings } from './ThemeSettings.js';
 import { BareButton, Button } from './button.js';
 import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TABS: readonly { id: ConfigTab; label: string }[] = [
   { id: 'values', label: 'Values' },

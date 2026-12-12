@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const execFileAsync = promisify(execFile);
 

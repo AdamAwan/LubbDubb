@@ -7,7 +7,7 @@ import { mediaKind } from '../validation/media.js';
 import { validationGoalDir } from '../validation/resources.js';
 import { DailySweep } from './dailySweep.js';
 
-// → docs/spec/14-persistence.md#recording-retention
+// → docs/spec/store.md#recording-retention
 
 interface RecordingRetentionDeps {
   store: Store;

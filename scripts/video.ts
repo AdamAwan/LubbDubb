@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import type { Page } from 'playwright';
 import { driver, launchBrowser, OVERLAY, startDemo, STORY } from './videoTour.js';
 
-// → docs/spec/10-development.md#the-demo-video
+// → docs/spec/development.md#the-demo-video
 
 const ROOT = resolve(import.meta.dirname, '..');
 const STORY_PAGE = pathToFileURL(resolve(import.meta.dirname, 'video/story.html')).href;

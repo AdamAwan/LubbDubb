@@ -2,7 +2,7 @@ import { localRunIsLive } from '../store/localRuns.js';
 import type { LocalRunner } from './runner.js';
 import type { LocalRunWatch } from './watch.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 export function describeLocalRun(runner: LocalRunner, watch: LocalRunWatch): Record<string, unknown> {
   const run = runner.current();

@@ -6,7 +6,7 @@ import { escalationOnGoal } from './goalBrief.js';
 import { planProposalRef } from '../proposals/proposals.js';
 import { awaitsSignoff } from '../plans/supervisorSignoff.js';
 
-// → docs/spec/02-supervisor.md#stranded
+// → docs/spec/supervisor.md#stranded
 
 const STRANDED_WAKE_MINUTES = 60;
 export const STRANDED_NOTE =

@@ -1,6 +1,6 @@
 import { SIGNOFF_MARKER } from '../sink/signOff.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md#the-block
+// → docs/spec/pull-request-answers.md#the-block
 
 export const ANSWERS_START = '<!-- lubbdubb:answers -->';
 export const ANSWERS_END = '<!-- /lubbdubb:answers -->';

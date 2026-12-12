@@ -2,7 +2,7 @@ import { issueOriginNumber } from '../issueOrigins.js';
 import { bySlug, dependenciesOf, liveParts } from '../plans/parts.js';
 import type { Plan, PlanPart, PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 interface StackRung {
   prNumber: number;

@@ -16,7 +16,7 @@ import { VERDICT_EXCLUSIONS, VERDICT_TABLES, type VerdictKind } from './verdicts
 import type { ColumnMigrations, TableRename } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const ISSUE_VERDICT_RENAMES: readonly TableRename[] = [{ from: 'issue_assays', to: 'issue_appraisals' }];
 

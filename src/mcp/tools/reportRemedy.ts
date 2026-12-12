@@ -11,7 +11,7 @@ import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const reportRemedy: ToolFactory = ({ deps, agent, task, ok }) => {
   const scope = remedyOrigin(task.originRef);

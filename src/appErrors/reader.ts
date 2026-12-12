@@ -1,7 +1,7 @@
 import { ERRORS_COMMAND_TIMEOUT_MS, runErrorsCommand } from './command.js';
 import { parseAppErrorReport, unreadableErrors, type AppErrorReport } from './report.js';
 
-// → docs/spec/39-app-errors.md
+// → docs/spec/app-errors.md
 
 export interface AppErrorReadRequest {
   environment: string;

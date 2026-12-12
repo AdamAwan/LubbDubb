@@ -20,7 +20,7 @@ import { localValidationView } from './stateLocalRunViews.js';
 import { investigationStanding } from '../intake/investigation.js';
 import { pauseByIssue } from '../goalPause.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export type IssueReadsOn = ContextReadsOn & ReturnType<typeof issueReads>;
 
@@ -65,7 +65,7 @@ export function issueReads(r: ContextReadsOn) {
   return { workNodes, spend, placementCtx, retainedRuns, enrichIssue };
 }
 
-/** A closed goal is gone from the world, so its parent is read from the tracker mirror. → docs/spec/11-needs-you.md#owners-on-the-line */
+/** A closed goal is gone from the world, so its parent is read from the tracker mirror. → docs/spec/needs-you.md#owners-on-the-line */
 function retainedParents(
   store: ContextReadsOn['store'],
   live: readonly Issue[],

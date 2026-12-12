@@ -2,7 +2,7 @@ import type { Issue, TicketRow } from './types.js';
 import { watchBucket } from './worldBuckets.js';
 import type { TagTone } from './components/tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface TicketFeatureBlock {
   key: string;

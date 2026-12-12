@@ -11,11 +11,10 @@ behaviour the product is meant to have; if the code differs, one of them is wron
 marks that behaviour as not yet built. The [README](README.md) covers what LubbDubb _is_ and how to
 run it.
 
-Everything v2 does not respecify behaves as the **frozen v1 specification** in
-[`docs/v1/`](docs/v1/README.md) says. That folder is **never edited**: a change to inherited
-behaviour is written into `docs/spec/` ([10](docs/spec/10-development.md)). A `→ docs/spec/NN-…`
-comment in the source that names no file in `docs/spec/` is citing the file of that name in
-`docs/v1/`.
+`docs/spec/` is the whole specification: behaviour no spec describes yet is written into the one
+that owns its subsystem ([development](docs/spec/development.md#where-a-change-is-specified)). Specs
+are named by slug (`→ docs/spec/supervisor.md`); the old numbered names, `docs/spec/NN-…`, are
+retired and never reused.
 
 **When you change behaviour, update the spec document that owns it in the same change.** That is
 the repo's one documentation rule, and it is not optional bookkeeping: the specs are where the
@@ -36,7 +35,7 @@ body says how in a `Mission check:` line. The mission is never edited without th
 4. Add or extend a test at the `buildSystem` seam, or a unit test for a pure function.
 5. `npm run check` — format:check, lint, typecheck, typecheck:web, knip, test. CI runs the same six.
 
-Two `check` failures are not obvious ([19](docs/v1/19-development.md) has the rest): **knip runs
+Two `check` failures are not obvious ([development](docs/spec/development.md) has the rest): **knip runs
 with every rule at `error`** — the fix for an unused type or helper is to **drop the `export`**,
 never an ignore list (unused class members are not checked). And there
 are **two typecheckers**: `typecheck` (server) and `typecheck:web` (cockpit) are separate passes.
@@ -60,12 +59,12 @@ A fresh clone needs `npm ci` first — `better-sqlite3` is a native module.
 - **`src/system/system.ts` is the composition root.** A new component is threaded through it.
 - **`src/store/` is the only directory that touches SQLite.** Writes are synchronous, which keeps the
   harness logic race-free. One module per table group, each taking a `StoreContext` and reached as a
-  named member — `store.tasks.getTask(id)`; `Store` forwards nothing. → [14](docs/v1/14-persistence.md#shape)
+  named member — `store.tasks.getTask(id)`; `Store` forwards nothing. → [store](docs/spec/store.md#shape)
 
 ## Sharp edges
 
 The ones a selector or a grep can see are lint rules and structural tests, whose failures say the fix
-([19](docs/v1/19-development.md#guards)); what follows is what no tool catches.
+([development](docs/spec/development.md#guards)); what follows is what no tool catches.
 
 Most sharp edges belong to one directory and live in a `CLAUDE.md` beside its code, which Claude Code
 loads when you read or edit a file there ([Directory notes](#directory-notes)). The ones below can be
@@ -76,13 +75,13 @@ tripped from anywhere.
 - **Anything new an agent must read is _appended_ to the rendered prompt, never interpolated.**
   Templates are operator-overridable and `loadPromptTemplates` rejects only _unknown_ placeholders,
   so an override that never learned your new `{token}` silently drops it — on exactly the
-  deployments that customised most. → [09](docs/v1/09-execution.md), [05](docs/v1/05-dispatcher.md#prompt-templates)
+  deployments that customised most. → [execution](docs/spec/execution.md), [dispatch](docs/spec/dispatch.md#prompt-templates)
 - **A removed `PromptId` breaks any deployment that overrode it** — the loader refuses an override
-  for an unknown id, so v2 says so in [09](docs/spec/09-configuration.md#old-keys). A withdrawn
+  for an unknown id, so v2 says so in [configuration](docs/spec/configuration.md#old-keys). A withdrawn
   **tool name** is different: it is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
   with a refusal that points at what replaced it, because a name that is simply gone comes back as an
   unknown method — a broken channel rather than an out-of-date prompt, appearing in no reading at all.
-  → [05](docs/v1/05-dispatcher.md#prompt-templates), [11](docs/v1/11-mcp-tools.md#retired-tools)
+  → [dispatch](docs/spec/dispatch.md#prompt-templates), [tool-channel](docs/spec/tool-channel.md#retired-tools)
 
 ### Filing a tracker item
 
@@ -90,7 +89,7 @@ tripped from anywhere.
   Type, labels, assignee and the bug/story relation are arguments to `ActionSink.createIssue`,
   resolved by `ticketFiler` (`src/tickets/filing.ts`). Told to an agent instead, each failure is
   silent: a ticket without the watch label is created, linked, shown complete, and **never dispatched
-  for**. → [13](docs/v1/13-jobs-and-tickets.md#filing-a-ticket), [15](docs/v1/15-integrations.md)
+  for**. → [jobs-and-tickets](docs/spec/jobs-and-tickets.md#filing-a-ticket), [integrations](docs/spec/integrations.md)
 
 ### The decider
 
@@ -98,26 +97,26 @@ tripped from anywhere.
   once that goal's supervisor has picked it. The test suite's `loadConfig` (`test/support/config.ts`)
   passes every action type through, so a rule test there has not exercised the pick; a test of the
   supervisor uses `loadSupervisedConfig`.
-  → [03](docs/spec/03-moves.md#the-menu)
+  → [moves](docs/spec/moves.md#the-menu)
 
 ### Dispatch
 
 - **A new `issue:<n>:…` origin is a family in `src/issueOrigins.ts`**; lint catches a template literal, not a
-  concatenation. → [05](docs/v1/05-dispatcher.md#the-issue-origin-vocabulary)
+  concatenation. → [dispatch](docs/spec/dispatch.md#the-issue-origin-vocabulary)
 
 ### Agent launch
 
 - **Never add `ANTHROPIC_API_KEY` to an operator's env or config to "fix" auth** (lint catches it in `src/`): the
-  whole fleet moves onto API billing. Fix the login. → [02](docs/v1/02-configuration.md#secrets)
+  whole fleet moves onto API billing. Fix the login. → [configuration](docs/spec/configuration.md#secrets)
 
 ### Errors and config
 
 - **Do not add swallowed `catch`es.** Route every caught failure through `errors.record(...)`
   (`src/errorLog.ts`). Its event is named `logged`, not `error` — an unlistened `error` event
-  throws, and recording a failure must never throw. → [18](docs/v1/18-observability.md)
+  throws, and recording a failure must never throw. → [observability](docs/spec/observability.md)
 - **No secret is ever a config key.** `GITHUB_TOKEN`, `AZURE_DEVOPS_PAT` and `LUBBDUBB_TOKEN` come
   from the environment. Precedence is explicit overrides → env → `lubbdubb.config.json` →
-  `lubbdubb.project.json` → defaults. → [02](docs/v1/02-configuration.md)
+  `lubbdubb.project.json` → defaults. → [configuration](docs/spec/configuration.md)
 
 ## Directory notes
 
@@ -145,6 +144,6 @@ Each holds the sharp edges for the code beside it. Read the one for a directory 
 
 ## Where to read further
 
-[`docs/README.md`](docs/README.md) is the index: one spec per subsystem, numbered by the order they
-build on each other. Start there rather than grepping. `docs/workflow.md` describes the end-to-end
+[`docs/README.md`](docs/README.md) is the index: one spec per subsystem, named by slug and grouped by
+area. Start there rather than grepping. `docs/workflow.md` describes the end-to-end
 workflow the harness runs; `docs/prompt-templates/` holds copies of the built-in prompt bodies.

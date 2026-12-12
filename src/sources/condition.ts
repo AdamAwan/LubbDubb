@@ -1,6 +1,6 @@
 import type { ConditionOp, QuestionAnswer, ReadCondition, Reading, ReadSpec, SourceScript } from '../types.js';
 
-// → docs/spec/26-source-reads.md#conditions
+// → docs/spec/source-reads.md#conditions
 
 /** The number a condition tests: `rows` is the row count, `seen` the reading's, anything else one of its values. */
 function fieldOf(reading: Reading, field: string): number | null {

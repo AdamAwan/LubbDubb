@@ -37,7 +37,7 @@ import { toolSchema } from './schema.js';
 import { toolError, toolJson, type McpTool, type ToolCallResult } from './protocol.js';
 import { noteFailedReading } from '../validation/sendBack.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function planFor(
   deps: DesktopToolDeps,

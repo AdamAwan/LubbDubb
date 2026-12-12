@@ -2,7 +2,7 @@ import { prState } from '../pr/prHealth.js';
 import type { PullRequest, ReviewDecision, ReviewRound } from '../types.js';
 import { prCommentSignalRef } from './reviewThreads.js';
 
-// → docs/spec/43-review-across-parts.md#the-round
+// → docs/spec/review-across-parts.md#the-round
 
 /** Every goal with two or more open pull requests and an unhandled thread on any of them. */
 export function reviewRounds(

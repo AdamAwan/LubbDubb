@@ -10,7 +10,7 @@ import type { AppErrorGroupView, AppErrorsPayload } from '../src/wire.js';
 import { buildSystem } from './support/system.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 
-// → docs/spec/04-post-merge.md#an-error-on-the-goal
+// → docs/spec/post-merge.md#an-error-on-the-goal
 
 const GOAL = 12;
 

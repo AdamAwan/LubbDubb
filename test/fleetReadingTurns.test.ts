@@ -17,7 +17,7 @@ import { workedAsOnePart } from './support/plans.js';
 import { FakeStreamSpawner, type FakeStreamChild } from './support/fakeStream.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/17-standup.md#the-turn, docs/spec/20-signals.md#the-turn
+// → docs/spec/standup.md#the-turn, docs/spec/signals.md#the-turn
 
 function fleet(
   overrides: Partial<Config> = {},

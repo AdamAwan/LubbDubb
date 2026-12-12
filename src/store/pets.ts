@@ -5,7 +5,7 @@ import type { Pet, PetAction, PetActionKind, PetReset, PetSpecies } from '../typ
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PET_COLUMNS: ColumnMigrations = {
   pets: {
@@ -297,7 +297,7 @@ export interface ChainInput {
  * only on the boot `pets.opened_at` arrives: null there means still an egg, so
  * without it an existing vivarium comes back as a crate of shells — and ungated it
  * would open every egg left sitting deliberately on every restart.
- * → `docs/spec/14-persistence.md#when-a-null-means-something`
+ * → `docs/spec/store.md#when-a-null-means-something`
  *
  * @public — called by `Store`'s constructor, the only place that knows a column
  * was just added.

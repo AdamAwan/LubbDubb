@@ -4,7 +4,7 @@ import type { ValidationCheckAmendment, ValidationCheckInput, ValidationResource
 import { NO_STEP_CAPABILITIES, resolveSteps, STEP_KINDS, type StepCapabilities } from './steps.js';
 import type { ValidationStepKind } from '../types.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 const MAX_CHECKS = 40;
 
@@ -33,7 +33,7 @@ export const ValidationResourceSchema = z.object({
 /**
  * One step of a check's test plan. The author declares **what** and, for a person's step, **when**;
  * `actor` is not among them, exactly as it is not on the check — who carries a step is read off the
- * configuration at ingestion. → docs/spec/20-validation.md#who-carries-a-step
+ * configuration at ingestion. → docs/spec/validation.md#who-carries-a-step
  */
 const ValidationStepSchema = strictObject(
   {
@@ -80,7 +80,7 @@ const ValidationStepSchema = strictObject(
  * every other field — one speaks for a whole set, the other for the checks it names — but a step
  * kind means the same thing in both, so the vocabulary and its gloss are declared once here and the
  * enum is read off `STEP_KINDS` rather than restated.
- * → docs/spec/11-mcp-tools.md, docs/spec/20-validation.md#the-test-plan
+ * → docs/spec/tool-channel.md, docs/spec/validation.md#the-test-plan
  */
 export const validationStepsSchema = z
   .array(
@@ -245,7 +245,7 @@ type DeclaredResource = z.infer<typeof ValidationResourceSchema>;
 
 /**
  * A plan document's own check set — the **legacy** shape, and the reason it survives. The check set
- * is authored after delivery now ([20](../../docs/spec/20-validation.md#when-the-check-set-is-written)),
+ * is authored after delivery now ([validation](../../docs/spec/validation.md#when-the-check-set-is-written)),
  * but a plan carrying `checks` was ingested into rows an operator may be halfway through, and
  * re-reading such a document as a hint would delete them.
  *
@@ -265,7 +265,7 @@ export function validationCheckInputs(block: ValidationBlock, slugs: readonly st
  * Whether a `validation` block declares a check set at all. A hint-only block declares none, and an
  * omitted array is **not** an empty one: ingesting `checks: []` supersedes every check on the goal,
  * which is the right reading of an explicit `[]` and the wrong reading of a plan that simply said
- * what it thought was worth checking. → [20](../../docs/spec/20-validation.md#amendment)
+ * what it thought was worth checking. → [validation](../../docs/spec/validation.md#amendment)
  */
 /**
  * The validation planner's own check set, on the same shapes and with the deployment's capabilities
@@ -319,7 +319,7 @@ function checkAmendment(
     // The steps are the whole of it. The area a check is verified against and the spec names it
     // expects are read off its own `suite` step wherever they are wanted — `stepArea` and
     // `stepExpects` — and are copied nowhere, so there is no second home to fall out of date.
-    // → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+    // → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
     steps,
   };
 }

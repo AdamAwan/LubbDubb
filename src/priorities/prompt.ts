@@ -1,6 +1,6 @@
 import type { TemplateDef } from '../dispatcher/promptTemplates.js';
 
-// → docs/spec/14-priorities.md#the-turn
+// → docs/spec/priorities.md#the-turn
 
 const PRIORITIES_TEMPLATE = `You are the lead developer of a team of coding agents. LubbDubb runs the team: it finds the work, and a supervisor per goal chooses each goal's next step. There are more ready steps than free agents. Your one job is to put the waiting work in order: what the next free agent picks up first, and why.
 
@@ -42,7 +42,7 @@ export const PRIORITIES_PROMPTS = {
     placeholders: ['skill'],
     template: PRIORITIES_TEMPLATE,
     doc:
-      'The system prompt of the priorities turn (docs/spec/14-priorities.md#the-turn), which orders the work ' +
+      'The system prompt of the priorities turn (docs/spec/priorities.md#the-turn), which orders the work ' +
       'waiting for an agent. The queue is sent after it as the turn’s user message, never interpolated. ' +
       'Placeholders: {skill} (the project’s priorities skill, `priorities.skill`).',
   },

@@ -14,7 +14,7 @@ import { stuckGoals, stuckSaid } from './stuck.js';
 import type { WatchDesk } from './watchDesk.js';
 import { atCommand } from './readingExtensions.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface EnvironmentDeskDeps {
   store: Store;

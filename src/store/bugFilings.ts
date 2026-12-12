@@ -1,7 +1,7 @@
 import type { BugFiling } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 interface BugFilingRow {
   job_id: string;

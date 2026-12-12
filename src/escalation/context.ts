@@ -1,6 +1,6 @@
 import type { AgentAsk, EscalationContext, EscalationType } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const SENTINEL = /@@LUBBDUBB_(?:DONE|WAITING:[^@]*)@@/g;
 
@@ -30,7 +30,7 @@ export function recentOutputExcerpt(transcript: string, maxLines = 12, maxChars 
 
 /**
  * The supervisor an escalation was raised for, when one was: its answer is an event for that
- * supervisor and never reaches a worker. → docs/spec/05-reaching-the-operator.md#the-answer
+ * supervisor and never reaches a worker. → docs/spec/reaching-the-operator.md#the-answer
  */
 export function supervisorMark(context: EscalationContext): { goal: number; kind: string } | null {
   const mark = context.supervisor;
@@ -49,5 +49,7 @@ export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext
     ...(ask.questions ? { questions: ask.questions } : {}),
     ...(ask.whyYou ? { whyYou: ask.whyYou } : {}),
     ...(ask.blocking ? { blocking: ask.blocking } : {}),
+    ...(ask.situation ? { situation: ask.situation } : {}),
+    ...(ask.expected ? { expected: ask.expected } : {}),
   };
 }

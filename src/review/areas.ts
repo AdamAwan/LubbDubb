@@ -1,6 +1,6 @@
 import type { ReviewAreaRule } from '../config/config.js';
 
-// → docs/spec/18-observability.md#which-part-of-the-code-a-review-thread-was-about
+// → docs/spec/observability.md#which-part-of-the-code-a-review-thread-was-about
 
 /**
  * The areas a path belongs to, or null where the thread names no path at all.

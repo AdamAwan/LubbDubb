@@ -12,7 +12,7 @@ import { TicketsFacets, TicketsFilterBar, type TicketQueryPlace } from './ticket
 import { TicketsTable } from './ticketsRows.js';
 import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface TicketsPanelProps {
   query: TicketQueryPlace;
@@ -50,7 +50,7 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
           does. It is here because `File a work item` / `Ignore` is a triage
           decision and this is the surface triage happens on. It draws its own
           fetch and nothing at all when there is nothing outstanding.
-          → docs/spec/17-cockpit.md#unrecorded-work */}
+          → docs/spec/cockpit.md#unrecorded-work */}
       <UnrecordedWork now={now} canFileTickets={view.state.config.canFileTickets} />
 
       <TicketsFilterBar

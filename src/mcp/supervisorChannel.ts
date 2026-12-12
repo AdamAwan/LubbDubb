@@ -17,7 +17,7 @@ import { MCP_SERVER_ID } from './names.js';
 import { BRIDGE_PATH } from './server.js';
 import { SocketChannel } from './socketChannel.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 interface SupervisorChannelOptions {
   socketPath: string;
@@ -26,10 +26,8 @@ interface SupervisorChannelOptions {
   errors?: ErrorRecorder;
 }
 
-export interface SupervisorCredential {
-  token: string;
-  configPath: string | null;
-}
+export type SupervisorCredential =
+  { token: string; configPath: string; why: null } | { token: string; configPath: null; why: string };
 
 export class SupervisorChannel {
   private readonly channel: SocketChannel;
@@ -61,18 +59,20 @@ export class SupervisorChannel {
   open(caller: SupervisorCaller): SupervisorCredential {
     const token = randomUUID();
     this.callers.set(token, { goal: caller.goal, wakeId: caller.wakeId });
-    if (!this.listening) return { token, configPath: null };
+    if (!this.listening) return { token, configPath: null, why: 'the supervisor tool channel is not listening' };
     const configPath = join(this.opts.configDir, `${token}.json`);
     try {
+      mkdirSync(this.opts.configDir, { recursive: true });
       writeFileSync(configPath, JSON.stringify(this.launchConfig(token)), { mode: 0o600 });
     } catch (err) {
+      const message = (err as Error).message;
       this.opts.errors?.record({
         source: 'agent',
-        message: `Could not write the supervisor's MCP launch config for #${caller.goal}: ${(err as Error).message}`,
+        message: `Could not write the supervisor's MCP launch config for #${caller.goal}: ${message}`,
       });
-      return { token, configPath: null };
+      return { token, configPath: null, why: `could not write the supervisor's MCP launch config: ${message}` };
     }
-    return { token, configPath };
+    return { token, configPath, why: null };
   }
 
   release(token: string): void {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const base = {
   reason: z.string().min(1),
@@ -49,19 +49,19 @@ const extraTools = {
     .object({ id: z.string().min(1) })
     .nullable()
     .default(null),
-  /** The app error triage run this dispatch claims, `remoteRun`'s shape. → docs/spec/39-app-errors.md#agent-triage */
+  /** The app error triage run this dispatch claims, `remoteRun`'s shape. → docs/spec/app-errors.md#agent-triage */
   appErrorTriageRun: z
     .object({ id: z.string().min(1) })
     .nullable()
     .default(null),
-  /** The repo-lesson draft this dispatch claims, `remoteRun`'s shape. → docs/spec/41-repo-lessons.md#drafting-a-lesson */
+  /** The repo-lesson draft this dispatch claims, `remoteRun`'s shape. → docs/spec/repo-lessons.md#drafting-a-lesson */
   lessonDraft: z
     .object({ id: z.string().min(1) })
     .nullable()
     .default(null),
 };
 
-/** The shelf this dispatch resumes. → docs/spec/15-shelving.md#resuming */
+/** The shelf this dispatch resumes. → docs/spec/shelving.md#resuming */
 const shelfClaim = {
   shelf: z
     .object({ id: z.string().min(1) })
@@ -92,7 +92,7 @@ const ActionSchema = z.discriminatedUnion('type', [
     title: z.string().min(1),
     prompt: z.string().min(1),
     originRef: z.string().nullable().default(null),
-    /** The risk run this dispatch claims, `remoteRun`'s shape. → docs/spec/37-bot-prs.md#the-risk-summary */
+    /** The risk run this dispatch claims, `remoteRun`'s shape. → docs/spec/bot-prs.md#the-risk-summary */
     botPrRiskRun: z
       .object({ id: z.string().min(1) })
       .nullable()

@@ -3,7 +3,7 @@ import { toolSchema } from './schema.js';
 import { toolError, toolJson } from './protocol.js';
 import type { DesktopToolFactory } from './desktopContext.js';
 
-// → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+// → docs/spec/post-merge.md#a-source-only-the-operator-can-run
 
 const watchReading: DesktopToolFactory = (deps) => ({
   description:

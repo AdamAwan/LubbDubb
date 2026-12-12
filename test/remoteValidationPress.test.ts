@@ -31,7 +31,7 @@ import type { RemoteRowOutcome, StateQueryInput, ValidationCheckInput, Validatio
 const NO_CAPTURES = join(tmpdir(), 'lubbdubb-no-captures');
 
 /*
- * The press, the pin and the lock. → docs/spec/36-remote-validation.md#the-press
+ * The press, the pin and the lock. → docs/spec/remote-validation.md#the-press
  *
  * Every test here injects `FakeStateReader`, `FakeTenantKeeper`, `FakeEnvironmentProber` and
  * `FakeEnvironmentObserver`: the defaults are the command implementations, so a test that configures
@@ -568,7 +568,7 @@ test('the outcome vocabulary stays passed | failed | blocked, whatever a tenant�
 /*
  * The routes, at the seam an operator actually reaches them through. Every handler is wrapped in
  * `checked(schemas, handler)` and a refusal is a returned value and a status, never a throw.
- * → docs/spec/36-remote-validation.md#routes
+ * → docs/spec/remote-validation.md#routes
  */
 
 function server(): System {
@@ -746,7 +746,7 @@ test('waiving is not a route here: the sheet’s retire path is validation’s o
 
     /* Retiring a check is validation's own route and settles on one press — the reason it used to
        demand went the way of the result note, for the same reason. What this test is about is that
-       the *sheet* has no retire path of its own. → docs/spec/20-validation.md */
+       the *sheet* has no retire path of its own. → docs/spec/validation.md */
     const nothingSaid = await app.inject({ method: 'POST', url: `${url}/waive`, payload: {} });
     assert.equal(nothingSaid.statusCode, 200, 'a waive settles through validation’s own route');
 
@@ -791,7 +791,7 @@ test('waiving is not a route here: the sheet’s retire path is validation’s o
  * End to end on the one field: a `tenantEnv`'s value is the tenant's name, so the press locks on it
  * and the brief names it. The variable is set with surrounding whitespace, because two names for one
  * tenant differing only by that is how a freshness stamp comes to match nothing.
- * → docs/spec/30-remote-validation.md#one-string-not-two
+ * → docs/spec/remote-validation.md#one-string-not-two
  */
 test('a tenantEnv’s trimmed value is the lock’s key and the tenant the brief names', async () => {
   const FROM_ENV: EnvironmentConfig = {
@@ -840,7 +840,7 @@ test('a tenantEnv’s trimmed value is the lock’s key and the tenant the brief
 /*
  * The brief is built from the run's own key, not from a fresh resolve: a variable changed or unset
  * while a run is still pending must not re-point the agent at another tenant, nor print a
- * `$VARIABLE` its shell would expand. → docs/spec/30-remote-validation.md#the-brief-names-the-runs-own-tenant
+ * `$VARIABLE` its shell would expand. → docs/spec/remote-validation.md#the-brief-names-the-runs-own-tenant
  */
 test('a variable changed after the press does not move the tenant the brief names', async () => {
   const FROM_ENV: EnvironmentConfig = {

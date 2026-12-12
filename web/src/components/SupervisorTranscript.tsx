@@ -18,7 +18,7 @@ import { fmtPct } from './spendTrendFormat.js';
 import { Tag, type TagTone } from './tag.js';
 import { fmtTokens, fmtUsd, relTime } from './util.js';
 
-// → docs/spec/06-feed.md#the-transcript
+// → docs/spec/feed.md#the-transcript
 
 /** A fallback: the transcript is read again whenever the goal's newest wake changes. */
 const REFRESH_MS = 300_000;

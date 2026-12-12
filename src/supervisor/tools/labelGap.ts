@@ -5,7 +5,7 @@ import { declineOn } from '../declines.js';
 import { labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/25-insights.md#from-a-declined-plan
+// → docs/spec/insights.md#from-a-declined-plan
 
 export const labelGap: SupervisorToolFactory = (ctx) => {
   const labels = labelDepsOf(ctx.deps);

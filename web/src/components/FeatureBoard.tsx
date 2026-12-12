@@ -21,7 +21,7 @@ import { BoardCard, buildCards, FeatureCard, orderCards } from './featureCards.j
 import { DiscussionPane } from './DiscussionPane.js';
 import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function useFeatureBoard(): { board: FeatureBoardPayload | null; failed: boolean; read: () => Promise<void> } {
   const [board, setBoard] = useState<FeatureBoardPayload | null>(null);
@@ -42,7 +42,7 @@ function useFeatureBoard(): { board: FeatureBoardPayload | null; failed: boolean
   return { board, failed, read };
 }
 
-/** A closed Feature is off the board unless the operator asks for it back. → docs/spec/17-cockpit.md#closed-features */
+/** A closed Feature is off the board unless the operator asks for it back. → docs/spec/cockpit.md#closed-features */
 function shownFeatures(board: FeatureBoardPayload, showClosed: boolean): FeatureBoardPayload {
   return showClosed ? board : { ...board, features: board.features.filter((f) => f.state !== 'closed') };
 }
@@ -64,7 +64,7 @@ export function FeatureBoard({ view, actions }: { view: CockpitView; actions: Co
     );
 
   /* A card opened is a page of its own, on `?card=` — the board draws briefs and
-     nothing more. → docs/spec/17-cockpit.md#the-feature-page */
+     nothing more. → docs/spec/cockpit.md#the-feature-page */
   if (view.featureMode === 'board' && view.featureCard !== null) {
     return (
       <FeatureDetail
@@ -203,7 +203,7 @@ function BoardPage({
 /**
  * A Feature's own page, for a surface that is not the board — the goal page of an
  * item that is a container, which the fleet never works and so has nothing of its own
- * to draw. → docs/spec/17-cockpit.md#the-feature-page
+ * to draw. → docs/spec/cockpit.md#the-feature-page
  */
 export function FeaturePage({
   number,
@@ -293,7 +293,7 @@ function ModeControl({ mode, actions }: { mode: FeatureMode; actions: CockpitAct
  * Full cards while the board is short enough to read down, one line each past that.
  * Eight is where a reader stops holding the list in their head: a brief runs about a
  * viewport-third, so eight is already three screens of scrolling to find a name.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 export const BRIEFS_AT_MOST = 8;
 

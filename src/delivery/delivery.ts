@@ -1,7 +1,7 @@
 import { issueOriginNumber } from '../issueOrigins.js';
 import type { DeliveryAuthor, Issue, IssueDelivery, WorldEvent } from '../types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface DeliveryHoldContext {
   pickupStates?: string[];

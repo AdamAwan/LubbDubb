@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { issueOriginId, issueOriginRef } from '../../issueOrigins.js';
 import { validationGoalDir } from '../resources.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 export function localValidationOrigin(issueNumber: number, id: string): string {
   return issueOriginRef('localValidation', issueNumber, id);

@@ -29,7 +29,7 @@ import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
 import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
 
-// → docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/feed.md#in-the-cockpit
 
 const REFRESH_MS = 30_000;
 
@@ -89,7 +89,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
   );
 }
 
-/** A watch item that stands on its feature's read names it as `read:#<id>`. → docs/spec/26-source-reads.md#proof-plans */
+/** A watch item that stands on its feature's read names it as `read:#<id>`. → docs/spec/source-reads.md#proof-plans */
 function howText(how: string): string {
   const read = /^read:#?(\d+)$/.exec(how.trim());
   return read === null ? how : `its feature’s standing read #${read[1] ?? ''}`;
@@ -187,7 +187,7 @@ function PreviewRun({ run }: { run: NonNullable<PreviewView['run']> }): JSX.Elem
   );
 }
 
-/** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/42-previews.md#in-the-cockpit */
+/** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/previews.md#in-the-cockpit */
 function Previews({ rows, now }: { rows: readonly PreviewView[]; now: number }): JSX.Element {
   if (rows.length === 0) return <p className="muted">No pull request to preview yet.</p>;
   return (
@@ -263,6 +263,16 @@ function WakeFacts({ wake }: { wake: SupervisorWake }): JSX.Element {
   );
 }
 
+function WakeOutcomeTag({ outcome }: { outcome: SupervisorWake['outcome'] }): JSX.Element | null {
+  if (outcome === 'limited') return <Tag tone="amber">usage limit</Tag>;
+  if (outcome !== 'failed' && outcome !== 'unlaunched') return null;
+  return (
+    <Tag tone="red" fill>
+      {outcome === 'failed' ? 'failed' : 'not launched'}
+    </Tag>
+  );
+}
+
 function WakeCard({ group, now }: { group: WakeGroup; now: number }): JSX.Element {
   const { wake } = group;
   const first = group.rows[0];
@@ -273,12 +283,7 @@ function WakeCard({ group, now }: { group: WakeGroup; now: number }): JSX.Elemen
         <b>{wake === null ? 'A row with no wake' : 'Wake'}</b>
         {at !== null && <span className="sf-faint">{relTime(at, now)}</span>}
         {wake !== null && <WakeFacts wake={wake} />}
-        {wake?.outcome === 'failed' && (
-          <Tag tone="red" fill>
-            failed
-          </Tag>
-        )}
-        {wake?.outcome === 'limited' && <Tag tone="amber">usage limit</Tag>}
+        {wake !== null && <WakeOutcomeTag outcome={wake.outcome} />}
       </div>
       <ul className="orc-wake-rows">
         {group.rows.map((row) => (

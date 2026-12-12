@@ -6,7 +6,7 @@ import { toolError, toolJson } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { RemoteSheetView } from '../wire.js';
 
-// → docs/spec/11-mcp-tools.md#remote-validation-from-the-desktop
+// → docs/spec/tool-channel.md#remote-validation-from-the-desktop
 
 const remoteValidationRead: DesktopToolFactory = (deps) => ({
   description:

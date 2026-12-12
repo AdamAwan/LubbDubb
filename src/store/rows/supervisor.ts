@@ -17,7 +17,7 @@ import type {
   SupervisorWakeOutcome,
 } from '../../types.js';
 
-// → docs/spec/02-supervisor.md
+// → docs/spec/supervisor.md
 
 export interface SupervisorRow {
   goal: number;

@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 import { DERIVED_TOKENS } from './tokenTints.js';
 

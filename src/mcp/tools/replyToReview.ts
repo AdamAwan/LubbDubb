@@ -17,7 +17,7 @@ import {
   type LabelDeps,
 } from '../../insights/labels.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const MAX_REPLY_CHARS = 600;
 

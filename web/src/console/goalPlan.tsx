@@ -12,7 +12,7 @@ import { NeedsBand } from './NeedsBand.js';
 import { AgentOnIt } from '../components/AgentOnIt.js';
 import { BareButton } from '../components/button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type PartPr = { open: true; pr: OpenPullRequest } | { open: false; pr: PullRequest };
 
@@ -39,7 +39,7 @@ const GROUP_LABEL: Record<PartGroup, string> = {
    delivered whole has no parts at all, a pull request can be filed before the
    plan exists, and the provider links some itself — so `ownsPr`'s answer is
    wider than the plan's, and the difference is work the board would otherwise
-   not draw at all. → docs/spec/17-cockpit.md#a-part-and-its-pull-request */
+   not draw at all. → docs/spec/cockpit.md#the-plan */
 function loosePullRequests(page: GoalPageView): PartPr[] {
   const carried = new Set(
     [...page.parts.map((p) => p.part), ...page.retiredParts]
@@ -69,7 +69,7 @@ export function PlanWaves({
       {/* Above the parts, and only while the plan is undecided: the ask itself is
           drawn — not a second spelling of it — so the caveats, the check set and
           every refusal the routes can give are the rail's own.
-          → docs/spec/17-cockpit.md#the-verdict-where-the-plan-was-read */}
+          → docs/spec/cockpit.md#the-verdict-where-the-plan-was-read */}
       {verdict !== null && (
         <div className="cn-plan-verdict">
           <NeedsBand row={verdict} view={view} actions={actions} />
@@ -124,7 +124,7 @@ function planBoard(page: GoalPageView, view: CockpitView, actions: CockpitAction
      own columns and the board's marks would sit at a different x on every part.
      The rail is every part's row, handed to all of them: one set of columns
      across the whole board, which is what `PanelRows`' own rail is for.
-     → docs/spec/17-cockpit.md#a-part-and-its-pull-request */
+     → docs/spec/cockpit.md#the-plan */
   const loose = loosePullRequests(page);
   const rail = [
     ...[...page.parts.map((p) => p.part), ...page.retiredParts]
@@ -185,7 +185,7 @@ function PlanBoard({
           repeating the same row under a different heading. Drawn as parts with
           nothing known about them rather than as a second list — what the plan
           does not account for is still what is happening to this goal.
-          → docs/spec/17-cockpit.md#a-part-and-its-pull-request */}
+          → docs/spec/cockpit.md#the-plan */}
       {loose.length > 0 && (
         <div className="cn-col">
           <div className="cn-coln">Not in the plan</div>
@@ -242,7 +242,7 @@ function Part({
      about it is — the threads, the checks, and the description an operator writes.
      So the card is a way *there* rather than a way to a panel of its own: the board
      tells the parts apart, and the page the change is read on is where it is worked.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   const prNumber = part.prNumber;
   const pickable = prNumber !== null;
   const pick = (): void => actions.selectPr(prNumber ?? 0);
@@ -284,7 +284,7 @@ function Part({
       {/* The description's standing, said on the part it belongs to: the board is
           where the parts are told apart, so it is where an operator reads which of
           them wants a sentence. The card is the way to the page that takes one.
-          → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */}
+          → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */}
       <PartDescriptionTag slug={part.slug} prNumber={part.prNumber} />
       <span className="cn-dep">
         {part.dependsOn.length > 0 ? `depends on ${part.dependsOn.join(', ')}` : 'depends on nothing'}
@@ -319,7 +319,7 @@ function Part({
    shape. A strip of bare marks under the title said all of it and named none of
    it: the row is what makes "what is happening to this part" readable without
    first learning six glyphs.
-   → docs/spec/17-cockpit.md#a-part-and-its-pull-request */
+   → docs/spec/cockpit.md#the-plan */
 function PartPrRow({
   pr,
   rail,

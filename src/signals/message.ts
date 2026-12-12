@@ -1,7 +1,7 @@
 import type { ProjectSignal } from '../types.js';
 import { scopeLabel } from './entries.js';
 
-// → docs/spec/20-signals.md#what-it-is-shown
+// → docs/spec/signals.md#what-it-is-shown
 
 /** The live feature and module supervisors an entry can be scoped to. */
 export interface SignalOwners {

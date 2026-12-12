@@ -3,7 +3,7 @@ import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PR_REVIEW_COLUMNS: ColumnMigrations = {
   pr_reviews: {
@@ -168,7 +168,7 @@ function parseFindings(raw: string): string[] {
   }
 }
 
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 function answersFromRow(row: AnswersRow): PrAnswers {
   return {
     prNumber: row.pr_number,

@@ -1,6 +1,6 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
 
-// → docs/spec/20-signals.md#configuration
+// → docs/spec/signals.md#configuration
 
 export interface SignalsPolicy {
   enabled: boolean;

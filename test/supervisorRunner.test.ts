@@ -52,7 +52,7 @@ function harness() {
     effort: 'medium',
     systemPrompt: () => 'You are the supervisor.',
     channel: {
-      open: (caller) => ({ token: `tok-${caller.goal}`, configPath: `/tmp/tok-${caller.goal}.json` }),
+      open: (caller) => ({ token: `tok-${caller.goal}`, configPath: `/tmp/tok-${caller.goal}.json`, why: null }),
       release: (token) => released.push(token),
     },
     spawn,
@@ -280,6 +280,38 @@ test('the wake message carries the goal, the events, the menu, picks, cards, tim
     }),
     /resuming from notes[\s\S]*Nothing is offered[\s\S]*\(none yet\)/,
   );
+});
+
+test('a resumed wake keeps the goal summary and drops the notes and the feature ticket the session already holds', () => {
+  const base = {
+    goal: 7,
+    brief: BRIEF,
+    menu: [],
+    picks: [],
+    cards: [],
+    timers: [],
+    notes: 'zqx-my-notes',
+    renewed: false,
+    feature: { feature: 9, ticket: { title: 'Exports', body: 'zqx-feature-body' }, notes: 'zqx-feature-notes' },
+  };
+  const first = renderWakeMessage({ ...base, events: [] });
+  assert.match(first, /zqx-my-notes/);
+  assert.match(first, /zqx-feature-body[\s\S]*zqx-feature-notes/);
+
+  const resumed = renderWakeMessage({ ...base, events: [], resumed: true });
+  assert.match(resumed, /## The goal\n\n- #7 /);
+  assert.doesNotMatch(resumed, /zqx-my-notes|zqx-feature-body|zqx-feature-notes/);
+  assert.match(resumed, /## Your feature: #9 "Exports"/);
+
+  const changed = renderWakeMessage({
+    ...base,
+    events: [event(1, 'feature_note', 'feature #9 changed')],
+    resumed: true,
+  });
+  assert.match(changed, /zqx-feature-body[\s\S]*zqx-feature-notes/);
+  assert.doesNotMatch(changed, /zqx-my-notes/);
+
+  assert.match(renderWakeMessage({ ...base, events: [], resumed: true, renewed: true }), /zqx-my-notes/);
 });
 
 test('the woke row names each event in a few words', () => {

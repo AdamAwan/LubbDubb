@@ -11,7 +11,7 @@ import type {
 import { clippedMs, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 
-// → docs/spec/25-insights.md#where-the-effort-went
+// → docs/spec/insights.md#where-the-effort-went
 
 const TOP_GOALS = 10;
 

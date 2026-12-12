@@ -5,7 +5,7 @@ import { bandOfEnvironment, bandSaid, environmentGroups, type EnvironmentGroup }
 import type { EnvironmentConfig } from './policy.js';
 import { sentence } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export const GateReleaseBody = z
   .object({
@@ -176,7 +176,7 @@ export function arrivalComment(input: { environment: string; landings: number; a
  * are one place, so the work has reached production when all three hold it. An ungrouped
  * environment is a band of one, which is the behaviour before groups existed. Across bands it is
  * still an OR — two places that each open a gate open it independently.
- * → docs/spec/24-environments.md#groups
+ * → docs/spec/environments.md#groups
  */
 export function openedGoals(
   gate: EnvironmentGate,

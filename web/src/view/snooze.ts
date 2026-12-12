@@ -1,4 +1,4 @@
-// → docs/spec/44-snooze.md
+// → docs/spec/snooze.md
 
 export type SnoozeLength = 'day' | 'week' | 'woken';
 

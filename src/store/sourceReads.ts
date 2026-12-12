@@ -9,7 +9,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/26-source-reads.md#the-record
+// → docs/spec/source-reads.md#the-record
 
 interface RunRow {
   id: number;
@@ -243,6 +243,14 @@ export class SourceReadStore {
         .prep(`SELECT * FROM standing_reads WHERE owner = ? AND status = 'active' ORDER BY id ASC`)
         .all(owner) as StandingRow[]
     ).map(standingFrom);
+  }
+
+  /** How many active standing reads an owner registered itself: its proof reads are the harness's. */
+  ownActiveStandingCount(owner: number): number {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM standing_reads WHERE owner = ? AND status = 'active' AND proof_item IS NULL`)
+      .get(owner) as { n: number };
+    return row.n;
   }
 
   /** The read the harness set up for a goal's proof-plan item, in any status. */

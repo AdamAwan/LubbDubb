@@ -7,7 +7,7 @@ import { raiseCard } from '../cards.js';
 import { conversationSkill, goalItemStands } from '../conversation.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/05-reaching-the-operator.md#a-conversation
+// → docs/spec/reaching-the-operator.md#a-conversation
 
 const schema = z.object({
   why: z.string().trim().min(1).describe('What needs talking through, given to the session as its opening context.'),

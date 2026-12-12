@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import type { PrDescriptionVersion } from '../types.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+// → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
 
 interface PartDescriptions {
   /** The newest description of each described part, by slug. A part absent has none. */
@@ -83,7 +83,7 @@ export function usePartDescriptions(): PartDescriptions | null {
  *
  * Nothing is drawn for a part with no pull request open — there is nothing to
  * describe yet — or where the read did not answer.
- * → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+ * → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
  */
 export function PartDescriptionTag({ slug, prNumber }: { slug: string; prNumber: number | null }): JSX.Element | null {
   const held = usePartDescriptions();

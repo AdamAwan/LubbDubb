@@ -35,7 +35,7 @@ import type {
 } from '../cockpit/place.js';
 import type { OrchView, SourceView, SupervisorView } from '../cockpit/orchPlace.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface CockpitView {
   state: AppState;
@@ -214,7 +214,7 @@ function buildUpNext(state: AppState, live: readonly Agent[]): QueueItem[] {
   return items.filter((item) => !staffed.has(item.origin));
 }
 
-/** Everything in the view that the snapshot and the place decide. → docs/spec/17-cockpit.md#the-clock */
+/** Everything in the view that the snapshot and the place decide. → docs/spec/cockpit.md#the-clock */
 export type StateView = Omit<CockpitView, keyof Liveness>;
 
 export function buildViewModel(input: ViewInputs): CockpitView {

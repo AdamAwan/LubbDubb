@@ -1,4 +1,4 @@
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 export const RUN_RULES = [
   'How this works, on top of the above:',

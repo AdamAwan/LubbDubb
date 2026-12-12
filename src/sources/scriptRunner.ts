@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { firstLine } from '../primitives.js';
 import type { ReadArgValue, Reading, ReadRow, ScriptKind } from '../types.js';
 
-// → docs/spec/26-source-reads.md#running-a-script
+// → docs/spec/source-reads.md#running-a-script
 
 const READ_TIMEOUT_MS = 30_000;
 const OUTPUT_MAX = 1024 * 1024;

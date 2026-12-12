@@ -1,4 +1,4 @@
-// → docs/spec/26-source-reads.md
+// → docs/spec/source-reads.md
 
 /** `check` keeps the 07 contract; `lookup` answers rows. */
 export type ScriptKind = 'check' | 'lookup';
@@ -151,7 +151,7 @@ export interface QuestionQuote {
   link: string | null;
 }
 
-/** A fixed question a reading turn asked of what a read found. → docs/spec/26-source-reads.md#questions */
+/** A fixed question a reading turn asked of what a read found. → docs/spec/source-reads.md#questions */
 export interface ReadQuestion {
   id: number;
   owner: number;

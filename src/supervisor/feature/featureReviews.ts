@@ -7,7 +7,7 @@ import type { SupervisorDeps } from '../deps.js';
 import { liveFeatureOf, featureLive } from './features.js';
 import { issueForPr } from '../../pr/prIssue.js';
 
-// → docs/spec/22-feature-supervisor.md#the-plan, docs/spec/22-feature-supervisor.md#the-whole
+// → docs/spec/feature-supervisor.md#the-plan, docs/spec/feature-supervisor.md#the-whole
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'feed' | 'now' | 'triggerCycle'>;
 

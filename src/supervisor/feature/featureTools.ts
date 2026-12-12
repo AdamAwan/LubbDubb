@@ -9,7 +9,7 @@ import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../ins
 import { cardLimitRefusal } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
-import { askOperator } from '../tools/askOperator.js';
+import { askFrameError, askOperator, askOperatorSchema } from '../tools/askOperator.js';
 import {
   done,
   feedRow,
@@ -35,7 +35,7 @@ import { liveGoalsOf } from './features.js';
 import { changedFields, fieldList } from './storyChanges.js';
 import { judgeGoal, reviewPlan } from './featureReviewTools.js';
 
-// → docs/spec/22-feature-supervisor.md#tools
+// → docs/spec/feature-supervisor.md#tools
 
 export const FEATURE_TOOL_NAMES = [
   'feature_read',
@@ -140,7 +140,9 @@ const answerSchema = z.object({
 const answerQuestion: SupervisorToolFactory = (ctx) => ({
   description:
     'Answer a goal’s question yourself, where what you know of the feature settles it. Answer only what you know: ' +
-    'a guess is a forward_question. The goal’s supervisor hears it as feature_answered.',
+    'a guess is a forward_question, and so is a question you can only answer with "wait" because you do not know ' +
+    'whose the work is or what should happen to it. A question the goal marked for the operator only cannot be ' +
+    'answered here. The goal’s supervisor hears it as feature_answered.',
   inputSchema: toolSchema(answerSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'answer_question', answerSchema, args);
@@ -149,6 +151,13 @@ const answerQuestion: SupervisorToolFactory = (ctx) => ({
     const own = ownQuestion(ctx, 'answer_question', id);
     if (!own.ok) return own.result;
     const { question } = own;
+    if (question.operatorOnly)
+      return refuse(
+        ctx,
+        'answer_question',
+        `#${question.goal} said only the operator can settle question ${id}: pass it on with forward_question, ` +
+          'with what you know as the note',
+      );
     ctx.deps.store.features.settle(id, 'answered', answer, null);
     ctx.deps.events.enqueue({
       goal: question.goal,
@@ -191,7 +200,7 @@ const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
       if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
       const { choice, source } = checked.value;
       const label = settleChoice(labels, choice);
-      const module = liveModuleOf(ctx.deps, ctx.caller.goal);
+      const module = own.question.operatorOnly ? null : liveModuleOf(ctx.deps, ctx.caller.goal);
       passOnQuestion(ctx.deps, own.question, reason, note, { label, line: choice.line, by, source });
       feedRow(
         ctx,
@@ -353,13 +362,6 @@ const featureNotesWrite: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-const askSchema = z.object({
-  prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
-  options: z.array(z.string().trim().min(1)).max(4).optional().describe('Up to four short answers.'),
-  recommend: z.string().optional().describe('The option you would choose.'),
-  reason: reasonField,
-});
-
 /** A feature under a live module supervisor asks it first; without one, a card as any supervisor raises. */
 const featureAskOperator: SupervisorToolFactory = (ctx) => {
   const card = askOperator(ctx);
@@ -372,9 +374,11 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
     handler: (args) => {
       const module = liveModuleOf(ctx.deps, ctx.caller.goal);
       if (module === null) return card.handler(args);
-      const parsed = parseArgs(ctx, 'ask_operator', askSchema, args);
+      const parsed = parseArgs(ctx, 'ask_operator', askOperatorSchema, args);
       if (!parsed.ok) return parsed.result;
-      const { prompt, options, recommend, reason } = parsed.value;
+      const frame = askFrameError(parsed.value);
+      if (frame !== null) return refuse(ctx, 'ask_operator', frame);
+      const { prompt, options, recommend, reason, situation, expected } = parsed.value;
       if (recommend !== undefined && options !== undefined && !options.includes(recommend))
         return refuse(ctx, 'ask_operator', `recommend "${recommend}" is not one of the options`);
       const full = cardLimitRefusal(ctx.deps, ctx.caller.goal);
@@ -384,6 +388,8 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
         options: options ?? null,
         recommend: recommend ?? null,
         reason,
+        situation,
+        expected,
       });
       feedRow(ctx, 'asked', `question to its module: ${oneLine(prompt)} — ${reason}`);
       return done({ question: question.id, means: 'Put to the module’s supervisor first; its answer reaches you.' });

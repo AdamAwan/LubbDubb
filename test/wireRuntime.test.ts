@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 import { REPO_ROOT as ROOT } from './support/paths.js';
 
-// → docs/spec/16-http-api.md#the-wire-contract
+// → docs/spec/http-api.md#the-wire-contract
 
 /**
  * The modules `src/wire.ts` may re-export a *value* from. `test/wireContract.test.ts`

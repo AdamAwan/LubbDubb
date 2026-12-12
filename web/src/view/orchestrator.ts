@@ -8,7 +8,7 @@ import type {
   TranscriptEntry,
 } from '../types.js';
 
-// → docs/spec/06-feed.md#the-orchestrator-tab
+// → docs/spec/feed.md#the-orchestrator-tab
 
 /** One cycle as the decision log shows it: what it did with each action it was handed. */
 export interface CycleSummary {

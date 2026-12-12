@@ -9,7 +9,7 @@ import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { TeamsScanState, TeamsScanStatus } from '../types.js';
 import type { InboxFiles } from './inboxFiles.js';
 
-// → docs/spec/16-inbox.md#teams
+// → docs/spec/inbox.md#teams
 
 const TEAMS_SCAN_MODEL = 'sonnet';
 const TEAMS_SCAN_EFFORT = 'low';

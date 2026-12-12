@@ -20,7 +20,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/22-feature-supervisor.md
+// → docs/spec/feature-supervisor.md
 
 const FEATURE = 50;
 const GOAL = 12;
@@ -171,7 +171,14 @@ test('a goal’s question goes to its feature first, and the feature’s answer 
   scripted(brain, {
     [GOAL]: async (input, call) => {
       if (heard(input, 'feature_answered')) return void (await call('hold', { reason: 'answered' }));
-      const asked = json(await call('ask_operator', { prompt: 'Empty export: empty file?', reason: 'ticket silent' }));
+      const asked = json(
+        await call('ask_operator', {
+          prompt: 'Empty export: empty file?',
+          reason: 'ticket silent',
+          situation: 'The ticket leaves this open.',
+          expected: 'Pick one',
+        }),
+      );
       question = asked.question as number;
     },
     [FEATURE]: async (input, call) => {
@@ -204,7 +211,13 @@ test('a question the feature passes on is the goal’s card; the operator’s an
   scripted(brain, {
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        await call('ask_operator', { prompt: 'Ship on Friday?', options: ['Yes', 'No'], reason: 'timing' });
+        await call('ask_operator', {
+          prompt: 'Ship on Friday?',
+          options: ['Yes', 'No'],
+          reason: 'timing',
+          situation: 'The ticket leaves this open.',
+          expected: 'Pick one',
+        });
       else await call('hold', { reason: 'waiting' });
     },
     [FEATURE]: async (input, call) => {
@@ -229,6 +242,8 @@ test('a question the feature passes on is the goal’s card; the operator’s an
   assert.deepEqual(card.context.supervisor, { goal: GOAL, kind: 'card' });
   assert.equal(card.context.feature, FEATURE);
   assert.match(card.prompt, /From the supervisor of feature #50: no date in the notes/);
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
 
   system.escalations.answer(card.id, 'No');
   const goalHeard = system.store.supervisor.undeliveredEvents(GOAL).find((e) => e.kind === 'operator_answered');
@@ -242,7 +257,12 @@ test('a question left open when the feature’s turn ends, or too long, or with 
   scripted(brain, {
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        await call('ask_operator', { prompt: 'Which currency?', reason: 'ticket silent' });
+        await call('ask_operator', {
+          prompt: 'Which currency?',
+          reason: 'ticket silent',
+          situation: 'The ticket leaves this open.',
+          expected: 'Pick one',
+        });
       else await call('hold', { reason: 'waiting' });
     },
   });
@@ -274,7 +294,16 @@ test('a goal holds at most three open cards and questions to its feature togethe
   scripted(brain, {
     [GOAL]: async (_input, call) => {
       for (const n of [1, 2, 3, 4])
-        results.push((await call('ask_operator', { prompt: `Q${n}?`, reason: 'r' })).isError !== true);
+        results.push(
+          (
+            await call('ask_operator', {
+              prompt: `Q${n}?`,
+              reason: 'r',
+              situation: 'The ticket leaves this open.',
+              expected: 'Pick one',
+            })
+          ).isError !== true,
+        );
     },
   });
   system.supervisor.desk.run();
@@ -367,10 +396,39 @@ test('with supervisor.feature off no feature supervisor is born and a question i
   const { system, brain } = await placed({}, { feature: false });
   assert.equal(system.store.features.isFeature(FEATURE), false);
   scripted(brain, {
-    [GOAL]: async (_i, call) => void json(await call('ask_operator', { prompt: 'Now?', reason: 'r' })),
+    [GOAL]: async (_i, call) =>
+      void json(
+        await call('ask_operator', {
+          prompt: 'Now?',
+          reason: 'r',
+          situation: 'The ticket leaves this open.',
+          expected: 'Pick one',
+        }),
+      ),
   });
   await wake(system);
   assert.equal(system.store.escalations.listOpenEscalations().length, 1);
+});
+
+test('with supervisor.feature turned off, a feature supervisor already born hears nothing more', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === FEATURE).length, 1);
+  const enqueued = (kind: 'world' | 'timer', key: string) =>
+    system.supervisor.events.enqueue({ goal: FEATURE, kind, summary: key, dedupeKey: key });
+
+  assert.equal(enqueued('world', 'before'), true);
+  system.config.supervisor.feature = false;
+  assert.equal(enqueued('world', 'comment'), false);
+  assert.equal(enqueued('timer', 'look again'), false);
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(FEATURE).map((e) => e.dedupeKey),
+    ['before'],
+  );
+  await wake(system);
+  assert.equal(brain.turns.filter((t) => t.goal === FEATURE).length, 1);
+  assert.notEqual(system.store.supervisor.get(FEATURE), null);
 });
 
 test('a suggested change changes nothing until accepted; accepted, the description is replaced and a comment says why', async () => {
@@ -647,4 +705,47 @@ test('a feature writes its case for the ranking, and an unchanged case is not wr
   );
   assert.match(system.store.supervisor.getCase(FEATURE)?.text ?? '', /Acme renewal/);
   assert.ok(FEATURE_TOOL_NAMES.includes('case_write'));
+});
+
+test('a question the goal marks for the operator only cannot be answered by its feature, and reaches the operator', async () => {
+  const { system, brain } = await placed();
+  let refused = '';
+  scripted(brain, {
+    [GOAL]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        json(
+          await call('ask_operator', {
+            prompt: 'Release the stranded work in slot issue-35704?',
+            reason: 'only the operator can decide what happens to it',
+            situation: 'A slot holds uncommitted work nobody owns.',
+            expected: 'Say what happens to it',
+            operator_only: true,
+          }),
+        );
+      else await call('hold', { reason: 'waiting' });
+    },
+    [FEATURE]: async (input, call) => {
+      const asked = askedIn(input);
+      if (asked === null) return void (await call('hold', { reason: 'nothing' }));
+      assert.match(input.message, /Only the operator can settle it/);
+      const answer = await call('answer_question', { question: asked, answer: 'keep waiting', reason: 'unsure' });
+      assert.equal(answer.isError, true);
+      refused = answer.content[0]?.text ?? '';
+      json(
+        await call('forward_question', {
+          question: asked,
+          note: 'not ours to decide',
+          gap: { label: 'decision', line: 'nobody decided whose work it is' },
+          reason: 'only the operator',
+        }),
+      );
+    },
+  });
+  await wakeAll(system);
+
+  assert.match(refused, /only the operator can settle question \d+: pass it on with forward_question/);
+  const [card] = system.store.escalations.listOpenEscalations();
+  assert.ok(card, 'the question is a card for the operator');
+  assert.deepEqual(card.context.supervisor, { goal: GOAL, kind: 'card' });
+  assert.match(card.prompt, /Release the stranded work/);
 });

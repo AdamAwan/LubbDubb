@@ -8,7 +8,7 @@ import { gapSchema, labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
 import { pendingPlan } from './featureReviews.js';
 
-// → docs/spec/22-feature-supervisor.md#the-plan, docs/spec/22-feature-supervisor.md#the-whole
+// → docs/spec/feature-supervisor.md#the-plan, docs/spec/feature-supervisor.md#the-whole
 
 const NOTE_MAX = 1000;
 

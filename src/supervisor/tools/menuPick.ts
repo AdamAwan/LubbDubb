@@ -4,7 +4,7 @@ import type { MenuItem } from '../../types.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 import { pickRoomRefusal } from './picks.js';
 
-// → docs/spec/03-moves.md#picking
+// → docs/spec/moves.md#picking
 
 const schema = z.object({
   key: z.string().trim().min(1).describe('The key of a move on your goal’s menu now, as goal_read lists it.'),

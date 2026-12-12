@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 type TokenSource = 'env' | 'file' | 'minted';
 

@@ -7,7 +7,7 @@ import type { DescriptionFinding, DescriptionQuestion } from '../types.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md#the-desktop-channel
+// → docs/spec/tool-channel.md#the-desktop-channel
 
 const QUESTION_HELP = DESCRIPTION_QUESTIONS.map((q) => `\`${q}\` — ${DESCRIPTION_PROMPTS[q]}`).join('; ');
 
@@ -101,7 +101,7 @@ export const descriptionRead: DesktopToolFactory = (deps) => ({
  * is worse than the agent-written body this replaces — that one is at least known to
  * be an agent's. So there is no argument here that could carry one. Say what is
  * wrong; they will fix it.
- * → docs/spec/07-pull-requests.md#it-contradicts-it-never-drafts
+ * → docs/spec/pull-request-descriptions.md#it-contradicts-it-never-drafts
  */
 export const descriptionCheck: DesktopToolFactory = (deps) => ({
   description:
@@ -147,7 +147,7 @@ export const descriptionCheck: DesktopToolFactory = (deps) => ({
 
 /**
  * The operator's "Leave it as is" on a check's findings — the same stamp the pull request page
- * presses, and nothing about the text. → docs/spec/07-pull-requests.md#leaving-it-as-is
+ * presses, and nothing about the text. → docs/spec/pull-request-descriptions.md#leaving-it-as-is
  */
 export const descriptionDismiss: DesktopToolFactory = (deps) => ({
   description:
@@ -181,7 +181,7 @@ export const descriptionDismiss: DesktopToolFactory = (deps) => ({
 /**
  * The operator's description, typed in this conversation and carried here verbatim. The tool cannot
  * tell their words from the session's, so the rule is in the schema: this channel carries a description
- * and never produces one. → docs/spec/07-pull-requests.md#relayed-through-claude-code
+ * and never produces one. → docs/spec/pull-request-descriptions.md#relayed-through-claude-code
  */
 export const descriptionWrite: DesktopToolFactory = (deps) => ({
   description:
@@ -232,7 +232,7 @@ export const descriptionWrite: DesktopToolFactory = (deps) => ({
   },
 });
 
-// → docs/spec/07-pull-requests.md#relayed-through-claude-code
+// → docs/spec/pull-request-descriptions.md#relayed-through-claude-code
 function checkNow(deps: DesktopToolDeps, pr: number): { diff: string | null; then: string } {
   const open = deps.store.world.getWorldBaseline()?.pullRequests.find((p) => p.number === pr);
   const base = open?.baseBranch ?? deps.briefConfig().defaultBranch;

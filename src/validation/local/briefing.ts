@@ -9,7 +9,7 @@ import type {
   ValidationCheck,
 } from '../../types.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 interface ValidationBrief {
   issue: { number: number; title: string; body: string | null };

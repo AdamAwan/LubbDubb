@@ -7,7 +7,7 @@ import type { PlanningPolicy } from '../plans/planning.js';
 import type { ControlState } from '../runtimeControl.js';
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';
 import type { Stack } from '../stacks/stack.js';
-import type { RunwayReading } from '../supply/runway.js';
+import type { IssueSequencing } from '../sequence/readiness.js';
 import type {
   AccountRateLimits,
   Agent,
@@ -82,7 +82,7 @@ interface StackLandingView {
  * whether it is watched. The *declaration*, not a goal's reading of it — `GoalEnvironmentReach`
  * is the reading — because the goal page's obligation tabs are the deployment's shape and must
  * not change between two goals on it.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export interface CockpitEnvironment {
   name: string;
@@ -105,6 +105,7 @@ interface CockpitConfig {
   profiles: { name: string; description: string }[];
   defaultProfile: string | null;
   desktopFolder: string;
+  issueSequencing: IssueSequencing;
   localRunConfigured: boolean;
   localRunStopConfigured: boolean;
   localRunRefreshConfigured: boolean;
@@ -121,7 +122,7 @@ interface CockpitConfig {
   canPlaceWorkItem: boolean;
   featureBoard: boolean;
   featureSummaries: boolean;
-  /** `discussionsDir` is set, so the goal page draws its Discussion tab. → docs/spec/40-discussions.md#in-the-cockpit */
+  /** `discussionsDir` is set, so the goal page draws its Discussion tab. → docs/spec/discussions.md#in-the-cockpit */
   discussions: boolean;
   botPrs: boolean;
   /** Some environment declares an `errors` block, so the Errors tab has something to read. */
@@ -156,22 +157,22 @@ export interface CockpitState {
   world: CockpitWorld;
   recovery: OrphanedWork[];
   build: BuildReading;
-  /** → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
+  /** → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStall | null;
-  /** What each pulse pass did on the last cycle that reached it. → docs/spec/23-pulse.md#in-the-cockpit */
+  /** What each pulse pass did on the last cycle that reached it. → docs/spec/pulse.md#in-the-cockpit */
   pulse: PulseReading;
   retainedRuns: Issue[];
   archivedPullRequests: PullRequest[];
   plans: PlanView[];
   pets: PetState | null;
   localRun: LocalRunView | null;
-  /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/37-the-local-queue.md#in-the-cockpit */
+  /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/local-queue.md#in-the-cockpit */
   localQueue: LocalQueueGlance | null;
   localRunTargets: LocalRunTargetView[];
   /**
    * Every environment that declares a tenant command, whether or not one is running — the top bar's
    * chip is drawn from this. Empty where none does, and then the chip is absent.
-   * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+   * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
    */
   tenantCommands: TenantCommandView[];
   planParts: PlanPartView[];
@@ -181,7 +182,7 @@ export interface CockpitState {
    * It is the server's list rather than the cockpit's subtraction because the
    * described set is not on the wire at all — the goal page reads it per goal, and
    * the rail is drawn over every goal at once.
-   * → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+   * → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
    */
   undescribedParts: UndescribedPart[];
   /** Checked descriptions on open pull requests that found something. */
@@ -194,14 +195,14 @@ export interface CockpitState {
    * `note` and `emptyReason`. It is on the wire because **an empty check set has no check to hang
    * its account on** — the row is where the *how* of a check lives, and a goal that was considered
    * and given no checks draws no row at all, so without this the only surface an operator meets says
-   * nothing was planned. → docs/spec/20-validation.md#saying-nothing-was-worth-running
+   * nothing was planned. → docs/spec/validation.md#saying-nothing-was-worth-running
    */
   validationPlans: ValidationPlanRecord[];
   validationResources: ValidationResourceView[];
   goalWatches: GoalWatch[];
   /**
    * One record per goal whose post-deploy watch the assessor was asked for: its `note`, its
-   * `emptyReason`, and whether the operator has accepted it. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * `emptyReason`, and whether the operator has accepted it. → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   watchPlans: WatchPlanRecord[];
   stateQueries: StateQuery[];
@@ -215,13 +216,13 @@ export interface CockpitState {
    * every row because membership is configuration, not a reading: a group an operator declared
    * and nothing has landed in yet still has to draw, and two surfaces deriving the band from
    * rows they happen to hold is two places for it to disagree.
-   * → docs/spec/24-environments.md#groups
+   * → docs/spec/environments.md#groups
    */
   environmentGroups: EnvironmentGroupView[];
   goalWatchWindows: GoalWatchView[];
-  /** The readings only a person can take, still asked for. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** The readings only a person can take, still asked for. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   watchAsks: WatchAskView[];
-  /** Each goal's watch rolled up to one answer. → docs/spec/29-post-deploy-watch.md#the-outcome */
+  /** Each goal's watch rolled up to one answer. → docs/spec/post-merge.md#the-outcome */
   goalWatchOutcomes: WatchOutcome[];
   featureSequences: FeatureSequence[];
   environmentArrivals: GoalArrival[];
@@ -247,7 +248,6 @@ export interface CockpitState {
   proposals: Proposal[];
   decisions: CockpitDecision[];
   upcoming: UpcomingPlan | null;
-  runway: RunwayReading;
   errors: ErrorLogEntry[];
   usage: CockpitUsage;
   runOutcomes: RunTally;
@@ -256,14 +256,14 @@ export interface CockpitState {
   /**
    * Every ask on the deployment, in the rail's order, derived on the server so the cockpit and
    * Claude Code read one queue. Its own section, read off whatever else the reply built.
-   * → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+   * → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
    */
   asks: AskRow[];
-  /** How many small asks the harness answered itself that the operator has not checked yet. → docs/spec/43-handled-for-you.md */
+  /** How many small asks the harness answered itself that the operator has not checked yet. → docs/spec/handled.md */
   handledOpen: number;
-  /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/44-needs-you.md */
+  /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/needs-you.md */
   listener: ListenerView;
-  /** Every supervisor's line and the newest feed rows. → docs/spec/06-feed.md#streaming */
+  /** Every supervisor's line and the newest feed rows. → docs/spec/feed.md#streaming */
   supervisor: SupervisorSection;
 }
 

@@ -6,7 +6,7 @@ import type {
 } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const MIN = 60_000;
 

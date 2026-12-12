@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 
-// → docs/spec/13-store-reads.md
+// → docs/spec/store.md
 
 const MAX_ENTRIES = 2000;
 const NOT_DETERMINISTIC = /'now'|current_(?:time|date)|random\s*\(/i;

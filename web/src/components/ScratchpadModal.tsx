@@ -5,7 +5,7 @@ import { relTime } from './util.js';
 import { Modal } from './Modal.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function PadEntry({ entry }: { entry: ScratchEntryView }) {
   return (
@@ -87,7 +87,8 @@ export function ScratchpadModal({ issueRef, onClose }: { issueRef: string; onClo
 
   return (
     <Modal
-      face="modal"
+      face="drawer"
+      className="drawer-doc"
       title="Notepad"
       lead={issueNumber && <Tag>#{issueNumber}</Tag>}
       chips={

@@ -1,7 +1,7 @@
 import type { CockpitView } from '../view/viewModel.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /** The lamp modifier an agent's status earns. */
 export function agentLamp(agent: Agent, view: CockpitView): string {

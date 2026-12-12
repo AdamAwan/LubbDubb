@@ -3,7 +3,7 @@ import { knownDiscussionSubject } from '../discussions/subject.js';
 import type { DiscussionKind, InboxDrop, InboxItem, InboxItemKind, Issue } from '../types.js';
 import type { InboxFiles } from './inboxFiles.js';
 
-// → docs/spec/16-inbox.md#checking-what-it-found
+// → docs/spec/inbox.md#checking-what-it-found
 
 export type ItemAction = 'accept' | 'park' | 'drop' | 'ticketed' | 'reopen';
 

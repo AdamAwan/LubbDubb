@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { WorldSnapshot } from '../types.js';
 import { descriptionInBody, descriptionRefusal, normaliseBody } from './prDescription.js';
 
-// → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+// → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
 
 /**
  * Adopts a description somebody wrote straight onto the pull request as a version of

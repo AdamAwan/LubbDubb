@@ -6,7 +6,7 @@ import type { DesktopSession, DesktopToolDeps, DesktopToolFactory } from './desk
 import { toolSchema } from './schema.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md#the-next-ask-loop
+// → docs/spec/tool-channel.md#the-next-ask-loop
 
 function skippedBy(session: DesktopSession, extra: unknown): Set<string> {
   const skipped = new Set(session.skipped ?? []);

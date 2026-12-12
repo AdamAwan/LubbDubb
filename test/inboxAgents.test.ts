@@ -14,7 +14,7 @@ import { loadConfig } from './support/config.js';
 import { failAppraisalOpen } from './support/plans.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/16-inbox.md#checking-what-it-found, docs/spec/16-inbox.md#coming-back
+// → docs/spec/inbox.md#checking-what-it-found, docs/spec/inbox.md#coming-back
 
 const RAW = 'Call with Priya. Off the record: the Hartley account may churn. Keep the blank columns. Ship CSV first.';
 

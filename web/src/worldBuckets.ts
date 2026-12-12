@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type WatchBucket = 'watched' | 'unwatched';
 

@@ -26,7 +26,7 @@ import { ciEvidenceNote, type CiEvidenceReader, type CiEvidenceTarget } from '..
 import type { ErrorRecorder } from '../errorLog.js';
 import type { FeatureSequence, PullRequest } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 export type DispatchAction = ValidatedAction & { type: 'dispatch_code_agent' | 'dispatch_desk_agent' };
 

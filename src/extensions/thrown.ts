@@ -1,4 +1,4 @@
-// → docs/spec/42-extensions.md#calling-a-slot
+// → docs/spec/extensions.md#calling-a-slot
 
 export function thrownText(err: unknown): string {
   const message = field(err, 'message');

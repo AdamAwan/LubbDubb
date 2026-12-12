@@ -44,7 +44,7 @@ import type {
   WorldEvent,
 } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 type PrAttentionKind = 'done' | 'unwatched' | 'you' | 'harness' | 'elsewhere' | 'settled' | 'stalled';
 

@@ -2,12 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
 import { FakePoolTransport } from '../src/integrations/fake/fakePool.js';
-import { foldPoolDigest } from '../src/pool/aggregate.js';
 import { POOL_SCHEMA_VERSION, POOL_STALE_DAYS, parsePoolDocument } from '../src/pool/document.js';
 import { PoolDesk } from '../src/pool/poolDesk.js';
 import type { PoolDigestDocument } from '../src/types.js';
 
-// → docs/spec/28-cross-fleet-pool.md#a-mirrored-fleet-expires-after-a-week
+// → docs/spec/pool.md#a-mirrored-fleet-expires-after-a-week
 
 const SCOPED = { pullRequests: true, issues: true };
 
@@ -76,7 +75,7 @@ test("a renamed fleet's abandoned document stops being summed a week after its l
   transport.seed(digest('bob-old@acme-api', '2026-08-24T09:00:00.000Z'));
   await desk.run();
   assert.equal(
-    foldPoolDigest(s.pool.listDigestRows('acme-api'), { project: 'acme-api' }).byPhase[0]?.count,
+    s.pool.listDigestRows('acme-api').find((r) => r.section === 'phase')?.count,
     4,
     'inside the window it is an ordinary fleet',
   );
@@ -87,9 +86,6 @@ test("a renamed fleet's abandoned document stops being summed a week after its l
   await desk.run();
 
   assert.deepEqual(s.pool.listDigestRows('acme-api'), [], 'its rows count in no total');
-  const rollup = foldPoolDigest(s.pool.listDigestRows('acme-api'), { project: 'acme-api' });
-  assert.deepEqual(rollup.byPhase, []);
-  assert.deepEqual(rollup.fleets, []);
 
   const fleet = s.pool.listPoolFleets().find((f) => f.fleetId === 'bob-old@acme-api');
   assert.ok(fleet, 'the fleet is still named, never dropped without a word');

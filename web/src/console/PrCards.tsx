@@ -22,7 +22,7 @@ import { Track } from '../components/track.js';
 import { GroupHead, type RowGroup } from './PanelRow.js';
 import { WatchToggle } from './prRow.js';
 
-// → docs/spec/17-cockpit.md#the-pull-request-card
+// → docs/spec/cockpit.md#the-pull-request-card
 
 export interface PrCardModel {
   pr: OpenPullRequest;

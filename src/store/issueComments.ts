@@ -1,6 +1,6 @@
 import type { StoreContext } from './context.js';
 
-// → docs/spec/40-discussions.md#pulling-tracker-comments-in
+// → docs/spec/discussions.md#pulling-tracker-comments-in
 
 export class IssueCommentStore {
   constructor(private readonly ctx: StoreContext) {}
@@ -18,7 +18,7 @@ export class IssueCommentStore {
     return new Set(rows.map((r) => r.comment_ref));
   }
 
-  /** → docs/spec/40-tracker-fields.md#the-desk */
+  /** → docs/spec/tracker-fields.md#the-desk */
   slotHash(issueNumber: number, slot: string): string | null {
     const row = this.ctx
       .prep(`SELECT value_hash FROM tracker_slots_written WHERE issue_number=? AND slot=?`)

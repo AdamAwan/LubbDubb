@@ -15,7 +15,7 @@ import {
 } from './crashRecovery.js';
 import { updateAgent } from './agentStatus.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 interface RecoveryOutcome {
   verdict: RecoveryVerdict;

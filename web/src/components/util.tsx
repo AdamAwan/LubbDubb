@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import { BareLink, LinkButton, type ButtonLook, type OpenUsage } from './button.js';
 import { CONTROL_CLASS } from './controls.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type ExtLinkProps = { href: string; title?: string; children: ReactNode } & (
   | { boxed?: boolean; look?: undefined; control?: undefined; usage?: undefined }
@@ -178,7 +178,7 @@ export function partOriginOf(issueNumber: number | null, slug: string): string {
 }
 
 /* How long a pull request has been waiting on its reviewer, in the one shape
-   every surface says it in. → docs/spec/17-cockpit.md */
+   every surface says it in. → docs/spec/cockpit.md */
 export function waitedFor(sinceIso: string, now: number): string {
   const hours = Math.floor(Math.max(0, now - Date.parse(sinceIso)) / 3_600_000);
   return hours >= 24 ? `${Math.floor(hours / 24)}d` : `${hours}h`;

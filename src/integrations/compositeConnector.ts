@@ -96,7 +96,7 @@ import {
   type ReleaseNotesReadable,
 } from './integration.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const RICH_SLOTS: ReadonlySet<ValueSlot> = new Set(['proofPlan', 'proofResults']);
 
@@ -235,7 +235,7 @@ export class CompositeConnector
 
   // Signed like `createPullRequest`'s, because the body being rewritten is the body
   // that carries the sigil: an edit that dropped it would leave a pull request the
-  // harness opened reading as somebody else's. → docs/spec/07-pull-requests.md
+  // harness opened reading as somebody else's. → docs/spec/pull-requests.md
   async setPullBody(input: PrBodyInput): Promise<SendResult> {
     const handler = this.integrations.find(isPrBodyCapable);
     if (!handler) throw new Error('no integration can rewrite PR bodies (no sourceControl provider is PrBodyCapable)');
@@ -341,7 +341,7 @@ export class CompositeConnector
   /**
    * Whether any provider can hold an image for a ticket at all. False is not a failure and has a
    * working answer behind it — a comment carrying a link — so a caller reads this rather than
-   * catching a throw. → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * catching a throw. → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   canAttachIssueImage(): boolean {
     return this.integrations.some(isIssueImageCapable);

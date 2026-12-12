@@ -7,7 +7,7 @@ import type { Escalation } from '../types.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 type InboxKind = 'question' | 'permission' | 'proposal' | 'orphaned';
 

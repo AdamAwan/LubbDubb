@@ -4,7 +4,7 @@ import { readLabel } from '../../sources/condition.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 import { readField, readSpecOf } from './readSpec.js';
 
-// → docs/spec/26-source-reads.md#questions
+// → docs/spec/source-reads.md#questions
 
 const DEFAULT_SINCE_MINUTES = 24 * 60;
 

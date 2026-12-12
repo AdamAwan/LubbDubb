@@ -9,7 +9,7 @@ import { demoReading, demoRoutes, demoStory } from '../test/support/demoRoutes.j
 import { demoAnswer, storyStep } from './demoWorld.js';
 
 // The static demo's backend, run in the page before the cockpit loads.
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const fixtures = {
   buildFixtureState,

@@ -25,7 +25,7 @@ import type { PullRequest } from '../src/types.js';
 import type { OpenPullRequest } from '../src/wire.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/44-needs-you.md */
+/* → docs/spec/needs-you.md */
 
 const NOBODY: ListenStanding = () => false;
 
@@ -346,7 +346,7 @@ test('POST /api/listen/send queues for ask_wait, refuses a malformed item, and t
 });
 
 test('a prompt from any Claude button queues for ask_wait and comes back as its skill line', async () => {
-  /* → docs/spec/11-needs-you.md#every-claude-button */
+  /* → docs/spec/needs-you.md#every-claude-button */
   const clock = new FakeListenClock();
   const sys = system(clock);
   const { app } = await buildApp(sys);

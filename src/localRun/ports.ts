@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { promisify } from 'node:util';
 import type { ErrorRecorder } from '../errorLog.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 const exec = promisify(execFile);
 

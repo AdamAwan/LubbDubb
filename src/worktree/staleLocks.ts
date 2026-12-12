@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { SlotProcess } from './slotProcesses.js';
 
-// → docs/spec/09-execution.md#a-lock-left-behind-in-a-slot
+// → docs/spec/worktrees.md#a-lock-left-behind-in-a-slot
 
 /**
  * The lock files a git refusal names, absolute. Git reports `Unable to create '<path>.lock': File

@@ -31,12 +31,13 @@ export type {
   Escalation,
   FaultReport,
   FaultReports,
-  FilingTargetProbe,
   EnvironmentGate,
   EnvironmentGateRelease,
   EnvironmentHealthReading,
   GoalAgentsPayload,
   InsightsPagePayload,
+  UpstreamSentPayload,
+  UpstreamSuggestionPayload,
   WatchFeature,
   WatchFeatureRead,
   WatchGoal,
@@ -47,7 +48,6 @@ export type {
   GoalReachStatus,
   HumanTask,
   Issue,
-  IssueFiled,
   InvestigationResolution,
   IssueInvestigation,
   IssueSpend,
@@ -65,7 +65,6 @@ export type {
   LocalRunView,
   LocalQueueCaptureView,
   LocalQueueEntryView,
-  LocalQueueGlance,
   LocalQueuePayload,
   LocalQueueRunningView,
   LocalValidationFinding,
@@ -242,4 +241,4 @@ export type {
   OfferedMove,
 } from '../../src/wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md

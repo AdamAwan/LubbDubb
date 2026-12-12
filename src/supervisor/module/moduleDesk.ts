@@ -8,7 +8,7 @@ import type { ModuleOf } from './moduleOf.js';
 import { liveFeaturesOf, moduleLive } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
-// → docs/spec/24-module-supervisor.md#which-module
+// → docs/spec/module-supervisor.md#which-module
 
 /** How long an answer to "which module" stands before a feature is asked about again. */
 const REASK_MS = 60 * 60_000;

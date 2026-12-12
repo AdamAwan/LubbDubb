@@ -5,7 +5,7 @@ import { Modal } from './Modal.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PromptsTab() {
   const [book, setBook] = useState<{ dir: string | null; templates: PromptTemplateView[] } | null>(null);

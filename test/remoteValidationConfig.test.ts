@@ -9,7 +9,7 @@ import { groupedTopLevelKeys } from '../src/server/runningConfig.js';
 import { validateEnvironments, type EnvironmentConfig } from '../src/environments/policy.js';
 import { stateExecutor, stateExecutors } from '../src/validation/remote/enabled.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 function temp(): string {
   return mkdtempSync(join(tmpdir(), 'lubbdubb-rv-config-'));

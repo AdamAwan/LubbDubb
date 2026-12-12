@@ -1,4 +1,4 @@
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 function hash32(input: string): number {
   let hash = 2166136261;

@@ -34,6 +34,7 @@ import type { StateQueryDesk } from '../../validation/remote/stateQueries.js';
 import type { RemoteReadingDesk } from '../../validation/remote/readings.js';
 import type { RemoteListingDesk } from '../../validation/remote/listing.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
+import type { PrAnswerBounds } from '../../pr/prAnswersPolicy.js';
 import type { AssessmentVerdict } from '../assessment.js';
 import type { GoalAppraisalVerdictName } from '../goalAppraisal.js';
 import type { AreaPathTree } from '../../intake/placement.js';
@@ -55,7 +56,7 @@ import { issueSubtreeNumber } from '../../issueOrigins.js';
 import { issueOrigin } from '../../plans/planning.js';
 import { type McpTool, toolJson, type ToolCallResult } from '../protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export interface AgentToolTarget {
   ask(agentId: string, ask: AgentAsk): { ok: true; escalationId: string | null } | { ok: false; error: string };
@@ -157,12 +158,14 @@ export interface McpToolDeps {
    * `validation.checkSets`. The fence on the authoring tools: absent is **off**, because the two rules
    * that brief an agent to call them are off there too, and a tool that stays callable with nothing
    * asking for it writes a set no rule will ever propose.
-   * → docs/spec/20-validation.md#the-authoring-gate
+   * → docs/spec/validation.md#the-authoring-gate
    */
   checkSets?: boolean;
   permissions?: PermissionDesk;
   /** `config.autoUseAgentDescriptions`: the draft is handed over at the open. Absent is off. */
   autoUseAgentDescriptions?: boolean;
+  /** `prAnswers`' length bounds for `pr_answers`. Absent is the defaults. */
+  prAnswerBounds?: PrAnswerBounds;
   openPr?: {
     sink: ActionSink;
     defaultBranch: string;
@@ -175,7 +178,7 @@ export interface McpToolDeps {
   watch?: WatchDryRunner;
   /**
    * Some environment declares a `watch`: the one answer the plan's hint, `assess_issue`'s reply and `watch_plan`'s
-   * gate read. → docs/spec/29-post-deploy-watch.md#the-planner-at-plan-time-writes-a-hint. Absent is *none*.
+   * gate read. → docs/spec/post-merge.md#the-planner-at-plan-time-writes-a-hint. Absent is *none*.
    */
   watchHintRequired?: boolean;
   /** The configured environments, for `watch_plan`'s source refusals. */
@@ -194,35 +197,35 @@ export interface McpToolDeps {
    */
   remoteListings?: () => RemoteListingDesk;
   localRun?: () => { runner: LocalRunner; watch: LocalRunWatch };
-  /** The local queue's desk, which the queue's worker reports its steps and result to. → docs/spec/37-the-local-queue.md */
+  /** The local queue's desk, which the queue's worker reports its steps and result to. → docs/spec/local-queue.md */
   localQueue?: () => LocalQueueDesk;
   repoRoot?: string;
   /**
    * What the configured environments declare they can drive, which is the whole of who carries a
    * validation step. Absent is *nothing declared*, so every step is a person's — the direction this
    * has to fail in, because a step wrongly given to a fleet that cannot carry it is dispatched, held
-   * and blocking nothing. → docs/spec/20-validation.md#who-carries-a-step
+   * and blocking nothing. → docs/spec/validation.md#who-carries-a-step
    */
   stepCapabilities?: StepCapabilities;
   /**
    * Puts the investigate label on an issue, once ever, and folds it onto the stored world. The
    * appraisal awaits it before recording its verdict, so the label is in the world before the
-   * verdict can release the planner. → docs/spec/38-bug-investigation.md#the-label
+   * verdict can release the planner. → docs/spec/bug-investigation.md#the-label
    */
   investigateLabel?: (issueNumber: number) => Promise<void>;
-  /** Answers the appraisal's profile and board asks for the operator. → docs/spec/43-handled-for-you.md */
+  /** Answers the appraisal's profile and board asks for the operator. → docs/spec/handled.md */
   handleAppraisal?: (issueNumber: number) => Promise<unknown>;
-  /** → docs/spec/40-discussions.md#what-fleet-agents-write */
+  /** → docs/spec/discussions.md#what-fleet-agents-write */
   discussions?: {
     files: Pick<DiscussionFiles, 'enabled' | 'add'>;
     subject: (issueNumber: number) => DiscussionSubject;
   };
-  /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
+  /** What `lesson_conclude` does. → docs/spec/repo-lessons.md#the-outcome */
   lessons?: () => LessonOutcomeDesk;
   errors?: ErrorRecorder;
-  /** Where `evidence_record` tells a goal's supervisor. → docs/spec/04-post-merge.md#evidence */
+  /** Where `evidence_record` tells a goal's supervisor. → docs/spec/post-merge.md#evidence */
   postMerge?: Pick<PostMerge, 'events' | 'validationRoot'>;
-  /** `insights.labels`: the project's labels beyond the core list. → docs/spec/25-insights.md#labels */
+  /** `insights.labels`: the project's labels beyond the core list. → docs/spec/insights.md#labels */
   projectLabels?: ProjectLabels;
 }
 

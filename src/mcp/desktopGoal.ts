@@ -10,7 +10,7 @@ import { checkGap, coreGapChoiceFields, settleGap, type CheckedGap, type LabelDe
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const goalGate: DesktopToolFactory = (deps) => ({
   description:

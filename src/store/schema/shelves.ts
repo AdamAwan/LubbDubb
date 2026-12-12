@@ -1,7 +1,7 @@
 export const SHELVES_SCHEMA = `
 -- A worker stopped while it waited on the operator, holding its origin, branch and worktree
 -- until its question is answered and it resumes, or the question is dismissed.
--- → docs/spec/15-shelving.md
+-- → docs/spec/shelving.md
 CREATE TABLE IF NOT EXISTS shelves (
   id              TEXT PRIMARY KEY,
   goal            INTEGER NOT NULL,

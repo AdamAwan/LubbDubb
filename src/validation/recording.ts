@@ -1,6 +1,6 @@
 import type { ExtraMcpServer, RecordingStatus, Task } from '../types.js';
 
-// → docs/spec/32-local-validation.md#the-recording, docs/spec/36-remote-validation.md#the-runs-recording
+// → docs/spec/validation.md#the-recording, docs/spec/remote-validation.md#the-runs-recording
 
 export function recordingInstructions(browserKey: string, input: { where: string; chapter: string }): string {
   return (

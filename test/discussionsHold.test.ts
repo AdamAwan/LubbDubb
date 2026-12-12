@@ -19,7 +19,7 @@ import { discussionView } from '../src/dispatcher/ruleDispatcherStage.js';
 import type { DiscussionDocument, Issue, IssueRelative } from '../src/types.js';
 import { failAppraisalOpen, onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 
-// → docs/spec/40-discussions.md#an-open-question-holds-the-story
+// → docs/spec/discussions.md#an-open-question-holds-the-story
 
 const FEATURE: IssueRelative = {
   number: 87,

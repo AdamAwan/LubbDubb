@@ -1,6 +1,6 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
 
-// → docs/spec/17-standup.md#configuration
+// → docs/spec/standup.md#configuration
 
 export interface StandupPolicy {
   enabled: boolean;

@@ -4,6 +4,8 @@ import { loadDeploymentConfig, type Config } from '../config/config.js';
 import { watchConfigFile } from '../config/configWatch.js';
 import { UPGRADE_EXIT_CODE } from '../selfUpdate/handoff.js';
 import { buildSystem, type System } from '../system/system.js';
+import { ClaudePluginCli } from '../plugin/desk.js';
+import { resolveProjectSkills } from '../skills/projectSkills.js';
 import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
@@ -13,7 +15,7 @@ import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
 
-// → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
+// → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
 const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;
@@ -105,7 +107,11 @@ function resumeLocalRun(system: System): void {
         'watch the running-locally panel',
     );
   else if (interrupted.outcome === 'settled')
-    console.log(`[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason}`);
+    console.log(
+      `[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason} — ` +
+        'what it left running is being taken down',
+    );
+  else void system.localRun.stop('the harness restarted and found a stack in the local-run checkout that no run owns');
 }
 
 function announceExtensions(system: System): void {
@@ -131,10 +137,16 @@ function startWatching(system: System): void {
   system.runtimeHealth.start();
 }
 
+async function bootSystem(config: Config): Promise<System> {
+  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
+  const cli = new ClaudePluginCli(config.claudeCommand);
+  const projectSkills = await resolveProjectSkills(config.repoRoot, config.skillPlugin, cli);
+  return buildSystem(config, { extensions, projectSkills });
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
-  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
-  const system = buildSystem(config, { extensions });
+  const system = await bootSystem(config);
   process.on('uncaughtException', (err) => {
     try {
       if (system.extensions.contain(err)) return;

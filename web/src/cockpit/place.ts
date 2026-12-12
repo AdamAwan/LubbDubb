@@ -12,7 +12,7 @@ import type {
   TicketWatchFilter,
 } from '../types.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 export interface Place extends OrchPlace {
   tab: ConsoleTab;
@@ -34,13 +34,13 @@ export interface Place extends OrchPlace {
    */
   goalOpen: string[];
   goalShut: string[];
-  /** Which kind of entry the Discussion tab draws, or null for every kind. → 40-discussions.md#in-the-cockpit */
+  /** Which kind of entry the Discussion tab draws, or null for every kind. → docs/spec/discussions.md#in-the-cockpit */
   discussionKind: DiscussionKind | null;
   /** Which state of entry the Discussion tab draws, or null for every state. */
   discussionState: DiscussionEntryState | null;
   configTab: ConfigTab;
   configGroup: string | null;
-  /** Which environment's validation sheet is open on the goal page. → 36-remote-validation.md */
+  /** Which environment's validation sheet is open on the goal page. → docs/spec/remote-validation.md */
   sheetEnvironment: string | null;
   collapsed: number[];
   ticketWatch: TicketWatchFilter;
@@ -59,7 +59,7 @@ export interface Place extends OrchPlace {
   featurePrs: FeaturePrFilter;
   /** Whether the Pets page draws the pets that have been blended. */
   petsBlended: boolean;
-  /** Which band the Errors tab draws, or null for the first. → 39-app-errors.md#in-the-cockpit */
+  /** Which band the Errors tab draws, or null for the first. → docs/spec/app-errors.md#in-the-cockpit */
   errorsBand: string | null;
   /** Whether the Errors tab draws the steady and gone groups it folds away by default. */
   errorsSteady: boolean;
@@ -73,11 +73,11 @@ export interface Place extends OrchPlace {
   featureMode: FeatureMode;
   /** Which goals the Watch tab draws. */
   watchFilter: WatchFilter;
-  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
+  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
   needsFolded: boolean;
-  /** Goals whose parts the operator opened, and folded, on Needs you's line, by goal ref. */
+  /** What the operator opened, and folded, on Needs you's line: goals' parts by goal ref, modules and features by fold key. */
   needsOpen: string[];
   needsShut: string[];
 }
@@ -103,7 +103,7 @@ const WATCH_FILTERS: readonly WatchFilter[] = ['all', 'wants', 'watching', 'wait
  * property of the board rather than a preference: full cards are right for five
  * Features and unreadable for thirty, and an operator should not have to discover a
  * setting to be shown a page they can read.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 export type FeatureDensity = 'auto' | 'brief' | 'rows';
 /** Not exported, on `FEATURE_PRS`' terms: nothing iterates it — the control names the
@@ -155,10 +155,31 @@ export function homeTab(tab: ConsoleTab): ConsoleTab {
  * the operator has never opened — so a rail row sending them to a goal to answer
  * something lands them wherever they happened to be reading last, on a pane that
  * may draw nothing about why they were sent, with nothing red.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  *
  * @public the seam `useCockpit`'s goal moves are asserted through
  */
+/** One drawer at a time: opening one shuts the others. → docs/spec/cockpit.md#how-a-surface-opens */
+export function openDrawer(which: Partial<Pick<Place, 'agent' | 'retro' | 'scratchpad'>>): Partial<Place> {
+  return { agent: null, retro: null, scratchpad: null, ...which };
+}
+
+/**
+ * A console panel and the plan are pages drawn over the place they were opened
+ * from, so moving to another page leaves them. An ask is a modal, not a page: it
+ * leaves nothing. → docs/spec/cockpit.md#how-a-surface-opens
+ */
+export function leavesPanel(patch: Partial<Place>): Partial<Place> {
+  const moves =
+    'tab' in patch ||
+    'goal' in patch ||
+    'pr' in patch ||
+    'featureCard' in patch ||
+    typeof patch.panel === 'string' ||
+    typeof patch.plan === 'string';
+  return moves ? { panel: null, plan: null, planRegroup: false, ...patch } : patch;
+}
+
 export function goalMove(current: Place, ref: string | null): Partial<Place> {
   if (ref === null) return { goal: null, pr: null };
   const move = { ...overNeeds(current.tab), goal: ref, pr: null, tab: homeTab(current.tab) };

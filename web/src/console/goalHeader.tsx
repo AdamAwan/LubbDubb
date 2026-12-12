@@ -29,7 +29,7 @@ import { StaleChip, StateChip } from './goalChips.js';
 import { LIVE_AGENT } from './goalRunners.js';
 import { GoalProblems } from './goalProblems.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Header({
   page,
@@ -56,7 +56,7 @@ export function Header({
       <GoalIdent page={page} view={view} />
       <GoalProblems goalRef={`issue:${issue.number}`} view={view} actions={actions} />
       {/* One row of what an operator reaches for; the rest waits behind More.
-          → docs/spec/12-look.md#the-goal-page */}
+          → docs/spec/look.md#the-goal-page */}
       <MainRow
         issue={issue}
         view={view}
@@ -369,4 +369,4 @@ function outstanding(verdict: ValidationVerdict): string {
 }
 
 /* The tooltip behind the header's agent count: one line per agent, in the words
-   the drawer uses for the same facts. → docs/spec/17-cockpit.md#who-is-on-the-goal */
+   the drawer uses for the same facts. → docs/spec/cockpit.md#who-is-on-the-goal */

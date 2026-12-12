@@ -8,7 +8,7 @@ import type { AgentChannels } from './agentChannels.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 import { updateAgent } from './agentStatus.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 interface LimitPark {
   reason: string;

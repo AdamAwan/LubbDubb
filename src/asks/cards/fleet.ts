@@ -3,7 +3,7 @@ import { agentParked, authoredFrame, goalTag, taskOf } from './card.js';
 import type { AskFrame, FamilyCards } from './card.js';
 import type { AskDraft, AskInputs } from '../queue.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 

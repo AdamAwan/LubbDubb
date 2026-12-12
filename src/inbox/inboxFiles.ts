@@ -7,7 +7,7 @@ import { failure } from '../primitives.js';
 import type { InboxDrop, InboxItemKind, LaterItem, LaterJudgement, TeamsScanState } from '../types.js';
 import { appendLater, parseLater, rewriteLater } from './later.js';
 
-// → docs/spec/16-inbox.md#where-it-is-kept
+// → docs/spec/inbox.md#where-it-is-kept
 
 const DROP_FILE = 'drop.json';
 const LATER_FILE = 'later.md';

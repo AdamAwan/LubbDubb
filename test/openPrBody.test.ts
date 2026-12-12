@@ -15,7 +15,7 @@ import type { ActionSink, PrCreateInput, SendResult } from '../src/sink/actionSi
 import type { McpTool } from '../src/mcp/protocol.js';
 import type { Agent, PlanPart } from '../src/types.js';
 
-// → docs/spec/07-pull-requests.md#the-footer
+// → docs/spec/pull-requests.md#the-footer
 
 const BULLETS = [
   '- Sync cursors were rebuilt on every boot, so a restart replayed the whole backlog.',

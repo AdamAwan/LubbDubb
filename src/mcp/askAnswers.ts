@@ -2,7 +2,7 @@ import type { AskKind, AskRow, AskSubject } from '../asks/askRow.js';
 import type { ProposalKind } from '../types.js';
 import type { DesktopToolName } from './names.js';
 
-// → docs/spec/11-mcp-tools.md#what-answers-the-ask-in-front
+// → docs/spec/tool-channel.md#what-answers-the-ask-in-front
 
 interface ToolCall {
   tool: DesktopToolName;

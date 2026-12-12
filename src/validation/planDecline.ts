@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { CheckDecline, ValidationCheck } from '../types.js';
 import { liveChecks } from './verdict.js';
 
-// → docs/spec/20-validation.md#declining-a-single-row
+// → docs/spec/validation.md#declining-a-single-row
 
 interface ResolvedDecline {
   check: ValidationCheck;
@@ -21,7 +21,7 @@ interface DeclineResolution {
 /**
  * The operator's declines against the goal's own live rows, resolved by **letter** — the handle the
  * ask drew and the one thing about a check that is assigned once and never reused or reassigned
- * ([20](docs/spec/20-validation.md#the-letter-is-assigned-never-positional)). Resolving by letter is
+ * ([validation](docs/spec/validation.md#the-letter-is-assigned-never-positional)). Resolving by letter is
  * what makes an amendment landing between the ask and the answer harmless: `C` is still the check
  * the operator read.
  *

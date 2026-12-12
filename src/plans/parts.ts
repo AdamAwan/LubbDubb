@@ -4,7 +4,7 @@ import { prRef, type PrRefStyle } from '../pr/prRef.js';
 import type { PartOutcomeKind, Plan, PlanAtom, PlanPart, PullRequest } from '../types.js';
 import { liveParts } from './partGroup.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function partOrigin(issueNumber: number, slug: string): string {
   return issueOriginRef('part', issueNumber, slug);

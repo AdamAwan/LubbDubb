@@ -49,7 +49,7 @@ import type { TrackerSlot } from '../../sink/actionSink.js';
 import { buildOpenWorkItemQuery, buildTagsQuery, buildWorkItemHistoryQuery } from './wiql.js';
 import { searchIdentities } from './restIdentities.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const CONNECTION_DATA_API_VERSION = '7.1-preview.1';
 

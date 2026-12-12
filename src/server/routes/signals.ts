@@ -5,7 +5,7 @@ import { checked, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { SignalsPage, SignalsRefreshStarted } from '../../wire.js';
 
-// → docs/spec/20-signals.md#in-the-cockpit
+// → docs/spec/signals.md#in-the-cockpit
 
 const MAX_REFRESHES = 50;
 

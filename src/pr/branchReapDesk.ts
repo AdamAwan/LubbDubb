@@ -5,7 +5,7 @@ import type { Worktrees } from '../worktree/worktreeManager.js';
 import type { WorldSnapshot } from '../types.js';
 import { reapableBranches } from './branchReap.js';
 
-// → docs/spec/07-pull-requests.md#reaping-a-merged-branch
+// → docs/spec/pull-requests.md#reaping-a-merged-branch
 
 interface BranchReapDeskDeps {
   sink: ActionSink;

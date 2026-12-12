@@ -5,7 +5,7 @@ import { renderMarkdown } from './markdown.js';
 import { Modal } from './Modal.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function RetroModal({ issueRef, onClose }: { issueRef: string; onClose: () => void }) {
   const [retro, setRetro] = useState<RetrospectiveView | null>(null);
@@ -33,7 +33,8 @@ export function RetroModal({ issueRef, onClose }: { issueRef: string; onClose: (
 
   return (
     <Modal
-      face="modal"
+      face="drawer"
+      className="drawer-doc"
       title="Retrospective"
       lead={issueNumber && <Tag>#{issueNumber}</Tag>}
       closeUsage="retro.close"

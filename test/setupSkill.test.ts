@@ -12,8 +12,9 @@ import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildSystem } from './support/system.js';
 import { repoPath } from './support/paths.js';
+import type { CockpitActions } from '../web/src/cockpit/actions.js';
 
-// → docs/spec/33-the-setup-skill.md
+// → docs/spec/setup.md#the-setup-skill
 
 test('the setup skill is offered from an install that carries it', () => {
   assert.deepEqual(setupSkillIn(repoPath('.')), { folder: repoPath('.'), prompt: '/setup-lubbdubb ' });
@@ -68,4 +69,23 @@ test('the offer is a link, never a gate: it changes no check and no ask', async 
   assert.deepEqual(strip(offered.checks), strip(plain.checks));
   const asks = (r: typeof offered) => askQueue(system, r).map((row) => [row.kind, row.focusRank]);
   assert.deepEqual(asks(offered), asks(plain));
+});
+
+test('the pointed row opens the setup panel, where the link is drawn', async () => {
+  const { configDestination } = await import('../web/src/console/askRows.js');
+  const opened: unknown[] = [];
+  const actions = {
+    openPanel: (panel: unknown) => opened.push(['panel', panel]),
+    openConfig: (at: unknown) => opened.push(['config', at]),
+  } as unknown as CockpitActions;
+  const pointed = { id: 'pointed', label: 'Pointed', verdict: 'warn' as const, detail: '' };
+  configDestination({ ...pointed, fix: { kind: 'sheet', label: 'Point it at a project' } }, actions).go();
+  configDestination(
+    { ...pointed, id: 'other', fix: { kind: 'goto', label: 'Open', to: 'config', group: 'git' } },
+    actions,
+  ).go();
+  assert.deepEqual(opened, [
+    ['panel', 'setup'],
+    ['config', { configTab: 'values', configGroup: 'git' }],
+  ]);
 });

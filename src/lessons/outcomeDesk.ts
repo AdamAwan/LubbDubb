@@ -16,7 +16,7 @@ import {
 import type { LessonParent } from './lessonParent.js';
 import { othersLessonPrs, type LessonPrReading } from './lessonPrs.js';
 
-// → docs/spec/41-repo-lessons.md#the-outcome
+// → docs/spec/repo-lessons.md#the-outcome
 
 export interface LessonConcludeInput {
   outcome: LessonOutcome;

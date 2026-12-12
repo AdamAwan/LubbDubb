@@ -14,7 +14,7 @@ import type Database from 'better-sqlite3';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const ENVIRONMENT_COLUMNS: ColumnMigrations = {
   goal_arrivals: { watched_at: 'TEXT', sheeted_at: 'TEXT' },
@@ -142,7 +142,7 @@ export class EnvironmentStore {
   /**
    * Considered by `RemoteValidationDesk` — assembled, or found too old to assemble. Null means *not
    * considered yet*, which is what makes turning the feature on next month walk the history once
-   * rather than sheeting every goal that ever arrived. → docs/spec/36-remote-validation.md
+   * rather than sheeting every goal that ever arrived. → docs/spec/remote-validation.md
    */
   markArrivalSheeted(goalRef: string, environment: string): void {
     this.ctx
@@ -278,6 +278,11 @@ export class EnvironmentStore {
     const row = this.ctx
       .prep(`SELECT * FROM environment_deploys WHERE environment = ? AND observed_at <= ? ORDER BY id DESC LIMIT 1`)
       .get(environment, at) as DeployRow | undefined;
+    return row === undefined ? null : deployOf(row);
+  }
+
+  latestDeploy(environment: string): EnvironmentDeploy | null {
+    const row = this.latestDeployRow(environment);
     return row === undefined ? null : deployOf(row);
   }
 

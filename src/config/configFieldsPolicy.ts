@@ -57,6 +57,24 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'The project\u2019s skill that says how to answer the four questions for this product.',
   },
   {
+    path: 'prAnswers.maxAnswerChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest answer, or reason for `unknown`, `pr_answers` accepts. Past it the call is refused, never cut.',
+  },
+  {
+    path: 'prAnswers.maxVerdictChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest verdict, the few words that open each answer, `pr_answers` accepts.',
+  },
+  {
+    path: 'prAnswers.maxRestsOnChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest statement of what an answer rests on that `pr_answers` accepts.',
+  },
+  {
     path: 'review.blocking',
     type: 'boolean',
     access: 'plain',
@@ -236,6 +254,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     type: 'string',
     access: 'plain',
     why: 'Where the product answers once it is up. A run whose product has not answered here within the start limit is killed. Empty skips that limit.',
+  },
+  {
+    path: 'localQueue.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill a queued run is told to start and drive the product with.',
   },
   {
     path: 'localQueue.startLimitMs',

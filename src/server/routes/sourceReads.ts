@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { readLabel } from '../../sources/condition.js';
+import { promotionPlace } from '../../sources/promotePrompt.js';
 import type { SourceScript } from '../../types.js';
 import type { ScriptPromoteStarted, SourceHistoryPage, SourceReadsPage } from '../../wire.js';
 import { checked, integerParam, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 const READS_SHOWN = 200;
 
@@ -74,9 +75,13 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     checked({ query: HistoryQuery }, ({ query }): SourceHistoryPage => {
       const limit = query.limit ?? 100;
       const owner = query.owner ?? null;
+      const askedFeature = store.features.recentQuestions(limit, owner);
+      const askedModule = store.modules.recentQuestions(limit, owner);
+      const cardIds = new Set([...askedFeature, ...askedModule].flatMap((q) => q.escalationId ?? []));
       return {
-        askedFeature: store.features.recentQuestions(limit, owner),
-        askedModule: store.modules.recentQuestions(limit, owner),
+        askedFeature,
+        askedModule,
+        cards: [...cardIds].flatMap((id) => store.escalations.getEscalation(id) ?? []),
         askedSource: store.readQuestions.recent(limit, owner),
         reads: store.reads.recentRuns(limit, owner).map((r) => ({ ...r, rows: null })),
         modules: store.modules.list(),
@@ -113,6 +118,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         return reply.code(409).send({ error: `${script.name} is already the project’s` });
       const prompt = [
         system.prompts.render('source-script-promote', { name: script.name }),
+        promotionPlace(system.config.sources),
         promotion(script, reads.library.code(script)),
       ].join('\n\n');
       const job = store.jobs.createJob({ title: `Promote the ${script.name} source script`, prompt, kind: 'code' });

@@ -16,14 +16,14 @@
  * are `--cn-*` so they cannot collide with the shared-component tokens in
  * `styles.css` while both sheets are loaded together — the two families are a
  * real distinction, not a prefix, since `--accent` is orange and `--cn-accent` is
- * blue. → docs/spec/17-cockpit.md#tokens
+ * blue. → docs/spec/cockpit.md#tokens
  */
 :root {
   /* The core: the thirteen a theme actually chooses. Everything under it is
      derived from these by `color-mix`, which is what makes a preset cheap — answer
      the core and the tints follow, and so do they under a picker drag, because a
      custom property substitutes at computed-value time rather than at parse.
-     → docs/spec/17-cockpit.md#tokens */
+     → docs/spec/cockpit.md#tokens */
   --cn-bg: #0e0f13;
   --cn-panel: #16181d;
   --cn-panel-2: #1d2027;
@@ -79,7 +79,7 @@
      an outstanding amber, and not green, because nothing has passed — the row is
      one somebody has to *look* at, which is neither of the two states either of
      those colours already mean.
-     → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at */
+     → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at */
   --cn-captured: color-mix(in srgb, var(--cn-violet) 55%, var(--cn-accent));
   --cn-captured-fill: color-mix(in srgb, var(--cn-captured) 6%, var(--cn-panel));
   --cn-captured-line: color-mix(in srgb, var(--cn-captured) 26%, var(--cn-panel));
@@ -140,7 +140,7 @@
      the console blue, the same box outside takes the page orange from `body`, and
      neither call site says anything. The two families really do differ here —
      `--accent` is orange and `--cn-accent` is blue — so one answer for both would be
-     wrong on one of them. → docs/spec/17-cockpit.md#fields */
+     wrong on one of them. → docs/spec/cockpit.md#fields */
   accent-color: var(--cn-accent);
 }
 /* The console's reset for its own markup. It counts as (0,1,1) — stronger than a
@@ -249,24 +249,6 @@
     stroke-dasharray: none;
   }
 }
-/* The two ways out, at the readings' end of the bar. Their own group so the pair
-   never comes apart when the strip wraps — the cheaper offer is only offered first
-   if it is still beside the other one.
-
-   Nothing here dresses them any more. All three faces — the compose `Button`, the
-   offline `ExtLink` and the `DesktopLink` beside them — wear the shared button kit
-   at `ghost small`, which is this bar's chip size to begin with. The chrome used to
-   be a wrapper rule here (`.cn-issue`, `.cn-issue-btn`, `.cn-ident-act`,
-   `.cn-ident-ask`) because `ExtLink` took no class of its own and a rule naming
-   `.ext-ref` is the one thing this stylesheet is tested not to do; once the question
-   hand-off became a `DesktopLink` it arrived already wearing the kit, and the pair
-   drew as a pill inside a pill. `ExtLink`'s `look` prop is the seam that replaced
-   the wrapper, so the group is now layout and nothing else. */
-.cn-asks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .cn-sep {
   width: 1px;
   height: 20px;
@@ -309,12 +291,6 @@
 .cn-read.cn-quiet b {
   color: var(--cn-fg-faint);
 }
-/* The Local reading when the environment is behind its own branch: the goal number
-   goes amber, the hue for "needs a look", because the code on the glass is old and
-   the panel has a control for it. */
-.cn-read.cn-stale b {
-  color: var(--cn-amber-ink);
-}
 /* The build gauge. Amber only when there is something to take or take now: its
    resting state is the muted `current` reading, which is where it spends nearly
    all of its life, and a gauge that is always coloured is one nobody reads. */
@@ -326,39 +302,7 @@
   color: var(--cn-amber);
 }
 
-/* The Environments gauge, and it wears two tints rather than one. `ill` is an
-   environment the check called not well — red, because that is the tone the card's
-   row takes for the same reading, and a bar that graded an outage more gently than
-   the card behind it would be the quieter of two surfaces saying one thing.
-   `watch` is amber, and it is both the orange tier and `unknown`: a check that
-   could not answer is a thing to look at, told apart from a mild outage by the word
-   beside it rather than by a third colour claiming an answer it did not give.
-   Its resting state is neither — the muted `n well` reading, where it spends nearly
-   all of its life. */
-.cn-env-ill {
-  border-color: var(--cn-red-line);
-  background: var(--cn-red-bg);
-}
-.cn-env-ill b {
-  color: var(--cn-red-ink);
-}
-.cn-env-watch {
-  border-color: var(--cn-amber-line-hi);
-  background: var(--cn-amber-bg);
-}
-.cn-env-watch b {
-  color: var(--cn-amber-ink-hi);
-}
-
-/* The machine-and-account pill: the usage windows and the local run, in one box
-   with a rule between them.
-
-   The fleet gauge's argument, applied to the other two readings that are about the
-   operator's own situation rather than the work. Each half keeps its own button —
-   they open different surfaces — and loses its own border, padding and chevron, so
-   what used to be two chips of chrome around a handful of characters is one.
-
-   `.cn-sub` is (0,2,0) through the pill, which is how it beats the usage tone
+/* The usage pill. `.cn-sub` is (0,2,0) through the pill, which is how it beats the usage tone
    classes' border and background: inside the pill a tint is the value's, never a
    second box around it. */
 .cn-pill {
@@ -377,12 +321,6 @@
 }
 .cn-pill .cn-sub:hover b {
   color: var(--cn-fg);
-}
-.cn-pill-sep {
-  align-self: center;
-  width: 1px;
-  height: 13px;
-  background: var(--cn-line);
 }
 
 /* The Usage chip. Both account windows ride it — either one parks the fleet — with
@@ -483,9 +421,8 @@
   align-items: center;
   gap: 5px;
 }
-/* → docs/spec/12-look.md#the-top-bar */
-.cn-cap .btn.btn,
-.cn-asks .btn.btn {
+/* → docs/spec/look.md#the-top-bar */
+.cn-cap .btn.btn {
   min-height: 26px;
   padding: 3px 9px;
 }
@@ -726,24 +663,6 @@
   overflow: auto;
 }
 
-/* ---------- queue rail ---------- */
-.cn-rail {
-  border-right: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-  display: flex;
-  flex-direction: column;
-}
-.cn-rail-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cn-rail-head h2 {
-  margin: 0;
-  color: var(--cn-fg-dim);
-}
 .cn-count {
   margin-left: auto;
   font: 600 11px/1 var(--cn-mono);
@@ -751,24 +670,6 @@
   color: var(--cn-on-red);
   padding: 3px 7px;
   border-radius: var(--r-pill);
-}
-/* In one column the list has no scrollport of its own: it draws its whole queue at
-   its full height and the body scrolls it. A scroller here — and the `min-height: 0`
-   that lets a pane shrink below its content — is what made the rail a pane with a
-   bottom edge inside the page, and a pane with a bottom edge has to put its footer
-   on it. Both are set under the 1100 breakpoint instead, where that is what the
-   rail is. */
-.cn-rail-list {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* A queue longer than the rail is tall must scroll, not squash: flex items
-   shrink by default, and a row shorter than its text hides the ask's goal and
-   age behind `overflow: hidden` with no scrollbar to say anything is missing. */
-.cn-rail-list > * {
-  flex-shrink: 0;
 }
 
 /* The needs-you palette. A tone answers *what the ask is* — red a fault, amber a
@@ -794,7 +695,7 @@
    A rail row states its hue once, on the row, and the tag in it inherits rather
    than repeating the decision at the call site; that inheritance is the only way a
    tag takes a tone it was not passed, and it is what the parked row's fill reads.
-   → docs/spec/17-cockpit.md#the-tag */
+   → docs/spec/cockpit.md#the-tag */
 .cn-t-red {
   --tone: var(--cn-red);
   --tone-line: var(--cn-red-line);
@@ -1131,26 +1032,6 @@ a.cn-qbody {
   font-style: normal;
 }
 
-.cn-railsub {
-  padding: 10px 14px 4px;
-  color: var(--cn-fg-faint);
-}
-/* The fold over the asks that hold nothing: the one thing between the operator and those asks, so
-   it spans the rail rather than sitting as a heading. */
-.fold-toggle.cn-railmore {
-  margin: 10px 8px 0;
-  font-size: 11.5px;
-  color: var(--cn-fg-dim);
-}
-/* Zero rows still draws the rail — a note here, not an absent surface, is
-   what keeps "quiet" distinguishable from "broken". */
-.cn-rail-empty {
-  padding: 16px 13px;
-  margin: 0;
-  color: var(--cn-fg-faint);
-  font-size: 12px;
-}
-
 /* ---------- situation ---------- */
 .cn-sit {
   padding: 14px;
@@ -1167,7 +1048,7 @@ a.cn-qbody {
    second row, with the situation area spanning both. `minmax(0, 1fr)` rather than
    `1fr` for the rail's row: a `1fr` track floors at its content, so a long queue
    would push the enclosure off the bottom instead of scrolling behind it.
-   → docs/spec/17-cockpit.md#the-console-at-width */
+   → docs/spec/cockpit.md#shape */
 @media (min-width: 1100px) {
   .cn-body {
     grid-template-columns: 360px 1fr;
@@ -1178,14 +1059,6 @@ a.cn-qbody {
      pane may be shorter than its content, because it has a scrollbar. Left on at
      one column they say it to a grid whose rows are the page — every track then
      collapses towards nothing and the panes draw over each other. */
-  .cn-rail {
-    grid-area: 1 / 1;
-    min-height: 0;
-  }
-  .cn-rail-list {
-    overflow: auto;
-    min-height: 0;
-  }
   .cn-viv {
     grid-area: 2 / 1;
     border-right: 1px solid var(--cn-line);
@@ -1353,7 +1226,7 @@ a.cn-qbody {
  * `.cn button { font: inherit }` outranks a bare class, so anything here that
  * sets a control's font is scoped `.cn` first; and `.cn-tgl` sets no margin, so
  * a tone class must never be a name some *card* also uses.
- * → docs/spec/17-cockpit.md#the-control-kit
+ * → docs/spec/cockpit.md#the-control-kit
  * ------------------------------------------------------------------------- */
 
 .cn-ctlbar {
@@ -1614,7 +1487,7 @@ a.cn-qbody {
    name and never instead of it: the tab is the obligation, and the environment is where
    it is discharged. It takes the name line's own colour so it dims and lifts with the
    tab, which is what keeps it reading as part of the name rather than as a second badge.
-   → docs/spec/17-cockpit.md#the-panes */
+   → docs/spec/cockpit.md#the-panes */
 .cn-tabp-on {
   font-family: var(--cn-mono);
   font-size: 11px;
@@ -1695,7 +1568,7 @@ a.cn-qbody {
 /* The asks, a row each, above the tabs. */
 /* The pane's own asks, above its cards. Same gap as the rows above the
    navigation, so the two sets read as one kind of thing seen at two weights.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn-paneasks {
   display: flex;
   flex-direction: column;
@@ -1709,13 +1582,13 @@ a.cn-qbody {
   gap: 8px;
   min-width: 0;
 }
-/* → docs/spec/17-cockpit.md#the-ask-rows-are-tiles */
+/* → docs/spec/cockpit.md#the-ask-rows-are-tiles */
 .cn-asklines > .cn-needs-fold-open {
   grid-column: 1 / -1;
 }
 
 /* The orphan warning — a goal hanging off no Feature, said first in the Ask
-   pane. → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature
+   pane. → docs/spec/cockpit.md#a-goal-with-no-parent-feature
 
    Amber and not a tone class, deliberately: the tone families are the *needs-you*
    palette, and wearing `cn-t-amber` here would say this is an ask the rail is
@@ -2297,7 +2170,7 @@ a.cn-qbody {
 /* A group is the place; its environments are how the place is made. The band row reads as
    the heading it is, and its members are indented under it — drawn flat they would be four
    peers where the gate and the ticket only ever mention one.
-   → docs/spec/24-environments.md#groups */
+   → docs/spec/environments.md#groups */
 .cn-env-group > .cn-row .cn-name {
   font-weight: 650;
 }
@@ -2373,7 +2246,7 @@ a.cn-qbody {
    the hue of the answer through the shared tone classes — `cn-t-amber` for couldn't
    tell, as `.cn-watch-row` draws `unknown`, and `cn-t-grey` for nothing measured and
    still watching, the deliberately-not-a-verdict tone.
-   → docs/spec/29-post-deploy-watch.md#the-outcome */
+   → docs/spec/post-merge.md#the-outcome */
 .cn-outcome {
   background: var(--cn-tone-fill);
   border-left: 3px solid var(--cn-tone-line);
@@ -2446,7 +2319,7 @@ a.cn-qbody {
 .cn-sig-row.pending .cn-sig-stripe {
   background: var(--cn-violet-line);
 }
-/* A validation sheet's rows, drawn in the same frame. → docs/spec/36-remote-validation.md */
+/* A validation sheet's rows, drawn in the same frame. → docs/spec/remote-validation.md */
 .cn-sig-row.passed .cn-sig-stripe {
   background: var(--cn-green-line);
 }
@@ -2461,7 +2334,7 @@ a.cn-qbody {
 }
 /* A row taken out of the next press. Dimmed rather than hidden: a row an operator
    deselected is a decision they must be able to see and take back.
-   → docs/spec/36-remote-validation.md#the-cockpit */
+   → docs/spec/remote-validation.md#the-cockpit */
 .cn-sig-row.dropped .cn-sig-body {
   opacity: 0.55;
 }
@@ -2482,7 +2355,7 @@ a.cn-qbody {
 }
 /* Full-width beneath the gate's controls: the sentence belongs to the reseed
    button, and a warning wrapped into a column beside it is a warning read after
-   the press. → docs/spec/36-remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
+   the press. → docs/spec/remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
 .cn-sheet-warn {
   flex-basis: 100%;
   color: var(--cn-amber-ink);
@@ -2721,7 +2594,7 @@ a.cn-qbody {
    `font: inherit` at one specificity higher than a bare class, so for as long as
    this rule was `.cn-tgl` the toggles that are *buttons* drew at the console's
    13px while the two that are *links* drew at 11.5px — one row, two sizes, and
-   nothing red. → docs/spec/12-look.md#the-goal-page */
+   nothing red. → docs/spec/look.md#the-goal-page */
 .cn .cn-tgl {
   /* Inline-flex on the class itself, not only on the anchors: every one of these
      now carries a glyph beside its label, and an inline box would set them on the
@@ -2812,7 +2685,7 @@ a.cn-tgl {
    inside them at (0,1,1) and restyles a component that is meant to be restyleable
    through tokens alone. There was one, a `.cn textarea` no console markup needed,
    quietly overriding five components' note boxes and the `rows` their callers chose.
-   `test/console.test.ts` guards both shapes now. → docs/spec/17-cockpit.md#fields */
+   `test/console.test.ts` guards both shapes now. → docs/spec/cockpit.md#fields */
 .cn-in {
   background: var(--cn-bg);
   border: 1px solid var(--cn-line);
@@ -2939,20 +2812,6 @@ a.cn-tgl {
   top: 0;
   z-index: 2;
   background: var(--cn-panel);
-}
-/* The runway band is the fleet card's foot and stays one: a summary that scrolled
-   out of the card would be a reading you have to go looking for, which is the
-   whole reason it is a band along the bottom rather than a row in the list.
-
-   Its own `margin-top: auto` is dropped here. On a card of a fixed height the
-   slack belongs to *one* item, and it is the band above this one — two auto
-   margins split the free space between them, which would open a gap between the
-   queue's rows and the summary of the same queue. */
-.cn-grid > .cn-card > .cn-runway {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: 0;
 }
 /* A band whose size is what the rows above it left over, held at the foot of the
    card rather than floating up against them. → `RowGroup.foot`, `FLEET_ROWS` */
@@ -3573,71 +3432,6 @@ button.cn-grow {
   font-size: 12px;
 }
 
-/* ---------- the runway band ----------
-   Along the foot of the Fleet card: who is out, then what is queued behind them.
-   A tone alias on the wrapper, so every colour inside is `--cn-tone-*` and the
-   band follows a theme with the tags and the queue rail rather than being a
-   second opinion about what amber means. */
-.cn-runway {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 13px 10px;
-  border-top: 1px solid var(--cn-line-soft);
-  background: var(--cn-tone-bg);
-  /* The rows above own the card's remaining height; this is a foot and keeps its
-     own. Without it a short fleet stretches the band down the card. */
-  margin-top: auto;
-}
-.cn-runway .cn-runway-read {
-  font: 600 15px/1 var(--cn-mono);
-  color: var(--cn-tone-ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.cn-runway .cn-runway-say {
-  flex: 1;
-  min-width: 140px;
-  font: 400 11.5px/1.45 var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-.cn-runway .cn-runway-legend {
-  font: 400 11px/1 var(--cn-mono);
-  color: var(--cn-fg-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* The same four buckets in every state, so a glance across a week reads as one
-   shape changing. `flex-grow` carries the counts, so a bucket at zero collapses
-   to nothing without a width to compute. */
-.cn-runway-bar {
-  display: flex;
-  gap: 2px;
-  width: 104px;
-  height: 6px;
-  border-radius: var(--r-pill);
-  overflow: hidden;
-  background: var(--cn-track);
-  flex: none;
-}
-.cn-runway-bar > i {
-  display: block;
-  min-width: 0;
-}
-.cn-seg-inflight {
-  background: var(--cn-green-ink);
-}
-.cn-seg-queued {
-  background: var(--cn-blue-ink);
-}
-.cn-seg-reservoir {
-  background: var(--cn-inert);
-}
-.cn-seg-empty {
-  background: var(--cn-track);
-}
-
 /* ---------- detail ---------- */
 .cn-detail {
   max-width: 1100px;
@@ -3693,7 +3487,7 @@ button.cn-grow {
    every button in the cockpit, so `primary` is one hue and one shape wherever it
    is pressed. What used to be here — `.cn-btn` and its four modifiers — was a
    second vocabulary for the same four readings, and the two had already drifted
-   in shape, radius and accent. → docs/spec/17-cockpit.md#the-button */
+   in shape, radius and accent. → docs/spec/cockpit.md#the-button */
 
 .cn-ctx {
   display: grid;
@@ -3824,19 +3618,6 @@ button.cn-grow {
   margin-left: auto;
 }
 
-/* → docs/spec/11-needs-you.md#opening-in-place */
-.cn-side-backdrop {
-  place-items: stretch end;
-  padding: 0;
-}
-.cn-panel.cn-side {
-  width: min(1100px, 92vw);
-  max-height: none;
-  height: 100dvh;
-  border-radius: 0;
-  border-width: 0 0 0 1px;
-}
-
 /* The panel's body scrolls, not the panel: the head carries an exit, and a head
    that scrolled away would leave a covering surface with two of its three ways
    out reachable only by scrolling back. */
@@ -3877,7 +3658,7 @@ button.cn-grow {
    on the surface. The two shapes want opposite things, and what the card brought
    with it was a second frame, a second statement of the kind, a second reading of
    the age, and its own sentence at the same size as the evidence under it.
-   → docs/spec/06-feed.md#navigation */
+   → docs/spec/feed.md#navigation */
 
 /* Narrower than the panel's own 900px. Nothing in an ask is a table: it is one
    sentence, the evidence for it and the controls that answer it, all of which
@@ -4364,7 +4145,7 @@ button.cn-grow {
    bubble is positioned against the row rather than against the marker: anchored
    to a 16px button it leaves the card on every row whose marker sits near an
    edge, and a tooltip clipped by its own panel is a reason nobody can read.
-   → docs/spec/17-cockpit.md#the-row-grammar */
+   → docs/spec/cockpit.md#a-row-is-one-factual-line */
 .cn-row {
   position: relative;
 }
@@ -4622,7 +4403,7 @@ button.cn-grow {
    question: which of these is *mine*. The band answers it for the card, the mark
    answers it for the row, and neither spends a hue — the five the console already
    has each mean something, and a sixth would be a word to learn.
-   → docs/spec/17-cockpit.md#yours-then-the-fleets */
+   → docs/spec/needs-you.md#pull-requests */
 
 /* A heading over the rows under it, on the card's full width rather than on the
    rail: lined up with the subject column it would read as a row whose every
@@ -4971,7 +4752,7 @@ button.cn-grow {
   overflow-x: auto;
 }
 
-/* The Bot PRs tab. → docs/spec/37-bot-prs.md */
+/* The Bot PRs tab. → docs/spec/bot-prs.md */
 .bp.sf {
   display: grid;
   gap: 14px;
@@ -5088,7 +4869,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* The Errors tab. → docs/spec/39-app-errors.md#in-the-cockpit */
+/* The Errors tab. → docs/spec/app-errors.md#in-the-cockpit */
 .ae-moved {
   margin-left: 6px;
   font: 600 11px/1 var(--cn-mono);
@@ -5355,14 +5136,14 @@ button.cn-grow {
    `cn-ov-`: `.cn-ask`, `.cn-desk`, `.cn-seg`, `.cn-sw` and `.cn-track` are all
    already taken further up this sheet, and an unnamespaced collision here would
    land the goal page's padding on a lane's segment.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 
 /* The shape is a single object on an otherwise empty pane, so it is centred and
    given a measure rather than run to the pane's left edge — at 1900px hard left
    puts the ask a third of the way across a wide screen with nothing to its right,
    which reads as a layout that failed rather than one that chose. The switch
    shares the wrapper so the two line up.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 .cn-ov-focus {
   max-width: 1240px;
   margin-inline: auto;
@@ -5414,7 +5195,7 @@ button.cn-grow {
 }
 
 /* The name is the control and the ref sits beside it, never inside it.
-   → docs/spec/17-cockpit.md#links */
+   → docs/spec/cockpit.md#links */
 
 .cn-ov-track {
   list-style: none;
@@ -5573,7 +5354,7 @@ button.cn-grow {
 }
 /* The queue's last stop is not an ask, so its pip is not one either: a short
    inert mark reads as an end-stop rather than as one more row waiting on an
-   answer. → docs/spec/17-cockpit.md#moving-along-the-queue */
+   answer. → docs/spec/cockpit.md#one-ask-at-a-time */
 .cn-ov-pip-look {
   width: 12px;
 }
@@ -5659,7 +5440,7 @@ button.cn-grow {
    It does not grow with the fleet. Past the agents that get a tile the rest are a
    count on the control, and every free slot is one tile carrying its own number —
    a deployment with a cap of twelve draws six tiles, not twelve.
-   → docs/spec/17-cockpit.md#what-the-fleet-is-doing-above-the-ask */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ov-slots {
   margin-bottom: 16px;
   /* Held back at rest and brought up when reached for, and held back further than
@@ -5848,7 +5629,7 @@ button.cn-grow {
    figure, and nothing else: a fill behind five tiles is a page of colour. The
    rule is the tone's *line* rather than its ink, because five saturated edges is
    the loudest thing on a surface whose whole subject is that nothing is urgent.
-   → docs/spec/17-cockpit.md#when-nothing-needs-you */
+   → docs/spec/cockpit.md#one-ask-at-a-time */
 
 .cn-ov-leads {
   list-style: none;
@@ -5981,7 +5762,7 @@ button.cn-grow {
    The board's own readings, re-ordered for somebody sitting down to act: the
    Feature's account above, its asks in front, its goals under. Namespaced
    `cn-ff-` beside the board's `cn-fb-`, whose standing colours it reuses.
-   → docs/spec/17-cockpit.md#the-feature-board */
+   → docs/spec/cockpit.md#the-feature-board */
 
 .cn-ff-pick {
   display: flex;
@@ -6034,7 +5815,7 @@ button.cn-grow {
 /* The marks sit at the far end of the name, off the reading measure below it: this
    mode is for acting on one Feature, and the two things you can say about the whole
    of it belong beside the whole of it.
-   → docs/spec/17-cockpit.md#the-two-standing-marks */
+   → docs/spec/cockpit.md#the-two-standing-marks */
 .cn-ff-marks {
   margin-left: auto;
   display: inline-flex;
@@ -6363,7 +6144,7 @@ button.cn-grow {
 }
 
 /* The description an operator writes for one part's pull request.
-   → docs/spec/17-cockpit.md#the-description-a-reviewer-reads */
+   → docs/spec/cockpit.md#the-description-a-reviewer-reads */
 .cn-desc > h3 {
   display: flex;
   align-items: baseline;
@@ -6545,12 +6326,12 @@ button.cn-grow {
    answering it in place is the point; a second and third stacked under it push
    the pane's own content off the screen and leave the navigation reading as
    unrelated to what is below it.
-   → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+   → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
 /* The row carries the weight of the thing it is: a left rule in the kind's hue,
    the ask at reading size, and the verb drawn as a press. A 13px tinted strip
    with a faint "Open" on it loses every page where a pane below has a filled
    primary — and the pane's primary is never the thing waiting on anybody.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn .cn-needs-line {
   display: flex;
   flex-wrap: wrap;
@@ -6610,7 +6391,7 @@ button.cn-grow {
 }
 /* An ask with a proposal is answered on the row: the text still opens it, the
    buttons beside it answer it.
-   → docs/spec/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
+   → docs/spec/cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
 .cn .cn-needs-quick {
   padding-block: 6px;
 }
@@ -6642,7 +6423,7 @@ button.cn-grow {
   font-size: 12px;
 }
 /* A row whose answer does not fit on it opens the whole ask underneath, in place.
-   → docs/spec/17-cockpit.md#a-row-opens-in-place */
+   → docs/spec/cockpit.md#a-row-opens-in-place */
 .cn-needs-fold {
   display: flex;
   flex-direction: column;
@@ -6653,7 +6434,7 @@ button.cn-grow {
   flex: 1 1 auto;
 }
 /* The same ask on several pull requests, answered once.
-   → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask */
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-needs-group {
   display: flex;
   flex-direction: column;
@@ -6766,7 +6547,7 @@ button.cn-grow {
    The matrix behind the Shipped pane. A goal is checked as a whole or not at all, so
    between its first part landing and its last there is nothing to check — and the
    environment rows below can only say *how many* landings are short. This says which.
-   → docs/spec/24-environments.md */
+   → docs/spec/environments.md */
 
 .cn-reachm-grid {
   width: 100%;
@@ -6817,7 +6598,7 @@ button.cn-grow {
 /* Absent, pending and unplaced are told apart, and neither is a synonym for the other: absent is a
    probe that looked and did not find it, pending is one that has not been asked. Folding
    either into the other is the three-verdict rule broken one layer up.
-   → docs/spec/24-environments.md#the-three-verdicts */
+   → docs/spec/environments.md#the-three-verdicts */
 .cn-reachm-absent {
   background: transparent;
   border-color: var(--cn-line);
@@ -6838,7 +6619,7 @@ button.cn-grow {
   color: var(--cn-fg-faint);
 }
 /* An account, not a fault: the row is dropped from the count rather than held against the goal,
-   so it is dimmed rather than reddened. → docs/spec/24-environments.md#what-counts-as-a-landing */
+   so it is dimmed rather than reddened. → docs/spec/environments.md#what-counts-as-a-landing */
 .cn-reachm-stranded th,
 .cn-reachm-stranded td {
   background: color-mix(in srgb, var(--cn-fg) 3%, transparent);
@@ -6868,7 +6649,7 @@ button.cn-grow {
 }
 
 /* The press on a runner panel, with the sentence that says what the run is for.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-runpress {
   display: flex;
   flex-wrap: wrap;
@@ -6885,13 +6666,13 @@ button.cn-grow {
   min-width: 0;
 }
 /* The sheet's rows, folded behind the run they belong to on the goal page: the checks they answer
-   are the panel above. → docs/spec/17-cockpit.md#the-validate-pane */
+   are the panel above. → docs/spec/cockpit.md#the-validate-pane */
 .cn-sheet-fold > .fold-head {
   padding: 4px 10px;
 }
 
 /* The pane's run strip: one line per runner that could take a check, above the list they answer,
-   and the one place a run is started. → docs/spec/17-cockpit.md#the-validate-pane */
+   and the one place a run is started. → docs/spec/cockpit.md#the-validate-pane */
 .cn-runstrip {
   display: flex;
   flex-direction: column;
@@ -6927,7 +6708,7 @@ button.cn-grow {
 }
 /* An unhealthy tenant, first on the validate pane: it decides whether any reading below is worth
    reading, so it is said before them and carries the control that fixes it.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-tenant-alert {
   display: flex;
   align-items: center;
@@ -6950,7 +6731,7 @@ button.cn-grow {
   white-space: normal;
 }
 /* A check and what each environment's run made of it, read together.
-   → docs/spec/17-cockpit.md#a-check-carries-its-runs */
+   → docs/spec/cockpit.md#a-check-carries-its-runs */
 .vq-runs {
   display: flex;
   flex-direction: column;
@@ -6990,7 +6771,7 @@ button.cn-grow {
   padding: 0 13px 0 10px;
 }
 
-/* → docs/spec/40-discussions.md#in-the-cockpit */
+/* → docs/spec/discussions.md#in-the-cockpit */
 .cn-disc > p,
 .cn-disc-filters,
 .cn-disc-related,
@@ -7100,7 +6881,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- handled for you → docs/spec/43-handled-for-you.md ---------- */
+/* ---------- handled for you → docs/spec/handled.md ---------- */
 .cn-handled {
   display: flex;
   align-items: center;
@@ -7180,7 +6961,7 @@ button.cn-grow {
   text-decoration: line-through;
 }
 
-/* ---------- needs you → docs/spec/11-needs-you.md ---------- */
+/* ---------- needs you → docs/spec/needs-you.md ---------- */
 .cn-ny-status {
   margin-left: auto;
   display: flex;
@@ -7225,7 +7006,7 @@ button.cn-grow {
   color: var(--cn-on-accent);
 }
 /* ---------- Pull requests: one readable column, the short Assigned list on top ----------
-   → docs/spec/11-needs-you.md#pull-requests */
+   → docs/spec/needs-you.md#pull-requests */
 .cn-prs-cols {
   display: flex;
   flex-direction: column;
@@ -7276,7 +7057,7 @@ button.cn-grow {
 }
 
 /* ---------- The asks: family chips, family folds, ask cards ----------
-   → docs/spec/44-needs-you.md#from-the-orchestrator */
+   → docs/spec/needs-you.md#somethings-wrong */
 .cn-ny-chiprow {
   display: flex;
   flex-wrap: wrap;
@@ -7330,7 +7111,7 @@ button.cn-grow {
   display: flex;
   flex-direction: column;
 }
-/* → docs/spec/11-needs-you.md#keys */
+/* → docs/spec/needs-you.md#keys */
 .cn-kbd {
   margin-left: 6px;
   padding: 0 5px;
@@ -7339,7 +7120,7 @@ button.cn-grow {
   font: 600 11px/16px var(--cn-mono);
   color: var(--cn-fg-dim);
 }
-/* → docs/spec/11-needs-you.md#beside-the-ask */
+/* → docs/spec/needs-you.md#beside-the-ask */
 .cn-ny-item.cn-ny-front {
   gap: 10px;
 }
@@ -7483,7 +7264,7 @@ button.cn-grow {
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
-/* → docs/spec/11-needs-you.md#one-card */
+/* → docs/spec/needs-you.md#one-card */
 .cn-ask-frame {
   display: grid;
   gap: 2px;
@@ -7521,7 +7302,7 @@ button.cn-grow {
   padding-left: 12px;
   background: var(--cn-panel-2);
 }
-/* → docs/spec/44-needs-you.md#opening-an-ask-in-place */
+/* → docs/spec/needs-you.md#opening-in-place */
 .cn-ny-askfold {
   position: absolute;
   inset: 0;
@@ -7582,7 +7363,7 @@ button.cn-grow {
 }
 
 /* ---------- The fleet panel ----------
-   → docs/spec/44-needs-you.md#the-fleet-panel */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ny-fleet-sum {
   display: flex;
   align-items: center;
@@ -7670,7 +7451,7 @@ button.cn-grow {
 
 /* ---------- The pull-request card, on the overview and on Needs you ----------
    A small top line, a bold headline, the court's sentence as its body.
-   → docs/spec/17-cockpit.md#the-pull-request-card */
+   → docs/spec/cockpit.md#the-pull-request-card */
 .cn-prcards {
   display: flex;
   flex-direction: column;
@@ -7966,7 +7747,7 @@ button.cn-grow {
 }
 
 /* Something's wrong — the goal's problem strip and the Needs you problem card.
-   → docs/spec/17-cockpit.md#something-wrong-on-the-goal */
+   → docs/spec/cockpit.md#something-wrong-on-the-goal */
 .cn-gprob {
   margin: 8px 0 4px;
   border: 1px solid var(--cn-red-line);
@@ -8080,7 +7861,7 @@ button.cn-grow {
   gap: 6px;
 }
 /* Every reviewer ask, one page, grouped by stack.
-   → docs/spec/17-cockpit.md#every-reviewer-ask-is-one-page */
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-rv-group li {
   flex-direction: column;
   align-items: stretch;
@@ -8106,7 +7887,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/06-feed.md#in-the-cockpit */
+/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/feed.md#in-the-cockpit */
 .sf {
   max-width: 1040px;
 }
@@ -8277,7 +8058,7 @@ button.cn-grow {
   white-space: pre-wrap;
 }
 
-/* The line → docs/spec/11-needs-you.md#the-line */
+/* The line → docs/spec/needs-you.md#the-line */
 .cn-gl {
   padding: 12px 16px;
 }
@@ -8350,6 +8131,22 @@ button.cn-grow {
   font-size: 13px;
   color: var(--cn-fg-dim);
 }
+.cn-gl-label.cn-gl-goal,
+.cn-gl-label.cn-gl-part {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1px;
+}
+.cn-gl-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cn-gl-goal .cn-gl-sub {
+  padding-left: 24px;
+}
 .cn-gl-label.cn-on {
   background: var(--cn-panel-2);
   color: var(--cn-fg);
@@ -8384,13 +8181,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
   cursor: pointer;
 }
-.cn-gl-goal {
-  margin-left: 36px;
-}
 .cn-gl-part {
-  margin-left: 51px;
-  padding-left: 14px;
-  border-left: 1px solid var(--cn-line);
   border-radius: 0 var(--cn-r-sm) var(--cn-r-sm) 0;
 }
 .cn-gl-part code {
@@ -8437,7 +8228,7 @@ button.cn-grow {
   stroke: var(--grey);
 }
 /* A person's pull request the harness only watches: a calm dashed track to an eye, never the fleet's green.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn-gl-run.cn-gl-watching {
   stroke: var(--blue);
   stroke-dasharray: 2 7;
@@ -8458,7 +8249,7 @@ button.cn-grow {
 .cn-gl-label em.cn-gl-watching {
   color: var(--cn-blue-ink);
 }
-/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/44-snooze.md#on-the-line */
+/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/snooze.md#on-the-line */
 .cn-gl-run.cn-gl-snoozed {
   stroke: var(--grey);
   stroke-dasharray: 4 6;
@@ -8496,7 +8287,7 @@ button.cn-grow {
   color: var(--cn-amber-ink);
 }
 /* Where an agent is out, its run breathes and a comet runs along it toward the train.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn-gl-glow {
   --cn-gl-tone: var(--green);
   stroke: var(--cn-gl-tone);
@@ -8574,7 +8365,7 @@ span.cn-gl-dot {
   border-color: var(--cn-amber);
 }
 /* The agents out on a train: the logo in a ringed badge on its node, pinging.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn .cn-gl-worker {
   --cn-gl-tone: var(--green);
   position: absolute;
@@ -8697,7 +8488,7 @@ span.cn-gl-dot {
   border-color: var(--amber-line);
 }
 
-/* The ask in front reads as the one question on the page. → docs/spec/12-look.md#the-ask-in-front */
+/* The ask in front reads as the one question on the page. → docs/spec/look.md#the-ask-in-front */
 :is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about {
   margin-top: 8px;
   font-size: 24px;
@@ -8717,7 +8508,7 @@ span.cn-gl-dot {
   background: var(--cn-panel-2);
 }
 
-/* Home → docs/spec/11-needs-you.md#home */
+/* Home → docs/spec/needs-you.md#home */
 .home-card {
   gap: 0;
 }
@@ -8847,7 +8638,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Orchestrator tab → docs/spec/06-feed.md#the-orchestrator-tab */
+/* The Orchestrator tab → docs/spec/feed.md#the-orchestrator-tab */
 .orc-top {
   display: flex;
   align-items: flex-start;
@@ -9263,7 +9054,7 @@ span.cn-gl-dot {
   }
 }
 
-/* Needs you's way into the orchestrator → docs/spec/11-needs-you.md#the-orchestrator-strip */
+/* Needs you's way into the orchestrator → docs/spec/needs-you.md#the-orchestrator-strip */
 .cn-ny-orc {
   flex-direction: row;
   flex-wrap: wrap;
@@ -9343,7 +9134,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Orchestrator tab's Trace view. → docs/spec/06-feed.md#the-trace */
+/* The Orchestrator tab's Trace view. → docs/spec/feed.md#the-trace */
 .orc-trace {
   list-style: none;
   margin: 0;
@@ -9394,12 +9185,6 @@ span.cn-gl-dot {
 }
 
 /* The owner stations: a module's and a feature's stop upstream of Plan, goals hanging from their feature; an urgent goal lifts and marks each level above it. */
-.cn-gl-head-kind {
-  font: 600 var(--label-size-sm) var(--cn-mono);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
 .cn-gl-head-flag {
   padding: 1px 6px;
   border-radius: var(--r-xs);
@@ -9408,17 +9193,6 @@ span.cn-gl-dot {
   text-transform: uppercase;
   color: var(--cn-on-red);
   background: var(--cn-red);
-}
-.cn-gl-name-owner {
-  color: var(--cn-violet);
-}
-.cn-gl-trunk {
-  fill: none;
-  stroke: var(--cn-line);
-  stroke-width: 2;
-}
-.cn-gl-trunk.cn-gl-trunk-urgent {
-  stroke: var(--cn-red-line);
 }
 .cn-gl-owner-label b {
   overflow: hidden;
@@ -9430,6 +9204,12 @@ span.cn-gl-dot {
 .cn-gl-owner-module b {
   font-size: 14px;
 }
+.cn-gl-owner-feature b {
+  font-size: 13px;
+}
+.cn-gl-label-urgent.cn-gl-owner-label b {
+  color: var(--cn-red);
+}
 .cn .cn-gl-owner-open {
   min-width: 0;
   overflow: hidden;
@@ -9438,39 +9218,112 @@ span.cn-gl-dot {
 .cn .cn-gl-owner-open:hover b {
   text-decoration: underline;
 }
-.cn-gl-owner-feature {
-  padding-left: 18px;
-}
-.cn-gl-owner {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transform: translate(-7px, -50%);
-  white-space: nowrap;
-}
-.cn-gl-owner i {
-  display: block;
-  width: 14px;
-  height: 14px;
+.cn .cn-gl-node {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  box-sizing: border-box;
   border-radius: var(--r-xs);
-  border: 3px solid var(--cn-violet);
+  border: 2px solid var(--cn-violet);
   background: var(--cn-panel);
+  color: var(--cn-violet);
+  cursor: pointer;
 }
-.cn-gl-owner.cn-gl-owner-urgent i {
+.cn-gl-node::before,
+.cn-gl-node.cn-gl-node-folded::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 1.5px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.cn-gl-node.cn-gl-node-folded::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.cn .cn-gl-node:hover {
+  background: var(--cn-panel-2);
+}
+.cn-gl-label-urgent .cn-gl-node {
   border-color: var(--cn-red);
+  color: var(--cn-red);
 }
-.cn-gl-owner.cn-gl-owner-asks i {
+.cn .cn-gl-owner-asks .cn-gl-node {
   border-color: var(--cn-amber);
   background: var(--cn-amber);
+  color: var(--cn-bg);
+}
+.cn-gl-label em.cn-gl-owner-count {
+  font-size: 11px;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-track.cn-gl-track-folded {
+  stroke-dasharray: 2 4;
 }
 .cn-gl-owner-ask {
-  padding: 1px 8px;
+  flex: none;
+  padding: 0 7px;
   border-radius: var(--r-pill);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--cn-amber);
   border: 1px solid var(--cn-amber);
-  background: var(--cn-panel);
+}
+/* The tree: a module's guide runs down its node's column, a feature's down its own, through every row under them. */
+.cn-gl-tree {
+  --cn-gl-guide: linear-gradient(var(--cn-line), var(--cn-line));
+}
+.cn-gl-tree > .cn-gl-label {
+  background-repeat: no-repeat;
+}
+.cn-gl-tree > .cn-gl-owner-module {
+  background-image: var(--cn-gl-guide);
+  background-position: 11px 50%;
+  background-size: 2px 50%;
+}
+.cn-gl-tree > .cn-gl-owner-feature {
+  padding-left: 24px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 50%;
+  background-size:
+    2px 100%,
+    2px 50%;
+}
+.cn-gl-tree > .cn-gl-owner-module:has(.cn-gl-node-folded) {
+  background-image: none;
+}
+.cn-gl-tree > .cn-gl-owner-feature:has(.cn-gl-node-folded) {
+  background-size:
+    2px 100%,
+    0 0;
+}
+.cn-gl-tree > .cn-gl-goal,
+.cn-gl-tree > .cn-gl-part {
+  padding-left: 40px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 0;
+  background-size:
+    2px 100%,
+    2px 100%;
+}
+.cn-gl-tree > .cn-gl-part {
+  padding-left: 64px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 0,
+    49px 0;
+  background-size:
+    2px 100%,
+    2px 100%,
+    1px 100%;
 }
 .cn-gl-label-idle .cn-gl-title {
   color: var(--cn-fg-dim);
@@ -9497,19 +9350,15 @@ span.cn-gl-dot {
   border-color: var(--cn-red-line);
   background: var(--cn-red-fill);
 }
-.cn-gl-reason {
-  position: absolute;
-  right: 12px;
-  margin: 0;
-  padding-top: 2px;
-  font-size: 12px;
-  line-height: 16px;
+.cn-gl-label em.cn-gl-why {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--cn-red);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .cn-gl-callout-why {
   margin: 0 0 8px;
@@ -9535,7 +9384,7 @@ span.cn-gl-dot {
   text-decoration: underline;
 }
 
-/* ---------- inbox → docs/spec/16-inbox.md#in-the-cockpit ---------- */
+/* ---------- inbox → docs/spec/inbox.md#in-the-cockpit ---------- */
 .ib {
   display: flex;
   flex-direction: column;
@@ -9742,6 +9591,19 @@ span.cn-gl-dot {
 .su-body {
   font-size: 13.5px;
 }
+.hv-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid var(--cn-line);
+  font-size: 12px;
+}
+.hv-thread p {
+  margin: 2px 0 0;
+}
 .sg-summary {
   white-space: pre-wrap;
 }
@@ -9758,7 +9620,7 @@ span.cn-gl-dot {
   font-weight: 600;
 }
 
-/* ---------- the roadmap panel ---------- → docs/spec/21-roadmap.md */
+/* ---------- the roadmap panel ---------- → docs/spec/roadmap.md */
 
 .cn-rm-lede {
   margin: 0 0 14px;
@@ -9966,7 +9828,7 @@ span.cn-gl-dot {
 }
 
 /* ============================ Insights ============================
-   One page, top to bottom. → docs/spec/25-insights.md#the-page */
+   One page, top to bottom. → docs/spec/insights.md#the-page */
 .cn-ins-h {
   font-size: 15px;
   margin: 20px 0 10px;
@@ -10098,6 +9960,34 @@ span.cn-gl-dot {
 .cn-ins-fill.cn-ins-s3,
 .cn-ins-k3::before {
   background: var(--cn-fg-faint);
+}
+.cn-ins-fill.cn-ins-s4,
+.cn-ins-k4::before {
+  background: var(--cn-green);
+}
+.cn-ins-fill.cn-ins-s5,
+.cn-ins-k5::before {
+  background: var(--cn-fg-dim);
+}
+.cn-ins-layer-bar {
+  height: 16px;
+  overflow: hidden;
+}
+.cn-ins-layer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.cn-ins-layer-legend small {
+  color: var(--cn-fg-dim);
+}
+.cn-ins-layer-goals {
+  margin-top: 14px;
+}
+.cn-ins-layer-goals .cn-ins-row {
+  grid-template-columns: 90px minmax(0, 1fr) 120px;
 }
 .cn-ins-chart rect.cn-ins-s0 {
   fill: var(--cn-accent);
@@ -10485,7 +10375,7 @@ span.cn-gl-dot {
    Nothing may be wider than the screen: the tabs scroll sideways in their own
    strip, the readings drop under them, and the goal line's ask opens as a sheet
    at the foot of the screen. The page scrolls as one, so the bar scrolls
-   away rather than holding a third of a phone. → docs/spec/12-look.md#phone */
+   away rather than holding a third of a phone. → docs/spec/look.md#phone */
 .cn-bar > .cn-bar-more {
   display: none;
 }
@@ -10717,7 +10607,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Watch tab. → docs/spec/04-post-merge.md */
+/* The Watch tab. → docs/spec/post-merge.md */
 .wt-key {
   display: flex;
   flex-wrap: wrap;
@@ -11018,50 +10908,81 @@ span.cn-gl-dot {
   }
 }
 
-/* The listen pill and band. → docs/spec/11-needs-you.md#the-listen-pill */
-.cn-listen {
+/* The listen mark on the logo, and the band. → docs/spec/needs-you.md#the-listen-mark */
+.cn-ident-listening .cn-logo {
+  filter: drop-shadow(0 0 4px var(--cn-green)) drop-shadow(0 0 8px var(--cn-green-line));
+}
+.cn-ident-busy .cn-logo {
+  animation: cn-ident-glow 1.6s ease-in-out infinite;
+}
+@keyframes cn-ident-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px var(--cn-blue-ink));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px var(--cn-blue-ink)) drop-shadow(0 0 12px var(--cn-blue-ink));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-ident-busy .cn-logo {
+    animation: none;
+    filter: drop-shadow(0 0 4px var(--cn-blue-ink));
+  }
+}
+.cn-ident-text {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+.cn-listen-mark-wrap {
+  display: inline-flex;
+}
+.cn .cn-listen-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid;
-  border-radius: var(--r-pill);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 5px;
+  margin-top: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 10.5px var(--cn-mono);
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.cn-listen-on {
-  border-color: var(--cn-green-line);
-  background: var(--cn-green-fill);
-  color: var(--cn-green-ink);
-}
-.cn-listen-busy {
-  border-color: var(--cn-blue-line);
-  background: var(--cn-blue-fill);
-  color: var(--cn-blue-ink);
-}
-.cn .cn-listen-off {
-  border-color: var(--cn-amber-line-hi);
-  background: var(--cn-amber-fill);
-  color: var(--cn-amber-ink);
-  cursor: pointer;
-}
-.cn .cn-listen-off:hover {
-  color: var(--cn-amber-ink-hi);
-}
 .cn-listen-dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
-.cn-listen-on .cn-listen-dot {
+.cn-listen-mark-listening {
+  color: var(--cn-green);
+}
+.cn-listen-mark-listening .cn-listen-dot {
+  --cn-listen-ring: var(--cn-green-line);
   animation: cn-listen-beat 2s ease-out infinite;
+}
+.cn-listen-mark-busy {
+  color: var(--cn-blue-ink);
+}
+.cn-listen-mark-busy .cn-listen-dot {
+  --cn-listen-ring: var(--cn-blue-line);
+  animation: cn-listen-beat 1.2s ease-out infinite;
+}
+.cn .cn-listen-mark-off {
+  color: var(--cn-fg-faint);
+  cursor: pointer;
+}
+.cn .cn-listen-mark-off:hover {
+  color: var(--cn-amber-ink);
 }
 @keyframes cn-listen-beat {
   0% {
-    box-shadow: 0 0 0 0 var(--cn-green-line);
+    box-shadow: 0 0 0 0 var(--cn-listen-ring);
   }
   70%,
   100% {
@@ -11069,14 +10990,14 @@ span.cn-gl-dot {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cn-listen-on .cn-listen-dot {
+  .cn-listen-mark .cn-listen-dot {
     animation: none;
   }
 }
 .cn-listen-pop {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  top: calc(100% + 8px);
+  left: -34px;
   z-index: 40;
   width: 320px;
   display: flex;
@@ -11159,9 +11080,6 @@ span.cn-gl-dot {
 .cn-gl-track.cn-gl-track-priority {
   stroke: color-mix(in srgb, var(--amber) 45%, var(--cn-line));
 }
-.cn-gl-trunk.cn-gl-trunk-priority {
-  stroke: color-mix(in srgb, var(--amber) 70%, var(--cn-line));
-}
 .cn-gl-express {
   position: absolute;
   height: 10px;
@@ -11195,6 +11113,20 @@ span.cn-gl-dot {
 .cn-gl-label.cn-gl-label-priority {
   box-shadow: inset 3px 0 0 var(--amber);
   background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+}
+.cn-gl-tree > .cn-gl-goal.cn-gl-label-priority {
+  box-shadow: none;
+  background-image:
+    var(--cn-gl-guide), linear-gradient(var(--amber), var(--amber)),
+    linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+  background-position:
+    11px 0,
+    29px 0,
+    32px 0;
+  background-size:
+    2px 100%,
+    3px 100%,
+    100% 100%;
 }
 .cn-gl-label em.cn-gl-priority {
   font-size: 13px;
@@ -11290,7 +11222,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Local tab → docs/spec/37-the-local-queue.md#in-the-cockpit */
+/* The Local tab → docs/spec/local-queue.md#in-the-cockpit */
 .lq-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -11385,6 +11317,9 @@ span.cn-gl-dot {
 .lq-now-line {
   margin: 10px 0 0;
   color: var(--cn-fg-dim);
+}
+.lq-record {
+  margin: 0 0 16px;
 }
 .lq-list {
   list-style: none;
@@ -11481,7 +11416,7 @@ span.cn-gl-dot {
   color: var(--cn-accent);
   font-size: 12px;
 }
-/* Review comments, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+/* Review comments, people and bots apart. → docs/spec/insights.md#people-and-bots */
 .cn-ins-rs-card {
   padding: 14px 18px;
 }
@@ -11574,4 +11509,216 @@ span.cn-gl-dot {
 }
 .cn-ins-rs-is-picky .cn-ins-rs-bar {
   background: var(--cn-amber);
+}
+
+/* Asks split on the line, numbered with the rail beside it. */
+.cn-ny-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 12px;
+  align-items: start;
+}
+.cn-gl-num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--cn-amber);
+  color: var(--cn-bg);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.cn-gl-signal {
+  padding-left: 3px;
+  background: var(--cn-panel);
+}
+.cn-gl-signal.cn-gl-lit {
+  border-color: var(--amber-line);
+  background: var(--amber-fill);
+}
+.cn-gl-signal.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-gl-peek {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  width: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-md);
+  background: var(--cn-panel-2);
+  box-shadow: 0 10px 28px var(--shadow);
+  color: var(--cn-fg);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.cn-gl-stops {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-13px, -50%);
+}
+.cn-gl-stops.cn-gl-stops-busy {
+  transform: translate(-22px, -50%);
+}
+.cn-gl-stops > .cn-gl-signal,
+.cn-gl-stops > .cn-gl-signal.cn-gl-signal-busy {
+  position: relative;
+  transform: none;
+}
+.cn-gl-stops > .cn-gl-signal.cn-gl-signal-bare {
+  padding-right: 3px;
+}
+.cn-gl-signal:hover,
+.cn-gl-stops:has(.cn-gl-signal:hover) {
+  z-index: 6;
+}
+.cn-gl-signal:hover .cn-gl-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cn-gl-peek em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek strong {
+  font-size: 13px;
+}
+.cn-gl-peek span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px 8px;
+}
+.cn-ny-rail-head {
+  margin: 0 10px 4px;
+  font-size: var(--label-size-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--cn-fg-dim);
+}
+.cn-ny-split.cn-ny-split-shut {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cn-ny-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cn-ny-rail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-ny-rail-toggle:hover {
+  color: var(--cn-fg);
+  border-color: var(--cn-line-hi);
+}
+.cn-ny-rail-shut {
+  padding: 10px 6px;
+}
+.cn-ny-rail-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-ny-rail-group em {
+  flex: none;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--cn-fg-faint);
+}
+.cn-ny-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cn-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.cn-ny-rail-row:hover,
+.cn-ny-rail-row.cn-gl-lit {
+  background: var(--cn-panel-2);
+}
+.cn-ny-rail-row.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-ny-rail-row b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-ny-rail-row em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek.cn-ny-rail-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: fixed;
+  left: auto;
+}
+.cn-ny-modal-count {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+@media (max-width: 720px) {
+  .cn-ny-split,
+  .cn-ny-split.cn-ny-split-shut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-ny-rail {
+    position: static;
+    max-height: none;
+  }
 }

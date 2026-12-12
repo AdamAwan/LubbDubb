@@ -18,7 +18,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { LocalValidationFinding, LocalValidationView } from '../types.js';
 import { Collapsible } from '../components/collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const LAMP: Record<LocalValidationTone, string> = {
   up: 'cn-run',

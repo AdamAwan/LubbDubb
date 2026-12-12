@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
-import { goalMove, homeTab } from './place.js';
+import { goalMove, homeTab, openDrawer } from './place.js';
 import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type Go = ReturnType<typeof useNavigation>['go'];
 type Refresh = (sections: null) => Promise<void>;
@@ -37,7 +37,7 @@ export function useCockpitActions(
       ...buildActions(then),
       ...petActions(then),
       ...humanTaskActions(then),
-      ...filingActions(then, requery),
+      ...filingActions(then),
       ...placeActions(go),
       ...configFixActions(undoable.current, setAppliedFixes),
       fetchWorkSubtree: (ref) => api.getWorkSubtree(ref),
@@ -58,7 +58,7 @@ function cycleActions(then: Then, refresh: Refresh) {
 
 function agentActions(then: Then, go: Go) {
   return {
-    select: (agentId) => go({ agent: agentId }),
+    select: (agentId) => go(openDrawer({ agent: agentId })),
     killAgent: (id) => then(api.killAgent(id)),
     completeAgent: (id) => then(api.completeAgent(id)),
     interruptAgent: (id) => api.interruptAgent(id).then(() => undefined),
@@ -212,16 +212,10 @@ function humanTaskActions(then: Then) {
   } satisfies Partial<CockpitActions>;
 }
 
-function filingActions(then: Then, requery: Requery) {
+function filingActions(then: Then) {
   return {
     raiseBug: (n, summary, title) => then(api.raiseBug(n, summary, title)),
-    probeFilingTarget: () => api.probeFilingTarget(),
     loadFaultReports: () => api.faultReports(),
-    raiseIssue: async (title, body, watch) => {
-      const filed = await api.raiseIssue(title, body, watch);
-      await requery();
-      return filed;
-    },
   } satisfies Partial<CockpitActions>;
 }
 
@@ -229,9 +223,9 @@ function placeActions(go: Go) {
   return {
     viewPlan: (planId) => go({ plan: planId, planRegroup: false }),
     regroupPlanView: (on) => go({ planRegroup: on }),
-    viewRetro: (issueRef) => go({ retro: issueRef }),
+    viewRetro: (issueRef) => go(openDrawer({ retro: issueRef })),
     hatchEgg: (id) => go({ hatch: id }),
-    viewScratchpad: (issueRef) => go({ scratchpad: issueRef }),
+    viewScratchpad: (issueRef) => go(openDrawer({ scratchpad: issueRef })),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
     openInsights: () => go({ tab: 'insights', goal: null }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),

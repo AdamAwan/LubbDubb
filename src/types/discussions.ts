@@ -16,7 +16,7 @@ export interface DiscussionEntry {
   answer: string | null;
   supersedes: string[];
   unreadable: boolean;
-  /** Written by the inbox and not yet shared: no agent is handed it. → docs/spec/16-inbox.md#private-until-shared */
+  /** Written by the inbox and not yet shared: no agent is handed it. → docs/spec/inbox.md#private-until-shared */
   private: boolean;
 }
 

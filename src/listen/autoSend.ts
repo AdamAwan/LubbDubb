@@ -4,7 +4,7 @@ import { prOnYouReasons } from './prsOnYou.js';
 import type { AutoSendWhy } from '../types.js';
 import type { OpenPullRequest } from '../wire.js';
 
-// → docs/spec/44-needs-you.md#sending-by-itself
+// → docs/spec/needs-you.md#sending-by-itself
 
 function ciAllGreen(pr: OpenPullRequest): boolean {
   if (pr.ciStatus !== 'passing' || pr.ciChecksWithheld === true) return false;
@@ -21,7 +21,7 @@ export function autoSendWhy(pr: OpenPullRequest): AutoSendWhy | null {
   return yoursIdle ? 'ready' : null;
 }
 
-/** What auto-send keeps across a restart. → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart */
+/** What auto-send keeps across a restart. → docs/spec/needs-you.md#the-listen-loop-across-a-restart */
 export interface AutoSendMemo {
   primed: boolean;
   seen: [number, AutoSendWhy[]][];

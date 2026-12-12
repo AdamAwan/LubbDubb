@@ -4,7 +4,7 @@ import { featureLive, notifyGoals } from './feature/features.js';
 import { isModuleKey, moduleIdOf } from './module/moduleKey.js';
 import { liveModuleOf, moduleFor, moduleLive, notifyFeatures } from './module/modules.js';
 
-// → docs/spec/22-feature-supervisor.md#the-record-and-the-notes, docs/spec/24-module-supervisor.md#context-flows-down
+// → docs/spec/feature-supervisor.md#the-record-and-the-notes, docs/spec/module-supervisor.md#context-flows-down
 
 export const NOTES_MAX = 4000;
 

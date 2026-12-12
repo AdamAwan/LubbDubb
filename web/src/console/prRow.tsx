@@ -12,7 +12,7 @@ import { CommentsMark } from '../components/CommentsMark.js';
 import { ReviewMark } from '../components/ReviewMark.js';
 import { Tag } from '../components/tag.js';
 
-// → docs/spec/17-cockpit.md#the-pull-request-row
+// → docs/spec/cockpit.md#the-pull-requests-and-the-tail
 
 /**
  * The one pull-request row. Every surface that draws a pull request as a row

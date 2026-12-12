@@ -14,7 +14,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#standing-reads
+// → docs/spec/source-reads.md#standing-reads
 
 const GOAL = 12;
 const START = Date.parse('2026-12-04T09:00:00.000Z');
@@ -165,6 +165,30 @@ test('registering dry-runs the read and refuses an unknown one, a personal scrip
     b.sys.store.reads.endStanding(id, 'stopped', 'test');
     const personal = await call(goalTools(b), 'read_register', { ...REGISTER, read: { script: 'who' } });
     assert.match(text(personal), /personal script/);
+  } finally {
+    b.close();
+  }
+});
+
+test("a proof read the harness set up does not count against the owner's cap", async () => {
+  const b = bench({ sources: { ...DEFAULT_SOURCES, readsPerOwner: 1 } });
+  try {
+    b.sys.store.reads.addStanding({
+      owner: GOAL,
+      spec: { kind: 'script', script: 'error-count', args: {}, sinceMinutes: 60 },
+      everyMinutes: 60,
+      untilAt: null,
+      condition: { kind: 'always' },
+      deliver: 'next',
+      reason: 'proof',
+      nextDueAt: new Date(START).toISOString(),
+      lastRunId: null,
+      lastAnswered: null,
+      proofItem: 'w1',
+    });
+    await register(b);
+    const full = await call(goalTools(b), 'read_register', REGISTER);
+    assert.match(text(full), /already hold 1 standing reads; the most is 1/);
   } finally {
     b.close();
   }

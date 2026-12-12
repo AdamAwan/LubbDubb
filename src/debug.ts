@@ -1,4 +1,4 @@
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export function debugEnabled(): boolean {
   return !!process.env.LUBBDUBB_DEBUG;

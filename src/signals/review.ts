@@ -3,7 +3,7 @@ import type { SignalEntry } from '../types.js';
 import { scopeLabel } from './entries.js';
 import { ageText, isStale } from './message.js';
 
-// → docs/spec/20-signals.md#who-reads-them-at-review
+// → docs/spec/signals.md#who-reads-them-at-review
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config'>;
 

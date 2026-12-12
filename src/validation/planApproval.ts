@@ -2,7 +2,7 @@ import { fleetCanStart } from './steps.js';
 import { validationPlanOrigin } from './authoring.js';
 import type { ProposedCheck, Proposal, ValidationCheck, ValidationPlanRecord } from '../types.js';
 
-// → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+// → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
 
 /**
  * The proposal's ref is the validation planner's own dispatch origin, minted through the family that
@@ -51,7 +51,7 @@ export interface CheckSetStanding {
    * Whether `accepted: false` means a live record — authored, or sent back and carrying the
    * planner's `note` — rather than no check-set record ever existing for this goal. A caller
    * refusing on "not accepted" reads this, not `authoredAt` alone: a reject clears the stamp but
-   * the operator still has not accepted the set. → docs/spec/04-post-merge.md#a-sent-back-check-set-is-not-accepted
+   * the operator still has not accepted the set. → docs/spec/post-merge.md#a-sent-back-check-set-is-not-accepted
    */
   awaitingAccept?: boolean;
 }
@@ -74,7 +74,7 @@ export function checkSetStanding(
  * The set as it is put to the operator: one entry per check, carried on the action so the ask draws
  * structure rather than a paragraph. A card that says "three checks" and hands over prose asks for a
  * verdict on a number; a card that draws the journey and who each step falls to asks for one on the
- * set. → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+ * set. → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
  */
 export function proposedCheckSet(checks: readonly ValidationCheck[]): ProposedCheck[] {
   return checks.map((check) => ({

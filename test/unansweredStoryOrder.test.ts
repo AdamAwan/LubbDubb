@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
-import { unansweredOrderReason } from '../src/sequence/readiness.js';
+import { unansweredOrderReason, type IssueSequencing } from '../src/sequence/readiness.js';
 import { onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 import { planOrigin } from '../src/plans/planning.js';
 import { partOrigin } from '../src/plans/parts.js';
@@ -10,6 +10,14 @@ import type { AskInputs } from '../src/asks/queue.js';
 import { orderRows } from '../src/asks/orderAsks.js';
 import { answerWith } from '../src/mcp/askAnswers.js';
 import type { FeatureSequence, Issue, IssueRelative, Plan, PlanPart } from '../src/types.js';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
+import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
+import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
+import { askQueue } from '../src/server/askReads.js';
 
 const NOW = '2026-09-04T12:00:00.000Z';
 
@@ -144,8 +152,16 @@ test('below full sequencing an unanswered order holds nothing', async () => {
   assert.equal(queued(upcoming, planOrigin(12))?.status, 'dispatching');
 });
 
-function askInputs(issues: Issue[], sequences: FeatureSequence[]): AskInputs {
-  return { world: { takenAt: NOW, pullRequests: [], issues }, featureSequences: sequences } as unknown as AskInputs;
+function askInputs(
+  issues: Issue[],
+  sequences: FeatureSequence[],
+  issueSequencing: IssueSequencing = 'full',
+): AskInputs {
+  return {
+    world: { takenAt: NOW, pullRequests: [], issues },
+    featureSequences: sequences,
+    config: { issueSequencing },
+  } as unknown as AskInputs;
 }
 
 test('an unanswered order that holds a story is an ask on Needs you, naming what waits', () => {
@@ -161,6 +177,69 @@ test('an unanswered order that holds a story is an ask on Needs you, naming what
 
 test('an unanswered order that holds nothing is not an ask', () => {
   assert.deepEqual(orderRows(askInputs([story(11, { state: 'closed' }), story(12)], [order()])), []);
+});
+
+test('below full sequencing an unanswered order is not an ask, because it holds nothing', () => {
+  for (const level of ['links', 'off'] as const) {
+    assert.deepEqual(orderRows(askInputs([story(11), story(12)], [order()], level)), [], level);
+  }
+});
+
+function systemAt(issueSequencing: IssueSequencing): System {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-order-ask-'));
+  const system = buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath: ':memory:',
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+      issueSequencing,
+    }),
+    { worktrees: new FakeWorktreeManager(), gitObserver: new FakeGitObserver(), errorMirror: () => {} },
+  );
+  system.store.world.setWorldBaseline({
+    takenAt: NOW,
+    pullRequests: [],
+    issues: [
+      story(500, { title: 'Post-deploy watch windows', issueType: 'Feature', parent: null }),
+      story(11),
+      story(12),
+    ],
+  });
+  const { originRef, status, reason, unsure, standingKey, edges } = order();
+  system.store.sequences.recordFeatureSequence({
+    originRef,
+    status,
+    reason,
+    unsure,
+    standingKey,
+    edges,
+    members: [11, 12],
+    agentId: null,
+    taskId: null,
+  });
+  return system;
+}
+
+test('the order ask on Needs you follows the level the dispatcher holds at', async () => {
+  const expected = { full: true, links: false, off: false } as const;
+  for (const level of ['full', 'links', 'off'] as const) {
+    const system = systemAt(level);
+    try {
+      const asked = askQueue(system).some((row) => row.id === 'order:issue:500');
+      const { upcoming } = await new RuleDispatcher({ pickup: { sequencing: level } }).decide(
+        ctx([story(11), story(12)]),
+      );
+      const held = queued(upcoming, planOrigin(12))?.status !== 'dispatching';
+      assert.equal(asked, expected[level], `${level}: the ask`);
+      assert.equal(held, expected[level], `${level}: the hold`);
+    } finally {
+      system.store.close();
+    }
+  }
 });
 
 test('an answered order is not an ask', () => {

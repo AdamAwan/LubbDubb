@@ -1,6 +1,6 @@
 import type { Agent, AgentStatus } from '../types.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 type RunOutcome = Extract<AgentStatus, 'done' | 'failed' | 'crashed' | 'killed' | 'interrupted'>;
 

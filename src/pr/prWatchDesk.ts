@@ -4,7 +4,7 @@ import type { Store } from '../store/store.js';
 import type { WorldSnapshot } from '../types.js';
 import { prsToSeedWatch, type PrWatchSeed } from './prWatch.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 interface PrWatchDeskDeps {
   sink: ActionSink;

@@ -1,7 +1,7 @@
 import { fetchRemote, resolveCommit, runGit } from '../git/gitCli.js';
 import { failure } from '../primitives.js';
 
-// → docs/spec/37-the-local-queue.md#up-to-date
+// → docs/spec/local-queue.md#up-to-date
 
 export type Prepared =
   { ok: true; commit: string; head: string; integration: string } | { ok: false; conflict: boolean; error: string };

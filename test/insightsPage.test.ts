@@ -12,7 +12,7 @@ const { InsightsReading } = await import('../web/src/components/InsightsPage.js'
 const { RefLinks } = await import('../web/src/components/refs.js');
 const { toCsv } = await import('../web/src/components/csv.js');
 
-// → docs/spec/25-insights.md#the-page
+// → docs/spec/insights.md#the-page
 
 const NOW = Date.parse('2026-12-04T12:00:00.000Z');
 

@@ -108,13 +108,14 @@ test('a watch item must have been seen running inside the watch; silence is neve
 
 test('the timer guard', () => {
   const now = new Date('2026-12-02T12:00:00.000Z');
-  const base = { now, pending: 0, watchLimitAt: null };
+  const base = { now, pending: 0, watchLimitAt: null, awaitingArrival: false };
   assert.equal(timerRefusal({ ...base, inMinutes: 5 }), null);
   assert.match(timerRefusal({ ...base, inMinutes: 4 }) ?? '', /at least 5 minutes/);
   assert.equal(timerRefusal({ ...base, inMinutes: 14 * 24 * 60 }), null);
   assert.match(timerRefusal({ ...base, inMinutes: 14 * 24 * 60 + 1 }) ?? '', /at most 14 days/);
   assert.match(timerRefusal({ ...base, inMinutes: 60, pending: 5 }) ?? '', /the most is 5/);
   assert.equal(timerRefusal({ ...base, inMinutes: 60, pending: 4 }), null);
+  assert.match(timerRefusal({ ...base, inMinutes: 60, awaitingArrival: true }) ?? '', /`arrived` event/);
   const limit = '2026-12-02T13:00:00.000Z';
   assert.equal(timerRefusal({ ...base, inMinutes: 60, watchLimitAt: limit }), null);
   assert.match(timerRefusal({ ...base, inMinutes: 61, watchLimitAt: limit }) ?? '', /ends at 2026-12-02T13:00:00.000Z/);

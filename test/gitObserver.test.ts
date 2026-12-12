@@ -26,7 +26,7 @@ function gitVersionAtLeast(major: number, minor: number): boolean {
 }
 
 // A promisor clone answers a question about an object it does not hold by fetching it — from
-// inside a read-only reachability probe. → docs/spec/24-environments.md#the-three-verdicts
+// inside a read-only reachability probe. → docs/spec/environments.md#the-three-verdicts
 function promisorClone(): { clone: string; unfetched: string } | null {
   if (!gitVersionAtLeast(2, 36)) return null;
   const origin = mkdtempSync(join(tmpdir(), 'lubbdubb-promisor-origin-'));

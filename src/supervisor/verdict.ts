@@ -1,7 +1,7 @@
 import type { GoalEvidence, ProofPlan } from '../types.js';
 import { looksFor } from './proofPlans.js';
 
-// → docs/spec/04-post-merge.md#the-verdict
+// → docs/spec/post-merge.md#the-verdict
 
 function newestOf(readings: readonly GoalEvidence[]): GoalEvidence | null {
   return readings.reduce<GoalEvidence | null>((a, b) => (a === null || b.id > a.id ? b : a), null);

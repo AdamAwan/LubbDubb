@@ -31,7 +31,7 @@ export interface PoolDigestDocument extends PoolEnvelope {
   byThroughput: PoolDigestRow[];
   /* Which of `byThroughput`'s measures this fleet's world was scoped tightly enough
      for the pool to sum. Published by the fleet that knows, never guessed by a
-     reader. → docs/spec/28-cross-fleet-pool.md */
+     reader. → docs/spec/pool.md */
   poolableThroughput: string[];
   byFault: PoolDigestRow[];
   byChoice: PoolDigestRow[];
@@ -42,7 +42,7 @@ export interface PoolDigestDocument extends PoolEnvelope {
 
 /* An adopted repo lesson as the pool carries it: counts over closed vocabularies
    and a link. No title, no free text and no `where` — a check name does not cross
-   projects. → docs/spec/28-cross-fleet-pool.md#the-lessons-section */
+   projects. → docs/spec/pool.md#the-lessons-section */
 export interface PoolLessonRow {
   kind: RemedyKind;
   cause: RemedyCause;

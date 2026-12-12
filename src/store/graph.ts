@@ -10,7 +10,7 @@ import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 import type { TableRebuild } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const GRAPH_REBUILDS: readonly TableRebuild[] = [
   {

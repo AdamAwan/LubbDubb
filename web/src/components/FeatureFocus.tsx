@@ -14,7 +14,7 @@ import { BareButton, Button } from './button.js';
 import { relTime } from './util.js';
 import { FeatureAccount, FeatureMarks } from './featureAccount.js';
 
-// → docs/spec/17-cockpit.md#the-feature-board
+// → docs/spec/cockpit.md#the-feature-board
 
 /**
  * The feature board, worked rather than read.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 
-// → docs/spec/09-execution.md#worktrees
+// → docs/spec/worktrees.md
 
 export type Request = { readOnly: false; name: string; base?: string } | { readOnly: true; name: string; of: string };
 
@@ -54,6 +54,13 @@ export interface Condemnation {
    * the wipe the revival performs answers a question this slot is not failing on.
    */
   blockers?: string[];
+}
+
+/** The pool as a dispatch would find it now, without taking anything. → docs/spec/supervisor.md#the-wake */
+export interface SlotReading {
+  /** Whether a dispatch for a branch in no slot would get one now: a slot to add, a spare or evictable one, or one to salvage. */
+  free: boolean;
+  slots: { name: string; branch: string | null; state: string }[];
 }
 
 export interface WorktreeEntry {

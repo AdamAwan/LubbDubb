@@ -7,7 +7,7 @@ import type { Store } from '../../store/store.js';
 import type { Escalation } from '../../types.js';
 import type { SupervisorEvents } from '../events.js';
 
-// → docs/spec/22-feature-supervisor.md#suggesting-a-change
+// → docs/spec/feature-supervisor.md#suggesting-a-change
 
 interface StoryWriter {
   canSetIssueField(field: IssueField): boolean;

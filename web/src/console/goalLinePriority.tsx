@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-// → docs/spec/11-needs-you.md#priority-goals
+// → docs/spec/needs-you.md#priority-goals
 
 /** A priority goal's class, or nothing for any other. */
 export const gold = (priority: boolean | undefined, name: string): string | false => priority === true && name;

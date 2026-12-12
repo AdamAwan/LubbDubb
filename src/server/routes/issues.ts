@@ -24,7 +24,7 @@ import { checked, IssueNumberParams, optionalText, requiredBoolean, requiredText
 import type { RouteContext } from './context.js';
 import type { GoalAgentsPayload } from '../../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const MAX_BUG_SUMMARY = 4000;
 

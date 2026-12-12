@@ -1,6 +1,6 @@
 import type { Config } from '../config/config.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '::1']);
 

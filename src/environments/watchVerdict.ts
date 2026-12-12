@@ -1,7 +1,7 @@
 import type { GoalWatch, WatchCheckVerdict } from '../types.js';
 import type { WatchResult } from './watchResult.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface WatchCheckReading {
   verdict: WatchCheckVerdict;

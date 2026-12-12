@@ -1,6 +1,6 @@
 import type { Config } from '../config/config.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export function parseItemRef(ref: unknown): { ok: true; ref: string | null } | { ok: false; error: string } {
   if (ref === undefined || ref === null) return { ok: true, ref: null };

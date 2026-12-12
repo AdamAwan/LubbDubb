@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type JSX, type ReactNode } from 'react';
 import type { ListenItem, ListenerView } from '../types.js';
 
-// → docs/spec/11-needs-you.md#every-claude-button
+// → docs/spec/needs-you.md#every-claude-button
 
 interface ListenRoute {
   state: ListenerView['state'];

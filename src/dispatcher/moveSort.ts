@@ -8,7 +8,7 @@ import { reviewDecisionsNote, reviewRounds, roundCovered } from './reviewRounds.
 import type { OwnStageRuleId } from './rules.js';
 import type { Candidate, RawAction, StageContext } from './rules/context.js';
 
-// → docs/spec/03-moves.md#the-arbiter
+// → docs/spec/moves.md#the-arbiter
 
 export interface AdmittedPick {
   pick: SupervisorPick;
@@ -33,7 +33,7 @@ export class MoveSort implements DispatchGate {
   readonly menus = new Map<number, MenuItem[]>();
   readonly admitted: AdmittedPick[] = [];
   readonly broken: SupervisorPick[] = [];
-  /** Each goal's review round this cycle. → docs/spec/43-review-across-parts.md#the-round */
+  /** Each goal's review round this cycle. → docs/spec/review-across-parts.md#the-round */
   readonly rounds: ReadonlyMap<number, ReviewRound>;
   private readonly picked = new Map<string, SupervisorPick>();
   private readonly free: SupervisorPick[] = [];

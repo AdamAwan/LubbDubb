@@ -2,7 +2,7 @@ import { exec } from 'node:child_process';
 import { parseHealthReport, unreadable, type EnvironmentHealthReport } from './health.js';
 import { firstLine } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface EnvironmentHealthProber {
   check(environment: string, command: string): Promise<EnvironmentHealthReport>;

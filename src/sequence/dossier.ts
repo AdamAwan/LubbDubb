@@ -3,7 +3,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import { featureSequenceSubmitOrigin } from './sequence.js';
 import { sequenceReadiness } from './readiness.js';
 
-// → docs/spec/33-story-sequencing.md
+// → docs/spec/story-sequencing.md
 
 const MAX_BODY = 1_200;
 
@@ -93,7 +93,7 @@ const MAX_SIBLINGS_NAMED = 12;
 /**
  * What the appraiser is told about work this story expects to arrive from elsewhere. The hold
  * covers a declared predecessor; this covers the one nobody has declared yet.
- * → docs/spec/33-story-sequencing.md#what-the-appraiser-is-told
+ * → docs/spec/story-sequencing.md#what-the-appraiser-is-told
  */
 export function predecessorNote(
   issue: Issue,

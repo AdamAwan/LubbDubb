@@ -18,7 +18,7 @@ import { issueOriginRole } from '../src/issueOrigins.js';
 import { phaseOf } from '../src/insights/spendInsights.js';
 import type { Agent, GoalArrival, Issue, IssueDelivery, Plan, TaskSummary, ValidationCheck } from '../src/types.js';
 
-// → docs/spec/20-validation.md#when-the-check-set-is-written
+// → docs/spec/validation.md#when-the-check-set-is-written
 
 const NOW = '2025-01-01T00:00:00.000Z';
 
@@ -271,7 +271,7 @@ test('the rule dispatches for a delivered goal with no check set, and for nothin
 
   // A plan-time set carries no steps and so no area, so counting it as authored leaves every check on
   // the goal a person's for good, with nothing red.
-  // → docs/spec/20-validation.md#a-plan-time-check-set-that-nobody-has-run
+  // → docs/spec/validation.md#a-plan-time-check-set-that-nobody-has-run
   const untouched = await d.decide(ctx({ validationChecks: [planTimeCheck({})] }));
   assert.deepEqual(
     authoringDispatches(untouched.actions),
@@ -521,7 +521,7 @@ test('the environment note lists what each environment can drive, and the areas 
   assert.match(note, /No tenant is configured/, 'and a run that writes is told it has nowhere to write');
 });
 
-// → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+// → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
 test('the note hands the planner the listing command, as vocabulary and never as an answer', () => {
   const note = validationPlanNote([
     {
@@ -556,7 +556,7 @@ test('the note hands the planner the listing command, as vocabulary and never as
   );
 });
 
-// → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+// → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
 test('a listing that cannot be taken degrades to prose, and never to a blocked plan', () => {
   const withCommand = validationPlanNote([
     {
@@ -587,7 +587,7 @@ test('a listing that cannot be taken degrades to prose, and never to a blocked p
   assert.doesNotMatch(withoutCommand, /npm run e2e -- --list/, 'and no other environment’s command leaks in');
 });
 
-// → docs/spec/20-validation.md#saying-nothing-was-worth-running
+// → docs/spec/validation.md#saying-nothing-was-worth-running
 test('the planner’s account reaches the cockpit, because an empty set has no row to carry it', async () => {
   const system = build();
   ingest(system, { hint: 'the upload path' });
@@ -611,7 +611,7 @@ test('the planner’s account reaches the cockpit, because an empty set has no r
   system.store.close();
 });
 
-// → docs/spec/20-validation.md#when-the-check-set-is-written (the assessor writes it)
+// → docs/spec/validation.md#when-the-check-set-is-written (the assessor writes it)
 
 function priorWork(): TaskSummary {
   return {

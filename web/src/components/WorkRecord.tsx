@@ -5,7 +5,7 @@ import { RefLinksExtended } from './refs.js';
 import { WorkRow } from './workTree.js';
 import { Disclosure } from '../console/goalFold.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function WorkRecord({
   goalRef,

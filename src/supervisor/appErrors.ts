@@ -6,7 +6,7 @@ import type { AppErrorGroupView, AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
 import { FLEET_GOAL, isIssueKey } from './fleet.js';
 
-// → docs/spec/04-post-merge.md#an-error-on-the-goal
+// → docs/spec/post-merge.md#an-error-on-the-goal
 
 interface AppErrorEvent {
   goal: number;

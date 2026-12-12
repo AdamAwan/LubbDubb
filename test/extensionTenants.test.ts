@@ -17,7 +17,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { desktopDeps } from './support/desktop.js';
 import { buildDesktopTools } from '../src/mcp/desktopTools.js';
 
-// → docs/spec/36-remote-validation.md#a-tenant-from-the-projects-extension
+// → docs/spec/remote-validation.md#a-tenant-from-the-projects-extension
 
 const FROM_EXTENSION: EnvironmentConfig = {
   name: 'acceptance',

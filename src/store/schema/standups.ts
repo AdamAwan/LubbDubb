@@ -1,6 +1,6 @@
 export const STANDUPS_SCHEMA = `
 -- Each standup turn: the shareable update it wrote, or why it wrote none.
--- → docs/spec/17-standup.md#the-record
+-- → docs/spec/standup.md#the-record
 CREATE TABLE IF NOT EXISTS standups (
   id         TEXT PRIMARY KEY,
   started_at TEXT NOT NULL,

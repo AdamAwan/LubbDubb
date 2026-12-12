@@ -33,6 +33,7 @@ import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
 import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
 import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
+import { DEFAULT_SKILL_PLUGIN, type SkillPluginPolicy } from '../skills/projectSkills.js';
 import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
 import { envLayer, mergeLayers, readFileLayer } from './configLayers.js';
 import {
@@ -48,17 +49,17 @@ import {
 
 export { DEEP_MERGED_BLOCKS } from './configLayers.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface Config {
   supervisor: SupervisorPolicy;
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
-  /** The four questions answered on a pull request. → docs/spec/41-answers-on-a-pull-request.md */
+  /** The four questions answered on a pull request. → docs/spec/pull-request-answers.md */
   prAnswers: PrAnswersPolicy;
   signals: SignalsPolicy;
   sources: SourcesPolicy;
-  /** The inbox's sorting turn. → docs/spec/16-inbox.md#sorting-a-drop */
+  /** The inbox's sorting turn. → docs/spec/inbox.md#sorting-a-drop */
   inbox: InboxPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
@@ -97,12 +98,12 @@ export interface Config {
   spendBurn: BurnPolicy;
   runway: RunwayPolicy;
   pets: PetPolicy;
-  /** The listen loop's sending by itself. → docs/spec/44-needs-you.md#sending-by-itself */
+  /** The listen loop's sending by itself. → docs/spec/needs-you.md#sending-by-itself */
   listen: ListenPolicy;
   /**
    * Use every agent draft as if the operator had pressed
    * **Use the agent's** at the open. Off by default.
-   * → docs/spec/07-pull-requests.md#the-agents-draft
+   * → docs/spec/pull-request-descriptions.md#the-agents-draft
    */
   autoUseAgentDescriptions: boolean;
   selfUpdate: SelfUpdatePolicy;
@@ -111,8 +112,10 @@ export interface Config {
   botPrs: BotPrPolicy;
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
-  /** → docs/spec/37-the-local-queue.md#configuration */
+  /** → docs/spec/local-queue.md#configuration */
   localQueue: LocalQueuePolicy;
+  /** The Claude Code plugin the project's skills come from. → docs/spec/project-knowledge.md#a-skill-plugin */
+  skillPlugin: SkillPluginPolicy;
   lessons: LessonPolicy;
   insights: InsightsPolicy;
   closedPrWindowMs: number;
@@ -153,11 +156,11 @@ export interface Config {
   deskRoot: string;
   attachmentRoot: string;
   validationRoot: string;
-  /** Where supervisors' own scripts are kept. → docs/spec/26-source-reads.md#scripts */
+  /** Where supervisors' own scripts are kept. → docs/spec/source-reads.md#scripts */
   scriptsDir: string;
   localRunRoot: string;
   discussionsDir?: string;
-  /** Teams as an inbox source, read through an MCP server. → docs/spec/16-inbox.md#teams */
+  /** Teams as an inbox source, read through an MCP server. → docs/spec/inbox.md#teams */
   inboxTeams?: InboxTeamsConfig;
   repoRoot: string;
   defaultBranch: string;
@@ -178,7 +181,7 @@ interface RemoteValidationPolicy {
    * goal is an unreviewed test nobody maintains and nobody can attribute, failing mysteriously
    * against a product that moved on — a second suite grown by accident. Thirty days, and the sweep
    * that applies it names what it removed.
-   * → docs/spec/36-remote-validation.md#the-one-off-script
+   * → docs/spec/remote-validation.md#the-one-off-script
    */
   scriptGraceMs: number;
   /**
@@ -186,13 +189,13 @@ interface RemoteValidationPolicy {
    * one thing that leaves the machine: the link on a posted capture. Null — the default — posts the
    * comment without one, because the harness does not otherwise know its own address and the only
    * one it can name is a loopback, which in a ticket is a dead end dressed as a link.
-   * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    */
   captureLinkBase: string | null;
   /**
    * The operator's own tenant per environment, answering where the environment declares `tenantEnv`.
    * Operator layer only: the project file refuses it.
-   * → docs/spec/36-remote-validation.md#an-operators-own-tenant
+   * → docs/spec/remote-validation.md#an-operators-own-tenant
    */
   tenants?: Readonly<Record<string, string>>;
 }
@@ -301,6 +304,7 @@ const DEFAULTS: Config = {
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
   localQueue: DEFAULT_LOCAL_QUEUE,
+  skillPlugin: DEFAULT_SKILL_PLUGIN,
   lessons: DEFAULT_LESSONS,
   insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
@@ -406,6 +410,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
   merged.localQueue = { ...DEFAULTS.localQueue, ...overrides.localQueue };
+  merged.skillPlugin = { ...DEFAULTS.skillPlugin, ...overrides.skillPlugin };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
   merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };

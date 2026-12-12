@@ -1,4 +1,4 @@
-// → docs/spec/25-insights.md#agent-time
+// → docs/spec/insights.md#agent-time
 
 export interface AgentSpan {
   agentId: string;

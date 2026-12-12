@@ -20,7 +20,7 @@ import type { StateQueryInput } from '../src/types.js';
 
 /*
  * Remote validation from the operator's own Claude Code: the plugin asks the harness to run a
- * tenant's checks, and never runs them itself. → docs/spec/11-mcp-tools.md#remote-validation-from-the-desktop
+ * tenant's checks, and never runs them itself. → docs/spec/tool-channel.md#remote-validation-from-the-desktop
  *
  * Every fake a `validate` block reaches is injected — the defaults spawn the project's own scripts.
  */

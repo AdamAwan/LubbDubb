@@ -2,7 +2,7 @@ import { useState, type JSX } from 'react';
 import { BareButton } from './button.js';
 import { ROADMAP, STATUS_LABEL, currentStage, type RoadmapFeature, type RoadmapStage } from '../console/roadmap.js';
 
-// → docs/spec/21-roadmap.md
+// → docs/spec/roadmap.md
 
 export function RoadmapPanel(): JSX.Element {
   const here = currentStage(ROADMAP);
@@ -84,9 +84,7 @@ function Feature({ feature }: { feature: RoadmapFeature }): JSX.Element {
           {feature.spec !== null && (
             <>
               <dt>Spec</dt>
-              <dd className="cn-rm-spec">
-                {feature.spec.startsWith('v1/') ? `docs/v1/ ${feature.spec.slice(3)}` : `docs/spec/ ${feature.spec}`}
-              </dd>
+              <dd className="cn-rm-spec">{`docs/spec/ ${feature.spec}`}</dd>
             </>
           )}
         </dl>

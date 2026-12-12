@@ -10,7 +10,7 @@ import type { Store } from '../store/store.js';
 import type { Agent, Escalation, Shelf, Task } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 
-// → docs/spec/15-shelving.md
+// → docs/spec/shelving.md
 
 export type ShelfAgents = Pick<AgentManager, 'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines'>;
 

@@ -10,7 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/37-the-local-queue.md#what-a-run-records
+// → docs/spec/local-queue.md#what-a-run-records
 
 function queued(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-local-queue-'));
@@ -24,7 +24,14 @@ function queued(): System {
       validationRoot: join(dir, 'validation'),
       heartbeatIntervalMs: 999_999,
       auth: { enabled: false } as never,
-      localQueue: { on: true, url: '', startLimitMs: 300_000, runLimitMs: 1_200_000, stallLimitMs: 300_000 },
+      localQueue: {
+        on: true,
+        url: '',
+        startLimitMs: 300_000,
+        runLimitMs: 1_200_000,
+        stallLimitMs: 300_000,
+        skill: 'test-local',
+      },
     }),
     { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );

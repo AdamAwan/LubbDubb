@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { PlanPart } from '../types.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function withdrawPartAsks(store: Store, retired: readonly PlanPart[], resolution: string): void {
   if (retired.length === 0) return;

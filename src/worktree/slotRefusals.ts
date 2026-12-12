@@ -1,6 +1,6 @@
 import { describe, type Blocked, type Condemnation, type Request, type SalvageReport } from './slots.js';
 
-// → docs/spec/09-execution.md#exhaustion
+// → docs/spec/worktrees.md#exhaustion
 
 export const RMDIR_RETRIES = 5;
 export const RMDIR_RETRY_DELAY_MS = 200;

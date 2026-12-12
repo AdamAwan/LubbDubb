@@ -1,6 +1,6 @@
 import type { OpenPullRequest } from '../wire.js';
 
-// → docs/spec/44-needs-you.md#pull-requests-waiting-on-you
+// → docs/spec/needs-you.md#pull-requests
 
 const PR_ON_YOU_REASONS = ['review', 'call', 'comments', 'assign', 'describe'] as const;
 

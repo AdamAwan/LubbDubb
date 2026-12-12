@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inheritableEnv } from '../src/agents/spawnEnv.js';
 
-// → docs/spec/10-agent-runtimes.md#what-an-agent-does-not-inherit
+// → docs/spec/runtime.md#what-an-agent-does-not-inherit
 
 test('an agent does not inherit the cockpit bearer or the desktop credential', () => {
   const inherited = inheritableEnv({

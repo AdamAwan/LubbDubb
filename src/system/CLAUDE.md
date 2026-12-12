@@ -8,4 +8,4 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 
 - **`DeliveryCloseOutDesk` runs below `ValidationReadyDesk` in the pulse**, because it holds the
   close while the goal's `validate` row is open. Above it, both arrive together.
-  → [24](../../docs/v1/24-environments.md#the-bench-asks-for-one-thing-at-a-time)
+  → [environments](../../docs/spec/environments.md#the-bench-asks-for-one-thing-at-a-time)

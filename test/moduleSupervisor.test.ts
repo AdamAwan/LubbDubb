@@ -15,6 +15,7 @@ import { QUESTION_WAIT_MS } from '../src/supervisor/feature/features.js';
 import { MODULE_TOOL_NAMES } from '../src/supervisor/module/moduleTools.js';
 import { renderModuleWakeMessage } from '../src/supervisor/module/moduleWake.js';
 import { DOC_MAX, tellModuleOfGoal } from '../src/supervisor/module/modules.js';
+import { TimerDesk } from '../src/supervisor/timers.js';
 import type { Issue } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
@@ -22,7 +23,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/24-module-supervisor.md
+// → docs/spec/module-supervisor.md
 
 const FEATURE = 50;
 const LONE = 60;
@@ -145,7 +146,14 @@ function askAndPassUp(): Record<number, Script> {
   return {
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [FEATURE]: async (input, call) => {
@@ -284,7 +292,14 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
     ...askAndPassUp(),
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'heard' });
     },
     [MODULE]: async (input, call) => {
@@ -298,6 +313,12 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
   await wakeAll(system);
 
   assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'no card reached the operator');
+  const [passed] = system.store.modules.recentQuestions(10);
+  assert.equal(
+    system.store.features.question(passed!.fromQuestion!)?.status,
+    'passed_up',
+    'the module’s question names the goal’s question it was passed up from',
+  );
   const goalTurns = brain.turns.filter((t) => t.goal === GOAL);
   assert.match(
     goalTurns.at(-1)!.message,
@@ -318,6 +339,8 @@ test('a question the module passes on, or leaves open, is the goal’s card, and
   assert.equal(card.context.feature, FEATURE);
   assert.equal(card.context.module, MODULE);
   assert.match(card.prompt, /From the supervisor of feature #50: requirements say nothing/);
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   const gap = system.store.labels.useOf('gap', `escalation:${card.id}`);
   assert.deepEqual(
     [gap?.label, gap?.by],
@@ -366,7 +389,15 @@ test('a feature in no module passes a goal’s question straight to the operator
   const { system, brain } = await placed();
   scripted(brain, {
     [LONE_GOAL]: async (input, call) => {
-      if (heard(input, 'goal_opened')) json(await call('ask_operator', { prompt: 'Which format?', reason: 'unclear' }));
+      if (heard(input, 'goal_opened'))
+        json(
+          await call('ask_operator', {
+            prompt: 'Which format?',
+            reason: 'unclear',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [LONE]: async (input, call) => {
@@ -396,7 +427,16 @@ test('a feature’s own question goes to its module first', async () => {
   scripted(brain, {
     [FEATURE]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        assert.ok(json(await call('ask_operator', { prompt: 'Split refunds out?', reason: 'scope' })).question);
+        assert.ok(
+          json(
+            await call('ask_operator', {
+              prompt: 'Split refunds out?',
+              reason: 'scope',
+              situation: 'The ticket leaves this open.',
+              expected: 'Pick one',
+            }),
+          ).question,
+        );
       else await call('hold', { reason: 'nothing' });
     },
   });
@@ -405,6 +445,8 @@ test('a feature’s own question goes to its module first', async () => {
   assert.ok(card, 'the module held, so its turn end passed the question on');
   assert.equal(card.context.originRef, 'issue:50');
   assert.deepEqual(card.context.supervisor, { goal: FEATURE, kind: 'card' });
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   assert.ok(
     brain.turns.some((t) => t.goal === MODULE && /Question \d+ from feature #50: Split refunds out\?/.test(t.message)),
   );
@@ -489,6 +531,28 @@ test('a module supervisor is budgeted by supervisor.moduleWakesPerHour, and woke
   system.supervisor.deps.now = () => new Date(week);
   system.supervisor.modules.run();
   assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.payload.weekly === true));
+});
+
+test('with supervisor.module turned off, a module supervisor already born hears nothing more, its timers included', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === MODULE).length, 1);
+  const { deps } = system.supervisor;
+  const due = new Date(deps.now().getTime() - 60_000).toISOString();
+  system.store.supervisor.addTimer({ goal: MODULE, dueAt: due, note: 'look again' });
+  assert.ok(system.supervisor.events.enqueue({ goal: MODULE, kind: 'timer', summary: 'before', dedupeKey: 'before' }));
+
+  system.config.supervisor.module = false;
+  new TimerDesk(deps, system.errors).run();
+  assert.equal(system.supervisor.events.enqueue({ goal: MODULE, kind: 'timer', summary: 'after' }), false);
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(MODULE).map((e) => e.dedupeKey),
+    ['before'],
+  );
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === MODULE).length, 1);
+  assert.notEqual(system.store.supervisor.get(MODULE), null);
 });
 
 test('the module’s document is read fresh each wake: cut where long, and said where missing', () => {
@@ -717,7 +781,14 @@ test('a goal placed in a module with no Feature is not its module supervisor’s
     },
     [ORPHAN]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
   });

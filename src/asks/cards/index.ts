@@ -7,7 +7,7 @@ import { WORK_CARDS } from './work.js';
 import { DESCRIPTION_CARDS } from './descriptions.js';
 import { FLEET_CARDS } from './fleet.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 /** Every kind's card. Total over {@link AskKind}: a kind declared in `FAMILY_KINDS` and not defined fails the typecheck. */
 export const CARDS: Record<AskKind, CardKind> = {

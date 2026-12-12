@@ -3,7 +3,7 @@ import { NOTHING_MISSING } from './labels.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 const GAP_REPEATS = 3;
 const OTHER_SHARE = 1 / 3;

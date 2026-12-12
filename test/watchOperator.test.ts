@@ -26,7 +26,7 @@ import { DESK_SETTLED } from '../src/benchSettlement.js';
 import { desktopDeps } from './support/desktop.js';
 import type { GoalWatch, GoalWatchInput, WatchAsk, WatchReading, WatchWindow } from '../src/types.js';
 
-// → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+// → docs/spec/post-merge.md#a-source-only-the-operator-can-run
 
 const GOAL = 'issue:12';
 const HOUR_MS = 60 * 60 * 1000;

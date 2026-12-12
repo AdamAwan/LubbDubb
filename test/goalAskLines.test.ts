@@ -13,7 +13,7 @@ const { groupAsks } = await import('../web/src/view/askGroups.js');
 const { askRows } = await import('./support/asks.js');
 const { CheckSetAsk } = await import('../web/src/components/CheckSetAsk.js');
 
-// → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask
+// → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask
 
 const sam = { id: 'u1', name: 'Sam' };
 const kim = { id: 'u2', name: 'Kim' };
@@ -54,7 +54,7 @@ test('a different shortlist or a different goal is a different question, and a l
   );
 });
 
-// → docs/spec/17-cockpit.md#a-check-set-ask-is-named-by-its-checks
+// → docs/spec/cockpit.md#a-check-set-ask-is-named-by-its-checks
 
 function check(letter: string, title: string): Record<string, unknown> {
   return { letter, title, expect: '', proof: '', steps: [] };

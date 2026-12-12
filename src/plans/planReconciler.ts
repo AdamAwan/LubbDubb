@@ -18,7 +18,7 @@ import {
 } from './parts.js';
 import type { PlanningPolicy } from './planning.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 interface PlanReconcilerDeps {
   store: Store;

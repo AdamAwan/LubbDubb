@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ReadSpec } from '../../types.js';
 
-// → docs/spec/26-source-reads.md#a-read
+// → docs/spec/source-reads.md#a-read
 
 const MAX_SINCE_MINUTES = 30 * 24 * 60;
 

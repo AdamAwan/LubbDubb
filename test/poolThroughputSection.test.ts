@@ -1,14 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
-import { foldPoolDigest } from '../src/pool/aggregate.js';
 import { buildDigestDocument } from '../src/pool/digestArm.js';
 import { POOL_SCHEMA_VERSION, parsePoolDocument } from '../src/pool/document.js';
 import { renderPoolMarkdown } from '../src/pool/markdown.js';
 import {
   poolableThroughputMeasures,
   THROUGHPUT_EVENT_KINDS,
-  throughputMeasureLabel,
   throughputMeasureOf,
 } from '../src/insights/throughputMeasures.js';
 import type { PoolDigestDocument } from '../src/types.js';
@@ -43,6 +41,10 @@ function digestDoc(over: Partial<PoolDigestDocument>): PoolDigestDocument {
     lessons: [],
     ...over,
   };
+}
+
+function throughputRows(store: Store) {
+  return store.pool.listDigestRows('acme-api').filter((r) => r.section === 'throughput');
 }
 
 function fleetWithWork(): Store {
@@ -119,7 +121,7 @@ test('what may be summed is what the publishing fleet declared, and it declares 
   );
 });
 
-test('a measure the publisher did not declare is dropped at the mirror, not at the fold', () => {
+test('a measure the publisher did not declare is dropped at the mirror', () => {
   const store = new Store(':memory:', () => NOW);
   store.pool.replaceFleetDigest(
     'alice@acme-api',
@@ -136,16 +138,16 @@ test('a measure the publisher did not declare is dropped at the mirror, not at t
     }),
   );
 
-  const rollup = foldPoolDigest(store.pool.listDigestRows('acme-api'), { project: 'acme-api', since: null });
   assert.deepEqual(
-    rollup.byThroughput.map((r) => [r.key, r.count]).sort(),
+    throughputRows(store)
+      .map((r) => [r.key, r.count])
+      .sort(),
     [
       ['pr-merged', 9],
       ['reply-sent', 22],
     ],
     'the issues every fleet on this repository also saw never reach a summable table',
   );
-  assert.equal(rollup.byThroughput.find((r) => r.key === 'pr-merged')?.label, throughputMeasureLabel('pr-merged'));
 });
 
 test('four fleets that could not scope their world do not multiply one repository’s merges', () => {
@@ -168,14 +170,18 @@ test('four fleets that could not scope their world do not multiply one repositor
     );
   }
 
-  const rollup = foldPoolDigest(store.pool.listDigestRows('acme-api'), { project: 'acme-api', since: null });
+  const rows = throughputRows(store);
   assert.equal(
-    rollup.byThroughput.find((r) => r.key === 'pr-merged'),
+    rows.find((r) => r.key === 'pr-merged'),
     undefined,
     'summed, this would report 48 merges of a repository that had 12',
   );
-  const replies = rollup.byThroughput.find((r) => r.key === 'reply-sent');
-  assert.deepEqual([replies?.count, replies?.fleets], [20, 4], 'four fleets each sent their own five replies');
+  const replies = rows.filter((r) => r.key === 'reply-sent');
+  assert.deepEqual(
+    [replies.reduce((sum, r) => sum + r.count, 0), new Set(replies.map((r) => r.fleetId)).size],
+    [20, 4],
+    'four fleets each sent their own five replies',
+  );
 });
 
 test('the fleet’s own companion carries every measure, and says which of them crosses', () => {

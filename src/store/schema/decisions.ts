@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_decisions_cycle ON decisions(cycle_id);
 CREATE INDEX IF NOT EXISTS idx_decisions_created ON decisions(created_at);
 CREATE INDEX IF NOT EXISTS idx_decisions_origin ON decisions(json_extract(action, '$.originRef'));
 
--- What a decision started and which supervisor's pick it ran. → docs/spec/06-feed.md#the-trace
+-- What a decision started and which supervisor's pick it ran. → docs/spec/feed.md#the-trace
 CREATE TABLE IF NOT EXISTS decision_links (
   decision_id TEXT PRIMARY KEY,
   task_id     TEXT,

@@ -20,7 +20,7 @@ import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
 import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
-import { FeatureSupervisorStore } from './featureSupervisors.js';
+import { FeatureSupervisorStore, FEATURE_SUPERVISOR_COLUMNS } from './featureSupervisors.js';
 import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
@@ -65,7 +65,7 @@ import { StackLandingStore } from './landings.js';
 import { BranchReapStore } from './branchReaps.js';
 import { ENVIRONMENT_COLUMNS, EnvironmentStore, repairPartRefGoals } from './environments.js';
 import { dateInterruptionsFromBeforeTheStamp, LocalRunStore, LOCAL_RUN_COLUMNS } from './localRuns.js';
-import { LocalQueueStore } from './localQueue.js';
+import { LocalQueueStore, LOCAL_QUEUE_COLUMNS } from './localQueue.js';
 import {
   LocalValidationStore,
   LOCAL_VALIDATION_COLUMNS,
@@ -105,7 +105,7 @@ import { PrDescriptionStore, PR_DESCRIPTION_COLUMNS } from './prDescriptions.js'
 import { consumeIntentsForExistingSheets, RemoteIntentStore, REMOTE_INTENT_COLUMNS } from './remoteIntents.js';
 import type { CostDelta } from '../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 const REVIEW_PACK_RETIRED_TABLES: readonly string[] = ['review_packs', 'review_marks', 'review_pack_shares'];
 
@@ -148,6 +148,17 @@ const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
   { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
 ];
 
+/** Links each goal's question passed up before the column to the feature question it was copied from. */
+function linkPassedUpQuestions(db: Database.Database): void {
+  db.exec(`UPDATE module_questions SET from_question = (
+    SELECT f.id FROM feature_questions f
+    WHERE f.feature = module_questions.feature AND f.goal = module_questions.goal
+      AND f.prompt = module_questions.prompt AND f.status = 'passed_up'
+      AND f.settled_at <= module_questions.created_at
+    ORDER BY f.settled_at DESC, f.id DESC LIMIT 1
+  ) WHERE goal IS NOT NULL AND from_question IS NULL`);
+}
+
 function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   moveTextOutOfTables(db, files);
   renameTables(db, ISSUE_VERDICT_RENAMES);
@@ -180,6 +191,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     TICKET_COLUMNS,
     PET_COLUMNS,
     LOCAL_RUN_COLUMNS,
+    LOCAL_QUEUE_COLUMNS,
     LOCAL_VALIDATION_COLUMNS,
     ENVIRONMENT_COLUMNS,
     WATCH_COLUMNS,
@@ -195,6 +207,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     APP_ERROR_COLUMNS,
     SUPERVISOR_COLUMNS,
     MODULE_SUPERVISOR_COLUMNS,
+    FEATURE_SUPERVISOR_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }
@@ -204,6 +217,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   if (addedColumns.includes('validation_plans.released_at')) releaseValidationPlansFromBeforeTheGate(db);
   if (addedColumns.includes('local_runs.interrupted_at')) dateInterruptionsFromBeforeTheStamp(db, clock());
   if (addedColumns.includes('local_validations.fix_ticket_ref')) settleTicketsFromBeforeTheColumn(db);
+  if (addedColumns.includes('module_questions.from_question')) linkPassedUpQuestions(db);
   deleteRetiredWatchProposals(db);
   if (intentsAreNew)
     consumeIntentsForExistingSheets(
@@ -215,7 +229,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
       }[],
     );
   // The watch's signals and measures were sheet rows once; nothing writes one now, so this is a no-op
-  // after the first boot. → docs/spec/36-remote-validation.md#the-watch-is-not-on-the-sheet
+  // after the first boot. → docs/spec/remote-validation.md#the-watch-is-not-on-the-sheet
   db.exec(`DELETE FROM remote_sheet_rows WHERE kind IN ('signal', 'measure');
            DELETE FROM remote_readings WHERE row_id LIKE 'watch:%';`);
   adoptFloorCompletions(db);

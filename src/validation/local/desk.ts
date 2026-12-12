@@ -16,7 +16,7 @@ import { recordingStatus } from '../recording.js';
 import { localValidationOriginParts, localValidationOutputDir } from './origin.js';
 import { localValidationIsOpen, validationRunStale } from './stale.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 const UNDISPATCHED_AFTER_MS = 15 * 60 * 1000;
 

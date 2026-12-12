@@ -1,13 +1,14 @@
 import { EventEmitter } from 'node:events';
+import type { Config } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
-import { supervisorName } from './fleet.js';
+import { supervisorName, supervisorOn } from './fleet.js';
 import { FEATURE_EVENT_KINDS } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { MODULE_EVENT_KINDS } from './module/modules.js';
 
-// → docs/spec/02-supervisor.md#events
+// → docs/spec/supervisor.md#events
 
 interface SupervisorEventsEvents {
   enqueued: [number];
@@ -28,6 +29,7 @@ export class SupervisorEvents extends EventEmitter {
     private readonly deps: {
       store: Store;
       errors: ErrorRecorder;
+      config: Pick<Config, 'supervisor'>;
     },
   ) {
     super();
@@ -66,6 +68,7 @@ export class SupervisorEvents extends EventEmitter {
 
   private write(input: SupervisorEventInput): boolean {
     const store = this.deps.store.supervisor;
+    if (!supervisorOn(this.deps, input.goal)) return false;
     if (isModuleKey(input.goal) && !MODULE_EVENT_KINDS.has(input.kind)) return false;
     const { supervisor, created } = store.ensure(input.goal);
     if (supervisor.status === 'retired') return false;

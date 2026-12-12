@@ -2,7 +2,7 @@
 
 How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.json`), **T** = team
 (`lubbdubb.project.json`). Leave a key out when the default fits. Full reference:
-`docs/v1/02-configuration.md` and `docs/spec/09-configuration.md`.
+`docs/spec/configuration.md` and `docs/spec/configuration.md`.
 
 ## The target
 
@@ -30,28 +30,28 @@ How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.jso
 
 ## Quality gates
 
-| Answer                                     | Key                                                                 | Layer | Default / note                             |
-| ------------------------------------------ | ------------------------------------------------------------------- | ----- | ------------------------------------------ |
-| A check the fleet should fix               | `ci.checks[]: { match, onFailure: "dispatch", guidance? }`          | T     | `[]` = every red check gets an agent       |
-| A check that's flaky                       | `onFailure: "dispatch"` with guidance "reproduce first"             | T     |                                            |
-| A check that isn't theirs (infra, preview) | `onFailure: "ignore"` or `"escalate"`                               | T     |                                            |
-| Fleet reviews its own PRs first            | `review.enabled: true`                                              | T     | `false`                                    |
-| Bots with their own accounts               | `review.machineAuthors` (regexes over the login)                    | T     | `["\\[bot\\]$"]`                           |
-| Claude posts under people's own accounts   | `review.machineMarkers: ["<!-- bot -->"]`; that Claude adds it      | T     | `[]`; → `docs/spec/45-machine-comments.md` |
-| …and on Azure, stamps a thread property    | `review.machineThreadProperties` (`Key` or `Key=Value`)             | T     | `[]`                                       |
-| Replies to reviewers wait for approval     | `sendPrRepliesWithoutApproval: false`                               | P/T   | `true`                                     |
-| Commands agents may run beyond the default | `agentAllowedTools` (e.g. `Bash(cargo:*)`) — never via `claudeArgs` | T     | npm/npx/pnpm/yarn/node/git/gh + read tools |
+| Answer                                     | Key                                                                 | Layer | Default / note                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------- |
+| A check the fleet should fix               | `ci.checks[]: { match, onFailure: "dispatch", guidance? }`          | T     | `[]` = every red check gets an agent                                                    |
+| A check that's flaky                       | `onFailure: "dispatch"` with guidance "reproduce first"             | T     |                                                                                         |
+| A check that isn't theirs (infra, preview) | `onFailure: "ignore"` or `"escalate"`                               | T     |                                                                                         |
+| Fleet reviews its own PRs first            | `review.enabled: true`                                              | T     | `false`                                                                                 |
+| Bots with their own accounts               | `review.machineAuthors` (regexes over the login)                    | T     | `["\\[bot\\]$"]`                                                                        |
+| Claude posts under people's own accounts   | `review.machineMarkers: ["<!-- bot -->"]`; that Claude adds it      | T     | `[]`; → `docs/spec/review-thread-authors.md#a-machines-comment-under-a-persons-account` |
+| …and on Azure, stamps a thread property    | `review.machineThreadProperties` (`Key` or `Key=Value`)             | T     | `[]`                                                                                    |
+| Replies to reviewers wait for approval     | `sendPrRepliesWithoutApproval: false`                               | P/T   | `true`                                                                                  |
+| Commands agents may run beyond the default | `agentAllowedTools` (e.g. `Bash(cargo:*)`) — never via `claudeArgs` | T     | npm/npx/pnpm/yarn/node/git/gh + read tools                                              |
 
 ## After the merge
 
-| Answer                                            | Key                                                         | Layer | Default / note                      |
-| ------------------------------------------------- | ----------------------------------------------------------- | ----- | ----------------------------------- |
-| Environments, and how to read the deployed commit | `environments[]: { name, at }` — `at` prints a SHA          | T     | `[]`; file only, written by hand    |
-| What an arrival should do                         | `environments[].arrival: { opens, comment, workItemState }` | T     | → `docs/v1/24-environments.md`      |
-| Telemetry to watch after release                  | `watch-release` skill; `environments[].watch`               | T     | → `docs/v1/29-post-deploy-watch.md` |
-| App errors to triage                              | `environments[].errors`                                     | T     | → `docs/v1/39-app-errors.md`        |
-| One local dev environment to bring up             | `localRun.instruction`, `localRun.url`                      | T     | unset; → `docs/v1/23-local-runs.md` |
-| How long to watch at most                         | `supervisor.maxWatchMs`                                     | T     | 21 days                             |
+| Answer                                            | Key                                                         | Layer | Default / note                                    |
+| ------------------------------------------------- | ----------------------------------------------------------- | ----- | ------------------------------------------------- |
+| Environments, and how to read the deployed commit | `environments[]: { name, at }` — `at` prints a SHA          | T     | `[]`; file only, written by hand                  |
+| What an arrival should do                         | `environments[].arrival: { opens, comment, workItemState }` | T     | → `docs/spec/environments.md`                     |
+| Telemetry to watch after release                  | `watch-release` skill; `environments[].watch`               | T     | → `docs/spec/post-merge.md#the-post-deploy-watch` |
+| App errors to triage                              | `environments[].errors`                                     | T     | → `docs/spec/app-errors.md`                       |
+| One local dev environment to bring up             | `localRun.instruction`, `localRun.url`                      | T     | unset; → `docs/spec/local-runs.md`                |
+| How long to watch at most                         | `supervisor.maxWatchMs`                                     | T     | 21 days                                           |
 
 ## Trust and cost
 
@@ -60,13 +60,13 @@ How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.jso
 | First run, want to watch it         | `maxConcurrentAgents: 1`, `startPaused: true` | P     | `3`; remove `startPaused` after first boot |
 | Supervisors should judge better     | `supervisor.model` (e.g. `"sonnet"`)          | P     | `"haiku"`; roughly 10× cost per wake       |
 | Different models per kind of work   | `agentModels`                                 | P     | unset = no `--model` flag                  |
-| Daily standup update                | `standup.enabled`, `standup.time`             | P     | → `docs/spec/17-standup.md`                |
+| Daily standup update                | `standup.enabled`, `standup.time`             | P     | → `docs/spec/standup.md`                   |
 | Turn off features or modules owners | `supervisor.feature`, `supervisor.module`     | T     | `true`                                     |
 
 ## Sources and signals
 
-| Answer                               | Key                                         | Layer | Default / note                         |
-| ------------------------------------ | ------------------------------------------- | ----- | -------------------------------------- |
-| MCP servers that reach their sources | `sources.mcpConfig`, `sources.tools`        | T     | → `docs/spec/22-feature-supervisor.md` |
-| Slow-moving signals (goals, usage)   | `lubbdubb-signals` skill, `signals.enabled` | T     | → `docs/spec/20-signals.md`            |
-| Teams chats to capture               | `inboxTeams.*`                              | P     | → `docs/spec/16-inbox.md`              |
+| Answer                               | Key                                         | Layer | Default / note                      |
+| ------------------------------------ | ------------------------------------------- | ----- | ----------------------------------- |
+| MCP servers that reach their sources | `sources.mcpConfig`, `sources.tools`        | T     | → `docs/spec/feature-supervisor.md` |
+| Slow-moving signals (goals, usage)   | `lubbdubb-signals` skill, `signals.enabled` | T     | → `docs/spec/signals.md`            |
+| Teams chats to capture               | `inboxTeams.*`                              | P     | → `docs/spec/inbox.md`              |

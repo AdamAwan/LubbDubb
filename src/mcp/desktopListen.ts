@@ -11,7 +11,7 @@ import type { DesktopToolFactory } from './desktopContext.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/44-needs-you.md
+// → docs/spec/needs-you.md
 
 const WAIT_NEXT = {
   item: 'Start a session or fork for it running `skill`, titled `title`, then call ask_wait again at once.',

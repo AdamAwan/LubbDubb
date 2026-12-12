@@ -43,7 +43,7 @@ export interface OpenPullRequest extends PullRequest {
   ciVerdict: CiVerdict;
   /**
    * The people to offer when the fleet's own pull request is ready for somebody to look at — set
-   * only while that ask stands. → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+   * only while that ask stands. → docs/spec/pull-requests.md#asking-who-should-look-at-it
    */
   assignAsk?: PrPerson[];
 }
@@ -91,7 +91,7 @@ export interface Issue extends WorldIssue {
   investigationHold: InvestigationStanding['hold'];
   modelPin: { profile: string | null; ignoredTags: string[] };
   priority: { since: string } | null;
-  /** The operator's snooze (goal pause) holding it, its own or a container's; null when none. → docs/spec/44-snooze.md */
+  /** The operator's snooze (goal pause) holding it, its own or a container's; null when none. → docs/spec/snooze.md */
   snoozed: GoalPause | null;
   retrospective: { summary: string; hasDocument: boolean; updatedAt: string } | null;
   scratchpad: { entries: number; updatedAt: string } | null;

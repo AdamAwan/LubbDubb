@@ -3,7 +3,7 @@ import { strictObject } from '../schemaErrors.js';
 import { issueOriginHead, issueOriginNumber } from '../issueOrigins.js';
 import { ValidationCheckSchema, ValidationResourceSchema } from './checkDocument.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 const MAX_AMENDED_CHECKS = 10;
 
@@ -25,7 +25,7 @@ export function validationAmendIssue(
   // The refusal moved with the authoring. It named the `:plan` origin while a planner wrote the check
   // set; the validation planner writes it now, and it has a transport that speaks for the whole set.
   // Two ways to say one thing that disagree about what an omission means is the drift the split
-  // exists to prevent. → docs/spec/20-validation.md#validation_amend
+  // exists to prevent. → docs/spec/validation.md#validation_amend
   if (issueOriginNumber('validationPlan', ref) !== null) {
     return {
       ok: false,

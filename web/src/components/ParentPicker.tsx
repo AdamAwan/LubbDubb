@@ -7,7 +7,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { ButtonRow } from './button.js';
 import { proposedParentTitle } from '../view/orphanGoal.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function ParentPicker({
   issue,

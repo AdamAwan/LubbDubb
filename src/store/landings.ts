@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { StackLanding, StackLandingStatus } from '../types.js';
 import { labelsById, type StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class StackLandingStore {
   constructor(private readonly ctx: StoreContext) {}

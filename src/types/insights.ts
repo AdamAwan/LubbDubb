@@ -24,7 +24,7 @@ export interface Vitals {
   allowanceRunsOut: Vital<string> & { resetsAt: string | null; beforeReset: boolean | null };
   mergedClean: Vital<number> & { clean: number; merged: number };
   agentMsPerShippedGoal: Vital<number> & { costUsd: number | null; shipped: number };
-  /** Of the shipped goals past their grace, the share with a reading after the merge. → docs/spec/25-insights.md#shipped-and-checked */
+  /** Of the shipped goals past their grace, the share with a reading after the merge. → docs/spec/insights.md#shipped-and-checked */
   shippedChecked: Vital<number> & { checked: number; due: number };
 }
 
@@ -123,7 +123,7 @@ export interface LabelCount {
   count: number;
 }
 
-/** Review comments over a fortnight, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+/** Review comments over a fortnight, people and bots apart. → docs/spec/insights.md#people-and-bots */
 export interface ReviewSplit {
   window: WindowSpan;
   /** The kinds counted as picky: a reviewer's taste rather than a fault. */
@@ -143,7 +143,7 @@ export interface ReviewSplit {
   };
 }
 
-/** What a supervisor suggests that a person accepts or declines. → docs/spec/25-insights.md#is-the-advice-any-good */
+/** What a supervisor suggests that a person accepts or declines. → docs/spec/insights.md#is-the-advice-any-good */
 export type AdviceKind = 'story_change' | 'doc_change' | 'proof_plan' | 'recommendation';
 
 type AdviceOutcome = 'accepted' | 'declined' | 'open';
@@ -173,7 +173,7 @@ export interface AdviceSplit {
   byLevel: (AdviceTally & { level: SupervisorLevel })[];
 }
 
-/** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/25-insights.md#did-review-triage-point-the-right-way */
+/** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/insights.md#did-review-triage-point-the-right-way */
 export interface TriageAim {
   window: WindowSpan;
   /** Inside a path the answers named. */
@@ -213,7 +213,8 @@ export type FindingCheck =
   | 'module_look'
   | 'advice_declined'
   | 'shipped_unchecked'
-  | 'triage_missed';
+  | 'triage_missed'
+  | 'fleet_look';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
 type FindingCostKind = 'agent' | 'parked' | 'at_risk';
@@ -227,7 +228,16 @@ export interface FindingCost {
 }
 
 type FindingActionKind =
-  'needs_you' | 'put_first' | 'pause' | 'split' | 'open_goal' | 'module_doc' | 'proof' | 'setup' | 'labels';
+  | 'needs_you'
+  | 'put_first'
+  | 'pause'
+  | 'split'
+  | 'open_goal'
+  | 'module_doc'
+  | 'proof'
+  | 'setup'
+  | 'labels'
+  | 'upstream';
 
 export interface FindingAction {
   /** Unique within its finding, and stable across reads: `put_first:398`, `setup:mcp`. */
@@ -292,6 +302,33 @@ export interface SupervisorSpend {
   filed: number;
 }
 
+/** A part of the fleet that spends: the workers, a level of supervisor, or the other turns (ranking, standup, signals). */
+export type SpendLayer = 'workers' | SupervisorLevel | 'other';
+
+export interface LayerCost {
+  layer: SpendLayer;
+  costUsd: number;
+  costBeforeUsd: number;
+}
+
+/** One goal's own supervisor against the workers on that goal, over the window. */
+export interface GoalOverhead {
+  goal: number;
+  workerUsd: number;
+  supervisorUsd: number;
+  /** Supervisor cost over worker cost; null where no worker spent on the goal. */
+  ratio: number | null;
+}
+
+/** Where the window's money went, by layer, and how much of it was coordination. */
+export interface LayerSpend {
+  layers: LayerCost[];
+  /** Everything but the workers, over the workers; null where no worker spent. */
+  overhead: number | null;
+  overheadBefore: number | null;
+  goals: GoalOverhead[];
+}
+
 export interface InsightsPage {
   window: WindowSpan;
   before: WindowSpan;
@@ -302,6 +339,7 @@ export interface InsightsPage {
   labels: LabelToDecide[];
   effort: EffortSplit;
   time: StageTimes;
+  layers: LayerSpend;
   supervisors: SupervisorSpend[];
   advice: AdviceSplit;
   triage: TriageAim;

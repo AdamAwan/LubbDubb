@@ -12,7 +12,7 @@ import { planIssueOf } from './util.js';
 import { Collapsible } from './collapsible.js';
 import { useNow } from '../hooks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const POLL_MS = 2000;
 

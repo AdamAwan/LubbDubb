@@ -1,6 +1,6 @@
 import type { InboxItemKind, LaterItem } from '../types.js';
 
-// → docs/spec/16-inbox.md#later
+// → docs/spec/inbox.md#later
 
 const LATER_HEADER =
   '# Later\n\nParked items from the LubbDubb inbox. Each comes back on a goal it looks related to. ' +

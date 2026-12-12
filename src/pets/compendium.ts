@@ -3,7 +3,7 @@ import type { PetCatalogue, PetCatalogueEntry, PetCatalogueSource } from '../wir
 import { beatsToNextStage, blendValue, PET_ACTION_KINDS, RARITIES, resolveTier, SPECIES } from './catalogue.js';
 import { PET_RULES } from './rules.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 const HOURS = 24;
 

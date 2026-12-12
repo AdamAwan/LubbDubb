@@ -4,7 +4,7 @@ import { goalIssue, standsFor } from '../view/goalRefs.js';
 import { STATUS_WORD } from '../view/localValidation.js';
 import { needsYouOf, type NeedKind } from '../view/needsYou.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type NotifyCategory = 'needsYou' | 'errors' | 'agents' | 'validations' | 'environments';
 

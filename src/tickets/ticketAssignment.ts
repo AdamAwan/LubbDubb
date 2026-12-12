@@ -1,6 +1,6 @@
 import type { Config } from '../config/config.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 export function ticketAssignee(config: Config): string | null {
   const who = config.userId?.trim();

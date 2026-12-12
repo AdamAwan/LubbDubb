@@ -5,7 +5,7 @@ import { localRunIsLive } from '../store/localRuns.js';
 import type { LocalRun, LocalRunFreshness, LocalRunPorts, LocalRunReadings } from '../types.js';
 import { probePort, type PortLister } from './ports.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 interface LocalRunWatchDeps {
   runner: { current(): LocalRun | null; on(event: 'changed', cb: () => void): unknown };

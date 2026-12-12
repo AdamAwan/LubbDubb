@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { InboxItem, InboxItemKind } from '../types.js';
 
-// → docs/spec/16-inbox.md#the-answer
+// → docs/spec/inbox.md#the-answer
 
 const KINDS: readonly InboxItemKind[] = ['work', 'feedback', 'decision', 'preference'];
 const MAX_ITEMS = 30;

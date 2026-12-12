@@ -5,7 +5,7 @@ import { Modal } from './Modal.js';
 import { Ref } from './refs.js';
 import type { LocalRunView } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function SwapCosts({
   run,

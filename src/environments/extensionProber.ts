@@ -4,7 +4,7 @@ import type { EnvironmentConfig } from './policy.js';
 import type { EnvironmentHead, EnvironmentProber } from './prober.js';
 import { atFromExtension, routeByEnvironment } from './readingExtensions.js';
 
-// → docs/spec/24-environments.md#from-the-projects-extension
+// → docs/spec/environments.md#from-the-projects-extension
 
 type ReadingHost = Pick<ExtensionHost<ExtensionSlots>, 'call'>;
 

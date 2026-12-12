@@ -12,8 +12,8 @@ import { composeDescribedBody } from '../pr/prDescription.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
-// → docs/spec/27-pull-request-descriptions.md
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md
 
 /**
  * `pushed_at` is when the version reached the pull request it describes. Null means
@@ -26,7 +26,7 @@ import type { StoreContext } from './context.js';
  * `pr_number` is which pull request of the part a version was written for, null for
  * the part's current one — which is what every row from before the column was, and why
  * it needs no backfill against this directory's usual rule.
- * → docs/spec/27-pull-request-descriptions.md#no-backfill
+ * → docs/spec/pull-request-descriptions.md#no-backfill
  */
 export const PR_DESCRIPTION_COLUMNS: ColumnMigrations = {
   pr_descriptions: {
@@ -59,7 +59,7 @@ export const DESCRIPTION_QUESTIONS = [
  * yet. Spliced into a query that LEFT JOINs `pr_description_bodies` as `b` — the left
  * join and that spelling of the alias are the helper's contract, and the first clause
  * is what keeps a part with no body row readable.
- * → docs/spec/27-pull-request-descriptions.md#which-pull-request-a-version-is-for
+ * → docs/spec/pull-request-descriptions.md#which-pull-request-a-version-is-for
  */
 function inScope(alias: string): string {
   return `(b.pr_number IS NULL OR ${alias}.pr_number IS NULL OR ${alias}.pr_number = b.pr_number)`;
@@ -88,7 +88,7 @@ export class PrDescriptionStore {
    * counts the part's whole chain because the unique index is over the part;
    * `supersedes` points at the newest version for *this* pull request, so it is null
    * for the first of each. Both are taken inside the write, so two presses cannot mint
-   * the same number. → docs/spec/27-pull-request-descriptions.md#the-chain
+   * the same number. → docs/spec/pull-request-descriptions.md#the-chain
    */
   appendDescription(input: {
     originRef: string;
@@ -160,7 +160,7 @@ export class PrDescriptionStore {
     return row?.pr_number ?? null;
   }
 
-  /** When each part's first version was written: a person describing it themselves. → docs/spec/34-usage-metrics.md */
+  /** When each part's first version was written: a person describing it themselves. → docs/spec/usage-metrics.md */
   listFirstDescriptionsSince(since: string): string[] {
     const rows = this.ctx
       .prep(
@@ -171,7 +171,7 @@ export class PrDescriptionStore {
     return rows.map((r) => r.authored_at);
   }
 
-  /** When each part's first version was written, by part. → docs/spec/25-insights.md#where-the-time-goes */
+  /** When each part's first version was written, by part. → docs/spec/insights.md#where-the-time-goes */
   firstDescribed(): Map<string, number> {
     const rows = this.ctx
       .prep(`SELECT origin_ref, MIN(authored_at) AS at FROM pr_descriptions GROUP BY origin_ref`)
@@ -179,7 +179,7 @@ export class PrDescriptionStore {
     return new Map(rows.map((r) => [r.origin_ref, Date.parse(r.at)]));
   }
 
-  /** When each agent's draft was taken for a part a person never described. → docs/spec/34-usage-metrics.md#who-decided */
+  /** When each agent's draft was taken for a part a person never described. → docs/spec/usage-metrics.md#who-decided */
   listTakenDraftsSince(since: string): string[] {
     const rows = this.ctx
       .prep(
@@ -216,7 +216,7 @@ export class PrDescriptionStore {
    * The newest version of every part of one goal, keyed by the part's slug. What the
    * plan's parts are badged from: one read for the goal rather than one per part,
    * because the board draws every part and only one of them is in front of the
-   * operator. → docs/spec/17-cockpit.md#the-description-a-reviewer-reads
+   * operator. → docs/spec/cockpit.md#the-description-a-reviewer-reads
    */
   goalDescriptions(issueNumber: number): Record<string, PrDescriptionVersion> {
     const prefix = `${issueOriginRef('part', issueNumber, '')}`;
@@ -276,7 +276,7 @@ export class PrDescriptionStore {
    *
    * Newest first, because `origin_ref` is the key and nothing stops two parts from
    * having named one pull request over a deployment's life.
-   * → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+   * → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
    */
   partOfPullRequest(prNumber: number): string | null {
     const row = this.ctx
@@ -291,7 +291,7 @@ export class PrDescriptionStore {
    * The newest version of every part with a pull request on record that nobody has
    * read against its diff yet. Only the newest: a superseded version is text no
    * reviewer will meet. The caller drops the parts whose pull request is no longer open.
-   * → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+   * → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
    */
   uncheckedDescriptions(): DescriptionAwaitingCheck[] {
     const rows = this.ctx
@@ -317,7 +317,7 @@ export class PrDescriptionStore {
   /**
    * The newest version of every part whose check found something, with the counts the
    * rail raises it by. A clean check is left out: nothing about it asks anything.
-   * → docs/spec/07-pull-requests.md#what-the-check-raises
+   * → docs/spec/pull-request-descriptions.md#what-the-check-raises
    */
   descriptionFeedback(): {
     originRef: string;
@@ -414,7 +414,7 @@ export class PrDescriptionStore {
    * The operator's press to leave a check's findings as they are. Idempotent — a second
    * press keeps the first one's stamp. Addressed by pull request, because that is what both
    * surfaces that press it hold; false where its current version carries no findings to leave.
-   * → docs/spec/07-pull-requests.md#leaving-it-as-is
+   * → docs/spec/pull-request-descriptions.md#leaving-it-as-is
    */
   dismissFindings(prNumber: number): boolean {
     const originRef = this.partOfPullRequest(prNumber);
@@ -434,7 +434,7 @@ export class PrDescriptionStore {
    * one's state to the first one: its versions are pinned to it and its draft dropped
    * (`open_pr` records the new one straight after). A repeat open of the same pull
    * request does none of that.
-   * → docs/spec/27-pull-request-descriptions.md#a-part-with-a-second-pull-request
+   * → docs/spec/pull-request-descriptions.md#a-part-with-a-second-pull-request
    */
   recordPrBody(input: { originRef: string; prNumber: number; tail: string }): void {
     const write = this.ctx.db.transaction((): void => {
@@ -486,7 +486,7 @@ export class PrDescriptionStore {
    * The parts on these pull requests, with the text the harness last put above each
    * footer — the newest version, else a handed draft, else nothing. What a body read
    * back off the provider is compared against.
-   * → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+   * → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
    */
   bodiesOnRecord(
     prNumbers: readonly number[],
@@ -510,7 +510,7 @@ export class PrDescriptionStore {
   /**
    * The body the agent sent to `open_pr`, kept rather than shipped: the operator
    * decides whether it reaches the pull request.
-   * → docs/spec/07-pull-requests.md#the-agents-draft
+   * → docs/spec/pull-request-descriptions.md#the-agents-draft
    */
   recordDraft(input: { originRef: string; prNumber: number; text: string }): void {
     this.ctx
@@ -610,7 +610,7 @@ export class PrDescriptionStore {
   /**
    * Settles a version owed to a pull request that closed before it got there. Not
    * `pushed_at`: that means the text reached the pull request, and it never did.
-   * → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+   * → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
    */
   markPrClosed(id: string): void {
     this.ctx.prep(`UPDATE pr_descriptions SET pr_closed_at=@at WHERE id=@id`).run({ id, at: this.ctx.now() });

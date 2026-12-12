@@ -21,7 +21,7 @@ import type { GoalLanding, GoalWatchInput, WorldSnapshot } from '../src/types.js
  * `{until}`, and the baseline that ends at the merge. A baseline read over the
  * window before *now*, taken once the change has deployed, is the change compared
  * with itself — so the dry run reads the window that ends where the goal merged.
- * → docs/spec/29-post-deploy-watch.md#until-and-the-baseline-that-ends-at-the-merge
+ * → docs/spec/post-merge.md#until-and-the-baseline-that-ends-at-the-merge
  */
 
 const HOUR = 60 * 60 * 1000;

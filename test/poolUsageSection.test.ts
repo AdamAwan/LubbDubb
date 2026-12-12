@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
-import { foldPoolDigest, poolUsageLabel } from '../src/pool/aggregate.js';
+import { poolUsageLabel } from '../src/pool/aggregate.js';
 import { buildDigestDocument } from '../src/pool/digestArm.js';
 import { POOL_SCHEMA_VERSION, parsePoolDocument, serialisePoolDocument } from '../src/pool/document.js';
 import { renderPoolMarkdown } from '../src/pool/markdown.js';
@@ -88,7 +88,7 @@ test('a usage row carries no cost, and a document from a build without the secti
   assert.deepEqual(parsed.ok && parsed.document.byUsage, [], 'an older fleet is one with no rows, never an error');
 });
 
-test('the mirror stores the usage section and the aggregator ships the event count beside the fleet count', () => {
+test('the mirror stores the usage section, one row per fleet, with no money on it', () => {
   const store = new Store(':memory:', () => NOW);
   store.pool.replaceFleetDigest(
     'busy@acme-api',
@@ -109,41 +109,24 @@ test('the mirror stores the usage section and the aggregator ships the event cou
     );
   }
 
-  const rollup = foldPoolDigest(store.pool.listDigestRows('acme-api'), { project: 'acme-api', since: null });
-  const expand = rollup.byUsage.find((r) => r.key === 'plan.expand');
-  const view = rollup.byUsage.find((r) => r.key === 'plan.view');
-  assert.deepEqual(
-    [expand?.count, expand?.fleets],
-    [40, 1],
-    'forty events, one person — the count alone would read as the whole pool',
+  const usage = store.pool.listDigestRows('acme-api').filter((r) => r.section === 'usage');
+  assert.deepEqual(usage.map((r) => [r.fleetId, r.key, r.count]).sort(), [
+    ['a@acme-api', 'plan.view', 10],
+    ['b@acme-api', 'plan.view', 10],
+    ['busy@acme-api', 'plan.expand', 40],
+    ['c@acme-api', 'plan.view', 10],
+    ['d@acme-api', 'plan.view', 10],
+  ]);
+  assert.ok(
+    usage.every((r) => r.costUsd === null),
+    'a usage row never carries money',
   );
-  assert.deepEqual([view?.count, view?.fleets], [40, 4], 'the same forty events, four people');
-  assert.equal(rollup.fleets.length, 5);
-  assert.equal(expand?.costUsd, null, 'a usage row never carries money');
-  assert.equal(expand?.label, USAGE_COPY['plan.expand'].label, 'the copy comes from the registry, never restated');
+  assert.equal(
+    poolUsageLabel('plan.expand'),
+    USAGE_COPY['plan.expand'].label,
+    'the copy comes from the registry, never restated',
+  );
   assert.equal(poolUsageLabel('plan.made-up'), 'plan.made-up', 'a key this build has no copy for is drawn as the key');
-});
-
-test('the usage section sums across projects: both its axes are the harness’s own, so it takes no project argument', () => {
-  const store = new Store(':memory:', () => NOW);
-  for (const [fleet, project] of [
-    ['a@one', 'one'],
-    ['b@two', 'two'],
-  ] as const) {
-    store.pool.replaceFleetDigest(
-      fleet,
-      project,
-      digestDoc({
-        fleetId: fleet,
-        project,
-        byUsage: [{ day: '2026-08-23', key: 'validation.expand', count: 3, costUsd: null, partial: false }],
-      }),
-    );
-  }
-  const all = foldPoolDigest(store.pool.listDigestRows(null), { project: null, since: null });
-  const row = all.byUsage.find((r) => r.key === 'validation.expand');
-  assert.deepEqual([row?.count, row?.fleets], [6, 2]);
-  assert.equal(all.byCheck, null);
 });
 
 test('a pair the registry does not have is dropped rather than published', () => {

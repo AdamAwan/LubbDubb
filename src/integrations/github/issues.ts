@@ -32,7 +32,7 @@ import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, issueReadRef, type ReadPlan } from '../../world/readPlan.js';
 import { githubRefUrl } from './refUrl.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface CachedIssueTimeline {
   updatedAt: string;

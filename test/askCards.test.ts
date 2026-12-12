@@ -6,7 +6,7 @@ import { askRows } from './support/asks.js';
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 const KINDS = Object.values(FAMILY_KINDS).flat() as AskKind[];
 

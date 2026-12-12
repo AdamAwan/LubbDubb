@@ -1,7 +1,7 @@
 import type { PriorityRanking, RankingAsk, RankingEntry, RankingStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-priorities.md#the-record
+// → docs/spec/priorities.md#the-record
 
 interface RankingRow {
   id: string;
@@ -93,7 +93,7 @@ export class RankingStore {
     return tx();
   }
 
-  /** The urgent asks of the current ranking, by ask id. → docs/spec/14-priorities.md#urgent-asks */
+  /** The urgent asks of the current ranking, by ask id. → docs/spec/priorities.md#urgent-asks */
   urgentAsks(): Map<string, string> {
     const asks = this.currentRanking()?.asks ?? [];
     return new Map(asks.flatMap((a) => (a.reason === null ? [] : [[a.askId, a.reason] as const])));

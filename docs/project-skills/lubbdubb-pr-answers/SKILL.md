@@ -34,9 +34,29 @@ agree with rather than leaving it.
 - <Where the tests for a module live, to answer "what's missing".>
 - <Feature flags: `<flag file>`. A change behind an off flag reaches nobody yet.>
 
+## When each level applies
+
+Each answer carries a `level`; the harness draws the light from it. Say what each means here.
+
+- `stop` — <read before merge: a migration, a message sent out, a change under `<auth / billing path>`.>
+- `look` — <worth a read: a behaviour change a test does not cover, a shared module.>
+- `clear` — <take it as read: a revert undoes it and it reaches one screen.>
+
+## Fixes worth naming
+
+A `look` or `stop` answer may carry a `fix`: a small change on the branch that would make it
+`clear`. On a pull request the harness opened, an agent is sent to make it. Aim for green, not
+perfect: name one only where it is cheap next to what it buys.
+
+- <A missing test or spec update: name the file.>
+- <A reach every customer feels: put the new path behind a flag in `<flag file>`.>
+- <A migration a revert does not undo: add its down migration.>
+- <A difference from the plan that is a decision for a person: no fix.>
+
 ## Rules
 
 - An answer is as long as the change deserves. "Tiny — undone by a revert" is complete.
+- The `verdict` is a few words that stand alone without the light. Never type a light or emoji.
 - Every answer names what it rests on. Never claim more than the source shows.
 - `unknown`, with why, only when the diff and the evidence cannot tell.
 - Name no customer and no person: the answers are posted on the pull request.

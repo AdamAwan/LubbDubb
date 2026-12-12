@@ -1,6 +1,6 @@
 import type { MirroredTicket } from '../store/tickets.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 const STOPWORDS = new Set([
   'the',

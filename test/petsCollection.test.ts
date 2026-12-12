@@ -93,7 +93,7 @@ test('the whole sentence is reachable from the card however long the label is', 
 /* The shelf is the collection, and a blended pet is a record of one. Drawing them
    together by default reads as a collection that shrank — and the record is never
    deleted, so the way back to it is a control.
-   → docs/spec/22-pets.md#blending-a-duplicate */
+   → docs/spec/pets.md#blending-a-duplicate */
 test('a blended pet is off the shelf until it is asked for', () => {
   const pets = [pet(), pet({ id: 'pet_2', dissolvedAt: new Date(1_700_000_000_000).toISOString() })];
 

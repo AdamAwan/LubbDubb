@@ -8,7 +8,7 @@ import { aheadOf } from './FeedRows.js';
 import { Ref } from './refs.js';
 import { age } from './util.js';
 
-// → docs/spec/24-module-supervisor.md#waiting-questions
+// → docs/spec/module-supervisor.md#waiting-questions
 
 /** The questions waiting on a feature's or a module's supervisor, each answerable before it is passed on. */
 export function WaitingQuestions({

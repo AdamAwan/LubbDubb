@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 import type {
   LocalQueueAsker,
   LocalQueueEntry,
@@ -10,7 +11,7 @@ import type {
   Preview,
 } from '../types.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry, docs/spec/42-previews.md#the-decision
+// → docs/spec/local-queue.md#the-entry, docs/spec/previews.md#the-decision
 
 const OPEN_SQL = `('queued', 'running')`;
 
@@ -26,10 +27,15 @@ export interface LocalQueueRequest {
   ref: string;
   askedBy: LocalQueueAsker;
   why: string;
+  show?: string | null;
 }
 
+export const LOCAL_QUEUE_COLUMNS: ColumnMigrations = {
+  local_queue: { show: 'TEXT' },
+};
+
 export class LocalQueueStore {
-  /** Each preview decision, and the entry a yes asked for. → docs/spec/42-previews.md */
+  /** Each preview decision, and the entry a yes asked for. → docs/spec/previews.md */
   readonly previews: PreviewStore;
 
   constructor(private readonly ctx: StoreContext) {
@@ -43,16 +49,17 @@ export class LocalQueueStore {
       const items = open.status === 'running' ? open.items : input.items;
       this.ctx
         .prep(
-          `UPDATE local_queue SET items = ?, why = ?, ref = CASE WHEN status = 'queued' THEN ? ELSE ref END WHERE id = ?`,
+          `UPDATE local_queue SET items = ?, why = ?, ref = CASE WHEN status = 'queued' THEN ? ELSE ref END,
+             show = CASE WHEN status = 'queued' THEN ? ELSE show END WHERE id = ?`,
         )
-        .run(JSON.stringify(items), input.why, input.ref, open.id);
+        .run(JSON.stringify(items), input.why, input.ref, input.show ?? null, open.id);
       return { entry: this.get(open.id)!, created: false };
     }
     const id = randomUUID();
     this.ctx
       .prep(
-        `INSERT INTO local_queue (id, goal, kind, items, ref, asked_by, why, position, status, requested_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?)`,
+        `INSERT INTO local_queue (id, goal, kind, items, ref, asked_by, why, show, position, status, requested_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?)`,
       )
       .run(
         id,
@@ -62,6 +69,7 @@ export class LocalQueueStore {
         input.ref,
         input.askedBy,
         input.why,
+        input.show ?? null,
         this.nextPosition(),
         this.ctx.now(),
       );
@@ -86,6 +94,11 @@ export class LocalQueueStore {
     const row = this.ctx
       .prep(`SELECT * FROM local_queue WHERE goal = ? AND kind = ? ORDER BY requested_at DESC, rowid DESC LIMIT 1`)
       .get(goal, kind) as Row | undefined;
+    return row ? toEntry(row) : null;
+  }
+
+  forRun(runId: string): LocalQueueEntry | null {
+    const row = this.ctx.prep(`SELECT * FROM local_queue WHERE run_id = ? LIMIT 1`).get(runId) as Row | undefined;
     return row ? toEntry(row) : null;
   }
 
@@ -200,6 +213,7 @@ interface Row {
   end_reason: string | null;
   limit_hit: string | null;
   run_id: string | null;
+  show: string | null;
 }
 
 function toEntry(row: Row): LocalQueueEntry {
@@ -226,6 +240,7 @@ function toEntry(row: Row): LocalQueueEntry {
     endReason: row.end_reason,
     limit: row.limit_hit as LocalQueueLimit | null,
     runId: row.run_id,
+    show: row.show,
   };
 }
 

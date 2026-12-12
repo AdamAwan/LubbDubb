@@ -54,6 +54,9 @@ class WedgedWorktrees implements Worktrees {
   deleteBranch(branch: string): Promise<void> {
     return this.inner.deleteBranch(branch);
   }
+  reading(): ReturnType<Worktrees['reading']> {
+    return this.inner.reading();
+  }
 }
 
 test('a dispatch whose worktree is wedged costs a cycle, not the branch', async () => {

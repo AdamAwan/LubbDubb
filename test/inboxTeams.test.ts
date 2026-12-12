@@ -15,7 +15,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/16-inbox.md#teams, docs/spec/16-inbox.md#private-until-shared
+// → docs/spec/inbox.md#teams, docs/spec/inbox.md#private-until-shared
 
 const NOW = '2026-12-03T09:00:00.000Z';
 

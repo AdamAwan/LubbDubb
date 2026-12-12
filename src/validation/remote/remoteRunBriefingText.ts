@@ -1,7 +1,7 @@
 import { recordingInstructions } from '../recording.js';
 import { SELECTOR_DELIMITER } from './runner.js';
 
-// → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
+// → docs/spec/remote-validation.md#the-dispatch--rule-remote-validation
 
 /** One check's one-off script, and the id it reports under — which is the check's own. */
 export interface RunScript {
@@ -25,7 +25,7 @@ export interface RunDrive {
   steps: string[];
   /**
    * What a pass must hand back, where the check's author demanded it. Null is *none demanded*, and
-   * the brief asks for nothing. → docs/spec/20-validation.md#proof
+   * the brief asks for nothing. → docs/spec/validation.md#proof
    */
   proof: string | null;
 }
@@ -38,7 +38,7 @@ export interface RunDrive {
  *
  * The answer to a browser that will not start is **`blocked`, never `failed`**: a failure dispatches
  * rule `validation-failed` to fix a defect, and a browser that would not start is not a defect in the
- * goal. → docs/spec/36-remote-validation.md#the-browser-the-run-drives
+ * goal. → docs/spec/remote-validation.md#the-browser-the-run-drives
  */
 function browserSection(input: BriefingInput): string[] {
   if (input.browserKey === null)
@@ -77,7 +77,7 @@ function browserSection(input: BriefingInput): string[] {
   ];
 }
 
-// → docs/spec/36-remote-validation.md#signing-in
+// → docs/spec/remote-validation.md#signing-in
 function signInSection(instruction: string | null): string[] {
   if (instruction === null)
     return [
@@ -91,7 +91,7 @@ function signInSection(instruction: string | null): string[] {
  * The checks the agent carries **itself**, at the browser. Everything else this run does is a program
  * running — reviewed suite code, a one-off script, a camera — and the difference is the whole of why
  * this reading is worth `agent` and not `spec`, so the brief says so to the agent producing it.
- * → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself
+ * → docs/spec/remote-validation.md#a-check-the-agent-drives-itself
  */
 function drivenSection(input: BriefingInput): string[] {
   return [
@@ -171,7 +171,7 @@ interface BriefingInput {
  *
  * The tenant is named here as itself, a `tenantEnv`'s trimmed value included, so `LUBBDUBB_TENANT`
  * reads as the literal name rather than as a `$VARIABLE` the agent's shell would expand.
- * → docs/spec/30-remote-validation.md
+ * → docs/spec/remote-validation.md
  */
 export function briefing(input: BriefingInput): string {
   return [

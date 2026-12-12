@@ -11,7 +11,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/25-insights.md#acting-on-a-finding
+// → docs/spec/insights.md#acting-on-a-finding
 
 export class FindingStore {
   constructor(private readonly ctx: StoreContext) {}

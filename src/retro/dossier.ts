@@ -12,7 +12,7 @@ import type {
   ScratchEntry,
 } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface RetroDossierInput {
   issueNumber: number;

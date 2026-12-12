@@ -2,7 +2,7 @@ import { replyKey, type SentPrReplies } from '../pr/prThreads.js';
 import type { PrReplySent } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// â†’ docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class PrReplyStore implements SentPrReplies {
   constructor(private readonly ctx: StoreContext) {}

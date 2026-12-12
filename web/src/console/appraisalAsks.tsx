@@ -10,7 +10,7 @@ import { goalIssue } from '../view/goalRefs.js';
 import { discussionPrompt, discussPrompt } from '../cockpit/desktopLink.js';
 import { awaitedFindings, awaitedProfile, FINDINGS_ANSWERS } from '../view/issueAsks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function rowIssue(row: NeedRow, view: CockpitView): Issue | undefined {
   return row.goalRef === null ? undefined : goalIssue(view.state, row.goalRef);
@@ -61,7 +61,7 @@ function supervisorGoal(escalation: Escalation): number | null {
 
 /**
  * The intake hold, drawn under the supervisor's own card on a goal held at intake: the queue raises
- * no separate intake ask while that card is open. → docs/spec/05-reaching-the-operator.md#a-card
+ * no separate intake ask while that card is open. → docs/spec/reaching-the-operator.md#a-card
  */
 export function heldAtIntake(escalation: Escalation, view: CockpitView, actions: CockpitActions): ReactNode {
   const goal = supervisorGoal(escalation);
@@ -86,7 +86,7 @@ export function heldAtIntake(escalation: Escalation, view: CockpitView, actions:
   );
 }
 
-/** → docs/spec/40-discussions.md#where-else-it-is-reached-from */
+/** → docs/spec/discussions.md#where-else-it-is-reached-from */
 export function questionsBody(row: NeedRow, view: CockpitView): ReactNode {
   const issue = rowIssue(row, view);
   if (!issue) return null;

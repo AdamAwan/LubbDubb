@@ -11,7 +11,7 @@ import {
   fixtureTrace,
 } from './support/supervisorFixtures.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const fixtures = {
   buildFixtureState,

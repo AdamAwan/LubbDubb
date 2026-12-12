@@ -2,7 +2,7 @@ import type { PrApproval, PrPerson, ViewerAssignment } from '../../types.js';
 import { sameIdentity } from '../../pr/prOwnership.js';
 import type { AzReviewer } from './azureDevOpsApi.js';
 
-// → docs/spec/15-integrations.md#the-azure-provider
+// → docs/spec/integrations.md#the-azure-provider
 
 export function viewerAssignment(reviewers: readonly AzReviewer[], viewer: string): ViewerAssignment | undefined {
   if (viewer === '') return undefined;

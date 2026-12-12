@@ -4,7 +4,7 @@ import { ticketAssignee } from './ticketAssignment.js';
 import { bugFilingType, filingType, knownFilingTypes } from './ticketTypes.js';
 import { watchLabelFor } from '../watchLabels.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 interface TicketFilingTarget {
   tracker: string | null;

@@ -13,7 +13,7 @@ import { toolError, type McpTool } from '../protocol.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function prRefGuidance(style: PrRefStyle): string {
   return style === '!'
@@ -189,7 +189,7 @@ async function recordOpenedPr(
   );
   // The footer this body carries, kept so the description written against the
   // open pull request goes in front of it without the body being read back off
-  // the provider. → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+  // the provider. → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
   if (target.partRef === null) return;
   deps.store.prDescriptions.recordPrBody({ originRef: target.partRef, prNumber, tail: footer });
   if (draft === '') return;

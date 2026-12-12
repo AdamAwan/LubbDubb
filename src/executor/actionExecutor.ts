@@ -41,7 +41,7 @@ import {
 import { requeueCiCheck, setWorkItemState, updatePrBranch } from './providerActs.js';
 import { sendAuthorized, settleAuthorized } from './authorizedActs.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ExecutorDeps {
   store: Store;
@@ -437,7 +437,7 @@ export class ActionExecutor {
     /**
      * The rows the operator struck out of the set they are accepting, carried here rather than read
      * off the proposal because they are the operator's answer and not part of what was asked. Only
-     * a `validation_plan` has any. → docs/spec/20-validation.md#declining-a-single-row
+     * a `validation_plan` has any. → docs/spec/validation.md#declining-a-single-row
      */
     declined: readonly CheckDecline[] = [],
   ): Promise<{ outcome: DecisionOutcome; detail: string }> {

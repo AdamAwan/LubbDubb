@@ -220,6 +220,82 @@ test('an arrival enqueues one arrived event, starts the watch, and writes no Wor
   }
 });
 
+test('a delivered, merged goal waiting on its first arrival is refused a timer, and given one once it arrives', async () => {
+  const b = bench({ environments: [{ name: 'prod', at: 'unused' }] });
+  try {
+    b.sys.store.supervisor.ensure(GOAL);
+    b.sys.store.environments.recordGoalLanding({ prNumber: 5, goalRef: 'issue:12', sha: 'abc', mergedAt: null });
+    assert.equal(
+      (await call(b.sys, 'timer_set', { inMinutes: 60, note: 'n', reason: 'r' })).isError,
+      undefined,
+      'merged but not delivered: more work may be coming',
+    );
+
+    b.sys.store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'done', by: 'assessor' });
+    const waiting = await call(b.sys, 'timer_set', { inMinutes: 60, note: 'is 278.1 out?', reason: 'r' });
+    assert.equal(waiting.isError, true);
+    assert.match(text(waiting), /`arrived` event/);
+
+    b.sys.store.environments.recordGoalArrival({
+      goalRef: 'issue:12',
+      environment: 'prod',
+      arrivedAt: '2026-12-02T11:00:00.000Z',
+    });
+    await b.sys.harness.runCycle();
+    assert.equal((await call(b.sys, 'timer_set', { inMinutes: 60, note: 'n', reason: 'r' })).isError, undefined);
+  } finally {
+    b.close();
+  }
+});
+
+test('goal_read says which release each environment is on, and whether it has deployed since the merge', async () => {
+  const b = bench({ environments: [{ name: 'prod', at: 'unused' }] });
+  const prod = async () => {
+    const read = JSON.parse(text(await call(b.sys, 'goal_read', {}))) as {
+      goal: { environments: Record<string, unknown>[] };
+    };
+    return read.goal.environments[0];
+  };
+  try {
+    b.sys.store.supervisor.ensure(GOAL);
+    b.sys.store.world.setWorldBaseline({
+      takenAt: NOW.toISOString(),
+      pullRequests: [],
+      issues: [
+        { id: 'i12', number: GOAL, title: 'Exports', body: '', state: 'open', labels: [], linkedPrNumber: null },
+      ],
+    });
+    b.sys.store.environments.recordGoalLanding({
+      prNumber: 5,
+      goalRef: 'issue:12',
+      sha: 'abc',
+      mergedAt: '2026-01-01T00:00:00.000Z',
+    });
+    assert.deepEqual((await prod())?.deployedSinceMerge, null, 'no head read yet');
+
+    b.sys.store.environments.recordEnvironmentHead('prod', 'old', '277.4');
+    const first = await prod();
+    assert.equal(first?.release, '277.4');
+    assert.equal(first?.deployedAt, null);
+    assert.equal(first?.deployedSinceMerge, null, 'the first head read after the merge could hold it or not');
+
+    b.sys.store.environments.recordEnvironmentHead('prod', 'abc', '278.1');
+    const moved = await prod();
+    assert.equal(moved?.release, '278.1');
+    assert.equal(moved?.deployedSinceMerge, true);
+
+    b.sys.store.environments.recordGoalLanding({
+      prNumber: 6,
+      goalRef: 'issue:12',
+      sha: 'def',
+      mergedAt: '2999-01-01T00:00:00.000Z',
+    });
+    assert.equal((await prod())?.deployedSinceMerge, false, 'nothing has gone out since the last merge');
+  } finally {
+    b.close();
+  }
+});
+
 test('with no environments the watch starts at the merge, and is set once', async () => {
   const b = bench();
   try {

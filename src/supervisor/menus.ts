@@ -3,7 +3,7 @@ import type { MenuItem, OfferedMove, ReviewRound, SupervisorPick } from '../type
 import type { UpcomingPlan } from '../wire.js';
 import type { MenuReader } from './deps.js';
 
-// → docs/spec/03-moves.md#the-menu
+// → docs/spec/moves.md#the-menu
 
 export class SupervisorMenus implements MenuReader {
   private menus: ReadonlyMap<number, MenuItem[]> = new Map();
@@ -14,7 +14,7 @@ export class SupervisorMenus implements MenuReader {
     return this.menus.get(goal) ?? [];
   }
 
-  /** The goal's review round as the last cycle worked it out. → docs/spec/43-review-across-parts.md#the-round */
+  /** The goal's review round as the last cycle worked it out. → docs/spec/review-across-parts.md#the-round */
   roundFor(goal: number): ReviewRound | null {
     return this.rounds.get(goal) ?? null;
   }
@@ -50,7 +50,7 @@ function menuKey(goal: number, key: string | null): string {
   return `${goal}\n${key}`;
 }
 
-/** Up next with each goal's unpicked menu beside it. → docs/spec/03-moves.md#the-arbiter */
+/** Up next with each goal's unpicked menu beside it. → docs/spec/moves.md#the-arbiter */
 export function withOffered(plan: UpcomingPlan | null, store: Store): UpcomingPlan | null {
   if (plan === null) return plan;
   return { ...plan, offered: supervisorMenus(store).offered(store.supervisor.pendingPicks()) };

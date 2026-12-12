@@ -31,8 +31,8 @@ import type { Agent, ValidationCheck, ValidationCheckInput, ValidationStep } fro
  * which acts, may go green on its own and is attributed `script` and never `spec` — and the
  * **screenshot handback**, which captures and asserts nothing and reaches a state of its own.
  *
- * → docs/spec/36-remote-validation.md#the-one-off-script
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#the-one-off-script
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 
 const GOAL = 'issue:12';

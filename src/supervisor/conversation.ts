@@ -1,7 +1,7 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 
-// → docs/spec/05-reaching-the-operator.md#a-conversation
+// → docs/spec/reaching-the-operator.md#a-conversation
 
 export function conversationSkill(config: Pick<Config, 'supervisor'>, goal: number, own: string | undefined): string {
   const given = own?.trim();

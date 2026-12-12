@@ -7,7 +7,7 @@ import type { ProposalDesk } from '../proposals/proposalDesk.js';
 import type { CheckDecline, Proposal } from '../types.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const ACCEPT_MEANS: Record<string, string> = {
   plan: 'the plan is released and the harness will start scheduling its parts. Nothing left this machine, but the fleet begins spending on it now.',

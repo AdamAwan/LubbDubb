@@ -12,7 +12,7 @@ import { INBOX_PROMPTS } from '../inbox/prompt.js';
 import { READ_QUESTION_PROMPTS } from '../sources/questionPrompt.js';
 import { PROMOTE_PROMPTS } from '../sources/promotePrompt.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 type PromptId =
   | 'issue-plan'
@@ -47,6 +47,7 @@ type PromptId =
   | 'pr-describe'
   | 'pr-description-check'
   | 'pr-answers'
+  | 'pr-answers-fix'
   | 'pr-review'
   | 'pr-review-comment'
   | 'pr-concern-escalation'

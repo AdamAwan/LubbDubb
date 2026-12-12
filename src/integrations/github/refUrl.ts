@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export function githubRefUrl(owner: string, repo: string, ref: string): string | null {
   const base = `https://github.com/${owner}/${repo}`;

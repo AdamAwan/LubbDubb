@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MCP_SERVER_ID } from '../mcp/names.js';
 
-// → docs/spec/11-mcp-tools.md#the-plugin
+// → docs/spec/tool-channel.md#the-plugin
 
 const PLUGIN_NAME = 'lubbdubb';
 const MARKETPLACE_NAME = 'lubbdubb';

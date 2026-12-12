@@ -14,7 +14,7 @@ import type { Issue } from '../src/types.js';
 import { fileResourceAsks } from '../src/validation/ask.js';
 import { validationGoalDir } from '../src/validation/resources.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const HOUR = 3_600_000;
 const GOAL = 12;

@@ -4,7 +4,7 @@ import { buildStageTimes, goalClock, type StageInput } from '../src/insights/sta
 import type { Stretch } from '../src/insights/agentTime.js';
 import type { TaskSummary } from '../src/types.js';
 
-// → docs/spec/25-insights.md#where-the-time-goes
+// → docs/spec/insights.md#where-the-time-goes
 
 const HOUR = 3_600_000;
 const T0 = Date.parse('2026-12-01T00:00:00.000Z');

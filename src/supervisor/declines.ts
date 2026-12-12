@@ -2,7 +2,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import { readProposedAct } from '../proposals/proposals.js';
 import type { Store } from '../store/store.js';
 
-// → docs/spec/25-insights.md#from-a-declined-plan
+// → docs/spec/insights.md#from-a-declined-plan
 
 const WINDOW_MS = 14 * 24 * 3_600_000;
 const DECLINES_SHOWN = 10;

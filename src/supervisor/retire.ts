@@ -5,7 +5,7 @@ import { moduleIdOf } from './module/moduleKey.js';
 import { liveFeaturesOf, moduleFor } from './module/modules.js';
 import { forwardModuleQuestion } from './module/questions.js';
 
-// → docs/spec/02-supervisor.md#life, docs/spec/24-module-supervisor.md#one-more-supervisor
+// → docs/spec/supervisor.md#life, docs/spec/module-supervisor.md#one-more-supervisor
 
 function owed(deps: SupervisorDeps, goal: number): string | null {
   const store = deps.store;

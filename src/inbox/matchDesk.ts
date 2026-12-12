@@ -12,7 +12,7 @@ import {
 } from './matchJudge.js';
 import type { InboxBrain } from './runner.js';
 
-// → docs/spec/16-inbox.md#coming-back
+// → docs/spec/inbox.md#coming-back
 
 const HOUR_MS = 60 * 60_000;
 

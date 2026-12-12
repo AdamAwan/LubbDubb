@@ -4,7 +4,7 @@ import type { OpenPullRequest, PartGroup, Plan } from '../types.js';
 import { inFlight, localValidationSaid } from './localValidation.js';
 import { isProposed } from './watchChecks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function buildGoalTrack(parts: readonly Pick<GoalPartView, 'group'>[]): GoalTrack {
   const count = (g: PartGroup) => parts.filter((p) => p.group === g).length;
@@ -97,7 +97,7 @@ export function validationStage(page: Pick<GoalPageView, 'issue'>): GoalStage {
  * one reading to the gate that waits on them.
  *
  * It computes no verdict: a group's status is the roll-up the server already shipped.
- * → docs/spec/24-environments.md#groups
+ * → docs/spec/environments.md#groups
  *
  * @public the seam the Environments card and the close-out's reading are drawn from
  */
@@ -146,7 +146,7 @@ export function reachBands(page: Pick<GoalPageView, 'environments' | 'groups'>):
  * What the close-out is waiting on. It reads the delivery and the tail first — the obligation
  * this tab *is* — and falls back to the reach the close is owed against, because a goal that
  * has arrived nowhere is not a goal whose close-out is outstanding, it is one whose close-out
- * cannot be asked for yet. → docs/spec/24-environments.md#the-bench-asks-for-one-thing-at-a-time
+ * cannot be asked for yet. → docs/spec/environments.md#the-bench-asks-for-one-thing-at-a-time
  */
 export function closeStage(page: CloseInputs): GoalStage {
   const { issue } = page;
@@ -160,7 +160,7 @@ export function closeStage(page: CloseInputs): GoalStage {
 }
 
 /* Counted in places rather than in commands: a goal that has reached one region of production
-   has not reached production. → docs/spec/24-environments.md#groups */
+   has not reached production. → docs/spec/environments.md#groups */
 function reachStage(page: CloseInputs): GoalStage {
   const envs = reachBands(page);
   if (envs.length === 0) return { reading: 'not reached', tone: 'grey', done: null };
@@ -198,7 +198,7 @@ function reachStage(page: CloseInputs): GoalStage {
  * The Watch tab's reading: the windows this deployment's watched environments opened, each
  * folded by {@link watchFold} and the worst of them taken. A goal with no window open yet reads
  * what is true of the signals instead — a window that never opened and one that opened and read
- * nothing are different answers. → docs/spec/17-cockpit.md#the-panes
+ * nothing are different answers. → docs/spec/cockpit.md#the-panes
  */
 /** The proposed checks still the operator's to accept: none once a send-back has un-authored the set. */
 export function awaitingAccept(signals: readonly GoalWatch[], record: WatchPlanRecord | null): number {
@@ -225,7 +225,7 @@ export function watchStage(page: WatchInputs): GoalStage {
  * One window's every check, folded to a word. The reduction is one-directional and that is the
  * whole of the care here: `regressed` first, then anything not `clean` reads *not read*, and only
  * a window whose every check came back clean says so. A reading with space for one word must never
- * fold an unread environment into an all-clear. → docs/spec/29-post-deploy-watch.md#in-the-cockpit
+ * fold an unread environment into an all-clear. → docs/spec/post-merge.md#the-watch-in-the-cockpit
  */
 function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
   const verdicts = window.checks.map((c) => c.reading?.verdict ?? null);
@@ -239,7 +239,7 @@ function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
  * appraisal found it workable — and two more where the tracker places work items: it rolls up to
  * a feature, and it is on an area path. A placement the operator declined counts as met. The
  * denominator is the deployment's, so the meter never runs backwards.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export function askStage(page: GoalPageView): GoalStage {
   const { issue } = page;

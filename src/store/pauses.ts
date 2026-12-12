@@ -2,7 +2,7 @@ import type { GoalPause, GoalPauseSpan } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/44-snooze.md
+// → docs/spec/snooze.md
 
 export const PAUSE_COLUMNS: ColumnMigrations = { goal_pauses: { until: `TEXT` } };
 

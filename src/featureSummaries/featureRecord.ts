@@ -13,7 +13,7 @@ import {
   type FeatureChildStandingFacts,
 } from './featureSummary.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 interface FeatureRecord {
   number: number;

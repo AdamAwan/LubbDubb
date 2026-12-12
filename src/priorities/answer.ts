@@ -1,7 +1,7 @@
 import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { RankingAsk, RankingEntry } from '../types.js';
 
-// → docs/spec/14-priorities.md#the-answer
+// → docs/spec/priorities.md#the-answer
 
 const REASON_MAX = 300;
 

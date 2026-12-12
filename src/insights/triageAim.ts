@@ -6,7 +6,7 @@ import { action, line, type Detected } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 import { threadSubject } from './labels.js';
 
-// → docs/spec/25-insights.md#did-review-triage-point-the-right-way
+// → docs/spec/insights.md#did-review-triage-point-the-right-way
 
 const AIM_MS = 14 * 24 * 3_600_000;
 /** The review-comment kinds that are a real fault in the change, the ones triage exists to point at. */

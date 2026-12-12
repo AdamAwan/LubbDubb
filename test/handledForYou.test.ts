@@ -14,7 +14,7 @@ import type { AreaPathTree } from '../src/intake/placement.js';
 import type { WorldSnapshot } from '../src/types.js';
 import type { HandledPayload } from '../src/wire.js';
 
-// → docs/spec/43-handled-for-you.md
+// → docs/spec/handled.md
 
 const TREE: AreaPathTree = { root: 'Contoso', paths: ['Contoso\\Web', 'Contoso\\Billing'] };
 const TITLE = 'Reconcile statements';

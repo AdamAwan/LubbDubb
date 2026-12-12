@@ -29,6 +29,7 @@ import type {
   PrDescriptionDraft,
   DescriptionAwaitingCheck,
   PrAnswersOwed,
+  PrAnswerGaps,
   PullRequest,
   Remedy,
   TaskSummary,
@@ -53,7 +54,7 @@ import type { DispatchRuleId, OwnStageRuleId } from './rules.js';
 import type { LocalQueueRunInput, StageContext } from './rules/context.js';
 import type { DiscussionReader } from '../discussions/reader.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface DispatchContext {
   world: WorldSnapshot;
@@ -61,7 +62,7 @@ export interface DispatchContext {
   retainedIssues?: number[];
   modelPins?: { labelPrefix: string; models: AgentModels };
   priorRemedies?: Remedy[];
-  /** Outcomes on the current heads of watched bot pull requests. → docs/spec/37-bot-prs.md#when-ci-fails-on-one */
+  /** Outcomes on the current heads of watched bot pull requests. → docs/spec/bot-prs.md#when-ci-fails-on-one */
   botPrOutcomes?: BotPrOutcome[];
   botPrRisks?: BotPrRisk[];
   prReviews?: PrReview[];
@@ -70,13 +71,14 @@ export interface DispatchContext {
   descriptionDrafts?: PrDescriptionDraft[];
   uncheckedDescriptions?: DescriptionAwaitingCheck[];
   answersOwed?: PrAnswersOwed[];
+  answerGaps?: PrAnswerGaps[];
   prReviewedElsewhere?: ReadonlySet<number>;
   tasks: readonly TaskSummary[];
   agents: Agent[];
   openEscalations: Escalation[];
   queuedJobs: Job[];
   standingJobs?: Job[];
-  /** Open shelves; a `shelved` one holds its origin. → docs/spec/15-shelving.md */
+  /** Open shelves; a `shelved` one holds its origin. → docs/spec/shelving.md */
   shelves?: Shelf[];
   plans?: Plan[];
   planParts?: PlanPart[];
@@ -90,21 +92,21 @@ export interface DispatchContext {
   /** Answers on plans' `watch` caveat, which reach the watch author with the hint. */
   watchTickAnswers?: PlanCaveatAnswer[];
   localRun?: LocalRun | null;
-  /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
+  /** The local queue's running entry, when the queue is on. → docs/spec/local-queue.md#running-the-head */
   localQueueRun?: LocalQueueRunInput | null;
   localValidations?: LocalValidation[];
   /** Merge commits per goal, read for a local validation running on the integration branch. */
   goalLandings?: GoalLanding[];
   remoteRuns?: RemoteRunBrief[];
-  /** The one risk run waiting for its agent, if there is one. → 37-bot-prs.md#the-risk-summary */
+  /** The one risk run waiting for its agent, if there is one. → docs/spec/bot-prs.md#the-risk-summary */
   botPrRiskRun?: PendingBotPrRiskRun | null;
-  /** The one app error triage run waiting for its agent. → 39-app-errors.md#agent-triage */
+  /** The one app error triage run waiting for its agent. → docs/spec/app-errors.md#agent-triage */
   appErrorTriageRun?: PendingAppErrorTriageRun | null;
-  /** The one repo-lesson draft waiting for its agent. → 41-repo-lessons.md#drafting-a-lesson */
+  /** The one repo-lesson draft waiting for its agent. → docs/spec/repo-lessons.md#drafting-a-lesson */
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];
-  /** The current priorities ranking's entries. → docs/spec/14-priorities.md#applying-the-order */
+  /** The current priorities ranking's entries. → docs/spec/priorities.md#applying-the-order */
   priorityRanking?: RankingEntry[];
   goalPauses?: GoalPause[];
   profileOverrides?: ProfileOverride[];
@@ -114,7 +116,7 @@ export interface DispatchContext {
   shortfalls?: IssueShortfall[];
   appraisals?: IssueAppraisal[];
   investigations?: IssueInvestigation[];
-  /** Each issue's discussion file, read at most once a cycle. → docs/spec/40-discussions.md */
+  /** Each issue's discussion file, read at most once a cycle. → docs/spec/discussions.md */
   discussion?: DiscussionReader;
   retrospectiveOrigins?: string[];
   featureStandings?: { number: number; title: string; key: string; lines: string[] }[];
@@ -148,7 +150,7 @@ export interface DispatchResult extends ParseResult {
 
 /**
  * What a supervised cycle does to the rule pipeline's output before ranking: adds its own candidates
- * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/03-moves.md#the-arbiter
+ * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/moves.md#the-arbiter
  */
 export interface DispatchGate {
   afterStage(rule: OwnStageRuleId, s: StageContext): void;

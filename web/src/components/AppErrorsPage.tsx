@@ -33,7 +33,7 @@ import { ExtLink, relTime } from './util.js';
 import { useAppErrors } from './useAppErrors.js';
 import { Page } from './Page.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 const STATE_TONE: Record<ErrorState, TagTone> = {
   new: 'red',

@@ -48,7 +48,7 @@ import { prSplit } from './rules/prSplit.js';
 import { prDescribe } from './rules/prDescribe.js';
 import { prDescriptionCheck } from './rules/prDescriptionCheck.js';
 import { prAnswers } from './rules/prAnswers.js';
-import type { PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswerBounds, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { workItemInReview } from './rules/workItemInReview.js';
 import { workItemBackToPickup } from './rules/workItemBackToPickup.js';
 import { workItemInProgress } from './rules/workItemInProgress.js';
@@ -78,7 +78,7 @@ import { botPrRisk } from './rules/botPrRisk.js';
 import { appErrorTriage } from './rules/appErrorTriage.js';
 import { repoLesson } from './rules/repoLesson.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export const STAGES: Record<OwnStageRuleId, (s: StageContext) => void> = {
   'manual-job': manualJob,
@@ -132,9 +132,9 @@ interface RuleDispatcherOptions {
   reviewRouter?: ReviewRouter;
   reviewPublisher?: ReviewPublisher;
   watchNote?: string;
-  /** What a part's builder or reviewer must line the work up with. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  /** What a part's builder or reviewer must line the work up with. → docs/spec/feature-supervisor.md#building-to-the-ruling */
   alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
-  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/20-signals.md#who-reads-them-at-review */
+  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/signals.md#who-reads-them-at-review */
   signalsNote?: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
@@ -147,7 +147,7 @@ interface RuleDispatcherOptions {
   validationPlanNote?: string;
   /** `lessons.minGoals` is on: rule `repo-lesson` is inert where it is not. */
   lessonsOn?: boolean;
-  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/41-answers-on-a-pull-request.md */
+  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/pull-request-answers.md */
   prAnswers?: PrAnswersPolicy;
 }
 
@@ -182,6 +182,7 @@ export class RuleDispatcher implements Dispatcher {
   private readonly checkSets: boolean;
   private readonly lessonsOn: boolean;
   private readonly prAnswersSkill: string | null;
+  private readonly prAnswerBounds: PrAnswerBounds;
   private readonly review: PrReviewPolicy;
   private readonly reviewCharters: PrReviewCharters;
   private readonly reviewSeams: ReviewSeams;
@@ -203,6 +204,7 @@ export class RuleDispatcher implements Dispatcher {
     } = opts;
     this.lessonsOn = lessonsOn;
     this.prAnswersSkill = answersSkillOf(opts.prAnswers);
+    this.prAnswerBounds = { ...DEFAULT_PR_ANSWERS, ...opts.prAnswers };
     this.remoteValidationOn = remoteValidationOn;
     this.checkSets = checkSets;
     this.notes = promptNotes(opts);
@@ -394,6 +396,7 @@ export class RuleDispatcher implements Dispatcher {
     | 'checkSets'
     | 'lessonsOn'
     | 'prAnswersSkill'
+    | 'prAnswerBounds'
     | 'validationRoot'
     | 'localValidation'
     | 'validationClaimMinutes'
@@ -412,6 +415,7 @@ export class RuleDispatcher implements Dispatcher {
       checkSets: this.checkSets,
       lessonsOn: this.lessonsOn,
       prAnswersSkill: this.prAnswersSkill,
+      prAnswerBounds: this.prAnswerBounds,
       validationRoot: this.validationRoot,
       localValidation: this.localValidation(),
       validationClaimMinutes: this.validation.desktopClaimMinutes,

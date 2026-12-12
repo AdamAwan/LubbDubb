@@ -1,6 +1,6 @@
 import { DAY_MS } from '../primitives.js';
 
-// → docs/spec/14-persistence.md#history-retention
+// → docs/spec/store.md#history-retention
 
 /** A retention window in days, swept at most once a day. `0` or less keeps everything. */
 export class DailySweep {

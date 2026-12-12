@@ -11,7 +11,7 @@ import { aimedThreads, buildTriageAim, triageMissed, type AimedThread } from '..
 import type { FindingsInput } from '../src/insights/findings.js';
 import type { LabelUse, PrAnswer, PrAnswerQuestion, PrThreadLabel, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/25-insights.md#did-review-triage-point-the-right-way
+// → docs/spec/insights.md#did-review-triage-point-the-right-way
 
 const DAY = 24 * 3_600_000;
 const NOW = Date.parse('2026-12-09T12:00:00.000Z');
@@ -75,10 +75,10 @@ async function call(system: System, originRef: string, tool: string, args: Recor
 }
 
 const TOOL_ANSWERS = {
-  askedFor: { answer: 'Yes.', restsOn: 'the plan' },
-  undone: { answer: 'Nothing.', restsOn: 'the diff' },
+  askedFor: { level: 'clear', verdict: 'Yes.', answer: 'Yes.', restsOn: 'the plan' },
+  undone: { level: 'clear', verdict: 'Nothing.', answer: 'Nothing.', restsOn: 'the diff' },
   missing: { unknown: 'No ticket.' },
-  reach: { answer: 'Billing.', restsOn: 'src/billing' },
+  reach: { level: 'stop', verdict: 'Billing.', answer: 'Billing.', restsOn: 'src/billing' },
 };
 
 test('the answers name where to read closely, and the block says so', async () => {

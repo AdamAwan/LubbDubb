@@ -4,7 +4,7 @@ import type { Job, JobAttachment } from '../types.js';
 import { labelsById, type StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const JOB_COLUMNS: ColumnMigrations = {
   jobs: { origin_ref: 'TEXT' },

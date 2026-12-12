@@ -2,7 +2,7 @@
 
 For the person who owns a product, its direction as well as its delivery, and now has to run a fleet
 of agents. [The mission](mission.md) says why the job is changing. This is not a tour of the
-buttons — [17 — The cockpit](v1/17-cockpit.md) is that. It is the change of job.
+buttons — [The cockpit](spec/cockpit.md) is that. It is the change of job.
 
 > **To skim rather than read**, open [`docs/operating.html`](operating.html) in a browser: the same
 > guide, segmented — the five moves, the six asks and the day as tables and cards. This file is the
@@ -51,7 +51,7 @@ Three ways to start one, converging on the same path:
   deliberate: work started from a sentence you typed is then as recoverable, reviewable and reportable
   as work started from the tracker.
 - **Accept a suggestion.** An item the inbox pulled from a call or a chat becomes a ticket when you
-  press **Make a ticket** ([16](spec/16-inbox.md#checking-what-it-found)). Suggestions the harness
+  press **Make a ticket** ([inbox](spec/inbox.md#checking-what-it-found)). Suggestions the harness
   makes from its own reading of the sources are the direction ([roadmap](roadmap.md)).
 
 A **desk** job is the exception — a question, a report, a sweep. It runs as asked, with no ticket and
@@ -195,7 +195,7 @@ send-back, agent time per shipped goal), then the findings, ranked by the agent 
 with the one to three things you can do about it. Press one and it is done through the cockpit's own
 controls, then checked for a fortnight: under _Checked and fine_ you see whether the count moved, and
 a finding whose count did not move comes back saying what was tried. A quiet page reads _Nothing to
-change this week_. → [25](spec/25-insights.md)
+change this week_. → [insights](spec/insights.md)
 
 **Check Up next.** It is the dispatcher's ranked plan with a cut-line at your current headroom, each
 row carrying its reason verbatim. If the order is wrong, drag it; the override persists. If the
@@ -255,7 +255,7 @@ you try to work around them:
 
 - Reviewing a diff properly. You still do this. The self-review step is drawn in the workflow but
   not built ([workflow.md](workflow.md#where-this-stands-today)), and the fleet's own review is off
-  by default (`review.enabled`, [07](v1/07-pull-requests.md#the-fleet-review)), so unless it is
+  by default (`review.enabled`, [pull-requests](spec/pull-requests.md#the-fleet-review)), so unless it is
   turned on the first reader of an agent's code is a quality gate or you.
 - Knowing your codebase. Every judgement above is better for it.
 - Giving the fleet what it needs to know: a clear goal, and access to where the reasoning lives.
@@ -290,13 +290,13 @@ you try to work around them:
 
 ## Where to read next
 
-| For                                            | Read                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                                    |
-| Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)                          |
-| What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
-| Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
-| Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](v1/13-jobs-and-tickets.md) |
-| What to change, and what it cost               | [25 — Insights](spec/25-insights.md)                          |
-| The fault log                                  | [18 — Observability](v1/18-observability.md)                  |
-| Every config key and its default               | [02 — Configuration](v1/02-configuration.md)                  |
+| For                                            | Read                                         |
+| ---------------------------------------------- | -------------------------------------------- |
+| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                   |
+| Every surface in the cockpit                   | [The cockpit](spec/cockpit.md)               |
+| What gets picked up, and why one didn't        | [issue-pickup](spec/issue-pickup.md)         |
+| Plans, parts and approval                      | [The planning funnel](spec/planning.md)      |
+| Jobs, findings, schedules and human tasks      | [jobs-and-tickets](spec/jobs-and-tickets.md) |
+| What to change, and what it cost               | [25 — Insights](spec/insights.md)            |
+| The fault log                                  | [18 — Observability](spec/observability.md)  |
+| Every config key and its default               | [02 — Configuration](spec/configuration.md)  |

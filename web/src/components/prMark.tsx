@@ -1,7 +1,7 @@
 import type { HTMLAttributes, JSX, RefObject } from 'react';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type Face = Pick<
   HTMLAttributes<HTMLElement>,

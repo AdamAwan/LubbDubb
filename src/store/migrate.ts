@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export type ColumnMigrations = Record<string, Record<string, string>>;
 

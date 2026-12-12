@@ -1,14 +1,15 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { api } from '../api.js';
 import { usePolled, useNow } from '../hooks.js';
 import type { LocalQueueEntryView, LocalQueuePayload, LocalQueueRunningView } from '../types.js';
+import { SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { Button, ButtonRow } from './button.js';
 import { CaptureGallery, FoldedCaptures } from './LocalQueueCaptures.js';
 import { Page } from './Page.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
 
-// → docs/spec/37-the-local-queue.md#in-the-cockpit
+// → docs/spec/local-queue.md#in-the-cockpit
 
 const REFRESH_MS = 5_000;
 
@@ -16,19 +17,32 @@ type Act = (work: Promise<unknown>) => void;
 
 const loadQueue = (): Promise<LocalQueuePayload> => api.getLocalQueue();
 
-export function LocalQueuePage(): JSX.Element {
+function RunningLocally({ onOpen }: { onOpen: () => void }): JSX.Element {
+  return (
+    <Button usage={{ counted: 'local-run.view' }} ghost onClick={onOpen}>
+      Running locally
+    </Button>
+  );
+}
+
+/** With the queue off or unreadable, the tab is the way to the running-locally panel the queue would otherwise replace. */
+export function LocalQueuePage({ onRunningLocally }: { onRunningLocally: () => void }): JSX.Element {
   const { reading, failed, reload } = usePolled(loadQueue, REFRESH_MS);
   const now = useNow(1_000);
   if (reading === null)
     return (
-      <Page title="Local">
+      <Page title="Local" actions={<RunningLocally onOpen={onRunningLocally} />}>
         <p className="empty">{failed ? 'The local queue could not be read.' : 'Reading the local queue…'}</p>
       </Page>
     );
   const act: Act = (work) => void work.finally(reload);
   if (!reading.on)
     return (
-      <Page title="Local" blurb="One queue in front of this machine's one environment.">
+      <Page
+        title="Local"
+        blurb="One queue in front of this machine's one environment."
+        actions={<RunningLocally onOpen={onRunningLocally} />}
+      >
         <p className="empty">
           The local queue is off. Turn on localQueue.on on the Config page to run local tests through it.
         </p>
@@ -46,9 +60,17 @@ export function LocalQueuePage(): JSX.Element {
         </Button>
       }
     >
-      <Running run={reading.running} limits={reading.limits} url={reading.url} now={now} act={act} />
+      <Running
+        run={reading.running}
+        held={reading.held}
+        limits={reading.limits}
+        url={reading.url}
+        now={now}
+        act={act}
+      />
       <div className="lq-cols">
         <section className="lq-card lq-main">
+          <RecordForm onQueued={reload} />
           <h2>Up next</h2>
           {reading.queued.length === 0 && <p className="empty">Nothing is waiting.</p>}
           <ol className="lq-list">
@@ -99,6 +121,62 @@ function Queued({ entry, now, act }: { entry: LocalQueueEntryView; now: number; 
   );
 }
 
+function RecordForm({ onQueued }: { onQueued: () => void }): JSX.Element {
+  const [goal, setGoal] = useState('');
+  const [ref, setRef] = useState('');
+  const [show, setShow] = useState('');
+  const send = useAsyncAction();
+  const issue = Number(goal.replace(/^#/, ''));
+  const ready = Number.isInteger(issue) && issue > 0 && show.trim() !== '';
+  return (
+    <form
+      className="lrun-say lq-record"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ready) return;
+        void send.run(async () => {
+          await api.queueLocal({
+            issue,
+            kind: 'preview',
+            show: show.trim(),
+            ...(ref.trim() === '' ? {} : { ref: ref.trim() }),
+          });
+          setShow('');
+          onQueued();
+        });
+      }}
+    >
+      <h2>Record a flow</h2>
+      <div className="lrun-say-row">
+        <input
+          placeholder="Goal, e.g. 284"
+          aria-label="The goal the recording is for"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+        />
+        <input
+          placeholder="Branch (default: the goal's pull request, else the integration branch)"
+          aria-label="The branch to run"
+          value={ref}
+          onChange={(e) => setRef(e.target.value)}
+        />
+      </div>
+      <div className="lrun-say-row">
+        <input
+          placeholder="What to record — e.g. applying a workflow to book checkouts"
+          aria-label="The flow to drive, screenshot and record"
+          value={show}
+          onChange={(e) => setShow(e.target.value)}
+        />
+        <SubmitButton phase={send.phase} usage="local-run.edit" logs={ready}>
+          Queue recording
+        </SubmitButton>
+      </div>
+      {send.refusal !== null && <p className="lrun-note lrun-warn">{send.refusal}</p>}
+    </form>
+  );
+}
+
 function Notes({ supervisor }: { supervisor: LocalQueuePayload['supervisor'] }): JSX.Element {
   const empty = supervisor === null || (supervisor.notes.trim() === '' && supervisor.cards.length === 0);
   return (
@@ -122,17 +200,20 @@ function Notes({ supervisor }: { supervisor: LocalQueuePayload['supervisor'] }):
 
 function Running({
   run,
+  held,
   limits,
   url,
   now,
   act,
 }: {
   run: LocalQueueRunningView | null;
+  held: LocalQueuePayload['held'];
   limits: LocalQueuePayload['limits'];
   url: string;
   now: number;
   act: Act;
 }): JSX.Element {
+  if (run === null && held !== null) return <Held held={held} now={now} act={act} />;
   if (run === null)
     return (
       <section className="lq-card lq-now">
@@ -164,7 +245,7 @@ function Running({
         <Tile
           label="App"
           value={url === '' ? 'no URL set' : url}
-          sub={url === '' ? 'the start limit is off' : run.answering ? 'answering' : 'not answering yet'}
+          sub={url === '' ? 'the start limit is off' : answeringLine(run)}
         />
         <Tile
           label="Spent"
@@ -186,6 +267,40 @@ function Running({
       <CaptureGallery captures={run.captures} />
     </section>
   );
+}
+
+function Held({
+  held,
+  now,
+  act,
+}: {
+  held: NonNullable<LocalQueuePayload['held']>;
+  now: number;
+  act: Act;
+}): JSX.Element {
+  return (
+    <section className="lq-card lq-now">
+      <div className="lq-head">
+        <h2>Held by something else</h2>
+        {held.stoppable && (
+          <Button usage={{ counted: 'local-run.stop' }} tone="danger" ghost onClick={() => act(api.stopLocalQueue())}>
+            Stop it
+          </Button>
+        )}
+      </div>
+      <p className="lq-ask">
+        The environment is held by {held.holder}, since {relTime(held.since, now)}. Nothing starts until it is free
+        {held.stoppable ? '' : ', and the harness cannot stop it: stop it by hand'}.
+      </p>
+    </section>
+  );
+}
+
+function answeringLine(run: LocalQueueRunningView): string {
+  if (!run.answering) return 'not answering yet';
+  return run.freeAtStart
+    ? 'answering: this run’s product (nothing answered when it started)'
+    : 'answering, but the environment was not checked free when this run started, so it may not be this run’s';
 }
 
 function runLine(run: LocalQueueRunningView): string {

@@ -21,7 +21,7 @@ import type { FileEventsSpool } from './fileEvents.js';
 import type { WatchDryRunner } from '../environments/watchDryRun.js';
 import type { SessionFactory } from './session.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 interface McpChannel {
   open(extra?: readonly ExtraMcpServer[]): { token: string; configPath: string | null };

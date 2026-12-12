@@ -7,7 +7,7 @@ import { ParentPicker } from '../components/ParentPicker.js';
 import { relTime } from '../components/util.js';
 import { orphanGoal, proposedParentTitle } from '../view/orphanGoal.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function OrphanBand({
   issue,

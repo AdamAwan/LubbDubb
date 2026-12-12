@@ -3,7 +3,7 @@ import { prState } from './prHealth.js';
 import { isWatched } from '../watchLabels.js';
 import type { PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 export interface PrWatchSeed {
   prNumber: number;

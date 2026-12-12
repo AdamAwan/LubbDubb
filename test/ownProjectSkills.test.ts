@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { repoPath, repoText } from './support/paths.js';
 
-// → docs/spec/07-project-knowledge.md#the-starting-set
+// → docs/spec/project-knowledge.md#the-starting-set
 
 const STARTING_SET = readdirSync(repoPath('docs/project-skills'), { withFileTypes: true })
   .filter((d) => d.isDirectory())

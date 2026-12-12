@@ -10,7 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { InsightsPagePayload } from '../src/wire.js';
 
-// → docs/spec/25-insights.md#what-the-supervisors-cost
+// → docs/spec/insights.md#what-the-supervisors-cost
 
 const usage = (costUsd: number) => ({
   costUsd,

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { done, feedRow, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 export const goalRead: SupervisorToolFactory = (ctx) => ({
   description:

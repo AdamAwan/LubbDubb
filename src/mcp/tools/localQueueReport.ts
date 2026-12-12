@@ -4,7 +4,7 @@ import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 import { deskOf, NOT_YOURS } from './localQueueStep.js';
 
-// → docs/spec/37-the-local-queue.md#what-a-run-records
+// → docs/spec/local-queue.md#what-a-run-records
 
 const reportSchema = z.object({
   result: z

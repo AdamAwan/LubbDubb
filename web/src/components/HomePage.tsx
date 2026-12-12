@@ -20,7 +20,7 @@ import { StandupView } from './StandupView.js';
 import { Tag } from './tag.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/11-needs-you.md#home
+// → docs/spec/needs-you.md#home
 
 const INSIGHTS_MS = 5 * 60_000;
 const HOME_FINDINGS = 2;

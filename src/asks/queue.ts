@@ -13,7 +13,7 @@ import { fleetStallRows } from './stallAsks.js';
 import { assignAskRows, assignedPrRows, botPrRows, descriptionFeedbackRows, undescribedPartRows } from './prAsks.js';
 import { configRows, escalationRows, humanTaskRows, limitRows, recoveryRows } from './inboxAsks.js';
 
-// → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+// → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
 
 /** The snapshot fields the queue is derived from — a full `CockpitState` is one. */
 export type AskInputs = Pick<
@@ -40,7 +40,7 @@ export type AskInputs = Pick<
   | 'featureSequences'
 > & {
   world: Pick<CockpitState['world'], 'takenAt' | 'pullRequests' | 'closedPullRequests' | 'issues'>;
-  config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder'>;
+  config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder' | 'issueSequencing'>;
 };
 
 /** What `pr_read` reads one open pull request and the goal it delivers off — no queue built. */
@@ -77,7 +77,7 @@ const bare = (line: string): string => line.trim().replace(/\.$/, '');
 /** The kind's own frame, with the parts held behind the ask said after whatever else waits on it. */
 function frameOf(row: AskDraft, state: AskInputs): AskFrame {
   const said = CARDS[row.kind].frame(row, state);
-  const own = { why: bare(said.why), waiting: said.waiting === null ? null : bare(said.waiting) };
+  const own = { ...said, why: bare(said.why), waiting: said.waiting === null ? null : bare(said.waiting) };
   if (row.holding === 0) return own;
   const held = `${row.holding} later part${row.holding === 1 ? '' : 's'} of the plan can’t start until then`;
   return { ...own, waiting: own.waiting === null ? held : `${own.waiting}; ${held}` };
@@ -113,7 +113,7 @@ export function focusOrder(a: Ranked, b: Ranked): number {
 /**
  * Every ask on the deployment, in the rail's order, each carrying its place in the one-at-a-time
  * order as `focusRank`. Pure over the snapshot, so the cockpit, Claude Code and the demo read one
- * derivation. → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+ * derivation. → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
  */
 export function buildAskQueue(
   state: AskInputs,

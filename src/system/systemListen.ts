@@ -15,7 +15,7 @@ export function buildListener(store: Store, clock: ListenClock | undefined): Lis
   });
 }
 
-// → docs/spec/44-needs-you.md#sending-by-itself
+// → docs/spec/needs-you.md#sending-by-itself
 
 export function wireAutoSend(system: System): void {
   const autoSend = new AutoSend(system.listener, () => system.config.listen, {

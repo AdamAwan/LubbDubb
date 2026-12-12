@@ -1,6 +1,6 @@
 export const AGENT_SPANS_SCHEMA = `
 -- Each stretch an agent ran: opened when it starts or resumes, closed when it parks, ends or the
--- harness stops. Agent time is the sum of these. → docs/spec/25-insights.md#agent-time
+-- harness stops. Agent time is the sum of these. → docs/spec/insights.md#agent-time
 CREATE TABLE IF NOT EXISTS agent_spans (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   agent_id   TEXT NOT NULL,

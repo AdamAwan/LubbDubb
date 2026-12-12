@@ -3,7 +3,7 @@ import type { LabelCount, LabelUse, PrThreadLabel, ReviewSplit } from '../types.
 import { within } from './agentTime.js';
 import { threadSubject } from './labels.js';
 
-// → docs/spec/25-insights.md#people-and-bots
+// → docs/spec/insights.md#people-and-bots
 
 const SPLIT_MS = 14 * 24 * 3_600_000;
 

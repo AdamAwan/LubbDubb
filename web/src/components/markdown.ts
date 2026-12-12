@@ -2,7 +2,7 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { CodeBlock } from './CodeBlock.js';
 import { linkify } from './util.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function renderMarkdown(source: string, refUrls: Record<string, string> = {}): ReactNode[] {
   const lines = source.replace(/\r\n/g, '\n').split('\n');

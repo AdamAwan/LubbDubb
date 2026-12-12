@@ -100,7 +100,7 @@ import {
   buildBenchDesks,
 } from './systemDesks.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export interface System {
   config: Config;
@@ -126,21 +126,21 @@ export interface System {
   tickets: TicketSweep;
   pool?: PoolDesk;
   watch: WatchDryRunner;
-  /** The readings only a person can take. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** The readings only a person can take. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   watchAsks: WatchAsks;
   stateQueries: StateQueryDesk;
   remoteValidation: RemoteValidationDesk;
   appErrorTracker: AppErrorTrackerDesk;
   appErrorTriage: EnvironmentDesks['appErrorTriage'];
-  /** Settles repo-lesson drafts and opens the next. → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+  /** Settles repo-lesson drafts and opens the next. → docs/spec/repo-lessons.md#the-record-and-the-desk */
   lessons: LessonDesks['lessons'];
-  /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
+  /** What `lesson_conclude` does. → docs/spec/repo-lessons.md#the-outcome */
   lessonOutcomes: LessonDesks['lessonOutcomes'];
-  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/41-repo-lessons.md#did-it-work */
+  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/repo-lessons.md#did-it-work */
   lessonReading: LessonDesks['lessonReading'];
-  /** Every fleet's lesson pull requests, read in the background. → docs/spec/41-repo-lessons.md#across-fleets */
+  /** Every fleet's lesson pull requests, read in the background. → docs/spec/repo-lessons.md#across-fleets */
   lessonPrs: LessonDesks['lessonPrs'];
-  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/41-repo-lessons.md#the-lessons-own-work-item */
+  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/repo-lessons.md#the-lessons-own-work-item */
   lessonParent: LessonDesks['lessonParent'];
   validationReady: ValidationReadyDesk;
   remoteRuns: RemoteRunDesk;
@@ -156,13 +156,13 @@ export interface System {
   updates: UpdateDesk;
   /** The project clone's pack store, read and repacked by the pulse; absent when a test fakes git. */
   cloneUpkeep?: Foundation['cloneUpkeep'];
-  /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
+  /** Ages old transcripts, decisions and task prompts out. → docs/spec/store.md#history-retention */
   retention: Foundation['retention'];
-  /** What each pulse pass did when a cycle last reached it. → docs/spec/23-pulse.md */
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/pulse.md */
   pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
-  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
+  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStallWatch;
   localRun: LocalRunner;
   localValidations: LocalValidationDesk;
@@ -176,35 +176,35 @@ export interface System {
   attachments: AttachmentFiles;
   mcp: McpBridgeServer;
   desktop: McpDesktopServer;
-  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/44-needs-you.md#the-wait */
+  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/needs-you.md#the-wait */
   listener: Listener;
   plugin: ReturnType<typeof buildPluginDesk>;
-  /** The project's extensions and the slots they fill. → docs/spec/42-extensions.md */
+  /** The project's extensions and the slots they fill. → docs/spec/extensions.md */
   extensions: ReturnType<typeof buildExtensionHost>;
   worktrees: Worktrees;
-  /** The one object every discussion read and write goes through. → docs/spec/40-discussions.md */
+  /** The one object every discussion read and write goes through. → docs/spec/discussions.md */
   discussions: Foundation['discussions'];
-  /** Pulls a discussion file's new tracker comments in. → docs/spec/40-discussions.md#pulling-tracker-comments-in */
+  /** Pulls a discussion file's new tracker comments in. → docs/spec/discussions.md#pulling-tracker-comments-in */
   discussionPulls: Foundation['discussionPulls'];
   errors: ErrorLog;
-  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/18-observability.md#the-runtime-watch */
+  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/observability.md#the-runtime-watch */
   runtimeHealth: Foundation['runtimeHealth'];
   configFile: string;
   projectConfigFile: string;
-  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/02-supervisor.md */
+  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/supervisor.md */
   supervisor: SupervisorParts;
-  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/14-priorities.md */
+  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/priorities.md */
   priorities: PrioritiesDesk | null;
-  /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/17-standup.md */
+  /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/standup.md */
   standup: StandupDesk | null;
-  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/20-signals.md */
+  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/signals.md */
   signals: SignalsDesk | null;
-  /** The inbox's drops and Later file. → docs/spec/16-inbox.md */
+  /** The inbox's drops and Later file. → docs/spec/inbox.md */
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
   inboxSorter: InboxSortDesk | null;
   inboxMatcher: ReturnType<typeof buildInbox>['inboxMatcher'];
-  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/16-inbox.md#teams */
+  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/inbox.md#teams */
   teams: TeamsScanDesk | { off: string } | null;
 }
 
@@ -223,7 +223,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs, bench });
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
   wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });
@@ -318,6 +318,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     reviewPublisher: base.reviewPublisher,
     checkSets: config.validation.checkSets,
     autoUseAgentDescriptions: config.autoUseAgentDescriptions,
+    prAnswerBounds: config.prAnswers,
     repoRoot: config.repoRoot,
     areaPaths: (): AreaPathTree | null => areaPaths.current(),
     permissions: (): PermissionDesk => late.get().permissions,
@@ -518,7 +519,7 @@ function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harn
       errors.record({ source: 'cycle', message: `Pet scan failed: ${(err as Error).message}` });
     }
     // Deliberately not awaited: a cycle that waited for the warming would have moved the wait it
-    // exists to remove back onto the critical path. → docs/spec/09-execution.md
+    // exists to remove back onto the critical path. → docs/spec/execution.md
     prewarm.run();
   });
   const fleetStall = new FleetStallWatch({ errors, afterCycles: config.fleetStallCycles });

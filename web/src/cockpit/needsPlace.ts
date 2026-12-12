@@ -1,7 +1,7 @@
 import { homeTab, readStrings, type Place } from './place.js';
 import type { ConsoleTab } from './actions.js';
 
-// → docs/spec/11-needs-you.md#where-the-page-is
+// → docs/spec/needs-you.md#where-the-page-is
 
 type NeedsPlace = Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>;
 
@@ -21,7 +21,7 @@ export function writeNeeds(query: URLSearchParams, place: NeedsPlace): void {
   if (place.needsShut.length > 0) query.set('nshut', place.needsShut.join(','));
 }
 
-// → docs/spec/11-needs-you.md#opening-in-place
+// → docs/spec/needs-you.md#opening-in-place
 export function overNeeds(tab: ConsoleTab): Partial<Place> {
   return homeTab(tab) === 'needs' ? { panel: null, agent: null, retro: null, scratchpad: null } : {};
 }

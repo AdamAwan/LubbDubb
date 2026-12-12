@@ -4,7 +4,7 @@ import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork,
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/11-needs-you.md#the-line
+// → docs/spec/needs-you.md#the-line
 
 export const LINE_STATIONS = ['Intake', 'Plan', 'Build', 'Review', 'Validate', 'Close', 'Watch'] as const;
 
@@ -51,7 +51,7 @@ export interface LineGoal extends LineTrain {
   urgent: boolean;
   /** Whether the operator has marked the goal a priority. */
   priority: boolean;
-  /** The operator's snooze on the goal, its own or its feature's; null when none. → docs/spec/44-snooze.md#on-the-line */
+  /** The operator's snooze on the goal, its own or its feature's; null when none. → docs/spec/snooze.md#on-the-line */
   snoozed: { until: string | null } | null;
   /** The asks the snooze took out of the queue, which the line still counts. */
   snoozedAsks: NeedRow[];
@@ -233,7 +233,7 @@ function grouped(goals: readonly LineGoal[]): LineGoal[] {
 const onTheLine = (work: GoalWork, issue: NonNullable<GoalWork['issue']>, asleep: readonly NeedRow[]): boolean =>
   inFlight(work) || work.asks.length > 0 || asleep.length > 0 || waitingStory(issue);
 
-/** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/44-snooze.md#its-asks */
+/** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/snooze.md#its-asks */
 function snoozedByGoal(view: CockpitView): Map<string, NeedRow[]> {
   const out = new Map<string, NeedRow[]>();
   for (const row of view.state.asks ?? [])
@@ -308,6 +308,27 @@ export function folded(goal: LineGoal): LineGoal {
   const asks = allAsks(goal);
   const working = allWorking(goal);
   return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
+}
+
+/**
+ * A folded module's or feature's row carries every train under it as one, at the first station anything
+ * under it is stopped or worked at, its asks in queue order, so folding hides rows and never an ask. A
+ * snoozed goal stays out of it, as it is out of the open line's stops.
+ */
+export function foldedOwner(
+  key: string,
+  label: string,
+  goals: readonly LineGoal[],
+  order: ReadonlyMap<string, number>,
+): LineTrain | null {
+  const trains = goals.filter((g) => g.snoozed === null).map(folded);
+  if (trains.length === 0) return null;
+  const asks = trains.flatMap((g) => g.asks).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const working = trains.flatMap((g) => g.working);
+  const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0);
+  const at = Math.min(...(busy.length > 0 ? busy : trains).map((g) => g.at));
+  const state = asks.length > 0 ? 'stopped' : working.length > 0 ? 'moving' : 'waiting';
+  return { key, label, at, state, asks, working, pr: null };
 }
 
 /** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */

@@ -3,7 +3,7 @@ import type { BotPrDetail, BotPullRequest, CiStatus } from '../../types.js';
 import { authoredBy } from '../integration.js';
 import type { GhPullSummary, GitHubApi } from './githubApi.js';
 
-// → docs/spec/37-bot-prs.md#the-read
+// → docs/spec/bot-prs.md#the-read
 
 export async function listGitHubBotPulls(
   api: GitHubApi,

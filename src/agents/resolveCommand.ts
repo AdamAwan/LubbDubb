@@ -1,7 +1,7 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 /** A path or a relative reference is resolved as-is; anything else is searched on `PATH`. */
 export function isBareCommandName(command: string): boolean {

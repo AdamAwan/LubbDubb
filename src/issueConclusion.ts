@@ -9,7 +9,7 @@ import type {
 import { inIssueOriginFamily, issueOriginNumber, issueOriginRef, issueSubtreeNumber } from './issueOrigins.js';
 import { planInFlight } from './plans/parts.js';
 
-// → docs/spec/06-issue-pickup.md#concluding-an-issue
+// → docs/spec/issue-pickup.md#concluding-an-issue
 
 type ResolvedVerdict = IssueConclusionVerdict | 'undeclared';
 

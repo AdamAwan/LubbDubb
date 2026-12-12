@@ -14,7 +14,7 @@ import {
   type SupervisorToolFactory,
 } from './context.js';
 
-// → docs/spec/04-post-merge.md#the-verdict
+// → docs/spec/post-merge.md#the-verdict
 
 const schema = z.object({
   outcome: z.enum(['proven', 'not_proven', 'regressed']),

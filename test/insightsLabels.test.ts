@@ -24,7 +24,7 @@ import { loadSupervisedConfig, loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 const FEATURE = 50;
 const GOAL = 12;
@@ -81,7 +81,12 @@ function askedIn(input: TurnInput): number | null {
 
 const asks: Script = async (input, call) => {
   if (input.message.includes('[goal_opened]'))
-    await call('ask_operator', { prompt: 'Which customers first?\nThe ticket names none.', reason: 'ticket silent' });
+    await call('ask_operator', {
+      prompt: 'Which customers first?\nThe ticket names none.',
+      reason: 'ticket silent',
+      situation: 'The ticket leaves this open.',
+      expected: 'Pick one',
+    });
   else await call('hold', { reason: 'waiting' });
 };
 

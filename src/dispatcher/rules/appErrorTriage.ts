@@ -2,7 +2,7 @@ import { appErrorTriageBranch, appErrorTriageOrigin } from '../../appErrors/tria
 import { readOnlyDispatch, readOnlyNote } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 export function appErrorTriage(s: StageContext): void {
   const run = s.appErrorTriageRun;

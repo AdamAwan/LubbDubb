@@ -4,12 +4,13 @@ import { LocalQueueDesk } from '../localQueue/desk.js';
 
 export type { LocalQueueDesk };
 import { gitPrepare, type Prepare } from '../localQueue/prepare.js';
+import { goalPullRequests } from '../localQueue/goalPrs.js';
 import type { LocalRunner } from '../localRun/runner.js';
 import type { LocalValidationAutoPress } from '../validation/local/auto.js';
 import type { BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
 import type { SupervisorParts } from './systemSupervisor.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 const PROBE_TIMEOUT_MS = 5_000;
 
@@ -45,6 +46,8 @@ function buildLocalQueue(
     policy: () => config.localQueue,
     prepare: opts.localQueuePrepare ?? (opts.gitObserver ? NO_GIT : gitPrepare(config.repoRoot, config.defaultBranch)),
     probe: opts.localQueueProbe ?? httpProbe,
+    holder: () => localRun.holder(),
+    goalPullRequests: (goal) => goalPullRequests(base.store, goal, base.store.world.getWorldBaseline()),
     look: {
       start: async (originRef) => {
         const started = await localRun.start(originRef);
@@ -90,6 +93,7 @@ export function wireLocalQueue(
 export function localQueueHarnessDeps(config: Config, late: LateBinding) {
   return {
     localQueueOn: () => config.localQueue.on,
+    localQueueSkill: () => config.localQueue.skill,
     localValidationAuto: {
       run: (world: Parameters<LocalValidationAutoPress['run']>[0]) =>
         config.localQueue.on ? Promise.resolve() : late.get().localValidationAuto.run(world),

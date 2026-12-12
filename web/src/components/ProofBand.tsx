@@ -2,7 +2,7 @@ import type { GoalWatch, PlanPartView, StateQuery, ValidationCheck } from '../ty
 import { BareButton } from './button.js';
 import { isProposed } from '../view/watchChecks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export type ProofCell = 'manual' | 'suite' | 'watch' | 'state';
 

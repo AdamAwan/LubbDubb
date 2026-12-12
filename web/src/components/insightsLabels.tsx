@@ -2,7 +2,7 @@ import { useState, type JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 type LabelAsk = InsightsPagePayload['page']['labels'][number];
 

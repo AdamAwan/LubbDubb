@@ -10,7 +10,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/40-discussions.md#what-fleet-agents-write
+// → docs/spec/discussions.md#what-fleet-agents-write
 
 const KINDS = DISCUSSION_KINDS.filter((k): k is Exclude<DiscussionKind, 'decision'> => k !== 'decision');
 

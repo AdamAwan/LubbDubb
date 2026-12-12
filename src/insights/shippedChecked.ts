@@ -4,7 +4,7 @@ import { action, line, type Detected, type Draft } from './findingParts.js';
 import { duration, type FindingsInput } from './findings.js';
 import type { Merge } from './insightsVitals.js';
 
-// → docs/spec/25-insights.md#shipped-and-checked
+// → docs/spec/insights.md#shipped-and-checked
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

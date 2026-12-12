@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { AsyncButton } from './AsyncButton.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function FleetControl({ live, cap, paused }: { live: number; cap: number; paused: boolean }) {
   const setCap = (next: number): Promise<unknown> | void => {

@@ -20,7 +20,7 @@ import { liveParts } from '../plans/parts.js';
 import { watchAskedOnDelivery } from '../validation/watchAuthoring.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export interface VerdictContext {
   store: Store;
@@ -143,7 +143,7 @@ export function recordAssessment(
   return { ok: true, issueOrigin: origin.issueOrigin, verdict };
 }
 
-/** The watch becomes owed on the assessor's `delivered`, and only where it is asked. → 29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+/** The watch becomes owed on the assessor's `delivered`, and only where it is asked. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
 function oweWatch(ctx: VerdictContext, goalRef: string): void {
   if (ctx.opts.watchHintRequired !== true) return;
   const { watches, plans } = ctx.store;

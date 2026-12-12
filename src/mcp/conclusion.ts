@@ -1,6 +1,6 @@
 import type { IssueConclusionVerdict } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const CONCLUSION_VERDICTS = ['done', 'more_work'] as const satisfies readonly IssueConclusionVerdict[];
 

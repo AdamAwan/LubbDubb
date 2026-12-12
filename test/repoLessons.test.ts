@@ -24,7 +24,7 @@ import type { ActionSink } from '../src/sink/actionSink.js';
 import type { ErrorRecorder } from '../src/errorLog.js';
 import type { LessonDraft, PullRequest, Task, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/41-repo-lessons.md
+// → docs/spec/repo-lessons.md
 
 interface SinkCall {
   method: string;

@@ -2,7 +2,7 @@ import type { SupervisorLevel, SupervisorSpend } from '../types.js';
 import { roundUsd } from './issueSpend.js';
 import { within } from './agentTime.js';
 
-// → docs/spec/25-insights.md#what-the-supervisors-cost
+// → docs/spec/insights.md#what-the-supervisors-cost
 
 const LEVELS: readonly SupervisorLevel[] = ['goal', 'feature', 'module', 'fleet'];
 
@@ -14,6 +14,9 @@ export interface WakeFact {
   failed: boolean;
   /** Whether the wake chose, asked or decided anything. */
   acted: boolean;
+  /** Every input token the turn read, and of those the ones read from the prompt cache. */
+  inputTokens?: number | null;
+  cacheReadTokens?: number | null;
 }
 
 export function buildSupervisorSpend(

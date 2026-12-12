@@ -17,7 +17,7 @@ import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
 import type { DiscussionDocument, Issue } from '../src/types.js';
 import { onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 
-// → docs/spec/40-discussions.md#what-agents-read
+// → docs/spec/discussions.md#what-agents-read
 
 function doc(number: number, entries: string): DiscussionDocument {
   return { path: `/vault/repo/${number}.md`, ...parseDiscussion(`---\nref: issue:${number}\n---\n\n${entries}`) };

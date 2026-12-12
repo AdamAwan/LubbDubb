@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { CockpitEnvironment, GoalWatchKind, WatchSourceDeclaration } from '../types.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/29-post-deploy-watch.md#sources
+// → docs/spec/post-merge.md#sources
 
 /** Every source a watched environment declares, by name, the first declaration of each name standing for it. */
 export function watchSourceChoices(environments: readonly CockpitEnvironment[]): WatchSourceDeclaration[] {
