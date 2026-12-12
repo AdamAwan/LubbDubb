@@ -1131,7 +1131,7 @@ would claim nobody has reviewed the change, which is the opposite of what is kno
 
 Both providers already read what this needs, so nothing here costs a request. GitHub joins the REST
 review comments to the GraphQL resolution read it was already making (`buildReviewThreads` in
-`src/integrations/github/sourceControl.ts`); Azure reads the thread status and `threadContext` off
+`src/integrations/github/reviewThreads.ts`); Azure reads the thread status and `threadContext` off
 the threads it already fetches (`src/integrations/azure/sourceControl.ts`). A provider that reports
 no file or line leaves `path`/`line` unset and the thread is drawn without a place rather than with
 a guessed one.
