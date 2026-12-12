@@ -96,8 +96,7 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   sideways inside their card.
 - A card's heading and the goal page's control rows wrap, so a link such as Open in Claude Code
   drops to the next line rather than pushing the page wider.
-- The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
-  the foot of the screen.
+- The goal line's map scrolls sideways inside its card, and the ask rail stands under it.
 
 All of it is in `@media (max-width: 720px)` blocks in `web/src/console/console.css`: the main one
 near the end, and two beside the rules they change (the description columns and the Watch page's
@@ -112,8 +111,7 @@ runs there.
 
 On Needs you ([needs-you](needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
 the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
-That holds in the card below the line and in an enlarged callout. On the line the callout keeps the
-ask card's own sizes, so it covers as few rows as it can.
+That holds in the modal an ask opens in.
 
 ## The goal page
 

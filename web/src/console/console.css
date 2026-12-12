@@ -11656,3 +11656,13 @@ span.cn-gl-dot {
   font-weight: 400;
   color: var(--cn-fg-dim);
 }
+@media (max-width: 720px) {
+  .cn-ny-split,
+  .cn-ny-split.cn-ny-split-shut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-ny-rail {
+    position: static;
+    max-height: none;
+  }
+}

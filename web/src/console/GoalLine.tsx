@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX, ReactNode } from 'react';
+import type { CSSProperties, JSX } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
@@ -20,7 +20,6 @@ import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { Asleep } from './goalLineSnooze.js';
 import { HEAD, Labels, REASON, ROW, STACK, STATE_WORD, stackOf, type Placed } from './goalLineLabels.js';
-import { Callout, type CalloutControl } from './goalLineCallout.js';
 import { Peek } from './askRail.js';
 import { Express, Halo, Sparks, gold } from './goalLinePriority.js';
 import { OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
@@ -209,7 +208,7 @@ const signalClass = (on: boolean, busy: boolean, urgent: boolean): string =>
   classes('cn-gl-signal', on && 'cn-on', busy && 'cn-gl-signal-busy', urgent && 'cn-gl-signal-urgent');
 
 /** The queue's number for each ask, the ask under the pointer, and how the pointer reports it. */
-export interface Hover {
+interface Hover {
   order: ReadonlyMap<string, number>;
   hovered: string | null;
   onHover: (id: string | null) => void;
@@ -336,19 +335,6 @@ function Reason({ text, y }: { text: string | null; y: number }): JSX.Element | 
   );
 }
 
-/** Where the train holding the selected ask stands on the map, or null where no train holds it. */
-function anchorOf(rows: readonly Placed[], selected: string | null): { x: number; y: number } | null {
-  if (selected === null) return null;
-  const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
-  for (const row of rows) {
-    for (const { part, y } of row.parts) {
-      if (has(part)) return { x: part.state === 'done' ? JOIN - 2 * BEND : x(part.at), y };
-    }
-    if (has(row.goal)) return { x: x(row.goal.at), y: row.y };
-  }
-  return null;
-}
-
 const drawGoal = (row: Placed): boolean =>
   !row.open || row.goal.at <= LINE_PLAN || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
 
@@ -381,9 +367,6 @@ interface StripProps {
   onAgent: (id: string) => void;
   onFeature: (issueNumber: number) => void;
   onGoal: (ref: string) => void;
-  /** The selected ask's card, floated under its train; null leaves the line bare. */
-  callout: ReactNode;
-  control: CalloutControl;
   hover: Hover;
 }
 
@@ -396,12 +379,9 @@ export function GoalLineStrip({
   onAgent,
   onFeature,
   onGoal,
-  callout,
-  control,
   hover,
 }: StripProps): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
-  const anchor = callout === null ? null : anchorOf(rows, selected);
   return (
     <section className="cn-card cn-gl" aria-label="Goals in flight, and where each is stopped">
       {line.goals.length === 0 ? (
@@ -451,11 +431,6 @@ export function GoalLineStrip({
                 })}
               </span>
             ))}
-            {anchor !== null && (
-              <Callout at={{ x: anchor.x, y: anchor.y + ROW / 2 + 4 }} control={control}>
-                {callout}
-              </Callout>
-            )}
           </div>
         </div>
       )}

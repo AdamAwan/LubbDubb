@@ -22,21 +22,54 @@ export interface RailRow {
   head: RailHead | null;
 }
 
-/** The queue in its own order, each run of asks on one goal headed by that goal. */
+const SHUT_KEY = 'lubbdubb.needs.railShut';
+
+function readRailShut(): boolean {
+  try {
+    return localStorage.getItem(SHUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeRailShut(shut: boolean): void {
+  try {
+    localStorage.setItem(SHUT_KEY, shut ? '1' : '0');
+  } catch {
+    // A browser refusing storage costs the fold its durability, not the page.
+  }
+}
+
+/** Whether the rail is folded away, kept in this browser across reloads. */
+export function useRailShut(): [boolean, (shut: boolean) => void] {
+  const [shut, setShut] = useState(readRailShut);
+  return [
+    shut,
+    (next) => {
+      writeRailShut(next);
+      setShut(next);
+    },
+  ];
+}
+
+/** Each goal's asks together, the goals in the order of their most pressing ask; the queue's order within a goal. */
 export function railRows(line: GoalLine, asks: readonly NeedRow[]): RailRow[] {
   const where = new Map<string, Omit<RailHead, 'key'>>();
   for (const goal of line.goals) {
     const at = { goal: goal.ref, label: goal.label, station: LINE_STATIONS[goal.at] ?? null };
     for (const row of [...goal.asks, ...goal.parts.flatMap((part) => part.asks)]) where.set(row.id, at);
   }
-  let last: string | null = null;
-  return asks.map((row) => {
+  const runs = new Map<string, { at: Omit<RailHead, 'key'>; rows: NeedRow[] }>();
+  for (const row of asks) {
     const at = where.get(row.id) ?? { goal: null, label: 'Not on the line', station: null };
     const key = at.goal ?? 'loose';
-    const head = key === last ? null : { key, ...at };
-    last = key;
-    return { row, head };
-  });
+    const run = runs.get(key) ?? { at, rows: [] };
+    run.rows.push(row);
+    runs.set(key, run);
+  }
+  return [...runs].flatMap(([key, { at, rows }]) =>
+    rows.map((row, i) => ({ row, head: i === 0 ? { key, ...at } : null })),
+  );
 }
 
 /** An ask's kind, headline and why it is yours, drawn where the pointer rests on it. */
