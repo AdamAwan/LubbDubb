@@ -339,12 +339,13 @@ test('decode reverses text-node escaping, and only in that order', () => {
   assert.equal(decode('&#x27;'), "'");
 });
 
-test('a panel draws its backdrop and its close button, both of them ways out', () => {
-  const html = render(view({ consolePanel: 'faults' }));
+test('a panel is a page: drawn in the console’s place, with a crumb back', () => {
+  const html = decode(render(view({ consolePanel: 'faults' })));
 
-  assert.ok(html.includes('cn-backdrop'), 'the backdrop is an exit and must be drawn');
-  assert.ok(html.includes('Close'), 'the button is an exit and must be drawn');
-  assert.ok(html.includes('<h2>Faults</h2>'));
+  assert.ok(!html.includes('cn-backdrop'), 'a page covers nothing');
+  assert.ok(html.includes('class="cn-crumb"'), 'the crumb is the way back and must be drawn');
+  assert.match(html, /<h1 class="pg-title">Faults<\/h1>/);
+  assert.ok(!html.includes('class="pg pg-full cn-ny"'), 'the page is drawn in place of the tab, not over it');
 });
 
 function goalRef(): string {
@@ -1131,15 +1132,15 @@ test('the fault log keeps its clear even when it is empty', () => {
   );
 });
 
-test('a reading opens the panel behind it, in front of the console', () => {
+test('a reading opens the panel behind it, as a page', () => {
   const panels: [ConsolePanel, string][] = [
     ['faults', 'Faults'],
     ['launch', 'Launch'],
   ];
   for (const [panel, title] of panels) {
     const html = render(view({ consolePanel: panel }));
-    assert.ok(html.includes('cn-backdrop'), `${String(panel)} must draw in front of the console`);
-    assert.ok(html.includes(`<h2>${title}</h2>`), `${String(panel)} must name itself`);
+    assert.ok(!html.includes('cn-backdrop'), `${String(panel)} is a page, not an overlay`);
+    assert.ok(html.includes(`<h1 class="pg-title">${title}</h1>`), `${String(panel)} must name itself`);
   }
 });
 

@@ -81,7 +81,6 @@ test('the head, the foot and the guard are drawn once, for every caller', () => 
 test('each face draws its own pair of classes', () => {
   const faces = [
     ['modal', 'plan-modal-backdrop', 'plan-modal'],
-    ['sheet', 'plan-modal-backdrop', 'plan-sheet'],
     ['drawer', 'drawer-backdrop', 'drawer'],
     ['panel', 'cn-backdrop', 'cn-panel'],
     ['hatch', 'cn-backdrop', 'cn-hatch'],

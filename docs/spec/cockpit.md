@@ -38,6 +38,7 @@ builtin or a package value — a re-export is not a declaration and would slip p
 - **Nothing under `web/src/console/` imports `api.js`; every mutation is a pre-bound method on `CockpitActions`** so drawing code cannot grow a capability with no refusal rule behind it. → [§](#layers) · `test/console.test.ts`
 - **`console.css` never targets a shared component's class; shared components restyle only through tokens** or a change to one silently redraws the other. → [§](#tokens) · `test/console.test.ts`
 - **A colour appears only on a line that declares a custom property, never as a literal at a use site** because a literal is a colour no theme can reach, and nothing else in `check` reads CSS. → [§](#tokens) · `test/cockpitTheme.test.ts`
+- **A surface opens one of three ways, chosen by what it is for: a page to look at a thing, a drawer to read something beside what you are doing, a modal to do something** — a surface that picks its own way is the cockpit that sometimes opens a side panel, sometimes a page and sometimes a dialog for the same kind of link. → [§](#how-a-surface-opens) · `test/cockpitPlace.test.ts`
 - **Every piece of "what am I looking at" state lives on the one `Place` record in the query string, and nothing that answers "what is true" (the theme included) does** so back, reload and a bookmark restore it whole. → [§](#the-address-bar) · _no test_
 - **The browser filters the server's ask queue and never reorders it** — the cockpit draws array order within a group, and the one-at-a-time order is the server's `focusRank`, so the cockpit and Claude Code see one order. → [§](#one-list-for-the-cockpit-and-for-claude-code) · `test/console.test.ts`
 - **A reference is drawn through `<Ref>` and shortened only by `refLabel`** since a ref shortened by hand is a surface that names a thing instead of pointing at it. → [§](#links) · `test/refLinks.test.ts`
@@ -76,16 +77,50 @@ What keeps that from swallowing the cockpit's rules is the split on **behaviour 
 the shared card, not a compact copy of it, because a copy is how one surface ends up offering free
 text on a proposal that only takes a verdict.
 
-**Two surfaces hang off the shell rather than off the console**, and each for one reason — it is
-_overlaid_ rather than placed. Which one is open is cockpit state, not console state (the drawer's
-output subscription is tied to it), and the surfaces that open one are scattered across the page:
+**The drawers hang off the shell rather than off the console**, because each is _overlaid_ rather
+than placed. Which one is open is cockpit state, not console state (the agent drawer's output
+subscription is tied to it), and the surfaces that open one are scattered across the page:
 
-| Surface                                        | Opened from                                                 |
-| ---------------------------------------------- | ----------------------------------------------------------- |
-| `AgentDrawer`                                  | a fleet row, a goal's part, an ask — `select`               |
-| `PlanModal` / `RetroModal` / `ScratchpadModal` | the goal page — `viewPlan` / `viewRetro` / `viewScratchpad` |
+| Surface                          | Opened from                                    |
+| -------------------------------- | ---------------------------------------------- |
+| `AgentDrawer`                    | a fleet row, a goal's part, an ask — `select`  |
+| `RetroModal` / `ScratchpadModal` | the goal page — `viewRetro` / `viewScratchpad` |
 
-The console asks for each the way it asks for a plan — a method on the seam — and the shell answers.
+The console asks for each by a method on the seam, and the shell answers. The two keep their
+`…Modal` names; they are drawn as drawers ([How a surface opens](#how-a-surface-opens)). The plan
+(`PlanModal`, asked for by `viewPlan`) is a page, drawn by the console (`PlanPage`).
+
+### How a surface opens
+
+Every link or button that opens something opens it one of three ways, and **what decides which is
+what the surface is for**, never where it was opened from:
+
+| Way        | For                                                                                                                | Drawn                                                                        | In the address           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------ |
+| **Page**   | a thing to look at that has its own identity: a tab, a goal, a pull request, a Feature, a plan, a console panel    | in the console's place, with a crumb back to where it was opened from        | yes                      |
+| **Drawer** | something short to read beside what you are doing: an agent, a retrospective, a notepad                            | at the right; the page stays usable and, from 1280px wide, makes room for it | yes                      |
+| **Modal**  | something to do: an input and a Submit or Cancel — answering an ask, raising a bug, ending a run, gating a release | centred over a dimmed page that it blocks                                    | when it can be linked to |
+
+- **A page never opens over another page.** A goal or pull request opened from Needs you replaces
+  Needs you like it does any other tab; its crumb leads back. The console panels (`faults`, `launch`,
+  `build`, `localRun`, `tenants`, `setup`, `record`, `roadmap`, `environments`) are pages too
+  (`panelPage`, `web/src/console/ConsoleRootPanels.tsx`): drawn in the console's place under a crumb
+  naming what they were opened over, and so is the plan, over its goal. **Moving to another page
+  leaves both** (`leavesPanel`, `web/src/cockpit/place.ts`, applied by `go`); opening an ask does
+  not, since an ask is a modal.
+- **The plan is a page, not a drawer.** It is long — the diagnosis, the proof, the shape, every part
+  and the decision — and the goal page beside it repeats much of it, so as a drawer both were
+  squeezed into two narrow copies of the same text. It is approved on its own page, whose decision
+  bar stays put while the plan scrolls.
+- **One drawer at a time.** Opening a drawer shuts the others (`openDrawer`). A drawer has no scrim
+  and is not shut by a press on the page: watching an agent while working the page is the reason it
+  is a drawer and not a modal. Escape and its own close shut it. From 1280px wide the console below
+  the top bar narrows by the drawer's width, and a modal open at the same time centres in what is
+  left.
+- **An ask is always a modal**, from Needs you (`AskModal`) and from anywhere else (`askModal`, the
+  `{ ask }` panel): answering is doing, wherever the ask was found.
+- **A modal is never used only to read.** Something to read is a page if it has its own identity
+  and a drawer if it is read beside other work.
 
 **Reaching `api.js` is not itself a reason to sit on the shell.** The rule is that no module under
 `console/` _imports_ it; a shared component that does is embedded like any other, and several are —
@@ -422,7 +457,7 @@ re-theme whoever clicked it, and — since live preview writes tokens on every f
 history entry sixty times a second.
 
 `Place` is every piece of state that answers _what am I looking at_ — the tab, the selected goal, the
-panel in front, the open drawer, the plan sheet, the retrospective, the notepad, and each page's own
+panel in front, the open drawer, the plan page, the retrospective, the notepad, and each page's own
 picks — and nothing that answers _what is true_. One record is the load-bearing part: a drawer opened over a goal
 page on the tickets tab is **one** place, and stepping back out of it has to restore all three at
 once.
@@ -937,7 +972,7 @@ phrase _a run with no task on record_ — the fact stated, rather than an id off
 row is a link to a goal wherever there is one: `opens: 'goal'` draws that goal's page with the ask
 pinned at the top of it. The other values are the cases where that is not possible:
 
-- **`'ask'` — the ask panel**, a full-surface panel drawing the same `NeedsBand` the goal page draws,
+- **`'ask'` — the ask panel**, a modal drawing the same `NeedsBand` the goal page draws,
   through the same shared components. It is the destination for an ask with **no goal page to be
   answered on**: an escalation on a pull request no ticket owns, a bench task with no ticket, or a
   goal-shaped ref the world no longer carries. The panel closes itself — answering settles the row,
@@ -1588,35 +1623,37 @@ value ([Tokens](#tokens)).
 ### The modal
 
 **One overlay** — `Modal` in `web/src/components/Modal.tsx`. Every sheet that covers the cockpit is
-drawn through it: the plan sheet, the goal's composers, the questionnaire, the retrospective and
-notepad readers, the issue and bug filers, the agent drawer, the console's panels, the page opened over
-Needs you, the prompt-template viewer and the hatching ceremony.
+drawn through it: the drawers (the agent, the retrospective, the notepad), the goal's
+composers, the questionnaire, the issue and bug filers, an ask opened away from Needs you, the
+prompt-template viewer and the hatching ceremony.
 
-**Three ways out, always**: the backdrop, the close control, and Escape. A thing that covers the
-console must not have exactly one exit, and a sheet that only one small button dismisses renders
+**Three ways out for a layer that covers the page**: the backdrop, the close control, and Escape. A
+drawer covers nothing, so it has two: its close and Escape. A thing that covers the console must not
+have exactly one exit, and a sheet that only one small button dismisses renders
 correctly with every check green. The overlay makes the rule general rather than a claim each file
 makes separately.
 
 **The face is a prop, never a class string.** The `--cn-*` console family and the shared family are a
 real distinction rather than a namespace ([Tokens](#tokens)), so `face` names which pair of classes
-the overlay wears and neither sheet has to learn the other's names. There are seven, and a caller
-cannot mint an eighth:
+the overlay wears and neither sheet has to learn the other's names. There are five, and a caller
+cannot mint a sixth:
 
-| face     | backdrop                        | surface             | drawn for                                       |
-| -------- | ------------------------------- | ------------------- | ----------------------------------------------- |
-| `modal`  | `.plan-modal-backdrop`          | `.plan-modal`       | the composers, the readers, the filers          |
-| `sheet`  | `.plan-modal-backdrop`          | `.plan-sheet`       | the plan, which is wider and scrolls its middle |
-| `drawer` | `.drawer-backdrop`              | `.drawer`           | the agent drawer, pinned to an edge             |
-| `panel`  | `.cn-backdrop`                  | `.cn-panel`         | the console's panels — a `<section>`            |
-| `side`   | `.cn-backdrop.cn-side-backdrop` | `.cn-panel.cn-side` | a goal or pull request opened over Needs you    |
-| `hatch`  | `.cn-backdrop`                  | `.cn-hatch`         | the hatching ceremony                           |
-| `prompt` | `.prompt-backdrop`              | `.prompt-modal`     | the prompt-template viewer                      |
+| face     | backdrop               | surface         | drawn for                                         |
+| -------- | ---------------------- | --------------- | ------------------------------------------------- |
+| `modal`  | `.plan-modal-backdrop` | `.plan-modal`   | the composers and the filers                      |
+| `drawer` | `.drawer-backdrop`     | `.drawer`       | the agent, the retrospective and the notepad      |
+| `panel`  | `.cn-backdrop`         | `.cn-panel`     | an ask opened away from Needs you — a `<section>` |
+| `hatch`  | `.cn-backdrop`         | `.cn-hatch`     | the hatching ceremony                             |
+| `prompt` | `.prompt-backdrop`     | `.prompt-modal` | the prompt-template viewer                        |
+
+The drawer's backdrop takes no presses ([How a surface opens](#how-a-surface-opens)): the page
+behind a drawer stays usable, so the drawer's exits are its close and Escape.
 
 **The head and the foot are props, and both are optional.** `title` draws the `pm-head` — `lead`
 before it for what the modal is _about_ (the goal's number, a `Ref`), `chips` after it for what state
 it is in, then the one close control, spelled the same way everywhere it appears. `foot` draws the
 `pm-foot` as the last child of the surface, so a decision bar never scrolls away from the thing being
-decided. A face with a head of its own — the drawer's, the console panel's (`PanelShell`,
+decided. A face with a head of its own — the agent drawer's, the ask's (`AskShell`,
 `ConsoleRootPanels.tsx`), the viewer's `<header>` — passes it as a child instead, because those are
 genuinely different heads rather than one drifting.
 
@@ -1800,16 +1837,17 @@ itself is one token, `--pad`, on `:root` and in [the registry](#the-theme) under
 a step used once is not a ramp, and a second inset is a token somebody adds on purpose.
 
 **One ground, and it is the console's.** Every frame is drawn under `.cn`, so the frame draws
-`--cn-panel`, `--cn-line` and `--cn-r`. The surfaces that draw on the shared family's ground — a drawer,
-a plan sheet — mount outside the console, and that is what [`Modal`](#the-modal)'s `face` is for, not
+`--cn-panel`, `--cn-line` and `--cn-r`. The surfaces that draw on the shared family's ground — a drawer —
+the agent's, the notepad's — mount outside the console, and that is what [`Modal`](#the-modal)'s `face` is for, not
 the frame's. Tier fills on a species card are mixed over the same ground for the same reason: a band
 tinted over a ground its card does not have is a seam.
 
 **There is no `as` prop.** A `<section>` is a landmark only when it has an accessible name, which the
 frame cannot pass, since it takes no ARIA props.
 
-**There is one `Panel`.** The full-surface overlay the console's panels open in is `PanelShell`, local
-to `ConsoleRootPanels.tsx`: a backdrop and three ways out are the modal's, not a second card.
+**There is one `Panel`.** A console panel is a page ([How a surface opens](#how-a-surface-opens)) drawn
+in `Page`, and the ask it opens is the modal's: a backdrop and three ways out are `Modal`'s, not a
+second card.
 
 **`className` is a modifier, never a second face.** What makes a frame _that_ frame stays at the call
 site — `.cn-fb-wants` tinting a Feature that wants a person, `.cfg-pending` bordering staged edits,
@@ -5290,7 +5328,7 @@ for it would be the cost the coarse tick exists to avoid.
 
 ## The agent drawer
 
-`AgentDrawer` opens over the page for one agent, asked for by `actions.select(id)` from wherever an
+`AgentDrawer` opens beside the page for one agent, asked for by `actions.select(id)` from wherever an
 agent is drawn — the Fleet card, a goal page's part cards, the escalation card's own way in.
 
 **The transcript is polled every five seconds while the run is live, and the poll is the load-bearing
@@ -5439,9 +5477,10 @@ resume must not be the only thing an operator can ever say to a park.
 agreed, not just the question that was asked: "show me the plan for #231" works at any time, before
 or after it is answered, not only while the approval card is up.
 
-**It is shell-owned**, opened through `viewPlan(planId: string | null)` on `CockpitActions` — the same
-seam `select(agentId)` uses, and for the same reason: one implementation, reachable from whichever
-surface mentions the plan.
+**It is a page** ([How a surface opens](#how-a-surface-opens)), drawn in the console's place under a
+crumb back to the goal or tab it was opened from, opened through `viewPlan(planId: string | null)` on
+`CockpitActions`: one implementation, reachable from whichever surface mentions the plan. The head,
+the rail and the decision bar stay put while the plan scrolls between them.
 
 **One scroll with an anchor rail** (`PlanRail`), not tabs. A tab is a thing a reader has to know to
 click: the write-up behind one would make the most considered thing a planner wrote the part least

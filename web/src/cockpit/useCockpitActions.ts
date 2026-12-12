@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
-import { goalMove, homeTab } from './place.js';
+import { goalMove, homeTab, openDrawer } from './place.js';
 import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
@@ -58,7 +58,7 @@ function cycleActions(then: Then, refresh: Refresh) {
 
 function agentActions(then: Then, go: Go) {
   return {
-    select: (agentId) => go({ agent: agentId }),
+    select: (agentId) => go(openDrawer({ agent: agentId })),
     killAgent: (id) => then(api.killAgent(id)),
     completeAgent: (id) => then(api.completeAgent(id)),
     interruptAgent: (id) => api.interruptAgent(id).then(() => undefined),
@@ -229,9 +229,9 @@ function placeActions(go: Go) {
   return {
     viewPlan: (planId) => go({ plan: planId, planRegroup: false }),
     regroupPlanView: (on) => go({ planRegroup: on }),
-    viewRetro: (issueRef) => go({ retro: issueRef }),
+    viewRetro: (issueRef) => go(openDrawer({ retro: issueRef })),
     hatchEgg: (id) => go({ hatch: id }),
-    viewScratchpad: (issueRef) => go({ scratchpad: issueRef }),
+    viewScratchpad: (issueRef) => go(openDrawer({ scratchpad: issueRef })),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
     openInsights: () => go({ tab: 'insights', goal: null }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
