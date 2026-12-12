@@ -23,6 +23,8 @@ import { GitCliObserver, type GitObserver } from '../git/gitObserver.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../git/cloneUpkeep.js';
 import { HistoryRetentionDesk } from '../retention/historyRetention.js';
 import { RecordingRetentionDesk } from '../retention/recordingRetention.js';
+import { V1BackupRetentionDesk } from '../retention/v1BackupRetention.js';
+import { isDefaultDbPath } from '../store/v1Database.js';
 import { PulseLedger } from './pulseLedger.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
@@ -301,6 +303,7 @@ function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
       retentionDays: config.recordingRetentionDays,
       errors,
     }),
+    v1BackupRetention: isDefaultDbPath(config.dbPath) ? new V1BackupRetentionDesk({ errors }) : undefined,
   };
 }
 
@@ -354,7 +357,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const gitObserver = opts.gitObserver ?? new GitCliObserver(config.repoRoot, errors);
   const keeper = opts.cloneKeeper ?? (realClone(opts) ? new GitCloneKeeper(config.repoRoot) : undefined);
   const cloneUpkeep = keeper === undefined ? undefined : new CloneUpkeepDesk({ keeper, errors });
-  const { retention, recordingRetention } = retentionDesks(config, store, errors);
+  const { retention, recordingRetention, v1BackupRetention } = retentionDesks(config, store, errors);
   return {
     store,
     now,
@@ -375,6 +378,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     cloneUpkeep,
     retention,
     recordingRetention,
+    v1BackupRetention,
     appErrorDetails: appErrorDetails(config, opts, extensions),
     watchLabel: watchLabelFor(config.labelPrefix),
     lessonReading: { reviewAreas: config.reviewAreas, lessonLabel: lessonLabelFor(config.labelPrefix) },

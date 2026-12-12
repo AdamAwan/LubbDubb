@@ -50,8 +50,6 @@ import type {
   AppErrorSearchPayload,
   AppErrorTriagePressPayload,
   FaultReports,
-  FilingTargetProbe,
-  IssueFiled,
   PetCatalogue,
   PlanHistory,
   McpChannelPayload,
@@ -364,8 +362,6 @@ export const api = {
     ),
   raiseBug: (issueNumber: number, summary: string, title?: string) =>
     post<{ ok: true; filing: BugFiling }>(`/api/issues/${issueNumber}/bug`, { summary, title }),
-  probeFilingTarget: () => authFetch('/api/issues/filing-target').then((r) => json<FilingTargetProbe>(r)),
-  raiseIssue: (title: string, body: string, watch: boolean) => post<IssueFiled>('/api/issues', { title, body, watch }),
   dismissRun: (issueNumber: number, note?: string) =>
     post<{ ok: true; cleared: RunClearOut }>(
       `/api/issues/${issueNumber}/dismiss-run`,

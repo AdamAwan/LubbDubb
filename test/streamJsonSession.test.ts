@@ -206,3 +206,58 @@ test('a second usage limit after a resume parks the session again', () => {
   assert.equal(limited, 2);
   assert.equal(s.status, 'waiting');
 });
+
+test('a launch error from the child is a failure carrying the reason, not an unhandled throw', () => {
+  const { spawner, child } = fakeSpawner();
+  const s = new StreamJsonSession({ command: 'claude', args: [], cwd: '/tmp' }, spawner);
+  const out: string[] = [];
+  const exits: number[] = [];
+  s.on('output', (d: string) => out.push(d));
+  s.on('exit', (code: number) => exits.push(code));
+  s.start();
+  child.emit('error', new Error('spawn claude ENOENT'));
+  assert.equal(s.status, 'failed');
+  assert.deepEqual(exits, [1]);
+  assert.match(out.join(''), /Failed to launch claude: spawn claude ENOENT/);
+});
+
+test('an error from a child that has already exited announces nothing further', () => {
+  const { spawner, child } = fakeSpawner();
+  const s = new StreamJsonSession({ command: 'claude', args: [], cwd: '/tmp' }, spawner);
+  const exits: number[] = [];
+  s.on('exit', (code: number) => exits.push(code));
+  s.start();
+  child.emit('exit', 0);
+  child.emit('error', new Error('kill EPERM'));
+  assert.equal(s.status, 'done');
+  assert.deepEqual(exits, [0]);
+});
+
+test('a write to a child that has gone is reported on the transcript, not thrown, and its exit still decides', () => {
+  const { spawner, child } = fakeSpawner();
+  const stdin = new EventEmitter();
+  child.stdin = Object.assign(stdin, { write: () => true, end: () => {} }) as unknown as NodeJS.WritableStream;
+  const s = new StreamJsonSession({ command: 'claude', args: [], cwd: '/tmp' }, spawner);
+  const out: string[] = [];
+  const exits: number[] = [];
+  s.on('output', (d: string) => out.push(d));
+  s.on('exit', (code: number) => exits.push(code));
+  s.start();
+  stdin.emit('error', new Error('write EPIPE'));
+  assert.match(out.join(''), /Could not write to claude: write EPIPE/);
+  assert.equal(s.status, 'running');
+  child.emit('exit', 127);
+  assert.equal(s.status, 'failed');
+  assert.deepEqual(exits, [127]);
+});
+
+test('a launch error followed by an exit announces one exit', () => {
+  const { spawner, child } = fakeSpawner();
+  const s = new StreamJsonSession({ command: 'claude', args: [], cwd: '/tmp' }, spawner);
+  const exits: number[] = [];
+  s.on('exit', (code: number) => exits.push(code));
+  s.start();
+  child.emit('error', new Error('spawn claude ENOENT'));
+  child.emit('exit', -4058);
+  assert.deepEqual(exits, [1]);
+});

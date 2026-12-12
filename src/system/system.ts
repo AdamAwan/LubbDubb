@@ -395,6 +395,7 @@ function buildHarness(
     cloneUpkeep: base.cloneUpkeep,
     retention: base.retention,
     recordingRetention: base.recordingRetention,
+    v1BackupRetention: base.v1BackupRetention,
     runway: bench.runway,
     issuePickup: fleet.issuePickup,
     environments: envs.environments,

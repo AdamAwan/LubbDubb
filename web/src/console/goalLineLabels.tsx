@@ -14,11 +14,11 @@ import { OwnerLabel, type Head } from './goalLineOwners.js';
 
 export const HEAD = 26;
 export const ROW = 30;
-/** The room under a train for its urgent ask's reason, two lines at most. */
-export const REASON = 34;
-/** The room each ask past a train's first takes, stacked one stop per ask. */
-export const STACK = 26;
-export const stackOf = (train: LineTrain): number => Math.max(0, train.asks.length - 1) * STACK;
+/** A row with a second line under its name — the urgent reason, what holds it, its spend. */
+const TALL = 44;
+const hasSub = (why: string | null, goal?: LineGoal): boolean =>
+  why !== null || (goal !== undefined && (goal.held.length > 0 || goal.spend !== null));
+export const rowHeight = (why: string | null, goal?: LineGoal): number => (hasSub(why, goal) ? TALL : ROW);
 
 export const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
@@ -34,12 +34,12 @@ export interface Placed {
   y: number;
   open: boolean;
   parts: { part: LineTrain; y: number; why: string | null }[];
-  /** The urgent ask's reason, written on its own line under the goal's row. */
+  /** The urgent ask's reason, written under the goal's name. */
   why: string | null;
-  /** The module and feature rows drawn above this goal, each with the row it hangs from. */
+  /** The module and feature rows drawn above this goal. */
   heads: Head[];
-  /** Where the goal's feature row stands, which its track runs from. */
-  from: number;
+  /** Under a folded module or feature: only its owner rows are drawn. */
+  hidden: boolean;
 }
 
 function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) => void }): JSX.Element {
@@ -57,79 +57,141 @@ function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) =>
   );
 }
 
+function GoalFold({
+  goal,
+  open,
+  onFold,
+}: {
+  goal: LineGoal;
+  open: boolean;
+  onFold: (key: string, open: boolean) => void;
+}): JSX.Element {
+  if (goal.parts.length === 0) return <i className="cn-gl-fold" />;
+  return (
+    <BareButton
+      usage="escalation.expand"
+      className="cn-gl-fold"
+      aria-expanded={open}
+      aria-label={`${open ? 'Fold' : 'Show'} the parts of ${goal.label}`}
+      onClick={() => onFold(goal.ref, !open)}
+    >
+      <i className={open ? 'fold-caret open' : 'fold-caret'} aria-hidden="true">
+        ›
+      </i>
+    </BareButton>
+  );
+}
+
+/** The goal's second line: the urgent reason, or what holds it; then its spend. */
+function GoalSub({ goal, why }: { goal: LineGoal; why: string | null }): JSX.Element | null {
+  if (!hasSub(why, goal)) return null;
+  return (
+    <span className="cn-gl-line cn-gl-sub">
+      {why !== null ? (
+        <em className="cn-gl-why" title={why}>
+          {why}
+        </em>
+      ) : (
+        <Held held={goal.held} />
+      )}
+      {goal.spend !== null && <em className="cn-gl-spend">{fmtUsd(goal.spend)}</em>}
+    </span>
+  );
+}
+
+function GoalLabel({
+  row,
+  on,
+  onFold,
+  onPick,
+}: {
+  row: Placed;
+  on: boolean;
+  onFold: (key: string, open: boolean) => void;
+  onPick: (row: NeedRow) => void;
+}): JSX.Element {
+  const { goal, open, parts, why } = row;
+  return (
+    <div
+      className={classes(
+        'cn-gl-label',
+        'cn-gl-goal',
+        on && 'cn-on',
+        goal.urgent && 'cn-gl-label-urgent',
+        goal.idle && 'cn-gl-label-idle',
+        goal.snoozed !== null && 'cn-gl-label-snoozed',
+        gold(goal.priority, 'cn-gl-label-priority'),
+      )}
+      style={{ height: rowHeight(why, goal) }}
+    >
+      <span className="cn-gl-line">
+        <GoalFold goal={goal} open={open} onFold={onFold} />
+        <span className="cn-refs">
+          <Ref to={goal.ref} />
+        </span>
+        <Star on={goal.priority} />
+        <GoalTitle goal={goal} onPick={onPick} />
+        {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
+        {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onFold(goal.ref, true)} />}
+        {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
+        {goal.snoozed !== null && <em className="cn-gl-snoozed">{snoozeWords(goal.snoozed)}</em>}
+      </span>
+      <GoalSub goal={goal} why={why} />
+    </div>
+  );
+}
+
+function PartLabel({ part, why, on }: { part: LineTrain; why: string | null; on: boolean }): JSX.Element {
+  return (
+    <div className={classes('cn-gl-label cn-gl-part', on && 'cn-on')} style={{ height: rowHeight(why) }}>
+      <span className="cn-gl-line">
+        <PartName part={part} />
+        <em>{STATE_WORD[part.state]}</em>
+      </span>
+      {why !== null && (
+        <span className="cn-gl-line cn-gl-sub">
+          <em className="cn-gl-why" title={why}>
+            {why}
+          </em>
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function Labels({
   rows,
   selected,
-  onToggle,
+  waiting,
   onPick,
   onFeature,
+  onFold,
 }: {
   rows: readonly Placed[];
   selected: string | null;
-  onToggle: (goal: LineGoal, open: boolean) => void;
+  waiting: ReadonlyMap<string, number>;
   onPick: (row: NeedRow) => void;
   onFeature: (issueNumber: number) => void;
+  onFold: (key: string, open: boolean) => void;
 }): JSX.Element {
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts, heads, why }) => (
-        <div key={goal.ref}>
-          {heads.map((head) => (
-            <OwnerLabel key={head.key} head={head} height={ROW} onFeature={onFeature} />
+      {rows.map((row) => (
+        <div key={row.goal.ref} className="cn-gl-tree">
+          {row.heads.map((head) => (
+            <OwnerLabel
+              key={head.key}
+              head={head}
+              height={ROW}
+              waiting={waiting.get(head.key) ?? 0}
+              onFeature={onFeature}
+              onFold={onFold}
+            />
           ))}
-          <div
-            className={classes(
-              'cn-gl-label',
-              'cn-gl-goal',
-              has(goal) && 'cn-on',
-              goal.urgent && 'cn-gl-label-urgent',
-              goal.idle && 'cn-gl-label-idle',
-              goal.snoozed !== null && 'cn-gl-label-snoozed',
-              gold(goal.priority, 'cn-gl-label-priority'),
-            )}
-            style={{ height: ROW + stackOf(goal) }}
-          >
-            {goal.parts.length > 0 ? (
-              <BareButton
-                usage="escalation.expand"
-                className="cn-gl-fold"
-                aria-expanded={open}
-                aria-label={`${open ? 'Fold' : 'Show'} the parts of ${goal.label}`}
-                onClick={() => onToggle(goal, !open)}
-              >
-                <i className={open ? 'fold-caret open' : 'fold-caret'} aria-hidden="true">
-                  ›
-                </i>
-              </BareButton>
-            ) : (
-              <i className="cn-gl-fold" />
-            )}
-            <span className="cn-refs">
-              <Ref to={goal.ref} />
-            </span>
-            <Star on={goal.priority} />
-            <GoalTitle goal={goal} onPick={onPick} />
-            {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
-            {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onToggle(goal, true)} />}
-            {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
-            {goal.snoozed !== null && <em className="cn-gl-snoozed">{snoozeWords(goal.snoozed)}</em>}
-            {goal.spend !== null && <em className="cn-gl-spend">{fmtUsd(goal.spend)}</em>}
-            <Held held={goal.held} />
-          </div>
-          {why !== null && <div style={{ height: REASON }} />}
-          {parts.map(({ part, why: partWhy }) => (
-            <div key={part.key}>
-              <div
-                className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')}
-                style={{ height: ROW + stackOf(part) }}
-              >
-                <PartName part={part} />
-                <em>{STATE_WORD[part.state]}</em>
-              </div>
-              {partWhy !== null && <div style={{ height: REASON }} />}
-            </div>
-          ))}
+          {!row.hidden && <GoalLabel row={row} on={has(row.goal)} onFold={onFold} onPick={onPick} />}
+          {!row.hidden &&
+            row.parts.map(({ part, why }) => <PartLabel key={part.key} part={part} why={why} on={has(part)} />)}
         </div>
       ))}
     </div>

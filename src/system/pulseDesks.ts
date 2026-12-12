@@ -79,6 +79,7 @@ export interface PulseDeps {
   fleet?: { resumeExpiredParks(): LimitResumeFailure[]; completeExpiredStalls(): string[] };
   retention?: { run(): void };
   recordingRetention?: { run(): void };
+  v1BackupRetention?: { run(): void };
   burn?: SpendBurnDesk;
   cloneUpkeep?: CloneUpkeepDesk;
   escalations?: {
@@ -189,6 +190,7 @@ const ENTRIES = [
     { id: 'stalls', uses: 'fleet', readWorld: false, run: (d) => d.fleet?.completeExpiredStalls() },
     { id: 'retention', pacesItself: true, readWorld: false, run: (d) => d.retention?.run() },
     { id: 'recordingRetention', pacesItself: true, readWorld: false, run: (d) => d.recordingRetention?.run() },
+    { id: 'v1BackupRetention', pacesItself: true, readWorld: false, run: (d) => d.v1BackupRetention?.run() },
   ]),
   ...phase('afterTasks', [{ id: 'reviewWaits', uses: null, readWorld: false, run: (d, at) => foldReviewWaits(d, at) }]),
   ...phase('afterAgents', [

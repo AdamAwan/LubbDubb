@@ -3,8 +3,6 @@ import type {
   TenantCommandOutput,
   GoalWatchDeclaration,
   FaultReports,
-  FilingTargetProbe,
-  IssueFiled,
   RecoveryVerdict,
   UpgradeAction,
   SnoozeTarget,
@@ -252,11 +250,7 @@ export interface CockpitActions {
 
   raiseBug(issueNumber: number, summary: string, title?: string): Promise<void>;
 
-  probeFilingTarget(): Promise<FilingTargetProbe>;
-
   loadFaultReports(): Promise<FaultReports>;
-
-  raiseIssue(title: string, body: string, watch: boolean): Promise<IssueFiled>;
 
   dismissRun(issueNumber: number, note?: string): Promise<void>;
 

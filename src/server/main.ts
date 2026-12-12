@@ -10,10 +10,11 @@ import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
-import { withDeadline } from '../primitives.js';
+import { failure, withDeadline } from '../primitives.js';
 import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
+import { adoptV1Database, finishV1Carry, V1_BACKUP_KEEP_DAYS, type Carry } from '../store/v1Database.js';
 
 // → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
@@ -118,6 +119,29 @@ function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
+function adoptV1(config: Config): { config: Config; carry: Carry } {
+  const carry = adoptV1Database(config.dbPath);
+  if (carry === null) return { config, carry };
+  console.log(
+    carry.copied
+      ? `[lubbdubb] carried v1's database over: ${carry.from} copied to ${carry.to}.`
+      : `[lubbdubb] carrying v1's database over continues: the last boot on ${carry.to} did not finish.`,
+  );
+  console.log('[lubbdubb] starting paused — settle any orphaned runs in the cockpit, then press Resume.');
+  return { config: { ...config, startPaused: true }, carry };
+}
+
+function finishV1(system: System, carry: Carry): void {
+  if (carry === null) return;
+  try {
+    const backup = finishV1Carry(carry, new Date());
+    if (backup !== null)
+      console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in ${V1_BACKUP_KEEP_DAYS} days`);
+  } catch (err) {
+    system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${failure(err)}` });
+  }
+}
+
 function stopDesks(system: System): void {
   system.harness.stop();
   system.localCycles.stop();
@@ -145,7 +169,7 @@ async function bootSystem(config: Config): Promise<System> {
 }
 
 async function main(): Promise<void> {
-  const config = loadDeploymentConfig();
+  const { config, carry } = adoptV1(loadDeploymentConfig());
   const system = await bootSystem(config);
   process.on('uncaughtException', (err) => {
     try {
@@ -223,6 +247,7 @@ async function main(): Promise<void> {
     setTimeout(() => void shutdown(UPGRADE_EXIT_CODE)(), HANDOFF_GRACE_MS);
   };
 
+  if (carry !== null) system.updates.clearIntent();
   const pausedBack = system.updates.restorePause();
   if (pausedBack !== null && pausedBack)
     console.log('[lubbdubb] dispatch is still paused after the upgrade — it was paused before it');
@@ -234,6 +259,7 @@ async function main(): Promise<void> {
 
   system.harness.start();
   await system.harness.runCycle('boot');
+  finishV1(system, carry);
 }
 
 main().catch((err) => {

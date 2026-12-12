@@ -52,6 +52,7 @@ export class StreamJsonSession extends EventEmitter implements AgentSession {
   private limit: RateLimitPark | null = null;
   private limitParked = false;
   private silenceTimer: NodeJS.Timeout | null = null;
+  private exitAnnounced = false;
 
   constructor(
     private readonly spec: AgentSessionSpec,
@@ -78,6 +79,12 @@ export class StreamJsonSession extends EventEmitter implements AgentSession {
     this.setStatus('running');
     this.child.stdout.on('data', (d: Buffer | string) => this.onStdout(d.toString()));
     this.child.on('exit', (code) => this.onExit(code));
+    if (this.child instanceof EventEmitter) this.child.on('error', (err: Error) => this.onLaunchError(err));
+    if (this.child.stdin instanceof EventEmitter) {
+      this.child.stdin.on('error', (err: Error) =>
+        this.emit('output', `Could not write to ${this.spec.command}: ${err.message}\n`),
+      );
+    }
   }
 
   send(text: string): void {
@@ -196,7 +203,15 @@ export class StreamJsonSession extends EventEmitter implements AgentSession {
     this.emit('limited', this.limit);
   }
 
+  private onLaunchError(err: Error): void {
+    if (!['starting', 'running', 'waiting'].includes(this._status)) return;
+    this.emit('output', `Failed to launch ${this.spec.command}: ${err.message}\n`);
+    this.onExit(1);
+  }
+
   private onExit(code: number | null): void {
+    if (this.exitAnnounced) return;
+    this.exitAnnounced = true;
     this.emit('exit', code ?? 0);
     if (this._status === 'killed' || this._status === 'done') return;
     if (this.limit) {

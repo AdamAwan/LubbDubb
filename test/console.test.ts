@@ -30,7 +30,6 @@ const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { ThemeSettings } = await import('../web/src/components/ThemeSettings.js');
 const { ColourField } = await import('../web/src/components/ColourField.js');
 const { ConfigValues } = await import('../web/src/components/ConfigValues.js');
-const { RaiseIssueModal, composeGate, canFile } = await import('../web/src/components/RaiseIssueModal.js');
 const { usageReading, environmentsReading, menuEntries } = await import('../web/src/console/topBarReadings.js');
 
 function view(over: Partial<CockpitView> = {}): CockpitView {
@@ -177,18 +176,22 @@ test('the usage chip is on the top bar, tagged and unlabelled', () => {
   assert.ok(html.includes('cn-usage-sep'), 'the two figures run together with no divider');
 });
 
-test('the bar folds its ways-in behind one menu, and keeps the two gauges out of it', () => {
+test('the bar folds its ways-in behind one menu, and keeps the usage gauge out of it', () => {
   const keys = menuEntries(view(), actions).map((entry) => entry.key);
   assert.deepEqual(
     keys,
-    ['faults', 'launch', 'build', 'env', 'record', 'roadmap', 'config'],
+    ['orchestrator', 'faults', 'build', 'env', 'tenant', 'config'],
     'a way-in went missing from the menu, or arrived in a different order',
   );
 
   const html = render(view());
   assert.ok(html.includes('aria-haspopup="menu"'), 'nothing on the bar opens the menu');
   assert.ok(!html.includes('cn-menu-row'), 'the menu draws its rows before anybody has opened it');
-  assert.ok(html.includes('cn-pill'), 'the usage and local gauges left the strip');
+  assert.ok(html.includes('cn-pill'), 'the usage gauge left the strip');
+  const strip = html.split('</nav>')[1]?.split('cn-body')[0] ?? '';
+  for (const gone of ['Issue!', 'Question?', '>Local<', '>Tenants<', 'cn-env-']) {
+    assert.ok(!strip.includes(gone), `${gone} is back on the bar`);
+  }
 
   for (const entry of menuEntries(view(), actions)) {
     assert.ok(entry.label.length > 0, `the ${entry.key} row has no word`);
@@ -210,26 +213,18 @@ test('an unsaved theme edit marks the Config row and the menu button in front of
   );
 });
 
-test('the two ways out ride the readings, together, online and off', () => {
-  for (const connected of [true, false]) {
-    const html = render(view({ connected }));
-    const asks = /<div class="cn-asks">([\s\S]*?)<\/div>\s*<(?:div|i|span)/.exec(html)?.[1] ?? '';
-    assert.ok(asks.includes('Issue!'), `the file control left the group (connected: ${String(connected)})`);
-    assert.ok(asks.includes('Question?'), `the ask control left the group (connected: ${String(connected)})`);
-    const reads = html.indexOf('cn-reads');
-    assert.ok(reads > 0 && html.indexOf('cn-asks') > reads, 'the pair is drawn outside the readings group');
-  }
-});
-
-test('the bar offers the v2 tabs and the shell draws no pets strip', () => {
+test('the bar offers the v2 tabs, Pets as a paw beside the menu, and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  for (const label of ['Needs you', 'PRs', 'Orchestrator', 'Tickets', 'Insights']) {
+  for (const label of ['Home', 'Needs you', 'PRs', 'Watch', 'Sources', 'Local', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
   }
-  for (const label of ['Overview', 'Work', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
+  for (const label of ['Overview', 'Work', 'Orchestrator', 'Tickets', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
     assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
   }
+  const v = view();
+  const paw = 'aria-label="Pets — the vivarium"';
+  assert.equal(render(v).includes(paw), v.state.pets !== null, 'the paw is drawn exactly where pets are on');
   assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
 });
 
@@ -254,76 +249,6 @@ test('the ident opens the bar, and its logo flat-lines when the link drops', () 
       `the logo's heartbeat does not follow connected=${connected}`,
     );
   }
-});
-
-const COMPOSE_TITLE = 'Write an issue about LubbDubb';
-
-test('the bar offers LubbDubb’s own tracker, online and off', () => {
-  const link = /<a[^>]*href="https:\/\/github\.com\/AdamAwan\/LubbDubb\/issues\/new"[^>]*rel="noopener noreferrer"/;
-  assert.ok(link.test(render(view({ connected: false }))), 'no new-issue link that keeps the opener while offline');
-  assert.ok(render(view({ connected: true })).includes(COMPOSE_TITLE), 'no compose button while connected');
-});
-
-test('the bar composes whenever it is connected, and links out when it is not', () => {
-  const filing = (canFileTickets: boolean, connected: boolean): CockpitView => {
-    const v = view({ connected });
-    return { ...v, state: { ...v.state, config: { ...v.state.config, canFileTickets } } };
-  };
-  const link = /<a[^>]*href="https:\/\/github\.com\/AdamAwan\/LubbDubb\/issues\/new"/;
-
-  for (const canFileTickets of [true, false]) {
-    const composing = render(filing(canFileTickets, true));
-    assert.ok(composing.includes(COMPOSE_TITLE), `no compose button with canFileTickets=${canFileTickets}`);
-    assert.ok(!link.test(composing), 'the external link is drawn beside the compose button');
-
-    const offline = render(filing(canFileTickets, false));
-    assert.ok(
-      link.test(offline) && !offline.includes(COMPOSE_TITLE),
-      `no way out to LubbDubb’s tracker with the socket down and canFileTickets=${canFileTickets}`,
-    );
-  }
-});
-
-test('the compose modal is unusable until the probe has answered', () => {
-  const html = renderToStaticMarkup(
-    createElement(RaiseIssueModal, {
-      probe: () => new Promise<never>(() => undefined),
-      fallbackUrl: 'https://github.com/AdamAwan/LubbDubb/issues/new',
-      onSubmit: () => Promise.reject(new Error('not reached')),
-      onClose: () => undefined,
-    }),
-  );
-  assert.equal(html.match(/<(?:input|textarea)[^>]*disabled/g)?.length, 2, 'title and body');
-  assert.ok(/<button[^>]*disabled[^>]*>raise issue<\/button>/.test(html), 'the submit must start dead');
-  assert.ok(decode(html).includes('checking where this would go'), 'and must say why it is waiting');
-});
-
-test('the probe decides three readings, and only one of them can file', () => {
-  assert.equal(composeGate(null), 'checking');
-  assert.equal(
-    composeGate({ available: true, reason: null, watchable: false, target: 'AdamAwan/LubbDubb', identity: 'octocat' }),
-    'ready',
-  );
-  assert.equal(
-    composeGate({ available: false, target: null, identity: null, reason: 'gh is logged out' }),
-    'unavailable',
-  );
-
-  assert.equal(canFile('ready', 'a title', 'a body'), true);
-  for (const [title, body] of [
-    ['', 'a body'],
-    ['a title', ''],
-    ['   ', 'a body'],
-    ['a title', '\n  '],
-  ] as const) {
-    assert.equal(
-      canFile('ready', title, body),
-      false,
-      `submit live on title=${JSON.stringify(title)} body=${JSON.stringify(body)}`,
-    );
-  }
-  assert.equal(canFile('checking', 'a title', 'a body'), false);
-  assert.equal(canFile('unavailable', 'a title', 'a body'), false);
 });
 
 test('the recovery banner sits outside the situation area', () => {
@@ -1073,10 +998,13 @@ test('a goal with no measured spend draws no spend row rather than $0.00', () =>
   assert.ok(!unmeasured.includes('$0.00'), 'null is "never measured", not zero');
 });
 
-test('an unwell environment reads on the bar, and no card draws it', () => {
+test('an unwell environment reads in the menu, lights its dot, and no card or chip draws it', () => {
   const v = view();
   const html = render(v);
-  assert.ok(html.includes('cn-env-ill'), 'the bar does not carry the unwell environment');
+  const env = menuEntries(v, actions).find((entry) => entry.key === 'env');
+  assert.equal(env?.tone, 'ill', 'the menu does not carry the unwell environment');
+  assert.ok(html.includes('cn-menu-flag'), 'the menu button does not say something inside wants a look');
+  assert.ok(!html.includes('cn-env-ill'), 'the strip is drawing an Env chip again');
   assert.ok(!html.includes('<h3>Environments'), 'the overview is still drawing the card');
 });
 
@@ -1273,16 +1201,15 @@ test('each tab replaces the last, and a selected goal outranks every one of them
 
 test('the work graph is a panel reached from the bar, not a nav destination', () => {
   const nav = render(view()).split('</nav>')[0] ?? '';
-  for (const label of ['Tickets', 'Insights']) {
+  for (const label of ['Watch', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `the nav is missing ${label}`);
   }
   assert.ok(!nav.includes('>Obstacles'), 'the obstacle board was removed, and its tab with it');
-  assert.ok(!nav.includes('>Record'), 'the record is not a nav destination — it is the Record reading');
+  assert.ok(!nav.includes('>Record'), 'the record is not a nav destination');
   assert.ok(
-    menuEntries(view(), actions).some((entry) => entry.key === 'record'),
-    'and the bar carries the way to it',
+    !menuEntries(view(), actions).some((entry) => entry.key === 'record'),
+    'the record opens from its address, not the menu',
   );
-  assert.ok(render(view()).includes('aria-haspopup="menu"'), 'with nothing on the bar to open the menu it is in');
 
   const panel = render(view({ consolePanel: 'record' }));
   assert.ok(panel.includes('The record'), 'the panel names itself');
@@ -1430,19 +1357,52 @@ test('the environments row is absent, not zeroed, where no environment declares 
   assert.equal(env.tone, 'ill', 'wearing the tint its worst reading earns');
 });
 
-test('the chip is absent while every environment is well, and while none declares a check', () => {
+test('the Tenant row is quiet idle, names a running command, and is absent with none declared', () => {
   const v = view();
-  const envs = (readings: EnvironmentHealthReading[]): string =>
-    render({ ...v, state: { ...v.state, environmentHealth: readings } });
+  const tenantRow = (commands: CockpitView['state']['tenantCommands']) =>
+    menuEntries(
+      { ...v, now: Date.parse('2026-05-02T10:12:00.000Z'), state: { ...v.state, tenantCommands: commands } },
+      actions,
+    ).find((e) => e.key === 'tenant');
+  const staging = { environment: 'staging', ensureTenant: null, reseed: './reseed.sh', preparation: null };
+  assert.equal(tenantRow([]), undefined, 'no tenant command, no row');
+  const idle = tenantRow([staging]);
+  assert.ok(idle?.quiet === true && idle.value === '1', 'one configured command, idle');
+  const running = tenantRow([
+    {
+      ...staging,
+      preparation: {
+        environment: 'staging',
+        tenant: null,
+        startedAt: '2026-05-02T10:00:00.000Z',
+        finishedAt: null,
+        ok: null,
+        detail: null,
+        call: 'reseed',
+        launchedAt: '2026-05-02T10:00:00.000Z',
+      },
+    },
+  ]);
+  assert.equal(running?.value, 'reseeding staging · 12m');
+  assert.equal(running?.quiet, false);
+});
 
-  assert.ok(!envs([]).includes('cn-env-'), 'no environment health, no chip');
-  assert.ok(!envs([envRead({ environment: 'liveUk' })]).includes('cn-env-'), 'a well environment says nothing');
-  assert.ok(
-    envs([envRead({ environment: 'liveEu', state: 'unknown', detail: 'exit 127' })]).includes('cn-env-watch'),
+test('the Env row is quiet while every environment is well, and absent while none declares a check', () => {
+  const v = view();
+  const envRow = (readings: EnvironmentHealthReading[]) =>
+    menuEntries({ ...v, state: { ...v.state, environmentHealth: readings } }, actions).find((e) => e.key === 'env');
+
+  assert.equal(envRow([]), undefined, 'no environment health, no row');
+  const well = envRow([envRead({ environment: 'liveUk' })]);
+  assert.ok(well?.quiet === true && well.tone === null, 'a well environment says nothing');
+  assert.equal(
+    envRow([envRead({ environment: 'liveEu', state: 'unknown', detail: 'exit 127' })])?.tone,
+    'watch',
     'a check that could not answer went quiet',
   );
-  assert.ok(
-    envs([envRead({ environment: 'testUk', state: 'unhealthy', tier: 'red' })]).includes('cn-env-ill'),
+  assert.equal(
+    envRow([envRead({ environment: 'testUk', state: 'unhealthy', tier: 'red' })])?.tone,
+    'ill',
     'an outage must be impossible to miss',
   );
 });

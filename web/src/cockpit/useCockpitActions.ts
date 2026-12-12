@@ -37,7 +37,7 @@ export function useCockpitActions(
       ...buildActions(then),
       ...petActions(then),
       ...humanTaskActions(then),
-      ...filingActions(then, requery),
+      ...filingActions(then),
       ...placeActions(go),
       ...configFixActions(undoable.current, setAppliedFixes),
       fetchWorkSubtree: (ref) => api.getWorkSubtree(ref),
@@ -212,16 +212,10 @@ function humanTaskActions(then: Then) {
   } satisfies Partial<CockpitActions>;
 }
 
-function filingActions(then: Then, requery: Requery) {
+function filingActions(then: Then) {
   return {
     raiseBug: (n, summary, title) => then(api.raiseBug(n, summary, title)),
-    probeFilingTarget: () => api.probeFilingTarget(),
     loadFaultReports: () => api.faultReports(),
-    raiseIssue: async (title, body, watch) => {
-      const filed = await api.raiseIssue(title, body, watch);
-      await requery();
-      return filed;
-    },
   } satisfies Partial<CockpitActions>;
 }
 

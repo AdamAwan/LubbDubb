@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { demoAnswer, storyStep } from '../scripts/demoWorld.js';
-import type { AppState } from '../web/src/types.js';
+import type { AppState, LocalQueuePayload } from '../web/src/types.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
 import { demoReading, demoRoutes, demoStory } from './support/demoRoutes.js';
 import {
@@ -39,6 +39,7 @@ const PAGE_READS = [
   '/api/setup',
   '/api/plugin',
   '/api/insights',
+  '/api/local-queue',
   '/api/signals',
   '/api/standups',
   '/api/supervisor/feed',
@@ -83,7 +84,7 @@ test('without the story cookie the demo is the plain world', (t) => {
   assert.deepEqual(story(0, '/api/inbox').body, ask('GET', '/api/inbox').body);
 });
 
-for (let step = 1; step <= 11; step++) {
+for (let step = 1; step <= 12; step++) {
   test(`the story answers every page read at step ${step}`, () => {
     for (const path of ['/api/state', ...PAGE_READS]) assert.equal(story(step, path).status, 200, path);
   });
@@ -95,7 +96,14 @@ test('each step of the story that needs a person opens Needs you on #333', () =>
   assert.equal(firstAsk(3)?.id, 'esc-story');
   assert.equal(firstAsk(4)?.id, 'intake:issue:333');
   assert.equal(firstAsk(5)?.id, 'esc-3');
-  assert.equal(firstAsk(9)?.id, 'hum-story');
+  assert.equal(firstAsk(10)?.id, 'hum-story');
+});
+
+test('the story runs #333 on this machine before it merges', () => {
+  const queue = story(8, '/api/local-queue').body as LocalQueuePayload;
+  assert.equal(queue.running?.goal, 333);
+  assert.ok(queue.running.captures.length > 0);
+  assert.equal((ask('GET', '/api/local-queue').body as LocalQueuePayload).running?.goal, 390);
 });
 
 test('the story moves #333 from its plan to merged', () => {
@@ -103,5 +111,5 @@ test('the story moves #333 from its plan to merged', () => {
     (story(step, '/api/state').body as AppState).planParts.filter((p) => p.planId === 'plan-333').map((p) => p.status);
   assert.deepEqual(parts(2), []);
   assert.deepEqual(parts(6), ['dispatched', 'ready', 'ready']);
-  assert.deepEqual(parts(8), ['merged', 'merged', 'merged']);
+  assert.deepEqual(parts(9), ['merged', 'merged', 'merged']);
 });

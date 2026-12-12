@@ -487,7 +487,7 @@ once.
 | `blended`                                                | whether the Pets page draws blended pets                                                                                                                                                                                                                                                  |
 | `band` / `steady` / `esort` / `eshow` / `etext`          | the Errors tab's band, its folded groups, its order, its filter and its text → [app-errors](app-errors.md#in-the-cockpit)                                                                                                                                                                 |
 | `wfilter`                                                | which goals the Watch tab draws                                                                                                                                                                                                                                                           |
-| `nask` / `nfold` / `nopen` / `nshut`                     | Needs you's ask in front, whether it is folded, and the line's goals opened and folded → [needs-you](needs-you.md#where-the-page-is)                                                                                                                                                      |
+| `nask` / `nfold` / `nopen` / `nshut`                     | Needs you's ask in front, whether it is folded, and the line's goals, features and modules opened and folded → [needs-you](needs-you.md#where-the-page-is)                                                                                                                                |
 | `fgoal` / `ov` / `oc` / `ot` / `sv` / `ss` / `src`       | the feed, Orchestrator and Sources picks → [feed](feed.md)                                                                                                                                                                                                                                |
 
 **The query string rather than the path**, for three reasons that are one reason — nothing else has to
@@ -3654,23 +3654,24 @@ lands somewhere else entirely, so Back returns to the filter and the list re-rea
 The bar's tabs are [feed](feed.md#navigation)'s list, and how the bar fits one line is
 [look](look.md#the-top-bar).
 
-The strip carries the ident, the nav, the fleet gauge, the two ways off it to a tracker, the [**Env**](#the-environments-gauge)
-chip where there is an outage to report, **two
-gauges** — [Usage](#the-usage-chip) and **Local**, in one pill, with a third **tenant** half where an
-environment declares a tenant command ([remote-validation](remote-validation.md#where-an-operator-sees-it)) — and a **menu** holding the
-ways-in that are not gauges (`menuEntries`, `web/src/console/topBarReadings.ts`): [**Env**](#the-environments-gauge),
-**Roadmap** ([roadmap](roadmap.md)), **Faults**, **Launch**, [**Build**](#the-build-gauge),
-[**Record**](#the-record-panel) and **Config**. Each is one subject stated once. None reaches `api.js`:
-every one is a method on `CockpitActions`, and the fleet cap is the shared `FleetControl`, which is
-already on that seam.
+The strip carries, left to right, the ident (with [the listen mark](#the-listen-mark) under its wordmark), the
+nav, the fleet gauge, the [Usage](#the-usage-chip) gauge, a **paw** that opens the
+[Pets page](pets.md#the-pets-page) where pets are on, and a **menu** holding the ways-in that are not
+gauges (`menuEntries`, `web/src/console/topBarReadings.ts`): **Orchestrator**, **Faults**,
+[**Build**](#the-build-gauge), [**Env**](#the-environments-gauge), **Tenant**
+([remote-validation](remote-validation.md#where-an-operator-sees-it)) and **Config**. Each is one
+subject stated once. None reaches `api.js`: every one is a method on `CockpitActions`, and the fleet cap
+is the shared `FleetControl`, which is already on that seam.
 
-**The cut between the strip and the menu is what a reading is _for_, not what it costs to draw.** Usage
-and Local are numbers that move on their own and are glanced at on every pulse. The ones behind the
-button are counts that are usually zero (Faults, Launch), a state that is `current` nearly all its life
-(Build, Env) and surfaces that are aimed at rather than read (Roadmap, Record, Config) — and spread across
-the strip they would wrap the bar to two rows at laptop widths. Folded, each keeps its count and
-its sentence; what the fold could have cost — noticing a fault or a waiting upgrade without opening
-anything — is bought back by the **dot on the button**, which appears whenever a row inside has a tint.
+**The strip holds the pages work happens on and the one number that moves on its own; everything else
+is in the menu.** The bar once also carried the tracker's two ways off it (`Issue!`, `Question?`), an
+**Env** chip, the listen pill, and **Local** and **tenant** gauges beside Usage — so many things at the
+top that none of them read as the one to look at. Usage stays because it is glanced at on every pulse.
+Local is a tab ([local-queue](local-queue.md#in-the-cockpit)), and the tab is also the way to what is
+running locally. Folded into the menu, each reading keeps its count and its sentence; what the fold could
+have cost — noticing a fault or a waiting upgrade without opening anything — is bought back by the
+**dot on the button**, which appears whenever a row inside has a tint. The Launch, Record and Roadmap
+panels are in neither: each opens from its address (`?panel=launch`, `?panel=record`, `?panel=roadmap`).
 
 **The fleet gauge holds the pulse countdown, beside the pause control** (`.cn-cap`, `.cn-countdown`).
 The two are one subject: Pause is the control that stops the next dispatch decision from happening, and
@@ -3705,6 +3706,17 @@ antenna tip and heartbeat `--cn-red`. It therefore follows every preset — a da
 one on Dark — with no colour of its own. The wordmark is `Lubb` in the ink and `Dubb` in `--cn-red`, at
 16px and weight 800.
 
+### The listen mark
+
+**Whether a Claude chat is listening is a line under the wordmark** (`ListenMark`,
+`web/src/console/listenControls.tsx`): a dot and two words, green _Claude listening_, blue _Claude
+working_, grey _Claude off_ — the dot beating while a chat is there. What it is working on is not said:
+the heading on Needs you says that. _Claude off_ is a button opening the box that starts the listen loop
+([needs-you](needs-you.md#the-listen-mark)). The logo glows with it — steady green while a chat
+listens, blue and breathing while it works, no glow while none does (steady under reduced motion) — so
+the state reads from across the room as well as up close. A bare dot on the logo's corner was tried
+first and was too easy to miss.
+
 **The logo is the link lamp.** While the socket is up the heartbeat runs along the mouth and the antenna
 blinks; when it drops, the mouth is a flat line and nothing moves. The name's `title` says which state
 it is in. Under
@@ -3717,15 +3729,14 @@ artwork for elsewhere (the README) is in `docs/brand/`.
 
 ### The bar's menu
 
-One button (`BarMenu`, `TopBar.tsx`; `.cn-menu-wrap`, `.cn-menu`, `.cn-menu-row`) and the seven
-ways-in behind it, in reading order: Env, Roadmap, Faults, Launch, Build, Record, Config. Every row
-is a glyph, a word and — where it has one — a value, drawn at the right-hand edge so seven rows of
-different word lengths still read as one column of numbers.
+One button (`BarMenu`, `TopBar.tsx`; `.cn-menu-wrap`, `.cn-menu`, `.cn-menu-row`) and the ways-in
+behind it, in reading order: Orchestrator, Faults, Build, Env, Tenant, Config — Env only where an
+environment declares a health check, Tenant only where one declares a tenant command. Every row is a
+glyph, a word and — where it has one — a value, drawn at the right-hand edge so rows of different word
+lengths still read as one column of numbers.
 
-**Env is in here _and_ on the strip**, which is the one reading that is both, and the two are not the
-same question: the chip is _is something broken_ and is drawn only when it is, and the row is _what did
-every environment say_, which is where an operator goes to confirm that nothing is. Both open the one
-panel. → [the Environments gauge](#the-environments-gauge)
+**Env is only in here.** The row is both questions at once: its tint says _is something broken_, and
+lights the menu's dot, and opening it says _what did every environment say_. → [the Environments gauge](#the-environments-gauge)
 
 **Every row names itself in words, and that is the difference between here and a rack.** A glyph in a
 fixed slot on a row somebody is already reading can go wordless — the agent mark is the icon
@@ -3753,97 +3764,13 @@ unmounts with the connection.
 
 **`menuEntries` is exported for `test/console.test.ts`**, as `usageReading` and `environmentsReading`
 are, and for a reason the fold shares with neither: the rows are behind a button, so a rendered bar says
-nothing about whether the list that fills them is right. So assertions about Faults, Launch, Env
-and Record read the fold, not the bar's markup.
+nothing about whether the list that fills them is right. So assertions about Faults, Env and
+Tenant read the fold, not the bar's markup.
 
-**Record and Config are in here rather than in the nav, and it is one rule keeping both out**: the nav
-is the surfaces work happens **on**, so a tab beside the others would say the archive is somewhere work
-happens and configuration is something you do rather than the thing you set up once. Record has a
-second reason of its own — a selected goal outranks every tab, so as a tab the record could not be read
-beside the goal that sent you looking for it.
-
-**The two ways off this bar to a tracker ride the readings' end, together** (`Asks`, `.cn-asks`), and
-`Issue!` has two faces onto _one_ destination. Connected it is a button opening a compose modal and the
-issue is created directly; offline it is `↗ Issue!`, an external link. They sit
-with the readings rather than against the wordmark because that is where every control on this strip
-is — the wordmark's job is to say where you are — and because inheriting the ident's 600 read them as a
-second half of the product name. They move as a **group**, so the pair cannot come apart when the strip
-wraps: the cheaper offer is only offered first while it is beside the other one.
-
-**Beside it is the Claude Code hand-off, which answers instead of filing.** Most of what reaches the tracker
-as a complaint about the fleet is not a fault in it — it is _why has this not moved_, which the
-harness's own record settles in a sentence, and which nobody asks if asking means opening a client,
-finding the checkout and remembering the skill. The control is that, as a link: a
-`DesktopLink` (`questionPrompt`, `web/src/cockpit/desktopLink.ts`) carrying `/lubbdubb:fleet ` and
-the checkout the fleet works on, so the operator's own Claude Code opens with the skill in the
-composer and the cursor after it. It carries **no argument**, unlike the four hand-offs drawn beside
-the thing they address: this one is drawn beside the wordmark, before the operator has decided which
-goal the question is about. It names `fleet`, the skill for a question with no goal in it, because
-there is no one skill to route on the words: a plugin skill is reachable only by its
-namespaced name, so a bare `/lubbdubb ` reaches nothing ([tool-channel](tool-channel.md#the-plugin)). Unsent for `Ask`'s reason one step
-further along: there is not even a subject yet.
-
-**It does not say _Open in Claude Code_.** It says **`Question?`**. A link drawn beside the thing it
-opens is named for the destination ([below](#opening-the-operators-own-claude-code)) — but this one
-opens nothing in particular. Named for the destination it would describe the mechanism and leave the offer
-unmade: a developer's control parked between `Issue!` and the usage meters, rather than the invitation to ask
-_why has this not been picked up_ that it is. The questions it is for are in the title, which is the
-only place a label of one word can put them.
-
-It sits beside `Issue!` because the two are the same moment — something looks wrong — and the cheaper
-reading of it should be the one nearer to hand. Unconditional, like every other deep link, and with
-the command in its title for the operator whose machine the link cannot reach.
-
-**Both are drawn as the [control kit](#the-headers-controls)'s control, a glyph and one word each** —
-`ControlButton` connected, `ExtLink` with `control` offline, `DesktopLink` with the same flag beside
-them, all three wearing `.cn-tgl`, the same kit as the goal header's `Open in Claude Code ↗` and
-`Open ticket ↗`: filled, glyphed and one kit throughout, so they read as controls rather than as a run of
-small print on a strip of readings — the whole failure for a control whose value is being noticed at
-the moment something looks wrong. The flag is a boolean on each of the two link components rather than
-a class handed in, for the reason a tone is: `.btn` and `.cn-tgl` are two kits, and a `className` that
-mixes them draws a border inside a border. The punctuation carries the difference between them,
-because that is the difference: one files, one asks.
-
-**The chrome is the button kit, not a wrapper rule.** The offline face is `ExtLink`, and a rule naming
-`.ext-ref` is the one thing this stylesheet is [tested not to do](#tokens); a wrapper dressing the
-group would also draw a pill inside a pill around a `DesktopLink` already wearing
-[the button](#the-button). The seam is a look prop on each link — `control` on both `ExtLink` and
-`DesktopLink` — so the group is layout and nothing else, and the question wears no accent edge: a tone
-is the one thing `className` on a button may not carry.
-
-**Both faces of `Issue!` go to LubbDubb's own repository, and neither follows
-`github.owner`/`github.repo`**. Those name the repo the fleet _works on_, which is LubbDubb's only while it is dogfooding itself.
-A fault in the cockpit belongs on the cockpit's tracker whatever repo the deployment is pointed at,
-never in a customer's backlog. The fallback URL
-is a constant in `TopBar.tsx` and lands on the _form_ rather than the repo or the issue list, because the
-feature is the number of clicks between noticing something and having written it down; the modal reaches
-the same repository through `POST /api/issues`, which files with the operator's own `gh` login
-([integrations](integrations.md)).
-
-**The compose modal is gated twice, and every refusal lands on that link**. One cut
-is made before it opens, and it is `view.connected` alone: a modal that posts to this harness's own
-server has nothing to post to with the socket down, which is precisely when an operator has something to
-report. `config.canFileTickets` is deliberately _not_ in this gate — it says whether the tracker
-the fleet is pointed at accepts new items, which has nothing to do with where this goes, so an
-Azure deployment and a read-only tracker both compose. The second cut is live: the modal fires
-`GET /api/issues/filing-target` on mount and **holds the title and body disabled until it answers**,
-because the byline is not the harness's credential but whichever account `gh` is signed in as. So the
-head names the target and that identity — `AdamAwan/LubbDubb as octocat` — before a word can be typed,
-and a probe that answers `available: false`, or that cannot be reached at all, shows the CLI's own reason
-and offers the external form. → [integrations](integrations.md), [http-api](http-api.md)
-
-Three rules the modal keeps. The submit is dead until **both** fields are non-empty, trimmed, which is
-the rule `RaiseIssueBody` enforces rather than a second opinion about it. A failed post keeps the modal
-open with the text intact and quotes the server's refusal — losing what the operator just typed is the
-one outcome here worth writing code to prevent. And the watch label is an **opt-in checkbox, off by
-default, drawn only where the probe says `watchable`**: it is what makes the fleet pick an issue up, so a
-checked box would mean agents are working a thought before its author has finished reading it back — and
-on any deployment but the dogfooding one the report lands in a tracker these agents never sweep, where
-the box would be a promise nothing keeps. The done state is an external link to the new issue rather than
-a `<Ref>`, for the same reason the wire carries a URL: `issue:<n>` resolves against the fleet's tracker,
-which is the one place this did not go. The open state is local `useState` and not `Place`, for
-`GoalPage`'s reason — a half-typed report is not somewhere you can come back to, so it is not somewhere
-the URL should be able to send you.
+**Orchestrator and Config are in here rather than in the nav, and it is one rule keeping both out**: the
+nav is the surfaces work happens **on**. The orchestrator's page is the record of what it decided, read
+when something needs explaining rather than worked from, and configuration is the thing you set up
+once.
 
 **What is on the bar is what a glance can settle** — counts of things waiting on a person, and the
 state of this build. Spend and what the fleet landed are readings an operator goes to, on
@@ -3859,9 +3786,6 @@ Three rules hold them:
 - **A zero count mutes a reading; it never removes it.** The gauge staying put is what lets an operator
   glance at the same spot every time rather than hunting for a control that reflows when its number
   happens to hit zero.
-- **Launch counts the queue, not the history.** A launched brief that has been dispatched is an
-  agent in the Fleet, and counting it here would have the reading climb as work starts rather than as
-  it waits.
 
 **Which panel is in front is one value**, `ConsolePanel`, not a boolean each: a boolean per panel
 admits far more states than there are, and two panels in front at once is not something this layout can
@@ -3896,16 +3820,8 @@ so it costs the strip no width and does not move the figures off the baseline th
 (`.cn-usage-win em`). Between the two is a faint `/` (`.cn-usage-sep`), which separates and does not
 measure.
 
-**Usage and Local are one pill** (`.cn-pill`, `.cn-pill-sep`), the fleet gauge's argument applied to
-the other two readings that are about the operator's own situation rather than about the work — what
-the allowance has left, and whether anything is up on this machine. Each is two or three characters
-wide, and two boxes around six characters would be more chrome than reading. The **tenant chip** joins
-them as a third half on a deployment that declares an `ensureTenant` or a `reseed`, and is absent on one
-that does not — it is the same kind of reading, whether a command is running against an environment
-on the operator's behalf. Each half keeps its **own
-button**, because they open different surfaces; what they lose is the border, the padding and the
-chevron. `.cn-sub` is (0,2,0) through the pill, which is how it beats the usage tone classes' border and
-background: inside the pill a tint is the value's, never a second box around it.
+**Usage is the strip's one gauge of the operator's own situation**, in a pill (`.cn-pill`). It once
+shared that pill with **Local** and a **tenant** half; both left the strip ([the top bar](#the-top-bar-and-the-panels)).
 
 **Five-hour left, weekly right, always — the weight says which one bites.** Ordering the pair by which
 is worse is the one thing this chip must not do: the bar is the row an
@@ -3967,16 +3883,11 @@ nothing, so borrowing it would say something untrue — and after the second tim
 
 The only reading on the bar about the world the work ships into rather than about the fleet or this
 build: whether any environment's health check says something out there is broken
-([environments](environments.md#is-the-environment-well)). It sits **beside the fleet cap**, which is the same
-gauge one step out — what the fleet is allowed to do, when it next gets to decide, and whether where it
-ships is up.
+([environments](environments.md#is-the-environment-well)). It is the menu's **Env** row.
 
-**It draws only while something is not well, and that absence is the healthy reading.** The one
-departure from this bar's rule that a quiet reading is dimmed rather than removed, and it earns the exception the way nothing else here would: an environment is
-well nearly all of its life and there is nothing to do about it when it is. What an operator wants from
-it is the outage. `unknown` counts as
-not-well and draws: it is not a claim that anything is right, and folding it into the healthy silence
-is the one way this chip could hide an outage.
+**The row is quiet while every environment is well, and tinted while one is not**, which lights the
+menu's dot. `unknown` counts as not-well and tints: it is not a claim that anything is right, and folding
+it into the healthy silence is the one way this reading could hide an outage.
 
 **The value is a count and a word, never a bare number**: `1 red`, `2 not well`, `1 no answer`,
 `4 well`. `Env 1` would leave an operator hunting for which of three quite different things it meant,
@@ -3985,19 +3896,18 @@ the _worst_ word rather than of every environment that is not well, so `2 red` a
 up into one figure describing neither.
 
 The fold is `environmentsReading` in `topBarReadings.ts`, exported for `test/console.test.ts` exactly as
-`usageReading` is, because it is the whole of the chip's judgement. Its ranking is the card's tones read
+`usageReading` is, because it is the whole of the row's judgement. Its ranking is the card's tones read
 as an ordering: an **untiered `unhealthy` ranks with a red**, since an unstated severity is not a reason
 to rank an outage below one that stated it, and `unknown` sits below both — it is not a claim that
 anything is wrong — and above `healthy`, since it is not a claim that anything is right. Red and an
 untiered unhealthy take `.cn-env-ill`; an orange and an `unknown` take `.cn-env-watch`, told apart by
 the word beside them rather than by a third colour claiming an answer the check did not give.
 
-**Absent, not zeroed, where no environment declares a check**: a reading of `0 well` on a deployment that configured none announces a feature as broken. That
-holds for the menu row as well as the chip, and `test/console.test.ts` asserts the row on the fold and
-the chip on the rendered bar, in all three of the chip's arms: no check declared, every check well, and
-an outage.
+**Absent, not zeroed, where no environment declares a check**: a reading of `0 well` on a deployment that configured none announces a feature as broken. There
+is then no row, and `test/console.test.ts` asserts the row on the fold in its three arms: no check
+declared, every check well, and an outage.
 
-**Both open the Environments panel** (`EnvironmentsPanel`, `web/src/console/EnvironmentsPanel.tsx`) —
+**It opens the Environments panel** (`EnvironmentsPanel`, `web/src/console/EnvironmentsPanel.tsx`) —
 one row per environment, the word it is in, how long it has been that word, when it was last read, and
 the check's own sentences behind the row's marker, drawn verbatim. One panel for the two ways in,
 because two surfaces drawing one check's sentences are two places for them to disagree.
@@ -4019,7 +3929,8 @@ The panels open from the bar, and the ask panel opens from an ask row ([the ask 
   own new-issue form, prefilled, so the operator reads it once more before it is filed) and **Copy to
   send to the owner**. What may leave the machine is decided on the server, never here
   ([observability](observability.md#reporting-a-fault-to-lubbdubb)).
-- **Launch** — the shared `LaunchPanel` and `SchedulePanel` together, since a recurrence is the same
+- **Launch** — opened from its address (`?panel=launch`) — the shared `LaunchPanel` and
+  `SchedulePanel` together, since a recurrence is the same
   act with a `when` attached: a firing writes the identical job the composer writes, into the identical
   queue drawn below both. There is no event injector: a real run against a fake provider is still a real
   run, and a panel that lies to the harness there is a way to lie to yourself about what it is
@@ -4085,11 +3996,9 @@ are not rendered at all — one `Off the air` card in their place, saying that t
 and that the console returns by itself. `test/console.test.ts` asserts that no gauge and no situation
 area survive the drop.
 
-**The ident survives it whole, tracker link included.** `Ident` is one component drawn by both arms of
-`TopBar` — the logo flat-lining is the only difference — because a socket that just went down is a
-moment an operator has something to report, and a way to report it that is only there while the harness
-is healthy is missing exactly then. Both arms are asserted, since the offline one is the return a change
-to the bar forgets.
+**The ident survives it.** `Ident` is one component drawn by both arms of `TopBar` — the logo
+flat-lining, and the listen line gone, are the only differences. Both arms are asserted, since the
+offline one is the return a change to the bar forgets.
 
 ## The Bot PRs tab
 
@@ -5880,15 +5789,10 @@ it has no token of its own.
 
 ## Running locally
 
-A **Local** reading in the top bar's `cn-reads` row, quiet when nothing is up and carrying the goal's
-number when something is, opening the running-locally panel
-([local-runs](local-runs.md#the-cockpit)). The number goes amber (`cn-stale`) when the environment is behind
-the tip of its own branch: the code on the glass is old, and the panel has a control for it.
-
-A reading rather than a nav tab, and the distinction is the one `TABS` is built on: the nav is the
-surfaces work happens on, and this is a state of the operator's own machine. The **number** is the
-value because that is the question — "running" alone leaves somebody opening the panel to find out
-whether it is the goal they are looking at, which is the only thing they wanted to know.
+The running-locally panel opens from the **Local** tab's _Running locally_ button while the local queue
+is off or cannot be read ([local-runs](local-runs.md#the-cockpit)); with the queue on, the tab is the queue and takes its
+place. The top bar once carried a **Local** reading for it, which went with the bar's tidy: one way to
+the machine's own work, the tab, rather than a tab and a chip.
 
 `'localRun'` is a member of `ConsolePanel`, so the panel is a **place**: it survives a reload and the
 back button steps out of it, exactly as every other panel does. It draws a card and two folds rather
@@ -5924,8 +5828,7 @@ prompt there instead of opening one — [needs-you](needs-you.md#every-claude-bu
 **The label names the destination unless the act is something else.** `label` defaults to **Open in
 Claude Code**, which is what a link drawn beside the thing it opens says: naming the destination ends
 the argument about which verb each site deserves, and keeps one word for one act. A site whose act is
-not _open the thing I am looking at_ names the act — the top bar's **Question?**, which addresses
-nothing ([above](#the-top-bar-and-the-panels)), **Make a ticket**, **Discuss in Claude**, **Check my
+not _open the thing I am looking at_ names the act — **Make a ticket**, **Discuss in Claude**, **Check my
 description**, **Set it up with Claude Code**, **Start listen loop**. What still differs between call
 sites is what the session **arrives with** (`prompt`) and what it **does** (`explain`).
 

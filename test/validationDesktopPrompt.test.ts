@@ -12,7 +12,6 @@ import {
   desktopDeepLink,
   discussPrompt,
   localRunPrompt,
-  questionPrompt,
 } from '../web/src/cockpit/desktopLink.js';
 import { repoPath, repoText } from './support/paths.js';
 
@@ -23,7 +22,6 @@ const { ControlBar, ControlGroup } = await import('../web/src/components/control
 
 const SOURCE = repoText('web/src/components/validationCheckRows.tsx');
 const GOAL_PAGE = repoText('web/src/console/GoalPage.tsx');
-const TOP_BAR = repoText('web/src/console/TopBar.tsx');
 
 const desktop = (props: { folder: string; prompt: string; explain: string; ready?: string }): string =>
   renderToStaticMarkup(createElement(DesktopLink, { ...props, usage: 'validation.open' }));
@@ -112,27 +110,6 @@ test('the control sits with the hand-over, on a check nobody has answered yet', 
   assert.ok(SOURCE.includes(anchor), 'the four readings are offered on an unrun check and on a captured one');
   assert.ok(unrun.includes('<DesktopLink'), 'the desktop hand-off is drawn there');
   assert.ok(unrun.includes('Hand to the fleet'), 'beside the fleet hand-over');
-});
-
-test('the bar’s question control prefills the skill and nothing else', () => {
-  assert.equal(questionPrompt(), '/lubbdubb:fleet ');
-
-  const html = desktop({
-    folder: '/home/you/shop',
-    prompt: questionPrompt(),
-    explain: 'which answers it.',
-    ready: 'waiting for your question',
-  });
-  assert.match(html, /title="Opens your own Claude Code with &quot;\/lubbdubb:fleet&quot; waiting for your question, /);
-
-  assert.ok(
-    /<DesktopLink[\s\S]*?prompt=\{questionPrompt\(\)\}/.test(TOP_BAR),
-    'the top bar links to the question prompt',
-  );
-  assert.ok(
-    /<DesktopLink[\s\S]*?folder=\{view\.state\.config\.desktopFolder\}/.test(TOP_BAR),
-    'and opens it on the repository the fleet works on',
-  );
 });
 
 test('a hand-off inside a control row wears the control kit, not the button', () => {

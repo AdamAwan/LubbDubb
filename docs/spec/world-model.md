@@ -171,19 +171,19 @@ exactly the bug the closed-PR list exists to fix.
 
 A tracker issue or work item — the thing that becomes a PR.
 
-| Field                     | Meaning                                                                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `number`, `title`, `body` | Identity and content.                                                                                                                      |
-| `labels`                  | All labels/tags. Drives the watch gate and label-encoded priority.                                                                         |
-| `labelsAddedByViewer?`    | The subset the authenticated viewer added. `undefined` when authorship is not tracked. Read instead of `labels` when `userId` is set.      |
-| `state`                   | `open` \| `closed` — collapsed.                                                                                                            |
-| `workItemState?`          | The provider's **native** workflow state (e.g. Azure `System.State`: "New"/"Ready"/"In Review"). `undefined` for GitHub and the fake.      |
-| `issueType?`              | The provider's **native** item type (Azure `System.WorkItemType`: "Feature"/"User Story"/"Bug"). `undefined` for GitHub and the fake.      |
-| `parent?`                 | The item this hangs off, carrying **its description**. Tri-state — see below.                                                              |
-| `children?`               | The items hanging off this one. No bodies. `undefined` when hierarchy isn't tracked.                                                       |
-| `siblings?`               | The **other** children of `parent`. `undefined` when there is no parent or no hierarchy.                                                   |
-| `linkedPrNumber`          | The last PR that cross-referenced this issue. **Sticky** — it stays set after that PR merges, so no gate may treat it as "has an open PR". |
-| `url?`                    | Provider web URL.                                                                                                                          |
+| Field                     | Meaning                                                                                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `number`, `title`, `body` | Identity and content.                                                                                                                                                                                             |
+| `labels`                  | All labels/tags. Drives the watch gate and label-encoded priority.                                                                                                                                                |
+| `labelsAddedByViewer?`    | The subset the authenticated viewer added. `undefined` when authorship is not tracked. Read instead of `labels` when `userId` is set.                                                                             |
+| `state`                   | `open` \| `closed` — collapsed.                                                                                                                                                                                   |
+| `workItemState?`          | The provider's **native** workflow state (e.g. Azure `System.State`: "New"/"Ready"/"In Review"). `undefined` for GitHub and the fake.                                                                             |
+| `issueType?`              | The provider's **native** item type (Azure `System.WorkItemType`: "Feature"/"User Story"/"Bug"). `undefined` for GitHub and the fake.                                                                             |
+| `parent?`                 | The item this hangs off, carrying **its description**. Tri-state — see below.                                                                                                                                     |
+| `children?`               | The items hanging off this one. No bodies. `undefined` when hierarchy isn't tracked.                                                                                                                              |
+| `siblings?`               | The **other** children of `parent`. `undefined` when there is no parent or no hierarchy.                                                                                                                          |
+| `linkedPrNumber`          | The last PR **in this repository** that cross-referenced this issue ([github](integrations.md#the-github-provider)). **Sticky** — it stays set after that PR merges, so no gate may treat it as "has an open PR". |
+| `url?`                    | Provider web URL.                                                                                                                                                                                                 |
 
 ### Relations
 

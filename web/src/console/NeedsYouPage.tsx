@@ -9,6 +9,7 @@ import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { GoalLineStrip } from './GoalLine.js';
+import { isOwnerFold } from './goalLineOwners.js';
 import { plural } from '../view/plural.js';
 import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
@@ -135,8 +136,12 @@ function linePressed(open: readonly string[], shut: readonly string[]): Readonly
 
 function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen: string[]; needsShut: string[] } {
   const others = (refs: readonly string[]): string[] => refs.filter((r) => r !== ref);
+  const ownerOpensByDefault = isOwnerFold(ref);
   return open
-    ? { needsOpen: [...others(view.needsOpen), ref], needsShut: others(view.needsShut) }
+    ? {
+        needsOpen: ownerOpensByDefault ? others(view.needsOpen) : [...others(view.needsOpen), ref],
+        needsShut: others(view.needsShut),
+      }
     : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
 }
 
@@ -214,11 +219,12 @@ function Signals({
   problems,
   onPressed,
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
-  const line = goalLine(view);
-  const rail = railRows(line, view.needsYou);
+  const line = useMemo(() => goalLine(view), [view]);
+  const rail = useMemo(() => railRows(line, view.needsYou), [line, view.needsYou]);
   const asks = rail.map((r) => r.row);
   const [shut, shutRail] = useRailShut();
-  const order = new Map(asks.map((row, i) => [row.id, i + 1]));
+  const order = useMemo(() => new Map(rail.map((r, i) => [r.row.id, i + 1])), [rail]);
+  const pressed = useMemo(() => linePressed(view.needsOpen, view.needsShut), [view.needsOpen, view.needsShut]);
   const [hovered, setHovered] = useState<string | null>(null);
   const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
   const row = view.needsAsk === null ? undefined : asks[index];
@@ -241,9 +247,9 @@ function Signals({
         <GoalLineStrip
           line={line}
           selected={selected}
-          pressed={linePressed(view.needsOpen, view.needsShut)}
+          pressed={pressed}
           onPick={pick}
-          onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
+          onFold={(key, open) => actions.setNeeds(lineToggle(view, key, open))}
           onAgent={(id) => actions.select(id)}
           onFeature={(n) => actions.openFeature(n)}
           onGoal={(ref) => actions.selectGoal(ref)}
