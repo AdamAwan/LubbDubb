@@ -8,11 +8,11 @@ part product owner, part engineer. v1 worked through the list. v2 helps decide w
 
 ## What the harness does
 
-It reads everything it can reach: the [inbox](spec/16-inbox.md), customer conversations, company
+It reads everything it can reach: the [inbox](spec/inbox.md), customer conversations, company
 goals, usage logs, discussions and plans. From that it:
 
 - **Orders the agreed work.** The stories already in the tracker are ranked by what their owners
-  say matters now, each case backed by the sources and checked against them. → [14 — Priorities](spec/14-priorities.md)
+  say matters now, each case backed by the sources and checked against them. → [14 — Priorities](spec/priorities.md)
 - **Suggests changes to stories.** A tweak that would satisfy something a customer asked for on a
   call, put to the story it belongs on.
 - **Raises concerns and conflicts.** Two stories that pull against each other, or a story that pulls
@@ -61,8 +61,8 @@ what it should now say, and keeps as its notes only what the record does not hol
 change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
 and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
 would drift. Those below an owner read the record and do not second-guess it; a question goes up to
-the owner above before it reaches a person. → [22](spec/22-feature-supervisor.md#the-record-and-the-notes),
-[24](spec/24-module-supervisor.md)
+the owner above before it reaches a person. → [22](spec/feature-supervisor.md#the-record-and-the-notes),
+[24](spec/module-supervisor.md)
 
 **The project defines how; the harness decides when.** Anything specific to a product (how to
 test it, which environment to use, what normal looks like in its logs, where results go) lives in
@@ -70,7 +70,7 @@ that product's repository as a skill or script, never in LubbDubb. LubbDubb trig
 the right moment and holds them to a contract: the names it calls and the shape of what they
 return. So an engineer who wants none of the automation runs the same skills with plain Claude Code
 and installs nothing of ours, and the harness never bakes in one product's way of working.
-→ [07](spec/07-project-knowledge.md), [the skills a project supplies](project-skills/README.md)
+→ [07](spec/project-knowledge.md), [the skills a project supplies](project-skills/README.md)
 
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.

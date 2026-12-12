@@ -13,8 +13,8 @@ run it.
 
 `docs/spec/` is the whole specification: behaviour no spec describes yet is written into the one
 that owns its subsystem ([development](docs/spec/development.md#where-a-change-is-specified)). Specs
-are named by slug (`→ docs/spec/supervisor.md`); a numbered file there, `docs/spec/NN-…`, is only a
-stub pointing at the spec that replaced it.
+are named by slug (`→ docs/spec/supervisor.md`); the old numbered names, `docs/spec/NN-…`, are
+retired and never reused.
 
 **When you change behaviour, update the spec document that owns it in the same change.** That is
 the repo's one documentation rule, and it is not optional bookkeeping: the specs are where the
