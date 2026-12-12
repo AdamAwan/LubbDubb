@@ -21,7 +21,7 @@ owns:
 `errors` block, and with none declared nothing is spawned, nothing is stored and the route answers
 with empty lists.
 
-The post-deploy watch ([v1 29](../v1/29-post-deploy-watch.md)) reads checks a plan **declared**. This reads
+The post-deploy watch ([post-merge](post-merge.md)) reads checks a plan **declared**. This reads
 the errors **nobody declared**: an environment's own telemetry, grouped by fingerprint, watched for
 what _moved_ — a group that is new since the deploy, one that came back, one running well above its
 baseline — rather than drawn as an error list an operator has to read in full.
@@ -52,7 +52,7 @@ baseline — rather than drawn as an error list an operator has to read in full.
 | A telemetry client    | The harness knows a command and an output contract, never Kusto, App Insights or Sentry. The same shape as `health` and `observe`.                                                                                                                                                                                                                                                                          |
 | A `WorldEvent` source | `deliveryHold` expires a delivery verdict on **any** world event matching a goal's issue ref, so an error reading filed as one would un-park delivered goals. Own tables, own route — the arrivals rule again.                                                                                                                                                                                              |
 | A dispatch input      | One rule reads one thing this writes: `app-error-triage` dispatches a [triage run](#agent-triage) the triage desk opened, from the run row alone. No rule reads a reading, a group, a link, the tracker cache or a triage verdict; this files only on an operator's press and opens no gate; Investigate starts the existing investigation by its label. A link is computed per request and stored nowhere. |
-| An error log          | The harness's own faults are `error_events` (`src/store/errors.ts`, [v1 18](../v1/18-observability.md)). These are the **application's** errors, which is why the feature is called app errors.                                                                                                                                                                                                             |
+| An error log          | The harness's own faults are `error_events` (`src/store/errors.ts`, [observability](observability.md)). These are the **application's** errors, which is why the feature is called app errors.                                                                                                                                                                                                              |
 
 ## Configuring an environment
 
@@ -75,7 +75,7 @@ baseline — rather than drawn as an error list an operator has to read in full.
 - an empty `list`, which answers nothing and would read `unknown` forever;
 - a `list` that carries **no `{since}`**. Every read is bounded by the instant the last answered one
   reached, and an unbounded query counts old errors as new on every read — the
-  [v1 29](../v1/29-post-deploy-watch.md#every-query-carries-since) refusal, held at boot rather than at
+  [post-merge](post-merge.md#every-query-carries-since) refusal, held at boot rather than at
   ingestion because here the command _is_ the query.
 
 `{since}` is substituted into the command text (every occurrence) and passed beside it in
@@ -88,7 +88,7 @@ baseline — rather than drawn as an error list an operator has to read in full.
 comes from the telemetry, so substituted into a command's text it is whatever a shell makes of it. The
 fingerprint reaches the command **only through the environment**, never through its text.
 
-Four top-level keys tune it ([v1 02](../v1/02-configuration.md)): `appErrorIntervalMs` (default 15 minutes),
+Four top-level keys tune it ([configuration](configuration.md)): `appErrorIntervalMs` (default 15 minutes),
 `appErrorMinCount` (default 2), `appErrorIgnore` (default empty) and `appErrorTriagePerDay` (default
 20; [agent triage](#agent-triage)).
 
@@ -225,7 +225,7 @@ key for the same reason, kept as long as the key's ticket row. Three more —
   included, so a script that stops printing a query stops showing one; an `unknown` read leaves both as
   they were, so a failing query is still on the card beside the warning it caused. Both columns were
   added to an existing table, so they are declared in `APP_ERROR_COLUMNS`
-  ([v1 14](../v1/14-persistence.md#migrations)).
+  ([store](store.md#migrations)).
 - **`ok_at` moves only on an `ok` read**, and it is what the next read's `{since}` is: a read that
   failed for a day leaves the next one reaching back over that day rather than skipping it. `{since}`
   is never further back than **fourteen days** (`MAX_LOOKBACK_MS`), which is also a first read's reach.
@@ -253,7 +253,7 @@ anyone adds to a triage table is declared the same way.
 ## The deploy window
 
 `new` and `spiking` are both questions about _the latest deploy_, and the deploy is the environment's
-**head**, which the environment desk's probe records ([v1 24](../v1/24-environments.md#the-head)) — this
+**head**, which the environment desk's probe records ([environments](environments.md#the-head)) — this
 feature does not ask the probe itself. A route read joins each environment's `environment_heads` row
 on as its `head`:
 
@@ -319,7 +319,7 @@ and, with them, orphans every ticket already filed under the old keys.
 ## Groups
 
 Every environment is still **read** on its own — three regions of production are three queries, three
-readings and three sets of groups, for the reason every other reading in [v1 24](../v1/24-environments.md#groups)
+readings and three sets of groups, for the reason every other reading in [environments](environments.md#groups)
 is per environment. The route adds a **band roll-up** on top, computed per request:
 
 - a band's `status` is `ok` only when every member's latest reading is `ok`, `null` when no member has
@@ -333,7 +333,7 @@ An environment that declares no `group` is a band of one named for itself, exact
 ## The desk
 
 `AppErrorDesk` (`src/appErrors/desk.ts`) is its own pulse entry, `appErrors`
-([v1 04](../v1/04-harness-cycle.md#the-pulse-registry)), **directly below `environments`**: that desk's probe
+([pulse](pulse.md#the-pulse-registry)), **directly below `environments`**: that desk's probe
 records the head a reading is held against, so above it a deploy would be noticed a pulse late.
 **Two passes read what it writes** inside the pulse — the [tracker desk](#the-search), directly below
 it, which starts a search for the groups the read just moved, and the [triage desk](#agent-triage)
@@ -374,7 +374,7 @@ Only a group that moved is linked, and each from its own instant — its **ancho
 
 **The deploy window**, when the environment's [head](#the-deploy-window) records a deploy — a
 `changedAt` and a `previousSha` — and the anchor is at or after `changedAt`: the goals with a landing
-([v1 24](../v1/24-environments.md#recording-a-landing)) that the head's `sha` reaches and its `previousSha` does
+([environments](environments.md#recording-a-landing)) that the head's `sha` reaches and its `previousSha` does
 not. Asked of the clone with
 `GitObserver.contains`, both heads split on spaces as the probe's several-services rule names them —
 so a landing is in the deploy only when every service holds it, and was in the build before only
@@ -387,7 +387,7 @@ row's `observedAt`, the same instant an arrival is stamped from, read per landin
 only partly reached the environment is still a candidate.
 
 Both are **three-valued, and an undecided window is no link** — never a smaller window. The rule from
-[v1 24](../v1/24-environments.md#the-three-verdicts) holds here unchanged:
+[environments](environments.md#the-three-verdicts) holds here unchanged:
 
 - in the deploy window, a landing the clone cannot place against either head (`contains` answered
   `null`, or did not answer in time) makes the whole window undecided;
@@ -407,7 +407,7 @@ it, a fault whose cause shipped more than a month before the deploy that surface
 nothing, which the link's `why` already allows for.
 
 Landings off the integration branch (`onIntegration` `no`) are in no window; a stacked pull request
-is present on its carrier's commit ([v1 24](../v1/24-environments.md#a-stacked-pull-request-rides-its-carrier)).
+is present on its carrier's commit ([environments](environments.md#a-stacked-pull-request-rides-its-carrier)).
 
 ### Frames against diffs
 
@@ -512,7 +512,7 @@ a day — and a lock of the harness's own would be a second record of what the t
 
 **The key is carried by the ticket, never by a prompt.** It is the optional `searchKey` on
 `IssueCreateInput` ([integrations](integrations.md#finding-a-ticket-by-a-search-key)), passed through
-`ticketFiler` ([v1 13](../v1/13-jobs-and-tickets.md#filing-a-ticket)) and resolved by the provider where its own
+`ticketFiler` ([jobs-and-tickets](jobs-and-tickets.md#filing-a-ticket)) and resolved by the provider where its own
 search can find it exactly. The body encoding is `src/tickets/searchKey.ts`, one helper for GitHub and
 the fake:
 
@@ -525,7 +525,7 @@ the fake:
 Told to an agent instead, a bug filed without it is invisible to every other fleet, with nothing red.
 It is not a template placeholder either, for the same reason: `app-error-ticket-body` is
 operator-overridable, and an override that never learned the token would drop it
-([v1 05](../v1/05-dispatcher.md#prompt-templates)). A label per key was the GitHub alternative and is refused:
+([dispatch](dispatch.md#prompt-templates)). A label per key was the GitHub alternative and is refused:
 labels are capped per repository and would clutter it with one per fault.
 
 ### The search
@@ -544,7 +544,7 @@ answer.**
   is not `err:shop:3f9a1c2b`.
 
 **`AppErrorTrackerDesk`** (`src/appErrors/tracker.ts`) is its own pulse entry, `appErrorTracker`,
-directly below `appErrors` ([v1 04](../v1/04-harness-cycle.md#the-pulse-registry)): it searches for the keys the
+directly below `appErrors` ([pulse](pulse.md#the-pulse-registry)): it searches for the keys the
 read just moved. It runs only where a tracker is configured (`trackerCoordinates`, the same predicate
 the filing routes 409 on) and the provider can search. A pass first asks, in memory, whether any
 environment's `readAt` has advanced since the desk last worked out what was owed; with none, it builds
@@ -593,7 +593,7 @@ routes map what they answer through one `pressRoute`.
   top ten frames and the telemetry link. **Never the exception message**: messages carry user data,
   and the contract does not even ask the script for one. When the group's link names a goal, the bug is
   `relatedTo` that goal's story — read off the [linked payload](#where-it-is-computed) the tab drew — the Azure `related` relation or the GitHub cross-reference, as every
-  other bug the operator raises ([v1 13](../v1/13-jobs-and-tickets.md#the-other-filing-kind--a-bug-the-operator-raised)).
+  other bug the operator raises ([jobs-and-tickets](jobs-and-tickets.md#the-other-filing-kind--a-bug-the-operator-raised)).
   A link with `goalRef: null` — undecided, tied, or no evidence — relates it to nothing, not to any of
   its `tied` goals. **A hint is not a relation**: a link whose every `how` is `route-hint` relates the
   bug to nothing either, for the reason the goal header does not count it
@@ -610,7 +610,7 @@ routes map what they answer through one `pressRoute`.
   press on a guess — **File bug anyway** included — relates it to nothing.
 - **Investigate** (`POST /api/app-errors/file-bug` with `investigate: true`). Files exactly as File
   bug — or reuses the open one found — and puts on the **watch tag and the investigate label**
-  ([v1 38](../v1/38-bug-investigation.md#the-label)): at filing, as `labels` on the create; on a found ticket,
+  ([bug-investigation](bug-investigation.md#the-label)): at filing, as `labels` on the create; on a found ticket,
   through `requestInvestigation` (`src/issueWatch.ts`). That label is the only switch rule
   `issue-investigate` reads, so the existing read-only investigator takes it on a later pulse, held
   behind the appraisal like any other. **An investigation is claimed by its bug**: a second fleet
@@ -651,7 +651,7 @@ A press that turned a group into a declared `signal` check with `tolerate: 0` on
 the post-deploy watch ([post-merge](post-merge.md)) confirms it is gone after the fix arrives, is **not
 built**. A `signal` check is a **query** the
 environment's `observe` command runs, and it must carry a `presence` query and a `{since}` bound
-([v1 29](../v1/29-post-deploy-watch.md#every-query-carries-since)). The harness knows a fingerprint and an
+([post-merge](post-merge.md#every-query-carries-since)). The harness knows a fingerprint and an
 `errors` command, never Kusto, so it cannot write that query generically; and reading the check
 through the `errors` command instead is a second kind of check with its own presence story, which is
 a change to the watch, not to this. Until then, a check that the error is gone is the goal's own to
@@ -679,7 +679,7 @@ link left without a goal — and draws what it says **beside** the link, never i
 
 `src/appErrors/triage.ts` (pure), `src/appErrors/triageDesk.ts` (the desk), `src/appErrors/triageRecord.ts`
 (the tools' half), rule `app-error-triage` (`src/dispatcher/rules/appErrorTriage.ts`), the tools
-`app_error_triage` and `app_error_detail` ([v1 11](../v1/11-mcp-tools.md)), and the store `AppErrorTriageStore`.
+`app_error_triage` and `app_error_detail` ([tool-channel](tool-channel.md)), and the store `AppErrorTriageStore`.
 
 ### Which groups, and how often
 
@@ -713,7 +713,7 @@ A group is triaged when it is **moved** (`new`, `returned`, `spiking`), **not mu
 ### The pulse never waits on the clone
 
 The desk is its own pulse entry, `appErrorTriage`, **directly below `appErrorTracker`**
-([v1 04](../v1/04-harness-cycle.md#the-pulse-registry)), `readWorld: false` — its subject is the store. It needs
+([pulse](pulse.md#the-pulse-registry)), `readWorld: false` — its subject is the store. It needs
 the **link**, and the link is the clone's: up to five seconds the [tracker desk](#where-it-is-computed)
 refuses to spend in the pulse. The triage desk resolves it the way the bot PR risk desk and the
 tracker's own search do: **the pass starts the work and returns.** `run()` settles a run whose agent
@@ -746,7 +746,7 @@ inside the pulse is the five seconds the tracker desk exists to avoid.
 
 The run's **briefing** is assembled once, when the run opens (`triageBriefing`), stored on the row and
 **appended** to the rendered `app-error-triage` prompt — never interpolated, for the reason every
-appended briefing is ([v1 05](../v1/05-dispatcher.md#prompt-templates)). Per group: the key, title, environment,
+appended briefing is ([dispatch](dispatch.md#prompt-templates)). Per group: the key, title, environment,
 state and anchor, the fortnight's count and first and last seen, the spike's two rates, the operation,
 the version, whether a sample message and stack are stored, whether its environment declares a
 [detail query](#the-detail-query), the group's own telemetry link (`url`, the row's _Open in telemetry_)
@@ -840,7 +840,7 @@ assembly rather than a standing signal: no cooldown budget and no escalation.
 Retention: on each assembly that has room under the daily cap, verdicts and detail reads whose group
 the [prune](#what-is-stored-and-for-how-long) has deleted are deleted with it — the desk hands the store the groups held, and each table is cleared
 in one `DELETE … WHERE NOT EXISTS` over that list, since the triage store may not name `app_error_groups`
-([v1 14](../v1/14-persistence.md#shape)) — and runs settled more than thirty days ago go too. An
+([store](store.md#shape)) — and runs settled more than thirty days ago go too. An
 assembly the cap turns away prunes nothing; the next day's first one does.
 
 ## Seams
@@ -876,7 +876,7 @@ such an environment is probed for its head, the `at` probe — on the machine ru
 subject, and then runs `agentMode: 'raw'` with `FakeWorktreeManager` (`test/appErrorTriage.test.ts`):
 automatic [triage](#agent-triage) dispatches a code agent, which puts a task, an agent row and — on the
 default agent mode, where a faked `backend` with no `streamSpawner` refuses the launch
-([v1 19](../v1/19-development.md#testing-seams)) — a failed spawn into a test whose subject is something else.
+([development](development.md#testing-seams)) — a failed spawn into a test whose subject is something else.
 It injects `gitObserver` too, since the triage assembly links, and linking asks the clone.
 
 Linking asks the clone through `GitObserver` — `contains` and `changedFiles` — injected as
@@ -1031,7 +1031,7 @@ liveUs`), and an environment in no group is a band of one under its own name. Ea
 The goal header draws a **problem strip** (`web/src/console/goalProblems.tsx`,
 [cockpit](cockpit.md#something-wrong-on-the-goal)) under its identity row, one row per moved error put on
 the goal — the group's `onGoal`, drawn by `errorProblems` (`web/src/view/appErrors.ts`) — beside the goal's regressed watch checks
-([v1 29](../v1/29-post-deploy-watch.md#what-a-finding-does)). An error is put on a goal when any environment's
+([post-merge](post-merge.md#what-a-finding-does)). An error is put on a goal when any environment's
 group in `new`, `returned` or `spiking` links to it — **or the triage agent said it was `caused-by` that
 goal** and the deterministic link does not count the group on any goal. **A goal in the group's
 `dismissed` is never the one**: a dismissed link counts nowhere, which is what lets a guess naming
@@ -1092,6 +1092,6 @@ Each removes its line here when it lands:
   touch its file in the latest one, or to nothing. The link says _probably_ for this reason, and shows
   its evidence rather than asserting it.
 - **Two goals carried by one commit.** A stacked pull request's landing is its carrier's commit
-  ([v1 24](../v1/24-environments.md#a-stacked-pull-request-rides-its-carrier)), so its frames match exactly as
+  ([environments](environments.md#a-stacked-pull-request-rides-its-carrier)), so its frames match exactly as
   the carrier's do and the two read `tied`. That is the truth about what shipped, not a defect of the
   match.

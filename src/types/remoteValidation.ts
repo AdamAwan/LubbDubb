@@ -85,7 +85,7 @@ export interface RemoteSheetRow {
 
 /**
  * A point-in-time answer on one sheet row. Never a `WorldEvent` and never a `watch_readings` row —
- * see 36-remote-validation.md.
+ * see docs/spec/remote-validation.md.
  */
 export interface RemoteReading {
   goalRef: string;
@@ -310,7 +310,7 @@ export interface TenantStanding {
   blockedReason: string | null;
 }
 
-/** One operator's "I have read this, and it is safe *here*" — see 36-remote-validation.md. */
+/** One operator's "I have read this, and it is safe *here*" — see docs/spec/remote-validation.md. */
 export interface StateQueryApproval {
   digest: string;
   environment: string;

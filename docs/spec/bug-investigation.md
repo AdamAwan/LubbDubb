@@ -118,7 +118,7 @@ of these hold:
 - nothing else is live on `issue:<n>` or any `issue:<n>:*`.
 
 The dispatch is a **code** agent in a read-only checkout of the default branch
-([09](../v1/09-execution.md#the-read-only-checkout)), leased under `investigate/issue/<n>`, origin
+([worktrees](worktrees.md#the-read-only-checkout)), leased under `investigate/issue/<n>`, origin
 `issue:<n>:investigate` — a `deliberation` family in `src/issueOrigins.ts`, so it is not prior work
 and does not retire the appraisal or the planner. The prompt is `issue-investigate`
 ([dispatch](dispatch.md#prompt-templates)): reproduce it, find the root cause and say how sure, name

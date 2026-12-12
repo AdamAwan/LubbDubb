@@ -296,7 +296,7 @@ export function pressableRows(sheet: RemoteSheetView): number {
 export interface RemoteRunGap {
   environment: string | null;
   why: string;
-  /** An operator can set the run up by hand. → 36-remote-validation.md#setting-one-up-by-hand */
+  /** An operator can set the run up by hand. → docs/spec/remote-validation.md#setting-one-up-by-hand */
   setUp?: boolean;
 }
 

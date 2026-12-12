@@ -17,8 +17,8 @@ The name is the heartbeat: the server's core is a periodic pulse that drives eve
 > **This is the `v2` branch.** One supervisor per goal now decides what the rule pipeline used to,
 > post-merge proof is driven by the project's own skills, and every decision streams to a Feed tab.
 > Start with [`docs/trying-v2.md`](docs/trying-v2.md); the design is in
-> [`docs/spec/`](docs/README.md). The rest of this file still describes v1, which v2 inherits except
-> where the v2 specification says otherwise.
+> [`docs/spec/`](docs/README.md). The rest of this file is the overview; where it and the specification
+> differ, the specification holds.
 
 > **Where to read what.** [`docs/mission.md`](docs/mission.md) is why it exists and what it changes
 > about the job. This file is the overview: what the harness does, how work flows through
@@ -254,7 +254,7 @@ at one file.
 `npm run start:server` skips the build and serves whatever `web/dist` already holds, and
 **`npm run serve`** runs the server under the supervisor that can replace it — which is what
 self-update needs, and the way to run it under systemd, NSSM or a long-lived terminal.
-→ [docs/v1/21](docs/spec/self-update.md#applying-it)
+→ [self-update](docs/spec/self-update.md#applying-it)
 
 Boot prints what it decided, and the link to open:
 
@@ -347,7 +347,7 @@ CLI) for Azure DevOps, `LUBBDUBB_TOKEN` for the cockpit — all from the environ
 **Several switches no longer exist.** Planning, plan approval, the goal appraisal, the assessment, the
 retrospective, validation, the tool channel and the permission backstop are all unconditional. A
 config still naming one of them is warned about and ignored, and the warning says what replaced it.
-→ [docs/v1/02](docs/spec/configuration.md#old-keys)
+→ [configuration](docs/spec/configuration.md#old-keys)
 
 ### Sharing a config with your team
 
@@ -357,7 +357,7 @@ each person's own file wins over it key by key. So the CI routing, the environme
 branch and the tracker's state names are written once in the project, while who you are (`userId`),
 which models you dispatch on (`agentModels`) and how many agents your machine runs stay local. Every
 key is legal in it except `repoRoot` — the file is found _through_ `repoRoot`, so it cannot be the
-thing that sets it. → [docs/v1/02](docs/spec/configuration.md#the-project-layer)
+thing that sets it. → [configuration](docs/spec/configuration.md#the-project-layer)
 
 ## Development
 

@@ -309,7 +309,7 @@ of work:
 
 - **The key is a `DISPATCH_RULES` id.** That id is already persisted on `Task.rule` and is already the
   axis spend and the decision log group work by, so config, spend and the decision log share one
-  vocabulary rather than growing a second. → [05](../v1/05-dispatcher.md#the-rule-book)
+  vocabulary rather than growing a second. → [dispatch](dispatch.md#the-rule-book)
 - **The rule id is the whole grain, so a rule with two costs is two rules.** The last pair in the
   example is the case: `pr-base-update` merges a base the provider has already called clean, and
   `pr-base-update-conflict` resolves a conflict by hand. As one id over one predicate's two arms,
@@ -317,7 +317,7 @@ of work:
   merges too. On a provider with no `update_pr_branch` endpoint (Azure DevOps has none) that is not
   hypothetical: the cheap arm dispatches an agent as well. Splitting the id is the mechanism this file offers for that; the two still share one
   cooldown origin, because the split is about price, not about accounting.
-  → [05](../v1/05-dispatcher.md#pr-base-update--two-arms)
+  → [dispatch](dispatch.md#pr-base-update--two-arms)
 - **A rule points at a named profile, and a profile is a model, the depth it runs at, and the
   permission posture it launches under.** The indirection buys a name (`deep`, `fast`) that survives a
   model being replaced: when a new model ships, one profile value changes and every rule pointing at it
@@ -938,7 +938,7 @@ origins: the planner is launched into the **goal appraiser's** conversation rath
 (`handoverResumeFor`, `src/executor/handoverResume.ts`). The two stages read the same ticket against
 the same repository one after the other, so the second read is bought and paid for; what the split
 buys instead is the pricing gate, which is
-[the dispatcher's argument](../v1/05-dispatcher.md#the-rules-in-evaluation-order) rather than this one.
+[the dispatcher's argument](dispatch.md#the-rules-in-evaluation-order) rather than this one.
 
 Everything above about a re-dispatch holds unchanged — new agent row, two rows on one `sessionId`,
 nothing to tear down. Three things are this case's own:

@@ -139,9 +139,9 @@ the service, and by then it is one factory line with nothing above it changing.
 
 **The `git` transport's clone lives under its own root and never under `worktreeRoot`.** The worktree
 pool counts every registered worktree under that root as a slot whatever the directory is called
-([v1 09](../v1/09-execution.md#exhaustion)) — so a pool clone in there is leased to an agent and wiped with
+([worktrees](worktrees.md#exhaustion)) — so a pool clone in there is leased to an agent and wiped with
 `git clean -ffdx`. This is exactly the hazard `localRunRoot` exists to avoid
-([v1 23](../v1/23-local-runs.md#the-checkout)), and the answer is the same one: a separate root, touched by
+([local-runs](local-runs.md#the-checkout)), and the answer is the same one: a separate root, touched by
 nothing else.
 
 ### The clone and its root
@@ -491,7 +491,7 @@ figures would stop being comparable.
 **The expiry drops rows and never the fleet.** The `pool_fleets` row survives with its last `digestAt`
 and carries a derived `stale`, so `/api/pool` still lists the fleet, marked as not counted. A fleet that vanished from the page without a word would be indistinguishable from
 one that was never in the pool, which is the same folding of two facts into one that
-[the three verdicts](../v1/24-environments.md#the-three-verdicts) forbid one level down.
+[the three verdicts](environments.md#the-three-verdicts) forbid one level down.
 
 **It runs only after a poll that succeeded**, so it can never turn an outage into an expiry. A fetch
 that fails leaves the mirror exactly as it was, [as it must](#when-the-pool-is-unreachable).
@@ -633,7 +633,7 @@ history before then — which reads as no release, never as a wrong one.
 **The build is the install's commit, not `package.json`'s version.** `harnessBuild`
 (`src/pool/harnessVersion.ts`) is `<version>+<HEAD, 12 characters>`, read once on the desk's first pass
 — the commit the process booted on, which is the code running. The package version never moves, and
-self-update moves fleets by commit ([v1 21](../v1/21-self-update.md)), so keyed on the version alone every fleet
+self-update moves fleets by commit ([self-update](self-update.md)), so keyed on the version alone every fleet
 reads as one release for ever and no change is ever found. A read that fails is recorded and falls
 back to the version. Every self-update is therefore a release, which is true: it is a change to the
 code the fleet runs.
@@ -670,7 +670,7 @@ one — so a reader of it implements none of "which days are after" or "what is 
 
 The other sections measure the **work** or the person doing it, and all but the throughput
 rows [a fleet does not own](#only-a-slice-a-fleet-had-to-itself-may-cross) sum across fleets. `byFault` measures the **harness**: what the fleet's own error log
-([v1 18](../v1/18-observability.md)) recorded, keyed by `ErrorLogEntry['source']` — `cycle`, `provider`, `agent`,
+([observability](observability.md)) recorded, keyed by `ErrorLogEntry['source']` — `cycle`, `provider`, `agent`,
 `server`, `boot` — and counted per UTC day like everything else here.
 
 **It goes into the file and no further.** Nothing mirrors it, nothing aggregates it, and nothing at any
@@ -691,7 +691,7 @@ what exists — which is the rule the whole digest arm is held to. The companion
 it at all; a column of dashes is worse than no column.
 
 **What it counts is the fault log as it stands, and the file says so under the table.** `clearErrors`
-drops the whole table ([v1 18](../v1/18-observability.md)) — it is a list an operator reads and clears, not a
+drops the whole table ([observability](observability.md)) — it is a list an operator reads and clears, not a
 record anything decides on — so an operator who clears the log publishes a fleet that had no faults this
 quarter. Unstated, an empty table reads as a clean quarter, which is the one way this section can lie.
 Stated where a person reads it, it is a reading like every other number here.
@@ -760,7 +760,7 @@ their own repository opens the link and writes their own brief.
 
 One desk in the pulse, and the pulse is the clock. Not a timer of its own: a `setInterval` keeps firing
 during a pause, during shutdown and during the upgrade handoff, which is the class of failure
-[v1 21](../v1/21-self-update.md#where-the-shutdown-handlers-are-registered) is written about.
+[self-update](self-update.md#where-the-shutdown-handlers-are-registered) is written about.
 
 |                | Attempts when          | At the default cadence (30s busy, 5 minutes idle) |
 | -------------- | ---------------------- | ------------------------------------------------- |
@@ -879,7 +879,7 @@ in a pool.
 
 **The config page asks for it in the same breath as the provider.** `fleetId` declares
 `requiredWhen: { path: 'integrations.pool', unless: 'fake' }`
-([v1 02](../v1/02-configuration.md#a-key-another-key-requires)), so the row is drawn even while unset, is
+([configuration](configuration.md#a-key-another-key-requires)), so the row is drawn even while unset, is
 marked the moment the pool provider is staged as anything but `fake`, and the write is refused until
 it holds something. Without that, an operator who has just turned the pool on gets a 400 from the save
 over a key the page did not draw — told their config is wrong, with nothing to fix it in — and a fleet
@@ -963,7 +963,7 @@ no swallowed catches.
   queue or replay, because the put is a whole replace.
 - **A fetch that fails leaves the last-known-good mirror in place** rather than emptying it, and the
   pool status says the reading is stale and how old it is. _Could not reach the pool_ is never folded into _nobody
-  has published anything_ — [v1 24](../v1/24-environments.md#the-three-verdicts)'s discipline, and the same
+  has published anything_ — [environments](environments.md#the-three-verdicts)'s discipline, and the same
   reason: read as absence, an outage says in the operator's words that nobody else knows anything.
 - **Nothing about the harness stops.** No dispatch is held, no agent waits, no boot fails. A fleet with
   an unreachable pool works exactly as a fleet without one.

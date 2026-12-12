@@ -291,7 +291,7 @@ second concurrent planner.
 ## Rule `issue-plan` — the planner
 
 Dispatches a **code** agent (it needs a checkout to read the repo) into a **read-only** one
-([09](../v1/09-execution.md#the-read-only-checkout)) leased under `plan/issue/<n>`, origin
+([worktrees](worktrees.md#the-read-only-checkout)) leased under `plan/issue/<n>`, origin
 `issue:<n>:plan`, from the `issue-plan` template — or `issue-replan`, carrying `currentPlanSummary`,
 when the plan row is back in `planning`. Skipped when an active task already holds the origin, which
 is what stops one goal ever getting a second planner. There is **no escalation arm**.
@@ -1222,7 +1222,7 @@ fetch-free by design, so refreshing the remote is the caller's half of the split
 recorded **once per distinct message**, so a repo with no `origin` does not fill the Errors panel with
 the same line every pulse. The pass waits for it **at most `CYCLE_FETCH_WAIT_MS`** and then reconciles
 against what the clone already holds, leaving the fetch to finish behind the cycle
-([09](../v1/09-execution.md#a-fetch-the-cycle-does-not-wait-for)).
+([git](git.md#a-fetch-the-cycle-does-not-wait-for)).
 
 ### The folds
 
@@ -1664,7 +1664,7 @@ bearing:
   puts it straight back: `observePartPr`'s first reading is "an open PR on the branch → `in_review`".
 - **The branch is dropped**, locally through `Worktrees.deleteBranch` — the lease and the ref together
   — and then on the remote. `WorktreeManager.ensure` is reuse-first
-  ([09](../v1/09-execution.md#worktrees)), so a branch left standing is handed back to the re-dispatched
+  ([worktrees](worktrees.md#worktrees)), so a branch left standing is handed back to the re-dispatched
   agent with the superseded commits on it, as its own starting point.
 - **The row goes back to `ready` with `prNumber` and `branch` cleared**, which is what makes rule
   `plan-part` schedule it again — against the amended declaration, because the declaration is

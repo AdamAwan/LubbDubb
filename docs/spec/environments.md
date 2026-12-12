@@ -57,13 +57,13 @@ at a moment somebody chooses, whether the product still works with this change i
 
 ## What it is not
 
-| Not                     | Because                                                                                                                                                                                                                                                                                                              |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A deployment tool       | Nothing here deploys, promotes, approves or rolls back. It observes, and the only write it makes is to its own two tables.                                                                                                                                                                                           |
-| A dispatch input        | `src/environments/` is a lens. Nothing under `src/dispatcher/` may import it, for the reason the work graph and `prAttentionStatus` may not — see [v1 05](../v1/05-dispatcher.md). What a gate holds is a **bench row**, never a dispatch: no agent waits on an environment, and no rule reads what the desk writes. |
-| A provider integration  | An environment is a **command**, not an API. GitHub Deployments and Azure Releases are two answers among many, and most teams use neither. → [The probe](#the-probe)                                                                                                                                                 |
-| A rollback detector     | A confirmed landing is never re-asked. An environment that goes back past a commit still reads as holding it. → [What it does not see](#what-it-does-not-see)                                                                                                                                                        |
-| An agent-visible signal | No prompt mentions environments, no MCP tool touches them, and no rule reads what the desk writes.                                                                                                                                                                                                                   |
+| Not                     | Because                                                                                                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A deployment tool       | Nothing here deploys, promotes, approves or rolls back. It observes, and the only write it makes is to its own two tables.                                                                                                                                                                                   |
+| A dispatch input        | `src/environments/` is a lens. Nothing under `src/dispatcher/` may import it, for the reason the work graph and `prAttentionStatus` may not — see [dispatch](dispatch.md). What a gate holds is a **bench row**, never a dispatch: no agent waits on an environment, and no rule reads what the desk writes. |
+| A provider integration  | An environment is a **command**, not an API. GitHub Deployments and Azure Releases are two answers among many, and most teams use neither. → [The probe](#the-probe)                                                                                                                                         |
+| A rollback detector     | A confirmed landing is never re-asked. An environment that goes back past a commit still reads as holding it. → [What it does not see](#what-it-does-not-see)                                                                                                                                                |
+| An agent-visible signal | No prompt mentions environments, no MCP tool touches them, and no rule reads what the desk writes.                                                                                                                                                                                                           |
 
 ## Recording a landing
 
@@ -94,7 +94,7 @@ stale.
 
 **The walk stops on a bare `issue:<n>`, never on the `issue:` prefix.** A plan's parts are nodes of
 their own — `issue:35916:part:orc-bucket-config` — and a part's pull request hangs off the part, not
-off the issue two levels up ([v1 08](../v1/08-planning.md)); the graph fills `prParent` part-first on purpose,
+off the issue two levels up ([planning](planning.md)); the graph fills `prParent` part-first on purpose,
 because work lineage is what a parent means. A prefix test stops one node short, and every reader of
 these tables then asks about a ref nothing was filed under: `goalReach` finds no landings for the
 goal, `allGoalReach` drops it, and the goal gets **no environment row at all** — while `openedGoals`
@@ -122,7 +122,7 @@ and on a third several services at once. So the operator supplies a command, and
 **Nothing about a commit is passed in.** There is no `LUBBDUBB_COMMIT` and no `{commit}` placeholder,
 which removes a whole class of failure rather than defending against it: a token an operator's
 command never learned about is the prompt-template mistake in another costume
-([v1 05](../v1/05-dispatcher.md#prompt-templates)), and a command that silently answers about whatever the
+([dispatch](dispatch.md#prompt-templates)), and a command that silently answers about whatever the
 bare form means is a confident wrong answer rather than an error. A question with no parameter has no
 parameter to drop.
 
@@ -203,10 +203,10 @@ Local, and batched. Two `git` invocations answer the whole pending set:
   only for how far ahead of the environment the branch has run.
 
 The objects are as fresh as the plan reconciler's `git fetch`, floored by `planning.gitFetchIntervalMs`
-([v1 08](../v1/08-planning.md)). The seam itself stays read-only and fetch-free — and on a partial clone that
+([planning](planning.md)). The seam itself stays read-only and fetch-free — and on a partial clone that
 takes saying so to git, because otherwise asking about a commit it does not hold _is_ a fetch:
 every call the observer makes runs with `GIT_NO_LAZY_FETCH=1`
-([v1 09](../v1/09-execution.md#a-read-only-call-never-opens-a-socket)). A probe that could not answer is
+([git](git.md#a-read-only-call-never-opens-a-socket)). A probe that could not answer is
 recorded in the error log rather than swallowed, so the reading below is never mute.
 
 ### The three verdicts
@@ -669,7 +669,7 @@ every arrival the table has ever held.
 ### `opens`
 
 The obligations a delivered goal owes a person are filed on the delivery
-([v1 13](../v1/13-jobs-and-tickets.md), [validation](validation.md)): a `validate` row for the checks, and a
+([jobs-and-tickets](jobs-and-tickets.md), [validation](validation.md)): a `validate` row for the checks, and a
 `close_out` row for the ticket. `opens` moves that moment to the arrival.
 
 ```jsonc
@@ -713,7 +713,7 @@ reporting into the close-out's own detail.
 not auto-send gated: nothing is deciding _whether_ the work arrived.
 
 **One comment per arrival, not one living comment edited in place.** The appraisal's comment is a standing
-state and is edited ([v1 06](../v1/06-issue-pickup.md)); this is a thing that happened at a time. Four short
+state and is edited ([issue-pickup](issue-pickup.md)); this is a thing that happened at a time. Four short
 comments are the timeline a reader wants from "where did this get to", and an edited comment would
 silently rewrite the record of the last environment each time.
 
@@ -724,7 +724,7 @@ silently rewrite the record of the last environment each time.
 ```
 
 The state the goal's work item is moved to when it arrives here — the last hop of the walk the three
-pickup keys start ([v1 02](../v1/02-configuration.md#the-in-progress-state)): `Ready → Doing → In Review` under
+pickup keys start ([configuration](configuration.md#the-in-progress-state)): `Ready → Doing → In Review` under
 the dispatcher's rules, then `→ Worthy` under this one, when the work is actually somewhere a person
 can look at it. Without it the board's last honest column is "In Review", which stops moving the
 moment the pull request merges and says nothing about whether the thing shipped.
@@ -739,7 +739,7 @@ reads the furthest band each goal holds). Reading staging after production would
 item back from "Live" to "In Test". The same holds for an item the world already reports **closed**:
 it is past every environment, and moving it would reopen it. The comment is still posted in both
 cases; only the state move is withheld, and the arrival is stamped either way. The harness never
-moves a work item backwards ([v1 05](../v1/05-dispatcher.md#work-item-in-review--work-item-back-to-pickup--work-item-state)).
+moves a work item backwards ([dispatch](dispatch.md#work-item-in-review--work-item-back-to-pickup--work-item-state)).
 
 **A provider that cannot write states leaves the arrival unstamped**, the failure on the error log,
 and the move retried on the next pulse — the same shape as a failed comment. GitHub issues carry no
@@ -764,7 +764,7 @@ band, naming the group. → [Groups](#groups)
 **An arrival is announced only if the harness watched it happen**: its confirming reading must be
 within two probe intervals of now. Without that line the first pulse after an operator adds
 `comment` to an environment that has been probing for a month posts on every ticket already in it. That is the backfill-on-boot failure a nullable column has
-([v1 14](../v1/14-persistence.md#when-a-null-means-something)), wearing a ticket thread, and it reads to the
+([store](store.md#when-a-null-means-something)), wearing a ticket thread, and it reads to the
 team as the harness having lost its mind. Two intervals rather than one because a landing confirmed on
 the previous pulse is still an arrival this harness saw, and a probe pass that ran long must not turn
 that into silence.
@@ -872,7 +872,7 @@ exists to stop.
 
 **Clearing the delivery retracts the `close_out` row, and re-delivering brings it back**, on the
 validate row's rule and through the same mechanism: the retraction wears the `DESK_SETTLED` marker
-([v1 13](../v1/13-jobs-and-tickets.md#the-seven-arms-that-file-one)) and the pass reopens the row it recognises.
+([jobs-and-tickets](jobs-and-tickets.md#the-seven-arms-that-file-one)) and the pass reopens the row it recognises.
 The reopen waits on the same holds as a first filing — environment opened, no validation ahead, watch
 cleared — and while one applies the row stays declined, with nothing filed beside it; it reopens on the
 first pulse the holds clear. Without the second half the retraction is permanent, and a missing `close_out` row is the one absence
@@ -1125,7 +1125,7 @@ the lens refuses to make, one layer up.
 Arrivals also reach the **World signals** panel, merged into the feed at render time from
 `CockpitState.environmentArrivals`. They are deliberately **not** `WorldEvent`s: those are derived by
 diffing consecutive world snapshots, and a standing delivery verdict is expired by _any_ world event
-on its issue ref ([v1 03](../v1/03-world-model.md), `deliveryHold`) — so an arrival written as one would lift
+on its issue ref ([world-model](world-model.md), `deliveryHold`) — so an arrival written as one would lift
 the delivery park on the very goal it announced and hand the work straight back to the fleet to do
 again.
 

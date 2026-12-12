@@ -18,12 +18,12 @@ owns:
 dispatched and nothing is opened.
 
 The fleet already knows _why_ it came back to a pull request: every CI fix and review round files a
-remedy with a `cause` and a `guard` ([v1 18](../v1/18-observability.md#causes-why-the-fleet-came-back)), and
+remedy with a `cause` and a `guard` ([observability](observability.md#the-remedies-record)), and
 two guards, `undocumented` and `documented`, say the miss was a matter of what the repository tells
 an agent — written down nowhere, or written down and missed anyway. Left there, that is a count for an
 operator to read and act on, and that step mostly does not happen, so the same
 miss comes back on the next goal with the next agent paying for it again. The prior-remedy note
-([v1 18](../v1/18-observability.md#the-note-a-later-dispatch-carries)) helps the next agent on the same check,
+([observability](observability.md#the-note-a-later-dispatch-carries)) helps the next agent on the same check,
 but only _after_ the miss. Nothing stops it.
 
 Remedies only see what made the fleet go back to a pull request. A goal can pay for a miss that never
@@ -89,7 +89,7 @@ each failure by construction rather than by care:
 
 ## Configuration
 
-Two keys ([v1 02](../v1/02-configuration.md)), declared in `src/lessons/policy.ts` and checked by
+Two keys ([configuration](configuration.md)), declared in `src/lessons/policy.ts` and checked by
 `validateLessons` (`src/config/configChecks.ts`):
 
 | Key                      | Default | Meaning                                                                                                                                                            |
@@ -139,10 +139,10 @@ repository's guidance.
 
 - **A CI remedy** joins **one group per check** in `remedy.checks` — the checks its dispatch was
   about, which the harness resolved rather than the agent claimed
-  ([v1 18](../v1/18-observability.md#causes-why-the-fleet-came-back)). A remedy with no checks joins nothing.
+  ([observability](observability.md#the-remedies-record)). A remedy with no checks joins nothing.
 - **A review remedy** has no check, so its place is read off the threads the round answered:
   the `pr_thread_labels` rows with the same `taskId` and **`changed_code = 1`**
-  ([v1 18](../v1/18-observability.md#which-part-of-the-code-a-review-thread-was-about)). The union of
+  ([observability](observability.md#which-part-of-the-code-a-review-thread-was-about)). The union of
   `areasForPath(path, reviewAreas)` (`src/review/areas.ts`) over those rows is where the remedy
   goes. A thread the agent _defended_ rather than changed code for is not a miss, and a thread
   anchored to no file is about no place, so neither places anything; a review remedy left with no
@@ -159,7 +159,7 @@ nowhere. Two directories is the grain a `CLAUDE.md` is usually kept at.
 
 ### Retrospective misses
 
-When the retrospective agent calls `retro_submit` ([v1 05](../v1/05-dispatcher.md#issue-retro--the-retrospective))
+When the retrospective agent calls `retro_submit` ([dispatch](dispatch.md#issue-retro--the-retrospective))
 it may pass **`misses`**: up to five, each a **`cause`**, a **`guard`**, the repository-relative
 **`path`** of a file the miss was about, and a one-line **`summary`**. They are kept in `retro_misses`
 (`src/store/schema/scratch.ts`, `store.scratch`), one row each against the goal's `issue:<n>`. A rewrite that
@@ -205,14 +205,14 @@ goal already accounted for. If it lists one anyway, it costs nothing — the goa
 
 A remedy names a pull request. The goal behind it is read from the **work graph**: `prGoalIndex`
 (`src/graph/prGoals.ts`) walks each `pr:<n>` node's `parentRef` chain up to the `issue:<n>` root it
-reaches. The same walk attributes a landing to its goal ([v1 24](../v1/24-environments.md#recording-a-landing)),
+reaches. The same walk attributes a landing to its goal ([environments](environments.md#recording-a-landing)),
 so both read one answer.
 
 It is a different reading from the cockpit's `goalOfPr` (`src/asks/lines.ts`), which matches a pull
 request to its goal through a plan part's `prNumber`, an issue's linked pull request or an `issue/<n>`
 branch — all read off the world and the plans the state snapshot carries. The grouping cannot use
 that one: the window is 30 days, a closed pull request leaves the world after `closedPrWindowMs`
-([v1 03](../v1/03-world-model.md)), and the graph is the record that still has it.
+([world-model](world-model.md)), and the graph is the record that still has it.
 
 ### Counting goals
 
@@ -247,7 +247,7 @@ The grouping is coarse in two ways, both accepted:
 
 - **A round across several areas or checks counts once in each.** A review round that changed code
   under `sql` and `ui` is a miss in both groups, and a red on `lint` and `test` one in each. Areas
-  overlap by design ([v1 18](../v1/18-observability.md#the-area-is-derived-at-read-time-never-stored)), and a
+  overlap by design ([observability](observability.md#the-area-is-derived-at-read-time-never-stored)), and a
   remedy is one account of a round, so the alternative is choosing one area for it, which is a guess.
 - **A thread re-answered in a later round moves to the later task.** `pr_thread_labels` keeps one row
   per thread and upserts it, so the earlier round's remedy loses that thread's place. The cost is an
@@ -280,7 +280,7 @@ Candidates are ranked by the goals they span, most first, then by key.
 ## Drafting a lesson
 
 Rule `repo-lesson` (`kind: 'rule'`, in the rule book right after `validation-failed` and before
-`bot-pr-risk`, [v1 05](../v1/05-dispatcher.md#the-rules-in-evaluation-order)) dispatches **one code agent** per
+`bot-pr-risk`, [dispatch](dispatch.md#the-rules-in-evaluation-order)) dispatches **one code agent** per
 draft, on its own branch `lesson/<tag>/<id>` — `<tag>` is `lessonGroupTag`, the first ten hex digits of the
 SHA-1 of the group key, so every fleet derives the same one ([across fleets](#across-fleets)) — for origin `lessons:draft:<id>` — the shape of
 `app-errors:triage:<id>` ([app-errors](app-errors.md#agent-triage)), not an `issue:<n>:…` family, because a
@@ -336,7 +336,7 @@ preference order, the pull-request-or-ticket rule, the repository it may edit, `
 undecidable contradiction, and that it finishes with `lesson_conclude` — **never by opening a pull
 request by hand**. The evidence — the group's remedy summaries and their pull requests, its
 retrospective misses and their files, and the retrospectives of their goals — is **appended** as the
-briefing, never interpolated ([v1 05](../v1/05-dispatcher.md#prompt-templates)). The briefing (`lessonBriefing`,
+briefing, never interpolated ([dispatch](dispatch.md#prompt-templates)). The briefing (`lessonBriefing`,
 `src/lessons/evidence.ts`) says how many misses came from each source, and under each goal lists
 them apart: **From remedies** and **From the retrospective**. A goal may have both.
 
@@ -383,7 +383,7 @@ order:
    in code under \`src/api/\``, `goal retrospectives recorded a miss in code under \`src/api/\``, or
 both of the last two joined; how many misses came from remedies and how many from retrospectives;
 the cause as its label and blurb (`CAUSE_COPY`,
-[v1 18](../v1/18-observability.md#causes-why-the-fleet-came-back)) rather than its slug; the
+[observability](observability.md#the-remedies-record)) rather than its slug; the
 guard tallies; and the fix chosen, in words (`FIX_COPY`, `src/lessons/fixes.ts`, which the tool's
 description of `fix` also reads).
 2. **What the agents reported** — every miss, one line each, under its source's own heading. Remedies,
@@ -496,7 +496,7 @@ desks rather than inside them; `System.lessons`, `System.lessonOutcomes` and `Sy
 typed from it.
 
 **At most two lesson pull requests are open at once**, because each one is watched: its CI and its
-review rounds are answered by the fleet ([v1 07](../v1/07-pull-requests.md)), which is fleet work spent on a
+review rounds are answered by the fleet ([pull-requests](pull-requests.md)), which is fleet work spent on a
 pull request nobody has asked for yet. What it costs otherwise is one agent per recurring group,
 capped like any other rule, and nothing at all on a fleet whose remedies do not repeat.
 

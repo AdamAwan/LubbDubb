@@ -11,11 +11,10 @@ behaviour the product is meant to have; if the code differs, one of them is wron
 marks that behaviour as not yet built. The [README](README.md) covers what LubbDubb _is_ and how to
 run it.
 
-Everything v2 does not respecify behaves as the **frozen v1 specification** in
-[`docs/v1/`](docs/v1/README.md) says. That folder is **never edited**: a change to inherited
-behaviour is written into `docs/spec/` ([development](docs/spec/development.md)). Specs in `docs/spec/` are
-named by slug (`→ docs/spec/supervisor.md`); a citation of a numbered file, `→ docs/spec/NN-…`, is
-citing the file of that name in `docs/v1/`.
+`docs/spec/` is the whole specification: behaviour no spec describes yet is written into the one
+that owns its subsystem ([development](docs/spec/development.md#where-a-change-is-specified)). Specs
+are named by slug (`→ docs/spec/supervisor.md`); a numbered file there, `docs/spec/NN-…`, is only a
+stub pointing at the spec that replaced it.
 
 **When you change behaviour, update the spec document that owns it in the same change.** That is
 the repo's one documentation rule, and it is not optional bookkeeping: the specs are where the

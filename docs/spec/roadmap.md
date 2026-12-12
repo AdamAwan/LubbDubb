@@ -15,7 +15,7 @@ the bar's menu, read rather than worked on, like Record.
 ## Invariants
 
 - **The panel and `docs/roadmap.md` name the same stages, in the same order, with the same status**; the document is the long form and the panel is its summary. → [§](#where-it-comes-from) · `test/roadmap.test.ts`
-- **A feature's spec, where it names one, exists, and a started feature's spec is cited on [`docs/finish-list.md`](../finish-list.md)**, so a feature cannot read Started with none of its open work on the list. A feature not yet started may name none (`spec: null`); one built in v1 names its `v1/` spec, which neither check reads. → [§](#where-it-comes-from) · `test/roadmap.test.ts`
+- **A feature's spec, where it names one, exists, and a started feature's spec is cited on [`docs/finish-list.md`](../finish-list.md)**, so a feature cannot read Started with none of its open work on the list. A feature not yet started may name none (`spec: null`). → [§](#where-it-comes-from) · `test/roadmap.test.ts`
 - **The panel reads nothing from the server**, so it draws the same in the demo cockpit and offline. → [§](#where-it-comes-from) · `test/roadmap.test.ts`
 
 ## Where it is

@@ -266,7 +266,7 @@ export function sheetFoldLine(rows: readonly SheetFoldRow[]): string | null {
   ].join(' · ');
 }
 
-/** Why a validating environment holds no sheet for a goal. → 36-remote-validation.md#when-there-is-no-sheet */
+/** Why a validating environment holds no sheet for a goal. → docs/spec/remote-validation.md#when-there-is-no-sheet */
 export function noSheetReason(input: {
   environment: string;
   status: GoalReachStatus;

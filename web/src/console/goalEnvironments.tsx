@@ -138,7 +138,7 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
                 {env.opens.length > 0 && ` · opens ${env.opens.map((g) => GATE_SAID[g]).join(' and ')}`}
                 {/* Folded on the server, off the same rows the sheet card above draws. Worked
                         out here instead it would be a second opinion beside the reading it
-                        describes. → 36-remote-validation.md#the-cockpit */}
+                        describes. → docs/spec/remote-validation.md#the-cockpit */}
                 {env.sheet !== null && ` · ${env.sheet}`}
               </span>
             </span>

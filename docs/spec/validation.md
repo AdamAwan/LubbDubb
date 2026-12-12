@@ -25,7 +25,7 @@ the fleet authors a check set for a goal it has delivered and puts it to an oper
 
 A plan says what is wrong, what will be done, and what makes each part done. It does not say **how
 anyone checks the goal was met**. `verification` — one optional narrative field, "how anyone will
-know the whole thing worked" ([v1 08](../v1/08-planning.md)) — is read once while deciding whether to approve,
+know the whole thing worked" ([planning](planning.md)) — is read once while deciding whether to approve,
 and nothing ever runs it. This is that field's executable form: an ordered set of **checks**, each a
 **test plan** — a sequence of steps, each step assigned to a person or to the fleet — that ends in a
 reading somebody records.
@@ -69,7 +69,7 @@ re-litigated:
 | Not                  | Because                                                                                                                                                                                                                                                                                              |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A test suite         | `npm run check` runs on every branch. This is the layer above: checks needing a running harness, a real environment, a browser, or a person.                                                                                                                                                         |
-| Acceptance criteria  | Those are per **part**, ticked by a reviewer reading a diff ([v1 08](../v1/08-planning.md)). A check is executed against the delivered goal.                                                                                                                                                         |
+| Acceptance criteria  | Those are per **part**, ticked by a reviewer reading a diff ([planning](planning.md)). A check is executed against the delivered goal.                                                                                                                                                               |
 | CI                   | Nothing here gates a merge, and **no result is ever inferred from a build**.                                                                                                                                                                                                                         |
 | A credential store   | `validationRoot` holds fixtures and reference material. Which account a check needs is a line in its `do`; the account stays where it is.                                                                                                                                                            |
 | A blocker            | Nothing a check says holds a dispatch, a merge, a conclusion or a close. It changes what closing a goal _looks like_, and nothing else.                                                                                                                                                              |
@@ -81,7 +81,7 @@ re-litigated:
 the test suite, the type checker or a green build settles is settled already — on every branch, before
 anybody opens the sheet — so "the unit tests pass", "CI is green" or "the new module is wired into the
 composition root" sends a person out to redo work that is done. Per-part `acceptance` is where a claim
-a reviewer ticks off from the diff belongs ([v1 08](../v1/08-planning.md)); a check is executed against the
+a reviewer ticks off from the diff belongs ([planning](planning.md)); a check is executed against the
 goal.
 
 The cost is not the wasted trip. The sheet is read as the list of things somebody still has to do, so
@@ -239,7 +239,7 @@ is the one exception, and it is read off the record rather than the rows —
 trigger, and the assessor may answer `more_work` — which sends the goal back round, lands more pull
 requests, and moves the code the check set was just written against. `delivered` is the first moment
 nothing further is coming, which is why the set is written on that verdict and by the agent that casts
-it. → [v1 06](../v1/06-issue-pickup.md)
+it. → [issue-pickup](issue-pickup.md)
 
 **Sheet assembly waits for it, and for the accept.** What it reads is `checkSetReleased`
 rather than the authoring stamp ([The check set is proposed before it is work](#the-check-set-is-proposed-before-it-is-work));
@@ -298,7 +298,7 @@ them — they are what the check is falsifiable on. For a `note`, the first grou
 from and what was deliberately left out of it is its own group; anything an operator has to weigh
 before accepting goes last, under its own heading. The ask is `WRITING_NOTE` in
 `src/validation/authoring.ts`, **appended** to the rendered prompt for the reason everything an agent
-must read is ([v1 09](../v1/09-execution.md)), so it reaches the `validation-plan` template and the
+must read is ([execution](execution.md)), so it reaches the `validation-plan` template and the
 `issue-assess` fold alike; `expect`'s own `describe` in `src/validation/checkDocument.ts` says the
 same thing on the tool schema, for an agent that reads the shape rather than the prompt.
 
@@ -336,7 +336,7 @@ _proposing_ and stops nothing else.
 writing a set that rule `validation-plan-approval` is not there to put to anybody. A set written and
 never proposed is inert with nothing red, which is the failure this document is built against; and
 `assess_issue`'s own answer, the fold an override cannot drop
-([v1 05](../v1/05-dispatcher.md#issue-assess--the-assessor)), falls silent for the same reason.
+([dispatch](dispatch.md#issue-assess--the-assessor)), falls silent for the same reason.
 
 **A set authored before the flag went off is proposed by nobody.** Its rows are still there and
 `released_at` is still null, so nothing reads it as work — and turning the flag back on puts it up on
@@ -390,7 +390,7 @@ answers on the stamp only where the validation planner wrote one: a goal carryin
 ingested, or a record holding nothing but a `hint`, is a set an operator may be halfway through and no
 gate of theirs ever stood in front of. Folding those into "not accepted" would stop every sheet and
 every dispatch on every goal planned before this existed, with nothing red — which is also why the
-column's arrival carries a backfill ([v1 14](../v1/14-persistence.md#when-a-null-means-something)).
+column's arrival carries a backfill ([store](store.md#when-a-null-means-something)).
 
 **An empty set is proposed as readily as a full one.** A planner declaring nothing worth running is
 exactly the verdict a second pair of eyes is for, and the alternative is worse than redundant: an
@@ -685,7 +685,7 @@ drops keeps its row, so its letter stays taken.
 Deriving the letter from position instead compiles, passes and silently misaddresses: a check named
 in a note yesterday would be a different check today. It is the same failure the slug-as-merge-key
 rule exists to prevent, one layer up, and the same reason `acceptanceCriteria` keys on a criterion's
-text rather than its index ([v1 08](../v1/08-planning.md)).
+text rather than its index ([planning](planning.md)).
 
 ## The test plan
 
@@ -700,7 +700,7 @@ resolved by `src/validation/steps.ts` and stored on `validation_checks.steps`. T
 is `STEP_KINDS` (`src/validation/steps.ts`) and every schema over it reads from that list rather than
 restating it: the ingestion schema, and `validationStepsSchema` — the **tool-facing** test plan, the
 one described shape both `validation_plan` and `validation_amend` advertise
-([v1 11](../v1/11-mcp-tools.md)). Those two tools differ deliberately in the prose on every other field, one
+([tool-channel](tool-channel.md)). Those two tools differ deliberately in the prose on every other field, one
 speaking for a whole set and the other for the checks it names, but a step kind means the same thing
 in both, and a kind added to one copy and not the other would leave half the surface on the old
 vocabulary with nothing red. A `browser` step may
@@ -832,7 +832,7 @@ browser runner, and asks for a hint that names the screen and what would be wron
 who looks — because who carries a step is read off the configuration by the authoring agent, and a
 hint that nominates a person pre-empts that read with the one fact the planner does not have.
 It carries the corresponding correction for `expectedKind: "human"`
-([v1 08](../v1/08-planning.md#a-step-for-a-person)), which is the same mistake with a plan part's cost.
+([planning](planning.md#a-step-for-a-person)), which is the same mistake with a plan part's cost.
 
 **Reading it off the configuration is not a guess.** By the time the validation planner runs, what the
 deployment can drive is declared: an environment's `validate.browser` block, its `state.run`, its
@@ -1084,7 +1084,7 @@ is not a verdict.
 
 `ValidationReadyDesk` (`src/validation/ready.ts`, `readyDesk.ts`) files a `validate` human task on
 every delivered goal with a check a **person** still has to run, once a pulse, beside the resource
-asks and against the same gate ([v1 13](../v1/13-jobs-and-tickets.md#the-other-step-after-the-launch-the-validation)).
+asks and against the same gate ([jobs-and-tickets](jobs-and-tickets.md#the-other-step-after-the-launch-the-validation)).
 It states what is outstanding through the same `outstandingChecks` the close-out reads, refreshed
 every pulse, so the bench row and the obligation beneath it cannot disagree about what a goal owes.
 
@@ -1172,7 +1172,7 @@ beneath it contradicting each other, with nothing red.
 makes the first honest, and it does not happen by itself: `recordHumanTask` dedups on the title
 regardless of status and `validateTitle` is stable, so a re-file would fold onto the declined row and
 leave it declined. The desk therefore settles its retraction with the `DESK_SETTLED` marker
-([v1 13](../v1/13-jobs-and-tickets.md#the-seven-arms-that-file-one)) and **reopens** the row it recognises when
+([jobs-and-tickets](jobs-and-tickets.md#the-seven-arms-that-file-one)) and **reopens** the row it recognises when
 the goal is delivered again. Without that, delivered → shortfall → replan → delivered — which is what
 `issue-assess` and `issue-shortfall` do for a living — leaves the goal's one announcement surface gone
 permanently, while the chip, the sheet and the checks all still read `unrun` correctly. An operator's
@@ -1189,7 +1189,7 @@ a check that fails for a reason nobody can see.
 opens are three different strings, and a stored absolute path is wrong for two of them the moment the
 root moves.
 
-The storage rule is `attachmentRoot`'s, argument for argument ([v1 02](../v1/02-configuration.md)), because it
+The storage rule is `attachmentRoot`'s, argument for argument ([configuration](configuration.md)), because it
 is the same problem:
 
 - **Outside every worktree**, so a fixture can never be committed onto a branch and outlives the
@@ -1207,7 +1207,7 @@ attachments already make.
 a directory, present or missing, servable to the cockpit and readable by an agent. A resource declared
 `"provided": false` is the planner saying it needs a file it cannot produce — a reference screenshot,
 a dump of real data, a sample from a colleague. A `human_tasks` row asks for it
-([v1 13](../v1/13-jobs-and-tickets.md)), so a missing fixture is an ask rather than a check that mysteriously
+([jobs-and-tickets](jobs-and-tickets.md)), so a missing fixture is an ask rather than a check that mysteriously
 never runs.
 
 **`kind: 'access'` is the exception, and files nothing.** It names a login or an environment, which is
@@ -1392,8 +1392,8 @@ answers.
 ### `validate-check`
 
 `src/dispatcher/rules/validateCheck.ts`, a `DISPATCH_PIPELINE` entry and a `STAGES` module like any
-other rule ([v1 05](../v1/05-dispatcher.md#the-rule-book)). A **code** agent — a check runs things — in a
-**read-only checkout** of `defaultBranch` ([v1 09](../v1/09-execution.md#the-read-only-checkout)), leased under
+other rule ([dispatch](dispatch.md#the-rule-book)). A **code** agent — a check runs things — in a
+**read-only checkout** of `defaultBranch` ([worktrees](worktrees.md#the-read-only-checkout)), leased under
 `validate/issue/<n>/<checkId>`, origin `issue:<n>:validate:<checkId>`. The namespace is
 `assess/issue/<n>`'s: git stores refs as files, so nothing bare is ever cut, and the check id is on
 both the name and the origin so two handed-over checks get two worktrees. That name is a lease key
@@ -1465,7 +1465,7 @@ the same word the local ([validation](#local-validation)) and remote ([remote-va
 take for the same fact. The hand-back is what the harness _writes_: `handback_note` on the row and
 `actor` back to `human`, through `recordValidationHandback`. That is a check returning to a person's
 queue rather than a verdict, so it keeps its name — and the column keeps it for a second reason, that a
-renamed column is invisible on every database from before the rename ([v1 14](../v1/14-persistence.md#migrations)).
+renamed column is invisible on every database from before the rename ([store](store.md#migrations)).
 
 The word `handback` as a verdict is **refused by name** rather than quietly accepted: `validateReport`
 answers a `result` of `handback` with a refusal that names `blocked`, `RETIRED_TOOL_NAMES`' rule one
@@ -1526,13 +1526,13 @@ negative verdict it has a consumer — as an assessment that says the goal was n
 `issue-shortfall` and a red build reaches `pr-ci-failing`. Somebody ran the procedure, watched it fail
 and wrote down what they saw, and the fleet looks.
 
-Rule `validation-failed` ([v1 05](../v1/05-dispatcher.md#validation-failed--looking-into-a-failed-check)) is
+Rule `validation-failed` ([dispatch](dispatch.md#validation-failed--looking-into-a-failed-check)) is
 what looks. One **read-only** code agent on the default branch — where the delivered work is —
 briefed with the procedure, what a pass looks like, and the reading with its note and who took it.
 
 **It is deliberately not wired through a shortfall**, which is the obvious shape and the one that
 must not be built: `VERDICT_EXCLUSIONS` has a shortfall clear the goal's **delivery**
-([v1 14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix)), and the delivery is what parks the
+([store](store.md#issue-verdicts-and-the-exclusion-matrix)), and the delivery is what parks the
 goal. Recording a failed check as one would un-park it, settle its close-out obligation and decline
 the validation bench row as "the goal went back into production" — the reading deleting the rows it
 was reported into, and delivered work handed back to the fleet. The two verdicts answer different
@@ -1559,7 +1559,7 @@ took it: they ran the procedure and this agent did not.
 else against it, so a cooldown window over the check's whole life would give it one budget for ever:
 a goal that failed, was fixed, was re-run and failed again would meet a spent attempt cap and get no
 second look, exactly where a repeat failure is worth most. The window is narrowed to decisions after
-`resultAt` — `plannerVerdict`'s adjustment, against the same failure ([v1 08](../v1/08-planning.md)).
+`resultAt` — `plannerVerdict`'s adjustment, against the same failure ([planning](planning.md)).
 
 ## The desktop channel
 
@@ -1568,8 +1568,8 @@ A check that needs a browser, a login and a real environment is a check the flee
 can run it, on the machine that has all three, and report the reading onto the same row.
 
 So the harness listens on a second MCP socket (`src/mcp/desktop.ts`,
-[v1 11](../v1/11-mcp-tools.md#the-desktop-channel)) that the operator's Claude Code reaches through
-[the LubbDubb plugin](../v1/11-mcp-tools.md#the-plugin), installed **once**.
+[tool-channel](tool-channel.md#the-desktop-channel)) that the operator's Claude Code reaches through
+[the LubbDubb plugin](tool-channel.md#the-plugin), installed **once**.
 
 **Unconditional**, although unlike everything else in this document it has a footprint outside the
 harness: every start binds the stable socket, writes a `0600` credential at
@@ -1593,7 +1593,7 @@ different `validation.desktopSocketPath` (and credential path) to run both.
 
 `validation_read` a goal's plan, `validation_claim` the one check you are going to run,
 `validation_report` what you saw — plus `plan_read` and `plan_amend` for a discussion
-([v1 08](../v1/08-planning.md)), and `local_run` for [getting the application up](#getting-the-application-up).
+([planning](planning.md)), and `local_run` for [getting the application up](#getting-the-application-up).
 Six and no more, and narrowed by construction rather than by a
 filter over the fleet's set — this credential is long-lived and lives in a home directory, so the
 guarantee has to be that there is no code path from a desktop connection to `conclude_work` at all,
@@ -1609,7 +1609,7 @@ settled before the report rather than by it.**
 ([remote-validation](remote-validation.md)) is run by the harness under its `(environment, tenant)` lock, so the
 desktop channel's tools for it — `remote_validation_read` and `remote_validation_run` — only ask:
 they are the sheet's controls, never a way to take the reading from this machine.
-→ [v1 11](../v1/11-mcp-tools.md#remote-validation-from-the-desktop)
+→ [tool-channel](tool-channel.md#remote-validation-from-the-desktop)
 
 ### The claim
 
@@ -1661,10 +1661,10 @@ each a static `plugin/skills/<name>/SKILL.md`: `/lubbdubb:check 284:C`, `/lubbdu
 `/lubbdubb:feature 500` among them. **The `lubbdubb:` prefix is not optional**: a plugin skill is never
 reachable unqualified, so a command written without it reaches nothing.
 
-`feature` is [owned by 11](../v1/11-mcp-tools.md#talking-about-a-feature): a conversation about a Feature
+`feature` is [owned by tool-channel](tool-channel.md#talking-about-a-feature): a conversation about a Feature
 rather than one goal, read through `feature_read` and handed to `order`, `file` or `plan` for
 anything it would change. `fleet` is about the harness rather than about a goal and is
-[owned by 11](../v1/11-mcp-tools.md#watching-and-steering-the-fleet); what matters here is only that a
+[owned by tool-channel](tool-channel.md#watching-and-steering-the-fleet); what matters here is only that a
 question with no goal number in it is that job. **Filing is the one job that starts from nothing**,
 and it is the reason a wish with no number in it — "we should fix the export" — is a job here at all
 rather than a conversation: nothing in LubbDubb works from a sentence said at this keyboard, and the
@@ -1672,26 +1672,26 @@ ticket is what starts it. The `file` skill reads `ticket_target` before it draft
 in its own words, drafts the whole ticket and waits, and files through `job_create` — never a `gh` or
 `az` command, which is the one mistake a session with a shell and a repository open is most likely
 to make and the one that cannot be seen afterwards
-([v1 13](../v1/13-jobs-and-tickets.md#filing-one-from-the-desktop-channel)). The rubric — _What a ticket has
+([jobs-and-tickets](jobs-and-tickets.md#filing-one-from-the-desktop-channel)). The rubric — _What a ticket has
 to say_ — is one bar whether a ticket is being drafted or rewritten, so `clarify` carries a copy of
 the `file` skill's subsection word for word: a skill cannot include another's text, and the two must
 be edited together.
 
 `clarify` is where the ticket comment a refused goal carries sends its author
-([v1 06](../v1/06-issue-pickup.md#the-comment-on-the-ticket)): the skill reads the verdict and its `missing`
+([issue-pickup](issue-pickup.md#the-comment-on-the-ticket)): the skill reads the verdict and its `missing`
 list through `goal_read`, measures the ticket against that same rubric, works through the list with
 the author against the open repository, drafts the whole rewrite — title and body, because the hold
 ends on the description changing and the next agent reads the description — and gets it onto the
 ticket through the tracker's CLI where one is signed in, or hands it over to paste. It says plainly
 that a reply does not restart the goal, and it treats `goal_gate`'s `workable` as the override rather
-than the fix. `ask` settles nothing: [`goal_read`](../v1/11-mcp-tools.md#answering-a-question-about-a-goal)
+than the fix. `ask` settles nothing: [`goal_read`](tool-channel.md#answering-a-question-about-a-goal)
 hands back the harness's record of a goal and the skill says what to do with it. Its longest section
 is about the one way a session with the repository open gets a question about a run wrong —
 reconstructing a plausible history from the code, which is the one answer an operator cannot tell
 from the real one — and about `unknown` on an environment not being `absent`.
 
 They are static `.md` files: `writePluginBundle` reads `plugin/` beside `src/` at boot and copies
-it out ([v1 11](../v1/11-mcp-tools.md#the-bundle)), and a compiled build copies the folder as written
+it out ([tool-channel](tool-channel.md#the-bundle)), and a compiled build copies the folder as written
 (`scripts/testBuild.ts`) rather than hoping an asset rule catches it. There is no second copy under
 `docs/`: one of them would be the stale one.
 
@@ -1841,7 +1841,7 @@ separate because its unit of account differs: a check is a **catalogue row** tha
 of readings, so its `state` is the current reading and its claim and hand-over columns are about the
 attempt in flight. Splitting this column would buy no expressible state, and would cost a nullable
 verdict column whose null means _not ended yet_ — a meaning-bearing null, so a migration with a
-backfill ([v1 14](../v1/14-persistence.md#when-a-null-means-something)) — plus every query, the wire type and
+backfill ([store](store.md#when-a-null-means-something)) — plus every query, the wire type and
 the cockpit's word and tone maps rewritten around it.
 
 #### The pin
@@ -1897,7 +1897,7 @@ nobody will ever report against, and the control on the goal stays absent for go
 the world, because what it acts on — a delivery, CI, a pull request's head — moves there. **The pass
 only chooses; it never waits on the environment.** Bringing one up means stopping what is there, which
 is a whole agent turn under `localRun.stopInstruction`, and the walk awaits every pass
-([v1 04](../v1/04-harness-cycle.md)) — so the start runs in the background, one at a time, and once the row is
+([pulse](pulse.md)) — so the start runs in the background, one at a time, and once the row is
 written it requests a cycle through the same retrying `CycleTrigger` an agent's end does, which
 dispatches the validator. Off unless `localValidation.auto` is on **and** `localRun.instruction`
 is set; with nothing configured to start there is nothing to press.
@@ -1932,7 +1932,7 @@ per pulse**.
 
 A press is made for every ready goal, and some goals change nothing a person could see — a refactor,
 tests, tooling. The **validator** decides, not the press: an `auto` row's briefing **appends** a
-section ([v1 05](../v1/05-dispatcher.md#prompt-templates)) telling it to read the diff first and, if nothing
+section ([dispatch](dispatch.md#prompt-templates)) telling it to read the diff first and, if nothing
 reaches a user, report `skipped` with one sentence why and drive nothing. `skipped` is a settled
 status like `blocked`: no reading about the goal, no fix, no notification, and it counts as the
 commit's run, so the press does not come back for it. **Only an `auto` row may be skipped** — a
@@ -1970,10 +1970,10 @@ as the button leaves it; the next press swaps it, or the operator stops it.
 ### The dispatch — rule `local-validation`
 
 `src/dispatcher/rules/localValidation.ts`, a `DISPATCH_PIPELINE` entry and a `STAGES` module like any
-other rule ([v1 05](../v1/05-dispatcher.md#the-rule-book)).
+other rule ([dispatch](dispatch.md#the-rule-book)).
 
 - A **code** agent — a validation runs things — in a **read-only checkout**
-  ([v1 09](../v1/09-execution.md#the-read-only-checkout)) leased under `validate-local/issue/<n>/<id>`, origin
+  ([worktrees](worktrees.md#the-read-only-checkout)) leased under `validate-local/issue/<n>/<id>`, origin
   `issue:<n>:validate-local:<id>`. The name is a lease key and no ref is minted.
 - **Pinned to the commit, not the branch.** The branch moves — an agent may push to it while this is
   running — and a plan written against a different tree from the one being driven is the quiet form
@@ -1996,7 +1996,7 @@ other rule ([v1 05](../v1/05-dispatcher.md#the-rule-book)).
   what makes it true across a restart.
 
 Everything the agent cannot act without is **appended** to the rendered `local-validation` prompt,
-never interpolated ([v1 05](../v1/05-dispatcher.md#prompt-templates)): the goal, the plan, the goal's
+never interpolated ([dispatch](dispatch.md#prompt-templates)): the goal, the plan, the goal's
 validation checks as **input**, the environment's URL, directory and commit, the operator's
 `localValidation.instruction` and `localValidation.setup` verbatim, whether it has a browser, and the rules of the run. Ports and
 the session's output tail are deliberately **not** appended — they are live, and a copy frozen at
@@ -2052,7 +2052,7 @@ There is no browser inside a headless `claude -p`: Claude in Chrome and computer
 interactive session and refuse print mode. So the launch carries a **second MCP server**,
 `localValidation.browser`, beside the harness's own — one `--mcp-config` document either way, with
 the grant derived in `src/mcp/names.ts` like every other
-([v1 11](../v1/11-mcp-tools.md#launch-flags)).
+([tool-channel](tool-channel.md#launch-flags)).
 
 It is **server-level** (`mcp__browser`), unlike the fleet's enumerated grants, and that difference is
 the argument: our tool set is ours and a name with no module is a compile error, where an extra
@@ -2171,7 +2171,7 @@ no longer make.
 
 One module each under `src/mcp/tools/`, named in `MCP_TOOL_NAMES`, all classified `point-of-use` and
 named only in the `local-validation` prompt's own tool section
-([v1 11](../v1/11-mcp-tools.md#where-a-tool-is-named-to-the-agent)). An addendum entry would advertise them to
+([tool-channel](tool-channel.md#where-a-tool-is-named-to-the-agent)). An addendum entry would advertise them to
 every planner and part agent in the fleet, and a `local_run_read` reached for by an agent on somebody
 else's branch is a reading of a machine running code that is not theirs.
 
@@ -2182,7 +2182,7 @@ else's branch is a reading of a machine running code that is not theirs.
 | `local_validation_report` | `passed`, `failed`, `blocked` or — on an `auto` row only — `skipped`, with a summary, every state change it made (`setup`) and — for a failure — the findings. Ends the run. |
 
 `local_run_read` is `describeLocalRun` (`src/localRun/describe.ts`), the **same function** the
-desktop channel's `local_run` answers with ([v1 11](../v1/11-mcp-tools.md#the-desktop-channel)). Two names,
+desktop channel's `local_run` answers with ([tool-channel](tool-channel.md#the-desktop-channel)). Two names,
 because the tools are not the same tool — the desktop one can start the environment and this may only
 look at it — but one answer, because the caveat is the point and a second copy of it is a second
 thing to get wrong.
@@ -2209,7 +2209,7 @@ findings and the plan that produced them.
 
 **It is deliberately not wired through a shortfall**, which is the obvious shape and the one that
 must not be built: `VERDICT_EXCLUSIONS` has a shortfall clear the goal's **delivery**
-([v1 14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix)), and the delivery is what parks a
+([store](store.md#issue-verdicts-and-the-exclusion-matrix)), and the delivery is what parks a
 goal. Recording a failed validation that way would un-park a delivered goal and hand its work back to
 the fleet on the strength of an exploratory run against a branch — the same overreach
 [validation](#when-a-check-fails) refuses one layer over, arriving by a different route.
@@ -2226,7 +2226,7 @@ the fleet on the strength of an exploratory run against a branch — the same ov
   is no branch of the goal's to put one on — and the goal's work is still the goal's, so it is filed
   against it. `LocalValidationTicketDesk` (`src/validation/local/ticket.ts`, the
   `localValidationTickets` pass below the executor) files one **bug** through `ticketFiler`
-  ([v1 13](../v1/13-jobs-and-tickets.md#filing-a-ticket)) per failed reading with findings: related to the
+  ([jobs-and-tickets](jobs-and-tickets.md#filing-a-ticket)) per failed reading with findings: related to the
   goal, carrying the **watch label** so the fleet picks it up, its body rendered from the
   `local-validation-ticket-body` template. Type, label and relation are arguments, never sentences
   in the body, which is the one place an override could drop them. **Claimed before it is filed**:
@@ -2262,7 +2262,7 @@ environment from every later press.
 
 ### Configuration
 
-Four live keys, deep-merged, project-layerable ([v1 02](../v1/02-configuration.md)):
+Four live keys, deep-merged, project-layerable ([configuration](configuration.md)):
 
 | Key                           | Default                                                                   | What it is                                                                                                                                                                                           |
 | ----------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2339,7 +2339,7 @@ lists by it, and the view tags each file with its `kind`, so the cockpit draws a
 `<img>` without an extension list of its own. The route streams the file and answers a byte range
 ([http-api](http-api.md#byte-ranges)), so a long recording seeks before it has loaded. A video is deleted
 `recordingRetentionDays` after the run ended, and its name taken off the row; the screenshots stay
-([v1 14](../v1/14-persistence.md#recording-retention)).
+([store](store.md#recording-retention)).
 
 The **local run panel** carries the same control as `Validate #N`, while the environment is running
 and idle. The swap question cannot arise there — the run in front of it is the goal — so the only
@@ -2356,7 +2356,7 @@ reason — `COMMIT` is a keyword), `status`, `requested_by` (`operator` | `auto`
 does not keep it exempt ([store](store.md)); `recording_status` null is _not known_ and nothing is
 backfilled ([the recording](#the-recording)). `requested_by` defaults to `operator`.
 `fix_ticket_ref` null means _not yet filed_, so its column comes with a backfill gated on
-`ensureColumns` adding it ([v1 14](../v1/14-persistence.md#when-a-null-means-something)): every `failed` row
+`ensureColumns` adding it ([store](store.md#when-a-null-means-something)): every `failed` row
 already there is set to `''`, or the first boot after the upgrade would file a bug for every
 integration-branch failure ever recorded.
 
@@ -2457,7 +2457,7 @@ changes five readings:
   **`POST /api/human-tasks/:id/close-ticket` refuses on the same condition**, because the flag is
   about the goal rather than about which verb settles the row — a button that closed the item in
   silence would be the way around the rule.
-  → [v1 13](../v1/13-jobs-and-tickets.md#the-step-after-the-launch-the-close-out)
+  → [jobs-and-tickets](jobs-and-tickets.md#the-step-after-the-launch-the-close-out)
 - **`POST /api/issues/:number/dismiss-run` refuses without a note**, kept on the run as
   `dismissNote`. The sharper of the two, because this is the button that ends the harness's run at a
   goal and it is one-way.
@@ -2524,7 +2524,7 @@ saying nothing.
 ## Persistence
 
 `src/store/validation.ts`, the only module touching these tables, taking a `StoreContext` and
-delegated to under the same method names ([v1 14](../v1/14-persistence.md#shape)).
+delegated to under the same method names ([store](store.md#shape)).
 
 - **`validation_checks`** — `origin_ref`, `id`, `letter`, `seq`, `title`, `check_do`, `check_expect`,
   `proof`, `uses`, `covers`, `fleet_candidate`, `candidate_why`, `actor`, `handback_note`, `claimed_by`,
