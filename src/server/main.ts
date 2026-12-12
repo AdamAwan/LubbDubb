@@ -10,7 +10,7 @@ import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
-import { withDeadline } from '../primitives.js';
+import { failure, withDeadline } from '../primitives.js';
 import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
@@ -138,7 +138,7 @@ function finishV1(system: System, carry: Carry): void {
     if (backup !== null)
       console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in ${V1_BACKUP_KEEP_DAYS} days`);
   } catch (err) {
-    system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${(err as Error).message}` });
+    system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${failure(err)}` });
   }
 }
 

@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { defaultConfig } from '../config/config.js';
+import { textFilesRoot } from './textFiles.js';
 
 // → docs/spec/configuration.md#migrating-from-v1
 
@@ -23,8 +24,10 @@ export type CopyResult = { ok: true; from: string; to: string } | { ok: false; e
 
 const sidecars = (path: string): string[] => [`${path}-wal`, `${path}-shm`, `${path}-journal`];
 
+const openSidecars = (path: string): string[] => sidecars(path).filter((p) => existsSync(p));
+
 const v2Exists = (path: string): boolean =>
-  [path, `${path}-wal`, `${path}-shm`, `${path}-files`].some((p) => existsSync(p));
+  [path, ...sidecars(path), textFilesRoot(path) ?? path].some((p) => existsSync(p));
 
 const markerOf = (dbPath: string): string => `${resolve(dbPath)}.from-v1`;
 
@@ -35,7 +38,7 @@ export function copyV1Database(paths: { from: string; to: string }): CopyResult 
   const to = resolve(paths.to);
   if (from === to) return { ok: false, error: `--from and --to are the same file (${from}); v2 must run on a copy.` };
   if (!existsSync(from)) return { ok: false, error: `there is no v1 database at ${from}.` };
-  const open = sidecars(from).filter((p) => existsSync(p));
+  const open = openSidecars(from);
   if (open.length > 0)
     return {
       ok: false,
@@ -73,7 +76,7 @@ export function adoptV1Database(dbPath: string, from = V1_DB_PATH): Carry {
 export function finishV1Carry(carry: NonNullable<Carry>, now: Date): string | null {
   try {
     if (!existsSync(carry.from)) return null;
-    const open = sidecars(carry.from).filter((p) => existsSync(p));
+    const open = openSidecars(carry.from);
     if (open.length > 0)
       throw new Error(`${open.join(' and ')} exist, so v1 is running again; its file is left where it is.`);
     return retireV1Database(carry.from, now);

@@ -1,3 +1,4 @@
+import { failure } from '../primitives.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { pruneV1Backups, V1_BACKUP_KEEP_DAYS, V1_DB_PATH } from '../store/v1Database.js';
 import { DailySweep } from './dailySweep.js';
@@ -25,7 +26,7 @@ export class V1BackupRetentionDesk {
     } catch (err) {
       this.deps.errors.record({
         source: 'cycle',
-        message: `Deleting v1's database backup failed: ${(err as Error).message}`,
+        message: `Deleting v1's database backup failed: ${failure(err)}`,
       });
     }
   }
