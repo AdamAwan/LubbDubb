@@ -7,6 +7,8 @@ import {
   placeQuery,
   readPlace,
   goalMove,
+  leavesPanel,
+  openDrawer,
   statePick,
   widenedFor,
   type Place,
@@ -370,4 +372,26 @@ test('the Tickets layout survives a move to Insights', () => {
 
 test('a saved link to the retired Work tab lands on Needs you, whose line took its place', () => {
   assert.equal(readPlace('?tab=inflight&row=issue:390&later=1').tab, 'needs');
+});
+
+test('one drawer at a time: opening one shuts the others', () => {
+  const open = { ...NOWHERE, agent: 'agent-1', retro: 'issue:1', scratchpad: 'issue:1' };
+  assert.deepEqual({ ...open, ...openDrawer({ scratchpad: 'issue:2' }) }, { ...NOWHERE, scratchpad: 'issue:2' });
+  assert.equal({ ...open, ...openDrawer({ agent: 'agent-2' }) }.retro, null);
+});
+
+test('a panel and the plan are pages, so moving to another page leaves them', () => {
+  const cleared = { panel: null, plan: null, planRegroup: false };
+  assert.deepEqual(leavesPanel({ tab: 'prs' }), { ...cleared, tab: 'prs' });
+  assert.deepEqual(leavesPanel({ goal: 'issue:1' }), { ...cleared, goal: 'issue:1' });
+  assert.deepEqual(leavesPanel({ pr: 4 }), { ...cleared, pr: 4 });
+  assert.deepEqual(leavesPanel({ panel: 'faults' }), { ...cleared, panel: 'faults' }, 'a panel leaves the plan');
+  assert.deepEqual(leavesPanel({ plan: 'plan-1' }), { ...cleared, plan: 'plan-1' }, 'the plan leaves a panel');
+  assert.deepEqual(leavesPanel({ panel: { ask: 'a' } }), { panel: { ask: 'a' } }, 'an ask is a modal, not a move');
+  assert.deepEqual(
+    leavesPanel({ goal: 'issue:1', panel: { ask: 'a' } }),
+    { ...cleared, goal: 'issue:1', panel: { ask: 'a' } },
+    'a move that names its ask keeps it',
+  );
+  assert.deepEqual(leavesPanel({ agent: 'agent-1' }), { agent: 'agent-1' }, 'a drawer is not a move');
 });

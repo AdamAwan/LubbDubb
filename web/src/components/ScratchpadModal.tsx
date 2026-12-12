@@ -87,7 +87,8 @@ export function ScratchpadModal({ issueRef, onClose }: { issueRef: string; onClo
 
   return (
     <Modal
-      face="modal"
+      face="drawer"
+      className="drawer-doc"
       title="Notepad"
       lead={issueNumber && <Tag>#{issueNumber}</Tag>}
       chips={

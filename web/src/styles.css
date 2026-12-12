@@ -2052,9 +2052,9 @@ select:disabled {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--scrim);
   display: flex;
   justify-content: flex-end;
+  pointer-events: none;
   z-index: 50;
 }
 .drawer {
@@ -2065,6 +2065,23 @@ select:disabled {
   display: flex;
   flex-direction: column;
   padding: 16px;
+  pointer-events: auto;
+}
+/* The page makes room for a drawer, so both can be used at once. The top bar
+   keeps its width and the drawer starts under it and the readings that hang
+   below it, where the bar is one row.
+   → docs/spec/cockpit.md#how-a-surface-opens */
+@media (min-width: 1280px) {
+  .drawer-backdrop {
+    top: 80px;
+  }
+  body:has(.drawer) .cn > :not(.cn-bar) {
+    margin-right: min(760px, 92vw);
+  }
+  body:has(.drawer) .cn-backdrop {
+    top: 80px;
+    right: min(760px, 92vw);
+  }
 }
 .drawer-head {
   display: flex;
@@ -2768,24 +2785,31 @@ select:disabled {
   overflow-y: auto;
   z-index: 50;
 }
-/* The plan sheet: wider than the modals that share this backdrop, and a column
-   with its own scrolling middle — the head, the rail and the decision bar stay put
-   while the plan scrolls between them. A plan is read *while* deciding, so the
-   verdict buttons must not scroll away from the part you are reading. */
-.plan-sheet {
-  width: min(980px, 96vw);
-  max-height: calc(100vh - 56px);
+/* The plan is a page, and a column whose middle scrolls: the head, the rail and
+   the decision bar stay put while the plan scrolls between them.
+   → docs/spec/cockpit.md#the-plan-sheet */
+.plan-page {
   display: flex;
   flex-direction: column;
+  height: calc(100dvh - 150px);
+  min-height: 420px;
   background: var(--panel);
   border: 1px solid var(--border);
+  border-radius: var(--r-lg);
   padding: 14px 16px;
+}
+.drawer-doc {
   font-size: 13px;
   color: var(--text);
 }
-.plan-sheet .pm-head {
+.drawer-doc .pm-head {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
+}
+.drawer-doc > .pm-doc {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .pm-body {
   overflow-y: auto;
@@ -3252,11 +3276,11 @@ select:disabled {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
-/* On the sheet the checklist is the last thing in the caveats section, inside the
+/* On the plan page the checklist is the last thing in the caveats section, inside the
    plan's own scroll — so it grows down the document instead of eating the middle,
    and never scrolls inside a scroll. On a card it is still the run of boxes above
    the buttons, which is why the margin is scoped away here rather than dropped. */
-.plan-sheet .caveat-ack {
+.plan-page .caveat-ack {
   margin-top: 2px;
 }
 .pm-row .spacer {

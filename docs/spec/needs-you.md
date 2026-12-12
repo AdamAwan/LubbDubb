@@ -51,7 +51,7 @@ button.
 - **An agent cannot raise a card without saying what the issue is and what it wants from you**: `escalate` and `ask_operator` refuse one with no `situation` or no `expected`, and `request_human_task` one with no `situation` (its title already says what to do). The card draws them as **The issue** and **From you**. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
 - **No key answers an ask**: keys only move between asks, fold the one open and close its modal, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
-- **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
+- **A goal or pull request page opened from Needs you is a page, drawn in its place like from any other tab, with a crumb back.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
@@ -517,14 +517,11 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
   as before.
 - The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
   name.
-- A goal or pull request page opened while on Needs you is drawn as a side panel over the page
-  (`SidePage` in `web/src/console/ConsoleRoot.tsx`), not in its place, so closing it — its back
-  button, Escape or the scrim — leaves the operator on Needs you as they left it. The address still
-  names the goal or pull request (`?goal=` / `?pr=`), so reload and the back button keep the panel.
-  Opening one shuts the panel, drawer or modal it was opened from, so the page is never drawn
-  under the layer that opened it. While it, or any other panel, is open, Needs you's own
-  [keys](#keys) are off: Escape closes the panel, not the modal. A goal or pull request opened
-  from a tab that lists neither returns to Needs you ([Home](#home)), so it too opens as this panel.
+- A goal or pull request page opened while on Needs you is a page, like from any other tab
+  ([how a surface opens](cockpit.md#how-a-surface-opens)): it is drawn in Needs you's place and its
+  crumb leads back. Opening one shuts the panel, agent drawer, retrospective or notepad it was opened
+  from. A goal or pull request opened from a tab that lists neither returns to Needs you
+  ([Home](#home)), so its crumb leads there.
 - Every ask already answers on the page: the one in front is opened with its body, and an ask
   opened from elsewhere in the cockpit opens in the ask panel ([feed](feed.md#navigation)).
 

@@ -33,7 +33,8 @@ export function RetroModal({ issueRef, onClose }: { issueRef: string; onClose: (
 
   return (
     <Modal
-      face="modal"
+      face="drawer"
+      className="drawer-doc"
       title="Retrospective"
       lead={issueNumber && <Tag>#{issueNumber}</Tag>}
       closeUsage="retro.close"

@@ -6,7 +6,7 @@ import type { PrPageView } from '../view/prPage.js';
 import { TAB_LABEL, TopBar } from './TopBar.js';
 import { GoalPage } from './GoalPage.js';
 import { PrPage } from './PrPage.js';
-import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
+import { askModal, panelPage } from './ConsoleRootPanels.js';
 
 import { NeedsYouPage } from './NeedsYouPage.js';
 import { PullRequestsPage } from './PullRequestsPage.js';
@@ -30,6 +30,7 @@ import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
 import { ListenBand } from './listenControls.js';
 import { Page } from '../components/Page.js';
+import { PlanPage } from '../components/PlanPage.js';
 
 // → docs/spec/cockpit.md
 
@@ -49,8 +50,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
     );
   }
 
-  const panel = renderPanel(view, actions);
-  const beside = opensBeside(view);
+  const page = planPage(view, actions) ?? panelPage(view, actions, hereLabel(view));
 
   return (
     <div className="cn">
@@ -60,32 +60,29 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
       {recoveryBand(view, actions)}
       {/* No queue rail: Needs you is the queue. → docs/spec/feed.md#navigation */}
       <div className="cn-body cn-body-railless">
-        <main className="cn-sit">{beside ? tabBody(view.tab, view, actions) : situationOf(view, actions)}</main>
+        <main className="cn-sit">{page ?? situationOf(view, actions)}</main>
       </div>
-      {beside && <SidePage view={view} actions={actions} />}
-      {panel}
+      {askModal(view, actions)}
     </div>
   );
 }
 
-/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/needs-you.md#opening-in-place */
-function opensBeside(view: CockpitView): boolean {
-  return view.tab === 'needs' && (view.selectedGoal !== null || view.selectedPr !== null);
+/** The plan is a page over the goal it belongs to, with a crumb back. → docs/spec/cockpit.md#how-a-surface-opens */
+function planPage(view: CockpitView, actions: CockpitActions): JSX.Element | null {
+  if (view.viewingPlan === null || !(view.state.plans ?? []).some((p) => p.id === view.viewingPlan)) return null;
+  return (
+    <>
+      <Crumb trail={[{ label: hereLabel(view), usage: 'plan.close', go: () => actions.viewPlan(null) }]} here="Plan" />
+      <PlanPage view={view} actions={actions} />
+    </>
+  );
 }
 
-function SidePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  return (
-    <PanelShell
-      face="side"
-      heading={false}
-      title="Opened over Needs you"
-      closeLabel="Back to Needs you"
-      closeUsage="goal.close"
-      onClose={() => actions.selectGoal(null)}
-    >
-      <div className="cn-pbody">{situationOf(view, actions)}</div>
-    </PanelShell>
-  );
+function hereLabel(view: CockpitView): string {
+  if (view.selectedPr !== null) return `PR #${view.selectedPr}`;
+  if (view.goalPage !== null) return `#${view.goalPage.issue.number} ${view.goalPage.issue.title}`;
+  if (view.selectedGoal !== null) return goalLabel(view.selectedGoal);
+  return TAB_LABEL[view.tab];
 }
 
 function situationOf(view: CockpitView, actions: CockpitActions): JSX.Element {

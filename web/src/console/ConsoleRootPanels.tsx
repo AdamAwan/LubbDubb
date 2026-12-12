@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
+import { Crumb } from './Crumb.js';
+import { Page } from '../components/Page.js';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsolePanel } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
@@ -21,7 +23,6 @@ import { ConfirmButton } from '../components/ConfirmButton.js';
 import { Modal } from '../components/Modal.js';
 import { FaultReportModal } from '../components/FaultReportModal.js';
 import { BareButton, Button, ButtonRow } from '../components/button.js';
-import type { ControlUsage } from '../types.js';
 import { panelClose } from '../cockpit/usage.js';
 import { relTime } from '../components/util.js';
 import { Ref } from '../components/refs.js';
@@ -40,54 +41,30 @@ const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string>
   environments: 'Environments',
 };
 
-export function PanelShell({
-  title,
-  face = 'panel',
-  heading = true,
-  closeLabel = 'Close',
-  closeUsage,
-  onClose,
-  children,
-}: {
-  title: string;
-  face?: 'panel' | 'side';
-  heading?: boolean;
-  closeLabel?: string;
-  closeUsage: ControlUsage;
-  onClose: () => void;
-  children: ReactNode;
-}): JSX.Element {
+/** A panel is a page: drawn in the console's place, with a crumb back to where it was opened. → docs/spec/cockpit.md#how-a-surface-opens */
+export function panelPage(view: CockpitView, actions: CockpitActions, back: string): JSX.Element | null {
+  const panel = view.consolePanel;
+  if (panel === null || typeof panel === 'object') return null;
+  const title = PANEL_TITLE[panel];
   return (
-    <Modal face={face} label={title} closeUsage={closeUsage} onClose={onClose}>
-      <header className="cn-panel-head">
-        {heading && <h2>{title}</h2>}
-        <Button usage={closeUsage} onClick={onClose}>
-          {closeLabel}
-        </Button>
-      </header>
-      {children}
-    </Modal>
+    <>
+      <Crumb trail={[{ label: back, usage: panelClose(panel), go: () => actions.openPanel(null) }]} here={title} />
+      <Page title={title} className="cn-panelpage">
+        {panelBody(panel, view, actions)}
+      </Page>
+    </>
   );
 }
 
-export function renderPanel(view: CockpitView, actions: CockpitActions): JSX.Element | null {
+/** An ask is answered, so it opens as a modal wherever it is opened from. */
+export function askModal(view: CockpitView, actions: CockpitActions): JSX.Element | null {
   const panel = view.consolePanel;
-  if (panel === null) return null;
-  const close = () => actions.openPanel(null);
-
-  if (typeof panel === 'object') {
-    const row = view.needsYou.find((r) => r.id === panel.ask);
-    if (!row) return null;
-    const body = needBody(row, view, actions);
-    if (body === null) return null;
-    return <AskShell row={row} view={view} actions={actions} onClose={close} body={body} />;
-  }
-
-  return (
-    <PanelShell title={PANEL_TITLE[panel]} closeUsage={panelClose(panel)} onClose={close}>
-      <div className="cn-pbody">{panelBody(panel, view, actions)}</div>
-    </PanelShell>
-  );
+  if (panel === null || typeof panel !== 'object') return null;
+  const row = view.needsYou.find((r) => r.id === panel.ask);
+  if (!row) return null;
+  const body = needBody(row, view, actions);
+  if (body === null) return null;
+  return <AskShell row={row} view={view} actions={actions} onClose={() => actions.openPanel(null)} body={body} />;
 }
 
 /**

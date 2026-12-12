@@ -12,7 +12,6 @@ import { ValidationDigest } from './ValidationSection.js';
 import { WatchDigest } from './WatchDigest.js';
 import { WatchHintDigest } from './WatchHintDigest.js';
 import { partOriginOf, planIssueOf, refLink, relTime } from './util.js';
-import { Modal } from './Modal.js';
 import { Ref } from './refs.js';
 import { PartBlock } from './PlanPart.js';
 import { HistoryView } from './PlanHistoryView.js';
@@ -30,7 +29,7 @@ import { HeadRow } from './panel.js';
 // → docs/spec/cockpit.md
 
 export function PlanModal(props: PlanModalProps) {
-  const { plan, parts, atoms, upcoming, proposal, refUrls, onClose, regrouping, onRegroupView, onRegroup, now } = props;
+  const { plan, parts, atoms, upcoming, proposal, refUrls, regrouping, onRegroupView, onRegroup, now } = props;
   const [view, setView] = useState<SheetView>('plan');
   const regroupable = atoms.length > 0 && plan.status === 'awaiting_approval' && !parts.some(partInFlight);
   const regroup = regrouping === true && regroupable;
@@ -63,28 +62,22 @@ export function PlanModal(props: PlanModalProps) {
   };
 
   return (
-    <Modal
-      face="sheet"
-      title={plan.title}
-      lead={<Ref to={plan.originRef} />}
-      chips={
-        <>
-          <Tag tone={plan.status === 'complete' ? 'green' : decidable ? 'amber' : undefined}>
-            {plan.status.replace(/_/g, ' ')}
+    <section className="drawer-doc plan-page" aria-label={plan.title}>
+      <HeadRow className="pm-head">
+        <Ref to={plan.originRef} />
+        <span className="pm-title">{plan.title}</span>
+        <Tag tone={plan.status === 'complete' ? 'green' : decidable ? 'amber' : undefined}>
+          {plan.status.replace(/_/g, ' ')}
+        </Tag>
+        {live.length > 0 && (
+          <Tag>
+            {settled}/{live.length} done
           </Tag>
-          {live.length > 0 && (
-            <Tag>
-              {settled}/{live.length} done
-            </Tag>
-          )}
-          {/* The one comment the plan keeps on the ticket — where everyone who is
-              not looking at this sheet reads the plan. */}
-          {plan.statusCommentRef !== null && <Tag>{refLink(plan.statusCommentRef, refUrls)}</Tag>}
-        </>
-      }
-      closeUsage="plan.close"
-      onClose={onClose}
-    >
+        )}
+        {/* The one comment the plan keeps on the ticket — where everyone who is
+            not looking at this page reads the plan. */}
+        {plan.statusCommentRef !== null && <Tag>{refLink(plan.statusCommentRef, refUrls)}</Tag>}
+      </HeadRow>
       <PlanRail
         {...props}
         {...derived}
@@ -112,7 +105,7 @@ export function PlanModal(props: PlanModalProps) {
       </div>
 
       <PlanFoot {...props} {...derived} />
-    </Modal>
+    </section>
   );
 }
 

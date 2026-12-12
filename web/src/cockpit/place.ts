@@ -159,6 +159,27 @@ export function homeTab(tab: ConsoleTab): ConsoleTab {
  *
  * @public the seam `useCockpit`'s goal moves are asserted through
  */
+/** One drawer at a time: opening one shuts the others. → docs/spec/cockpit.md#how-a-surface-opens */
+export function openDrawer(which: Partial<Pick<Place, 'agent' | 'retro' | 'scratchpad'>>): Partial<Place> {
+  return { agent: null, retro: null, scratchpad: null, ...which };
+}
+
+/**
+ * A console panel and the plan are pages drawn over the place they were opened
+ * from, so moving to another page leaves them. An ask is a modal, not a page: it
+ * leaves nothing. → docs/spec/cockpit.md#how-a-surface-opens
+ */
+export function leavesPanel(patch: Partial<Place>): Partial<Place> {
+  const moves =
+    'tab' in patch ||
+    'goal' in patch ||
+    'pr' in patch ||
+    'featureCard' in patch ||
+    typeof patch.panel === 'string' ||
+    typeof patch.plan === 'string';
+  return moves ? { panel: null, plan: null, planRegroup: false, ...patch } : patch;
+}
+
 export function goalMove(current: Place, ref: string | null): Partial<Place> {
   if (ref === null) return { goal: null, pr: null };
   const move = { ...overNeeds(current.tab), goal: ref, pr: null, tab: homeTab(current.tab) };
