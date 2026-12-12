@@ -7,7 +7,7 @@ import { flashClass, useAsyncAction } from './AsyncButton.js';
 import { classes } from './classes.js';
 import { useListenRoute } from './listenRoute.js';
 
-// → docs/spec/17-cockpit.md, docs/spec/needs-you.md#every-claude-button
+// → docs/spec/cockpit.md, docs/spec/needs-you.md#every-claude-button
 
 interface DesktopLinkProps {
   folder: string;

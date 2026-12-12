@@ -343,7 +343,7 @@ That makes the **declaration** the decision, which is where it belongs:
 - **It is decided once, at plan time**, by whoever is deciding what the goal is made of — not per
   arrival, and not by the harness at a later moment when the cost is already sunk.
 - **It is visible at plan approval and an operator can strike it** ([v1 08](../v1/08-planning.md#the-approval-gate)),
-  which is what the plan sheet's proof band draws it for ([v1 17](../v1/17-cockpit.md#the-proof-band)).
+  which is what the plan sheet's proof band draws it for ([cockpit](cockpit.md#the-proof-band)).
   That is the pressure valve — a person deciding this goal does not need it — rather than a weaker
   hold every goal skips silently.
 
@@ -530,8 +530,8 @@ others do not:
   can make one runnable at all.
 
 What a goal declared is drawn on the plan sheet as well, read-only, beside the watch it sits next to
-in the document ([v1 17](../v1/17-cockpit.md#the-state-digest)) — and counted on the sheet's proof band
-([v1 17](../v1/17-cockpit.md#the-proof-band)), which is where a plan's four kinds of proof are read together.
+in the document ([cockpit](cockpit.md#the-state-digest)) — and counted on the sheet's proof band
+([cockpit](cockpit.md#the-proof-band)), which is where a plan's four kinds of proof are read together.
 
 The planner is refused `state_declare` **by name**, `validation_amend`'s rule for its reason: it
 already has a transport that declares the whole block, and two ways to say one thing that disagree
@@ -1399,7 +1399,7 @@ other string, because what a command prints is the project's business.
 
 `GET /api/tenant-commands/:environment/output` serves `{lines, lastOutputAt}` for the environment's
 current or last launch — fetched, never on the snapshot, for the local run's reason
-([v1 16](../v1/16-http-api.md#get-apilocal-runoutput)). `lastOutputAt` is the log's mtime (for an
+([http-api](http-api.md#get-apilocal-runoutput)). `lastOutputAt` is the log's mtime (for an
 [extension's tenant](#a-tenant-from-the-projects-extension), its last `progress` line), and it is the
 **only** stall reading: the panel says _Nothing printed for 12:00_ once a running command has been
 quiet for five minutes, and never guesses why.
@@ -1471,7 +1471,7 @@ null is _none launched since it existed_, read as not half-seeded.
 
 It is a **qualifier**, like staleness, and reaches every place the tenant is read: `tenantNote` appends
 _whose last reseed did not finish, so its data may be half-seeded_ to every reading the run takes; the
-pane's banner leads with it ([v1 17](../v1/17-cockpit.md#the-validate-pane)), carrying the preparation's detail
+pane's banner leads with it ([cockpit](cockpit.md#the-validate-pane)), carrying the preparation's detail
 only where that preparation was the reseed; the gate draws _may be half-seeded_ beside the age; the
 tenant chip goes amber on any finished preparation that did not end `ok`. It **blocks nothing** — an
 operator may still want to read a half-seeded tenant — and it is never a fourth outcome.
@@ -1627,7 +1627,7 @@ exactly as it would have — the copy's failure goes to the error log rather tha
 row is about it — and a run abandoned through `blocked` keeps no recording.
 
 `GET /validation-captures/recording/:runId` serves it, capability-signed on the run alone (`remote-recording:<run>`)
-streamed, and answers a byte range so the player can seek ([v1 16](../v1/16-http-api.md#byte-ranges)). It
+streamed, and answers a byte range so the player can seek ([http-api](http-api.md#byte-ranges)). It
 is deleted `recordingRetentionDays` after the run ended, and `recording` set back to null
 ([v1 14](../v1/14-persistence.md#recording-retention)). **The file name is never a parameter**: it is read off the
 run's own row, the capture route's rule. The signed URL reaches the cockpit as
@@ -1829,7 +1829,7 @@ image is shown, never about whose reading it is. The signed URL reaches the cock
 which can hand none back.
 
 The sheet row draws it the way the check row does: an inline thumbnail on the row, clicking through to
-full size ([v1 17](../v1/17-cockpit.md#a-sheet-row-draws-its-own-capture)).
+full size ([cockpit](cockpit.md#a-sheet-row-draws-its-own-capture)).
 
 ### Posting the screen to the ticket
 
@@ -2500,7 +2500,7 @@ silent:
 ## Routes
 
 `src/server/routes/remoteValidation.ts`, a module and a `ROUTE_MODULES` entry — `app.ts` stays wiring
-only ([v1 16](../v1/16-http-api.md#shape)). **All ten are built**, in that one module: a second module for
+only ([http-api](http-api.md#shape)). **All ten are built**, in that one module: a second module for
 the press would put two representations of one surface in two places. Every handler is wrapped in `checked(schemas, handler)` and handed
 `{params, body, req, reply}` already parsed; **a refusal is a returned value and a 400, never a
 throw**.
@@ -2665,7 +2665,7 @@ provider and command I/O is behind these; the tests touch no network and spawn n
 
 ## The cockpit
 
-→ [v1 17](../v1/17-cockpit.md). One card, one line on a card that exists, and one new piece of place.
+→ [cockpit](cockpit.md). One card, one line on a card that exists, and one new piece of place.
 
 **The card** is `remoteValidation` in `GOAL_SECTIONS` — its own full-width card rather than a band
 inside the Environments card, `LocalValidationSection`'s argument for its reason: this card carries
@@ -2673,7 +2673,7 @@ inside the Environments card, `LocalValidationSection`'s argument for its reason
 finds.
 
 **It is drawn behind the Validate pane, beneath the check set and the local run**
-([v1 17](../v1/17-cockpit.md#the-panes)). The three are one obligation seen at three distances rather than
+([cockpit](cockpit.md#the-panes)). The three are one obligation seen at three distances rather than
 three sets of tests: a `check` row on a sheet carries a check's `sourceId`, and the run's outcome is
 written back onto that check as `resultBy: 'spec'`. A pane that held the set and a pane that held the
 sheet would be one list drawn twice, with an operator asked which copy to believe. The order on the
@@ -2687,7 +2687,7 @@ a row of question marks, but never absent either. Absent, it would leave an oper
 checks the fleet would carry with no remote runner anywhere, and the hand-over reading as the way to
 have the fleet run them. So where the environment the pane is showing
 holds no sheet, the card carries the reason in place of the rows, and so does the run strip in place
-of the press ([v1 17](../v1/17-cockpit.md#the-validate-pane)).
+of the press ([cockpit](cockpit.md#the-validate-pane)).
 
 ### When there is no sheet
 
@@ -2735,7 +2735,7 @@ each clause drawn only where it is non-zero — folded on the **server** off the
 above draws. A cockpit that worked it out for itself would be a second opinion drawn beside the
 reading it describes, which is the disagreement the fold exists to prevent. The line says _check
 plan_ and _checks_ because that is the cockpit's one word for each
-([v1 17](../v1/17-cockpit.md#one-noun-per-thing)); what the store calls them is unchanged. It is
+([cockpit](cockpit.md#one-noun-per-thing)); what the store calls them is unchanged. It is
 `sheetFoldLine` (`src/validation/remote/sheet.ts`) beside `sheetBenchLine`, read in
 `buildEnvironmentReach` off the very `RemoteSheetView`s `buildRemoteSheets` handed the sheet card,
 and shipped on `GoalEnvironmentReachView.sheet`. A row is **blocked** in the fold whichever road it
@@ -2747,7 +2747,7 @@ Three conventions this card is held to, each of which fails silently if missed:
 - **A colour written as a literal in a stylesheet is a colour no theme can reach.** Every tone here is
   a `--cn-*` custom property on one of the two `:root` blocks — ideally a `color-mix` of the core —
   and registered in `web/src/cockpit/tokens.ts`. Only `test/cockpitTheme.test.ts` reads the
-  stylesheets. → [v1 17](../v1/17-cockpit.md#tokens)
+  stylesheets. → [cockpit](cockpit.md#tokens)
 - **A reference is drawn with `<Ref to={ref}/>`**, never as text, and never inside a button. As built
   the card names no goal and no pull request of its own — it is drawn on the goal's own page — so it
   draws no `<Ref/>`; its one outward door is the **artefact URL**, which is an external link rather
@@ -2755,10 +2755,10 @@ Three conventions this card is held to, each of which fails silently if missed:
   into the agent that ran a row is not a reference either: a transcript is opened by selecting the
   agent, which is `actions.select`, drawn the way a plan part's door is drawn. A
   later surface that does name a goal or a pull request draws it with `<Ref/>`.
-  → [v1 17](../v1/17-cockpit.md#links)
+  → [cockpit](cockpit.md#links)
 - **Which environment's sheet am I looking at is a field on `Place`** (`web/src/cockpit/place.ts`),
   never a `useState` in `useCockpit`. The cockpit's place is the query string, and state held outside
-  it breaks on the back button and on reload. → [v1 17](../v1/17-cockpit.md#the-address-bar)
+  it breaks on the back button and on reload. → [cockpit](cockpit.md#the-address-bar)
 
 **A sheet row draws its own capture.** A `captured` row asks for exactly one thing — somebody's eyes —
 and until the reading carried the file name, a run that declined to overwrite a check somebody else had
@@ -2767,7 +2767,7 @@ row does: an inline thumbnail, clicking through to full size, off
 `RemoteReadingView.captureUrl` — which the **server** mints, keyed on the run and the row rather than on
 the check. A cockpit that assembled the path itself would be a second opinion about where a goal's
 validation directory is. → [Where a sheet-kept capture is looked at](#where-a-sheet-kept-capture-is-looked-at),
-[v1 17](../v1/17-cockpit.md#a-sheet-row-draws-its-own-capture)
+[cockpit](cockpit.md#a-sheet-row-draws-its-own-capture)
 
 **Wire types.** `RemoteSheetView`, `RemoteSheetRowView` and `RemoteReadingView` in
 `src/wire/remoteValidation.ts`, shipped on `CockpitState.remoteSheets` and re-exported by

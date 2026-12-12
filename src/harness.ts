@@ -59,7 +59,7 @@ interface HarnessDeps extends PulseDeps {
   remoteRuns?: () => RemoteRunBrief[];
   /** Some environment declares a `watch`; the pulse reads the watch's records only then. */
   watched?: boolean;
-  /** → docs/spec/40-discussions.md */
+  /** → docs/spec/discussions.md */
   goalIntake?: () => GoalIntake;
   recovery?: { pendingCount(): number };
 }

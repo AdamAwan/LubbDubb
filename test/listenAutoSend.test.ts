@@ -16,7 +16,7 @@ import type { ListenItem, PullRequest } from '../src/types.js';
 import type { OpenPullRequest } from '../src/wire.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/44-needs-you.md#sending-by-itself */
+/* → docs/spec/needs-you.md#sending-by-itself */
 
 function openPr(number: number, over: Partial<OpenPullRequest> = {}): OpenPullRequest {
   return {

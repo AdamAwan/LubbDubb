@@ -291,7 +291,7 @@ other item's parent. Naming the likely feature is a **suggestion for a human**: 
 tracker's hierarchy and never writes it, so nothing here links, re-parents or edits a work item.
 
 The same list is what the cockpit's `ParentPicker` offers, shipped on
-`CockpitWorld.parentCandidates` ([17](../v1/17-cockpit.md#a-goal-with-no-parent-feature)) — one derivation,
+`CockpitWorld.parentCandidates` ([cockpit](cockpit.md#a-goal-with-no-parent-feature)) — one derivation,
 because the browser cannot make it: the half it could re-derive from `world.issues` is the
 container-typed items in the list, and on a board narrowed by tag and assignee that half is almost
 always empty. A picker built on it therefore drew no list at all on exactly the deployments that raise
@@ -503,7 +503,7 @@ travels beside the verdict instead, as an **instruction**: its own append-only r
 appended to every dispatch on it until an agent concludes
 ([execution](execution.md#the-operators-own-instructions-reach-the-agent),
 [store](store.md#operator-instructions-on-a-goal)). The cockpit writes the pair in one act
-([16](../v1/16-http-api.md#post-apiissuesnumberinstruction)), because either half alone does nothing: an
+([http-api](http-api.md#post-apiissuesnumberinstruction)), because either half alone does nothing: an
 instruction on a parked item is read by nobody, and a verdict with no instruction re-dispatches an
 agent onto the ticket that already produced the thing the operator was unhappy with.
 
@@ -511,7 +511,7 @@ That act **restarts the goal** as well as writing the rows, and it has to: an op
 **More work** on a goal that looks finished, which is exactly a goal the funnel has parked. So the
 route retracts a standing delivery (below) and sends a plan that has rolled up `complete` back to a
 planner. Both are argued where the route is specified,
-[16](../v1/16-http-api.md#post-apiissuesnumberinstruction).
+[http-api](http-api.md#post-apiissuesnumberinstruction).
 
 Consequence worth knowing: on a provider with no work-item state machine (GitHub, the fake) a
 conclusion is recorded and displayed but changes no dispatch — there is no review state to be parked
@@ -539,7 +539,7 @@ by the agent: `recordBlocked` (`src/agents/agentVerdicts.ts`) emits `blocked`, a
 (`src/escalation/blocked.ts`, threaded through the composition root) opens one escalation carrying the block in its context (`context.blocked`, a `GoalBlock`) and its
 prompt saying what the agent said — its first paragraph a one-line headline naming the goal as on
 hold, since the cockpit draws the block's reason and note from `context.blocked` rather than from the
-prose ([17](../v1/17-cockpit.md#how-an-escalation-card-is-laid-out)). That escalation is the block's **only record**: the goal is held
+prose ([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)). That escalation is the block's **only record**: the goal is held
 exactly while it is open, which `blockedGoals` reads off the open escalations for the pickup chip and
 for `eligibleIssues` alike. One record means the hold and the ask cannot drift apart — there is no
 block without an item in your queue, and no item whose answer leaves a block behind.
@@ -550,7 +550,7 @@ moment later — so an ask that named it would be swept by the very finish it re
 goal with nothing read.
 
 In the queue it is an ordinary `escalation` row, titled `On hold: <reason>` (backticks dropped, since the row is plain text) and pressed as
-**Release** ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). **Answering releases it**, and so does
+**Release** ([cockpit](cockpit.md#the-ask-queue)). **Answering releases it**, and so does
 **dismissing** it: either way the item is gone, and a hold whose item had gone would be a goal parked
 for ever with nothing in front of anybody. Releasing writes one **instruction** on the goal
 ([store](store.md#operator-instructions-on-a-goal)) carrying the agent's reason and, where you
@@ -655,7 +655,7 @@ promise what the next cycle refuses. Two arms, plus a third clearer that is deli
 3. **The operator clears it** (`POST /api/issues/:number/delivered` with `{delivered: false}`). A
    delete, which is why it is not an arm — the absence of a verdict keeps exactly one
    representation. Writing an instruction on the goal
-   ([16](../v1/16-http-api.md#post-apiissuesnumberinstruction)) is the same clearer reached by a different
+   ([http-api](http-api.md#post-apiissuesnumberinstruction)) is the same clearer reached by a different
    door: the `more_work` conclusion it records retracts the delivery through the exclusion matrix,
    because an operator saying there is more to do here is the opposite answer to the question the
    verdict answered.
@@ -795,7 +795,7 @@ through to the plan route, as the dispatcher does. Both sides read one `Investig
 runway ([supply](supply.md)), the Overview's goals in flight and a Feature's fleet holds — and the
 cockpit's word for it is _investigating_. The `findings` ask stands on the first reason's case, read
 off the snapshot's `investigationHold` rather than this status, which a higher-ranked one can hide
-([17](../v1/17-cockpit.md)).
+([cockpit](cockpit.md)).
 
 ### It is held behind a story's predecessors
 
@@ -862,9 +862,9 @@ way to stop the harness working:
   and every test downstream of the funnel reaches the planner by spending exactly this cap.
 - **The hold expires on its own** when the ticket is rewritten (below).
 - **The operator can clear or override it** (`POST /api/issues/:number/appraisal`), from either cockpit:
-  a refused goal is raised **on the queue rail** as an `intake` row, which quotes the appraiser's sentence
+  a refused goal is raised **in Needs you** as an `intake` row, which quotes the appraiser's sentence
   whole and puts the override under it, and is marked with a lamp in the tickets list
-  ([17](../v1/17-cockpit.md#intake-is-raised-on-the-rail-and-marked-in-the-list)). The rail rather than that
+  ([cockpit](cockpit.md#intake-is-raised-in-needs-you-and-marked-in-the-list)). Needs you rather than that
   list alone, because a hold nobody sees is a goal stopped for good, and the tickets tab is a page an
   operator opens to groom the backlog rather than to find out what is waiting on them. Only a refusal draws the affordance — a
   `workable` verdict blocks nothing — and clearing is a distinct third option rather than the same
@@ -915,7 +915,7 @@ The hold's string names the proposal — `the goal appraisal proposes running th
 is reported ahead of an unpriced one: there is no point pricing work that is not going to start.
 
 **Because it expires on nothing but the answer, it is also a row in the cockpit's queue rail**
-(`profile`, [17](../v1/17-cockpit.md#the-queue-rail--needs-you)) rather than a band on the goal's own page
+(`profile`, [cockpit](cockpit.md#the-ask-queue)) rather than a band on the goal's own page
 alone. Every other hold clears itself on something — the world moves, a window turns over, an agent is
 resumed — and this one does not, so an operator who never opens that goal's page has a goal stopped
 for good with nothing anywhere saying so. The queue is what the harness has for "only you can end
@@ -1015,7 +1015,7 @@ first arm safe:
 After a `workable` verdict is recorded, the `appraise_issue` handler awaits the `handleAppraisal`
 seam (`src/handled/handled.ts`), which pins a still-divergent proposal — cheaper or deeper — through
 `applyProfilePin`, the same function the operator's click uses, and records it on Handled for you
-with the profile that stood before ([43](../v1/43-handled-for-you.md)). The gate itself is untouched: the
+with the profile that stood before ([handled](handled.md)). The gate itself is untouched: the
 proposal is divergent for the moment between the verdict and the pin, and answered after it.
 
 - **Spend can rise without a click, and the record is what makes that acceptable.** Every pin is on
@@ -1063,7 +1063,7 @@ against current state for the same reason.
 **A proposed area path is applied by the harness, not asked.** After a `workable` appraisal,
 `handleAppraisal` (`src/handled/handled.ts`) writes the proposed area path through `settlePlacement`
 and records it on Handled for you with the old path, so the operator can put it back
-([43](../v1/43-handled-for-you.md)). The question below is what is left when that write fails. The parent
+([handled](handled.md)). The question below is what is left when that write fails. The parent
 question is still asked: there is no undo for setting a parent.
 
 ### The parent question is the fact; the area path question is the proposal
@@ -1074,7 +1074,7 @@ list narrowed by tag and assignee — so on a project whose open Features are si
 narrowed list, the appraiser is offered nothing to name, names nothing, and no question would be put
 to anybody, while an orphan nobody was asked about looks exactly like an item that is properly filed.
 The goal page's orphan warning makes the same argument
-([17](../v1/17-cockpit.md#a-goal-with-no-parent-feature)), and the rail takes the same reading.
+([cockpit](cockpit.md#a-goal-with-no-parent-feature)), and the rail takes the same reading.
 
 So the parent question is asked because **the live item hangs off nothing** — whoever did or did not
 suggest what to do about it. The proposal, where there is one, is what the question _offers_: the row
@@ -1100,7 +1100,7 @@ parent at all. `[]` turns the orphan report off, as `issueContainerTypes: []` tu
 
 A goal with **no appraisal row at all** still ships no `placement`, because the list is carried inside
 `issue.appraisal` on the wire. A goal picked up before the appraiser ran is the goal page's orphan
-warning's case, and it is drawn there ([17](../v1/17-cockpit.md#a-goal-with-no-parent-feature)).
+warning's case, and it is drawn there ([cockpit](cockpit.md#a-goal-with-no-parent-feature)).
 
 **An Azure work item is never _without_ an area path.** An item nobody has classified sits on the
 project **root** node, so "missing" is equalling the root — compared on a normalised form, because

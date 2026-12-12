@@ -811,7 +811,7 @@ a person has read it. The dry run is the one exception, and it always was.
 The goal page's Signals card draws the set with the `note` above it, each check with its source, its
 query, what its dry run read and — where it changed from the hint — a **changed from plan** chip.
 Three answers (`POST /api/issues/:number/watch/accept` and `…/watch/send-back`,
-[v1 16](../v1/16-http-api.md)):
+[http-api](http-api.md)):
 
 - **Accept** — the checks go live, together, keeping what their dry run read and the baseline it took. This is the second click of the flow, and it is the one
   that authorises a query to run against the operator's telemetry with the operator's credential, on
@@ -1301,7 +1301,7 @@ Two ways to answer it, and both land in the same place:
   evidence the echo stands in for. An answer off the contract — two rows for a measure, a count for a
   signal, a signal without its presence rows — is **refused and records nothing**, because a person can
   paste it again and a reading of `unknown` they never meant would stand. → `POST
-/api/watch-asks/:id/answer` ([v1 16](../v1/16-http-api.md#post-apiwatch-asksidanswer))
+/api/watch-asks/:id/answer` ([http-api](http-api.md#post-apiwatch-asksidanswer))
 - **Have Claude run it**: the desktop channel's `watch_reading` tool
   ([v1 11](../v1/11-mcp-tools.md#the-desktop-channel)) lists the open asks and records an answer. The operator's
   own Claude Code, on their own machine, holds the credential the harness does not, so it can run the
@@ -1608,7 +1608,7 @@ _It made something worse_ and _Couldn't tell_ carry **Discuss in Claude**, which
 where a person decides what the reading means. Was it us? Was it something else that shipped? Is it
 fine? None of those is the harness's call ([cost](#what-is-deliberately-not-added-later)).
 
-The click writes a `note` to the goal's discussion file ([v1 40](../v1/40-discussions.md)) through
+The click writes a `note` to the goal's discussion file ([discussions](discussions.md)) through
 `DiscussionFiles`, authored `LubbDubb (watch)` (`POST /api/discussions/:number/watch-outcome`,
 composed by `watchOutcomeNote`): the outcome, each check's expectation, its before and after, its query
 in a fence named by its source's language with the period of the window it was judged on filled in,
@@ -1634,7 +1634,7 @@ under way. A refused POST shows on the link the way any refused press does. The 
 the numbers, and the operator's Claude has the repository and, often, the credential to run the query
 again. It ends one of three ways, all through what discussions already do:
 
-- **It was us** — an idea turned into a story ([v1 40](../v1/40-discussions.md#turning-an-idea-into-a-story)),
+- **It was us** — an idea turned into a story ([discussions](discussions.md#turning-an-idea-into-a-story)),
   related back to the goal by `IssueCreateInput`.
 - **It was something else** — a decision recorded on the goal: _p95 moved with the index rebuild on
   the 12th, not this change_.
@@ -1653,7 +1653,7 @@ import it, which is asserted structurally, so a watch **cannot** spend an agent 
   check was declared and the query that read it ([v1 13](../v1/13-jobs-and-tickets.md#human-tasks)). One row
   per watch that settled or is settling regressed, never one per reading.
 - **The goal page**, which draws every check on every environment whether or not anything is wrong,
-  and puts a regressed one on the header's problem strip ([v1 17](../v1/17-cockpit.md#something-wrong-on-the-goal)).
+  and puts a regressed one on the header's problem strip ([cockpit](cockpit.md#something-wrong-on-the-goal)).
 - **A bug**, through the filing job that already exists (`src/tickets/bugFiling.ts`), behind an operator's
   click. The reading rides as the operator's own report, so the fleet is handed the numbers rather
   than a paraphrase, and the bug is related back to the goal by `IssueCreateInput` rather than by a
@@ -1705,7 +1705,7 @@ nothing rather than inventing one.
 ##### Each check is a heading, and its query is a `kql` fence
 
 The detail is markdown and the cockpit's own renderer draws it
-([v1 17](../v1/17-cockpit.md#agent-authored-prose)), which is what settles how much of this can be structure
+([cockpit](cockpit.md#agent-authored-prose)), which is what settles how much of this can be structure
 rather than more prose. A check's **title is an ATX heading** (`### `), not another bold paragraph:
 a window can regress on several checks at once, and until the titles were headings where one check
 ended and the next began was a thing an operator worked out from the wording. The heading is what the
@@ -1714,7 +1714,7 @@ row's own stylesheet rules between.
 The query goes in a fence that **names its language** — ` ```kql `, or whatever language the check's
 [source](#sources) declares — which is what earns it the copy
 control and the one-operator-per-line wrap
-([v1 17](../v1/17-cockpit.md#a-fence-that-names-a-language-carries-a-copy-control)). The fence body is the query **as it was put to the environment** — the
+([cockpit](cockpit.md#a-fence-that-names-a-language-carries-a-copy-control)). The fence body is the query **as it was put to the environment** — the
 declaration's own text with `{since}` substituted for the instant the work arrived, which is what makes
 it runnable as it stands rather than a template the operator has to fill in. That is the invariant: the
 wrap is the cockpit's, the copy is the fence's, and a fence rewritten here for any other reason would
@@ -1892,7 +1892,7 @@ paragraph: a hint has no query to scope. → [Exposure](#exposure)
 
 ### The watch in the cockpit
 
-→ [v1 17](../v1/17-cockpit.md). Four surfaces and one changed reading.
+→ [cockpit](cockpit.md). Four surfaces and one changed reading.
 
 Source chips are described [with sources](#what-a-language-changes).
 
@@ -1937,7 +1937,7 @@ never part of the document.
 query, what it expects, and what the dry run read — with the controls that change them
 (`web/src/components/SignalsSection.tsx`, embedded by `web/src/console/goalRunners.tsx`). Its count reads in **readings**, never in checks: a windowed reading and a point-in-time check are
 different clocks, and one word for both is how the goal page came to mean four things by "check"
-([v1 17](../v1/17-cockpit.md#one-noun-per-thing)). It sits on the **Watch** pane, above the window's own card,
+([cockpit](cockpit.md#one-noun-per-thing)). It sits on the **Watch** pane, above the window's own card,
 which is the order the questions are asked in: this is _what should be true of it running_, and the
 card below is _what has been read since_. The pane is the obligation and the two cards are its halves.
 It is not a second copy of the plan sheet's block: the sheet draws a document under review at approval
@@ -1968,7 +1968,7 @@ environment a reading came from. The heading carries that guarantee: the
 environment is in the card's own title and in the tab above it, and a watch reading is never drawn
 without the environment it was read in. The card is on the **Watch** pane, which exists only where
 some environment declares a `watch` block and is named for the environment that declares it
-([v1 17](../v1/17-cockpit.md#the-panes)) — so the pane, the tab's qualifier, the card's heading and the
+([cockpit](cockpit.md#the-panes)) — so the pane, the tab's qualifier, the card's heading and the
 readings are one environment all the way down.
 
 **A window that has not opened says so, and is not an empty list of readings.** A window that never
@@ -2017,7 +2017,7 @@ disabled one.
 
 **The track strip's Environments stage** gains the watch's reading — `reached liveUk · watch clean` —
 folded off the card below it rather than computed a second time, which is the strip's existing rule
-([v1 17](../v1/17-cockpit.md), `web/src/view/goalStages.ts`). This is the one place a watch is reduced to a
+([cockpit](cockpit.md), `web/src/view/goalStages.ts`). This is the one place a watch is reduced to a
 word, and the reduction is one-directional: `regressed` is answered first, then anything not `clean`
 reads _watch not read_, and only a window whose every check came back clean says so. A row with space
 for one reading must never fold an unread environment into an all-clear — the card underneath still

@@ -24,7 +24,7 @@ import { Collapsible } from './collapsible.js';
  *
  * It carries the letter, the title and the state and nothing else. The set has to stay countable —
  * an operator needs to see that there are four left and what they are about — and none of the rest
- * of a check helps with that. → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue
+ * of a check helps with that. → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue
  *
  * **Banded, it says less.** The queue draws chips because its lines sit under one heading and have
  * to carry their own state; a banded line sits under a heading that already said where its answer is
@@ -52,7 +52,7 @@ export function CheckLine({
         {/* The sheet's own `selected`, drawn where the checks are read and written back through the
             sheet's own route: what a press will carry has one answer, not a cockpit's and a
             store's. A row a run is already on is settled, so its box is not a question.
-            → docs/spec/17-cockpit.md#which-checks-a-press-will-carry */}
+            → docs/spec/cockpit.md#which-checks-a-press-will-carry */}
         {row !== null && onSelect !== undefined ? (
           <input
             type="checkbox"
@@ -89,7 +89,7 @@ export function CheckLine({
  * What each environment's run made of one check, under the check: the environment, the outcome in the
  * row's own vocabulary, the sentence the run left, and the way to its screen and its agent. The same
  * facts the environment panel used to list as a second copy of the set, now read where the check is.
- * → docs/spec/17-cockpit.md#a-check-carries-its-runs
+ * → docs/spec/cockpit.md#a-check-carries-its-runs
  */
 export function CheckRuns({
   runs,
@@ -241,7 +241,7 @@ function CheckTags({ check }: { check: ValidationCheckView }) {
           it covers identify it rather than rank it, and drawn here they take the same weight as
           its state — six chips wrapping to a second line, of which one was the news. They are on
           the body's meta line instead, where a reader who wants the handle can read it.
-          → docs/spec/17-cockpit.md */}
+          → docs/spec/cockpit.md */}
       <Tag tone={stateTone(check.state)}>{CHECK_STATE_WORDS[check.state]}</Tag>
       {/* The operator's own decision, drawn ahead of the planner's suggestion
           about it — one is what will happen, the other is an argument. */}
@@ -337,7 +337,7 @@ function CheckActions({
               reading safe is that it is reversible and attributed: the row says who recorded it,
               and `Undo` puts it back. A pass is the expected answer and goes on one click; the
               two that are awkward to undo arm first, through the same double-press every
-              destructive control in the cockpit uses. → docs/spec/17-cockpit.md#the-button */}
+              destructive control in the cockpit uses. → docs/spec/cockpit.md#the-button */}
           <AsyncButton
             {...look}
             tone="primary"

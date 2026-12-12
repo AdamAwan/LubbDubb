@@ -170,7 +170,7 @@ silently start dispatching for them.
 
 `applyUpgradeAction`, pure, so the route and the desk share one account of what is legal rather than
 each checking a subset. Three actions, and every refusal is a 409 with the reason
-([16](../v1/16-http-api.md#the-harnesss-own-build)).
+([http-api](http-api.md#the-harnesss-own-build)).
 
 - **drain** — legal from `idle` on an upgradable build. Pauses dispatch and waits. A drain with an
   empty fleet goes straight to `ready`: a state that exists only to be left is not a state.
@@ -507,7 +507,7 @@ Three surfaces, and the split is between an **ask**, a **standing** and the deta
 
 ### The asks are on the rail
 
-Two `Needs you` rows ([17](needs-you.md)), derived on the server in `src/asks/updateAsks.ts`:
+Two `Needs you` rows ([needs-you](needs-you.md)), derived on the server in `src/asks/updateAsks.ts`:
 `upgrade` when there is something takeable, and `project_pull` where an auto-pull the harness would
 otherwise have done was refused. Both amber, both `yours`, neither ever `blocking` — nothing is parked
 and no slot is held.
@@ -542,9 +542,8 @@ is beside them at ghost weight. **The project row carries only `Snooze`**, and t
 rather than an omission: every refusal `projectPullability` returns is one the harness cannot get past
 either, so a "pull anyway" would be a button whose only outcome is the error the row already quotes.
 
-**The body of the row opens the build panel**, and the controls sit in the card's
-[action bar](../v1/17-cockpit.md#the-action-bar) beneath it — where every act on the rail sits, for the
-reason that shape exists: one click may not have two destinations. So the row asks, and the changelog
+**The body of the row opens the build panel**, and the controls sit beneath it, for the reason every
+ask row keeps its acts apart from its body: one click may not have two destinations. So the row asks, and the changelog
 that answers _why you would want it_ is one press away. The sentence that separates `Queue` from `Now`
 is in the bar beside them, and the primary is at its right edge; while the upgrade is applying the row
 draws no bar at all, because its title has become the progress.
@@ -554,7 +553,7 @@ would start it again, and the panel the row opens says what to run instead.
 
 ### The panel carries the standing
 
-The **build panel** ([17](../v1/17-cockpit.md#the-overview)) carries the standing: what is running, how far
+The **build panel** ([cockpit](cockpit.md#the-top-bar-and-the-panels)) carries the standing: what is running, how far
 behind it is, and the commits waiting — each with **who wrote it**. The changelog is the whole reason
 this beats a count. "10 behind" answers how far and never why you would want it, and the commits
 already arrive with the reading at no extra cost, so `%aN` (through `.mailmap`, so one person under two

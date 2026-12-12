@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => ({
         // opening — would instead fail *mid-session* against a `web/dist` rebuilt
         // underneath it, where a whole-graph fetch fails at load and one reload
         // fixes it. That is the staleness story the SPA fallback already tells
-        // (docs/spec/16-http-api.md#the-spa-fallback), and it is worth keeping to
+        // (docs/spec/http-api.md#the-spa-fallback), and it is worth keeping to
         // one.
         //
         // What the cut buys is a cache that survives an upgrade — a cockpit change

@@ -168,7 +168,7 @@ comments created strictly after `since`, oldest first, for pulling them into a d
 `AzureDevOpsApi.listWorkItemComments` (every page, deleted comments dropped, `since` applied client-side;
 `src/integrations/azure/restWorkItemComments.ts` holds the three work-item comment calls). It reaches callers as
 `CompositeConnector.listIssueComments`, beside `canListIssueComments`.
-→ [v1 40](../v1/40-discussions.md#pulling-tracker-comments-in)
+→ [discussions](discussions.md#pulling-tracker-comments-in)
 
 `PrAssignCapable` puts a person on a pull request: `addPullAssignee` on GitHub, `addPullReviewer`
 (by identity id, as an optional reviewer) on Azure. It reaches callers as `PrAssignSink`, a
@@ -359,7 +359,7 @@ a shell between them and the CLI would make that text executable.
 Both **throw** rather than reporting a failure, exactly as `createIssue` does. Which of "gh is not
 installed", "gh is logged out" and "the CLI did not answer" an operator should be shown is the caller's
 decision — made once, in `GET /api/issues/filing-target`
-([v1 16](../v1/16-http-api.md#get-apiissuesfiling-target)).
+([http-api](http-api.md#get-apiissuesfiling-target)).
 
 `PrBaseUpdateCapable` merges a pull request's **base into it** — the arm of rule `pr-base-update` that
 costs no agent ([v1 05](../v1/05-dispatcher.md#pr-base-update--two-arms)). GitHub implements it with
@@ -470,7 +470,7 @@ Implements both seams:
   composite, because what they file is a ticket about the harness rather than work for this
   deployment's fleet. `describeTarget()` is that seam's probe (the repo and the `gh` identity, under
   an 8s deadline the route imposes), and `fleetWorksUpstream(config)` says whether this deployment's
-  own fleet would pick such a ticket up. → [v1 16](../v1/16-http-api.md#get-apiissuesfiling-target)
+  own fleet would pick such a ticket up. → [http-api](http-api.md#get-apiissuesfiling-target)
 - **`findIssuesByKeys(keys)` / `reopenIssue(number)`** — the first `IssueKeySearchCapable` /
   `IssueReopenCapable` issues provider, throwing when there is none; `canSearchIssueKeys()` /
   `canReopenIssue()` ask first. → [above](#finding-a-ticket-by-a-search-key), [reopening](#reopening-a-ticket)
@@ -612,7 +612,7 @@ testable. It resolves no ref URLs, so refs render as plain text in the cockpit.
 
 The harness's own issue comments (`upsertIssueComment`) are posted by the fake as `operator` — the
 operator's own login, as on a single-operator deployment — and an injected `issue_comment` may carry that
-same author. So a test of [pulling comments into a discussion](../v1/40-discussions.md#pulling-tracker-comments-in)
+same author. So a test of [pulling comments into a discussion](discussions.md#pulling-tracker-comments-in)
 can only pass by skipping the harness's comments by record; a pull that tested the author would drop the
 operator's own.
 
@@ -874,7 +874,7 @@ a scalar, an identity or a date is not prose and is not folded in; `System.Title
 `System.History` are excluded by name because each is already carried as its own thing.
 
 Sections are separated by an `<h3>` heading, matching the HTML the fields themselves hold
-([v1 17](../v1/17-cockpit.md#tracker-authored-prose) renders it) — **except** when the description is the only
+([cockpit](cockpit.md#tracker-authored-prose) renders it) — **except** when the description is the only
 section there is, which is the common case and stays exactly the bare description it always was. The
 batch read already asks for every field (`workitemsbatch` with no `fields` filter), so none of this
 costs a request.
@@ -1267,7 +1267,7 @@ install; a bookmark is.
 The same policy **does** allow a loopback page in an `<iframe>`, and `postMessage` between windows is
 outside CSP altogether. So the data is fetched by a LubbDubb page — same-origin with the API it calls,
 so neither CSP nor CORS is involved — and handed to the Azure DevOps page as a message. Nothing about
-the server's own authentication changes ([v1 16](../v1/16-http-api.md#authentication)): no CORS header is
+the server's own authentication changes ([http-api](http-api.md#authentication)): no CORS header is
 added, and the Origin check never sees the Azure DevOps origin, because the request is the iframe's.
 
 ### Which pull request an agent is on
@@ -1276,14 +1276,14 @@ added, and the Origin check never sees the Azure DevOps origin, because the requ
 ordered by pull request number. It is `prAgents` in `src/server/prAgents.ts`, a pure function over the
 live agents (`starting`, `running`, `waiting`), their tasks, the jobs a requeue points through, and the
 open pull requests of the persisted world baseline — never a provider read, for the reason
-[`GET /api/state`](../v1/16-http-api.md#get-apistate) is not one.
+[`GET /api/state`](http-api.md#get-apistate) is not one.
 
 The match is the cheap one, deliberately: the origin first, because a review reply or a merge-conflict
 fix is dispatched at `pr:<n>…` and that is exact; then the task's branch, because a code agent building
 an issue is dispatched at `issue:<n>` but pushes to the branch its pull request is open from. A job
 origin is read through first (`standsFor`, up to four hops), or a crash recovery's requeue would show
 the pull request as unstaffed — the same reason the cockpit reads origins through it
-([v1 17](../v1/17-cockpit.md#a-job-origin-stands-in-for-other-work)). It is not the cockpit's goal-level match
+([cockpit](cockpit.md#a-job-origin-stands-in-for-other-work)). It is not the cockpit's goal-level match
 (`ownsPr`); the overlay asks only what is on each pull request, not which goal owns it.
 
 It is its own route rather than a section of `/api/state` because the overlay polls it every minute

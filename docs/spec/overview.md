@@ -196,7 +196,7 @@ owns it.
     observed reality back onto the store's rows every pulse, and every fold is idempotent.
 11. **Every key decision records whose answer stood — a person's or an agent's — and it reaches the
     pool.** A new decision a person can take over from an agent is a new `DecisionChoice` in the same
-    change. → [34](../v1/34-usage-metrics.md#who-decided)
+    change. → [usage-metrics](usage-metrics.md#who-decided)
 
 ### Boot sequence
 
@@ -212,7 +212,7 @@ owns it.
    is outstanding the harness holds every pulse, so nothing new is queued in front of work that was
    already in flight. See [runtime](runtime.md#crash-recovery).
 5. `buildApp(system)` and `app.listen({ port: config.port, host: config.host })` — loopback
-   (`127.0.0.1`) unless the operator overrode it ([16](../v1/16-http-api.md#authentication)).
+   (`127.0.0.1`) unless the operator overrode it ([http-api](http-api.md#authentication)).
 6. `harness.start()` (the heartbeat) and one immediate `harness.runCycle('boot')`.
 
 Shutdown on `SIGINT`/`SIGTERM`: stop the heartbeat, `agents.interruptAll()` (interrupt, not kill, so
@@ -293,6 +293,17 @@ What v1 had and v2 does not, one line each.
 - **Setup's `agentMode` write and the `agent` check's `raw` arm** ([v1 26](../v1/26-setup.md)): the
   confirm sheet writes `maxConcurrentAgents` alone, and the check reads only whether `claudeCommand`
   runs ([setup](setup.md#the-agent-runtime-check)).
+- **The vivarium strip** ([v1 22](../v1/22-pets.md#the-vivarium)): the enclosure on the rail's floor
+  and on Focus mode's, with its "counting since" date. Pets are still put out and kept, and the Pets
+  page still opens from `?tab=pets`; nothing draws the put-out four ([pets](pets.md#the-vivarium)).
+- **The Work tab** ([v1 17](../v1/17-cockpit.md#the-work-tab)): its goal rows, Later fold and the `row`
+  and `later` place keys; `?tab=inflight` opens Needs you ([needs-you](needs-you.md#the-line)).
+- **The queue card's action bar and the Settings modal** ([v1 17](../v1/17-cockpit.md#the-action-bar)):
+  an ask row's acts sit on its card and page ([needs-you](needs-you.md#the-ask-card)), and settings is
+  the Config page, which `?settings` still opens ([cockpit](cockpit.md#settings)). The `spend` and
+  `reliability` place keys went with the modals they opened.
+- **The `agent:finding` socket frame** ([v1 16](../v1/16-http-api.md#the-websocket)): nothing
+  sends it ([http-api](http-api.md#the-websocket)).
 
 ## What is built
 

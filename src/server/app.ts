@@ -65,7 +65,7 @@ import { register as registerWatches } from './routes/watches.js';
 import { register as registerValidation } from './routes/validation.js';
 import { register as registerWork } from './routes/work.js';
 
-// → docs/spec/16-http-api.md#shape
+// → docs/spec/http-api.md#shape
 
 const ROUTE_MODULES: RouteModule[] = [
   registerState,

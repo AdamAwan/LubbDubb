@@ -2,7 +2,7 @@ import { createContext, useContext, type JSX, type ReactNode } from 'react';
 import { Icon } from './icons.js';
 import { BareButton, type Usage } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export const CONTROL_CLASS = 'cn-tgl';
 

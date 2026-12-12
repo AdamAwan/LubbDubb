@@ -1,7 +1,7 @@
 import type { InvestigationResolution, Issue, IssueInvestigation } from '../types.js';
 import { INVESTIGATION_RESOLUTIONS } from './investigationResolutions.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function awaitedProfile(issue: Issue): string | null {
   return issue.appraisal?.awaitingProfileAnswer === true ? issue.appraisal.proposedProfile : null;

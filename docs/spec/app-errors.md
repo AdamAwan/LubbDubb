@@ -580,7 +580,7 @@ table the route reads, and nothing under `src/dispatcher/` does.
 
 ### The presses
 
-The four tracker presses are operator-pressed routes ([v1 16](../v1/16-http-api.md)), each **searching again right before it
+The four tracker presses are operator-pressed routes ([http-api](http-api.md)), each **searching again right before it
 writes**, so the window in which two fleets can both file is seconds rather than a read interval. All
 refuse with a 409 when no tracker is configured, and record what they did in the cache before
 answering, so the row redraws without waiting for a search. Each is `src/appErrors/filing.ts`, and the
@@ -641,7 +641,7 @@ every environment the error is seen on and across every later read — and folde
 `dismissed` (`withGoals`, `src/appErrors/onGoal.ts`). It changes no link and no verdict: the
 deterministic link is still computed and drawn on the Errors tab as it was. What it changes is what
 counts — a dismissed goal is counted on nothing ([on the goal](#on-the-goal)), asked about in nothing
-([v1 44](../v1/44-needs-you.md#somethings-wrong)) and related to by no bug. With the link dismissed, a triage
+([needs-you](needs-you.md#somethings-wrong)) and related to by no bug. With the link dismissed, a triage
 guess naming another goal may then stand. A `goalRef` that is not `issue:<n>` is a 400. It searches
 nothing and files nothing, so it is not a tracker press and needs no tracker.
 
@@ -1022,14 +1022,14 @@ liveUs`), and an environment in no group is a band of one under its own name. Ea
   | `unknown` | _search failed — not 'no bug'_, the failure, **File bug anyway** and **Retry search** |
 
   The ticket is a `<Ref>` **beside** the buttons, in its own `cn-refs` group, never inside one
-  ([v1 17](../v1/17-cockpit.md#links)). A refused press says why on the button. Investigate is offered only where the
+  ([cockpit](cockpit.md#links)). A refused press says why on the button. Investigate is offered only where the
   link names no goal — no link at all, or a link whose `goalRef` is null (undecided, tied, or no
   evidence) — because a group whose link names a goal already says where to look.
 
 ### On the goal
 
 The goal header draws a **problem strip** (`web/src/console/goalProblems.tsx`,
-[v1 17](../v1/17-cockpit.md#something-wrong-on-the-goal)) under its identity row, one row per moved error put on
+[cockpit](cockpit.md#something-wrong-on-the-goal)) under its identity row, one row per moved error put on
 the goal — the group's `onGoal`, drawn by `errorProblems` (`web/src/view/appErrors.ts`) — beside the goal's regressed watch checks
 ([v1 29](../v1/29-post-deploy-watch.md#what-a-finding-does)). An error is put on a goal when any environment's
 group in `new`, `returned` or `spiking` links to it — **or the triage agent said it was `caused-by` that
@@ -1062,7 +1062,7 @@ true, so a deployment that reads no errors pays nothing on every goal page; the 
 regardless.
 
 The unhandled ones, linked or guessed at `medium` confidence or above, are also asked about in Needs
-you ([v1 44](../v1/44-needs-you.md#somethings-wrong)); a `low` guess is drawn on the goal and the Errors tab
+you ([needs-you](needs-you.md#somethings-wrong)); a `low` guess is drawn on the goal and the Errors tab
 only. The same cut decides whether the goal's supervisor is woken
 ([post-merge](post-merge.md#an-error-on-the-goal)); an error put on no goal wakes the fleet supervisor
 ([fleet-supervisor](fleet-supervisor.md#what-wakes-it)).

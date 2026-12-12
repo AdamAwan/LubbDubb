@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { sameItem } from './sameItem.js';
 import type { ListenItem, ListenerState, ListenerView } from '../types.js';
 
-// → docs/spec/44-needs-you.md#the-wait
+// → docs/spec/needs-you.md#the-wait
 
 export const LISTEN_WAIT_MS = 10 * 60_000;
 export const LISTEN_GRACE_MS = 60_000;

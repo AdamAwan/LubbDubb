@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#data-flow
+// → docs/spec/cockpit.md#data-flow
 
 /**
  * Answers whether a status is the socket coming *back* after a drop. The first open is not one —

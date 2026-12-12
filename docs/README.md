@@ -35,10 +35,12 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Bug investigation](spec/bug-investigation.md)            | Finding why a bug happens before anything is planned for it — the investigate label, the read-only investigator, its findings and the four ways an operator answers them                                |
 | [Configuration](spec/configuration.md)                    | Every config key, its default and layer, the two loaders, precedence, liveness, the file the cockpit writes, and migrating from v1                                                                      |
 | [Development](spec/development.md)                        | How a change is made, specified and checked: the one gate, the guards, the test seams, the scripts and the demo                                                                                         |
+| [Discussions](spec/discussions.md)                        | Notes, ideas, decisions and open questions per story and feature, kept as Markdown in the operator's folder, talked through in Claude                                                                   |
 | [Dispatch](spec/dispatch.md)                              | The rule pipeline: the context, the action vocabulary, origins, rules, admission, ranking, cooldown, prompts                                                                                            |
 | [Execution](spec/execution.md)                            | The executor: outcomes, the dispatch gates, authorizing an outbound act, what a dispatch prompt carries                                                                                                 |
 | [Extensions](spec/extensions.md)                          | A project’s own code loaded at boot to answer named slots: the file, loading and its refusals, calling a slot, the slots, and adding one                                                                |
 | [Git](spec/git.md)                                        | The git shell-out corner: deadlines, the read-only observer, bounded fetches, the clone upkeep                                                                                                          |
+| [HTTP and WebSocket API](spec/http-api.md)                | The HTTP server: its shape, authentication, request validation, the shared routes, the state snapshot and its sections, the wire contract and the WebSocket                                             |
 | [Issue pickup](spec/issue-pickup.md)                      | The watch tag, the pickup policy and verdict, hierarchy, conclusions, delivery and the goal appraisal                                                                                                   |
 | [Jobs, tickets and human tasks](spec/jobs-and-tickets.md) | Jobs and schedules, filing a tracker item, and human tasks on the bench                                                                                                                                 |
 | [The local queue](spec/local-queue.md)                    | One queue for the one local environment, its supervisor, hard limits and tab                                                                                                                            |
@@ -68,14 +70,18 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 ### Cockpit
 
-| Spec                                         | What it specifies                                                                              |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                       |
-| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                            |
-| [Insights](spec/insights.md)                 | What should you change: vitals, findings, effort, trends, labels, who judges, before and after |
-| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                           |
-| [Needs you](spec/needs-you.md)               | The home page: the line of goals, their signals, and the ask in front                          |
-| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                              |
+| Spec                                         | What it specifies                                                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                                                                        |
+| [The cockpit](spec/cockpit.md)               | The web cockpit: layers, the address bar, the ask queue, the goal page, tickets, the top bar, settings, links                                   |
+| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                                                                             |
+| [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                           |
+| [Insights](spec/insights.md)                 | What should you change: vitals, findings, effort, trends, labels, who judges, before and after                                                  |
+| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                            |
+| [Needs you](spec/needs-you.md)               | The home page: the line of goals, their signals, and the ask in front                                                                           |
+| [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                      |
+| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                               |
+| [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections |
 
 ### Fleet turns
 

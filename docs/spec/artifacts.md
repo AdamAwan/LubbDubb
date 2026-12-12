@@ -195,7 +195,7 @@ without the bearer token, is structurally unreachable by a chip click, and every
 once the cockpit was authenticated.
 
 Rather than carve an exception _into_ the prefix guard — which would erode "guarded by prefix, not by
-per-route opt-in" ([16](../v1/16-http-api.md#authentication)) — the route sits at `/artifacts/:id` and
+per-route opt-in" ([http-api](http-api.md#authentication)) — the route sits at `/artifacts/:id` and
 guards itself with a **per-flag capability** (`src/server/artifactCapability.ts`, pure). A fresh
 per-run secret HMAC-signs `<flag id>.<expiry>`; `buildStateSnapshot` mints one into every local
 artifact URL it ships (`artifactUrls`, keyed by flag id — the cockpit looks a chip's URL up there the
@@ -280,7 +280,7 @@ view model. No console surface draws the list itself.
 
 **The rows it reads are not shipped.** `/api/state` carries no fleet-wide `files` list — it would be
 most of the payload — and the agent drawer reads its own through `GET /api/agents/:id/files`
-([16](../v1/16-http-api.md#get-apiagentsidfiles)). The detector is the only reader of `agent_files` on
+([http-api](http-api.md#get-apiagentsidfiles)). The detector is the only reader of `agent_files` on
 the snapshot, which is what makes the window above both possible and necessary.
 
 It is **diagnostic only** — nothing in the dispatcher reads it, for the same reason nothing reads

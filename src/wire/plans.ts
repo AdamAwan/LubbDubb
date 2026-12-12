@@ -45,7 +45,7 @@ export interface PlanPartView extends PlanPart {
   outsideScope: string[];
 }
 
-/** A plan as the cockpit is sent it. → docs/spec/16-http-api.md */
+/** A plan as the cockpit is sent it. → docs/spec/http-api.md */
 export type PlanView = Plan;
 
 export interface ValidationResourceView extends ValidationResource {

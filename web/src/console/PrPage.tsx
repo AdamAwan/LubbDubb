@@ -16,7 +16,7 @@ import { CourtChip } from './goalChips.js';
 import { HeadRow } from '../components/panel.js';
 import { Tag, type TagTone } from '../components/tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PrPage({
   page,

@@ -5,7 +5,7 @@ import { checked, integerParam } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { HandledPayload } from '../../wire.js';
 
-// → docs/spec/16-http-api.md, docs/spec/43-handled-for-you.md
+// → docs/spec/http-api.md, docs/spec/handled.md
 
 const HandledIdParams = z.object({ id: integerParam('handled action id') });
 const CheckBody = z.object({ ids: z.array(z.number().int().positive()).min(1) });

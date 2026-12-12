@@ -1,7 +1,7 @@
 import type { HandledAction, HandledKind, HandledState } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/store.md, docs/spec/43-handled-for-you.md
+// → docs/spec/store.md, docs/spec/handled.md
 
 interface HandledRow {
   id: number;

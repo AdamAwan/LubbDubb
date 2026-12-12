@@ -4,7 +4,7 @@ import { ProfilePicker } from './ProfilePicker.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PartBlock({
   part,

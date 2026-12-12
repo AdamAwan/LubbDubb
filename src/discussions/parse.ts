@@ -7,7 +7,7 @@ import type {
 } from '../types.js';
 import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 
-// → docs/spec/40-discussions.md#the-file
+// → docs/spec/discussions.md#the-file
 
 const STATES: Record<DiscussionKind, readonly DiscussionEntryState[]> = {
   note: [],

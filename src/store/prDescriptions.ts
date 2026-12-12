@@ -160,7 +160,7 @@ export class PrDescriptionStore {
     return row?.pr_number ?? null;
   }
 
-  /** When each part's first version was written: a person describing it themselves. → docs/spec/34-usage-metrics.md */
+  /** When each part's first version was written: a person describing it themselves. → docs/spec/usage-metrics.md */
   listFirstDescriptionsSince(since: string): string[] {
     const rows = this.ctx
       .prep(
@@ -179,7 +179,7 @@ export class PrDescriptionStore {
     return new Map(rows.map((r) => [r.origin_ref, Date.parse(r.at)]));
   }
 
-  /** When each agent's draft was taken for a part a person never described. → docs/spec/34-usage-metrics.md#who-decided */
+  /** When each agent's draft was taken for a part a person never described. → docs/spec/usage-metrics.md#who-decided */
   listTakenDraftsSince(since: string): string[] {
     const rows = this.ctx
       .prep(
@@ -216,7 +216,7 @@ export class PrDescriptionStore {
    * The newest version of every part of one goal, keyed by the part's slug. What the
    * plan's parts are badged from: one read for the goal rather than one per part,
    * because the board draws every part and only one of them is in front of the
-   * operator. → docs/spec/17-cockpit.md#the-description-a-reviewer-reads
+   * operator. → docs/spec/cockpit.md#the-description-a-reviewer-reads
    */
   goalDescriptions(issueNumber: number): Record<string, PrDescriptionVersion> {
     const prefix = `${issueOriginRef('part', issueNumber, '')}`;

@@ -1,6 +1,6 @@
 import type { AppState, Issue, PullRequest } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function belongsToGoal(candidate: string | null | undefined, ref: string): boolean {
   return candidate === ref || (candidate?.startsWith(`${ref}:`) ?? false);

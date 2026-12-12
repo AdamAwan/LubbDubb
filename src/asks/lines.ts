@@ -4,7 +4,7 @@ import type { AskInputs } from './queue.js';
 import { issueOriginNumber } from '../issueOrigins.js';
 import { standsFor } from '../primitives.js';
 
-// → docs/spec/17-cockpit.md#a-row-is-one-factual-line
+// → docs/spec/cockpit.md#a-row-is-one-factual-line
 
 const MAX_SUMMARY = 110;
 

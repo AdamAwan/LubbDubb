@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { PetActionKind } from '../types.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 interface PetActionCandidate {
   kind: PetActionKind;

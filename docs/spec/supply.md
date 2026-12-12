@@ -115,7 +115,7 @@ time, so when its hold ended is recorded nowhere.
 
 It is read through `store.escalations.listEscalationSpans` — four columns and two `json_extract`s — never
 `listEscalations`, which is all-time and ships every settled item's transcript tail
-([v1 16](../v1/16-http-api.md)); the cockpit takes this reading on every refresh.
+([http-api](http-api.md)); the cockpit takes this reading on every refresh.
 
 ### What is not subtracted, and knowingly
 
@@ -269,10 +269,10 @@ nothing.
 **The cockpit draws the row as the items it is asking for**, each with the watch control, off
 `issue.pickup.status` — the same status this reading counts, never a label read a second time in the
 browser. The figures stay in the detail, where this document's own dedup rule puts them.
-→ [v1 17](../v1/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work)
+→ [cockpit](cockpit.md#an-ask-that-asks-for-work-draws-the-work)
 
 Joining the bench is what gets the notification for free — `NeedKind` gains `supply`, and
-`notify.ts` diffs the rendered needs-you queue by row id ([v1 17](../v1/17-cockpit.md)). Its tone is **amber**
+`notify.ts` diffs the rendered needs-you queue by row id ([cockpit](cockpit.md)). Its tone is **amber**
 and its group is **yours**: a gate rather than a fault, and no agent is parked on it.
 
 **Exactly one open row, and a state change replaces it.** `recordHumanTask` dedups on the title, so a

@@ -497,7 +497,7 @@ reason rather than silently dropped.
 | `capped`     | Queued, held by `maxConcurrentPartsPerIssue`.                                                                                     |
 | `unapproved` | Queued, held because the plan's decomposition is still a proposal.                                                                |
 | `superseded` | Queued, held because an earlier rule claimed this issue — for as long as it holds it.                                             |
-| `questions`  | Queued, held by an open question in the story's discussion file. → [40](../v1/40-discussions.md#an-open-question-holds-the-story) |
+| `questions`  | Queued, held by an open question in the story's discussion file. → [discussions](discussions.md#an-open-question-holds-the-story) |
 | `waiting`    | Queued, held by fleet headroom — the only reason the cut decides, not a rule.                                                     |
 
 **Every held reason reaches the queue.** That is the contract, and it is what makes "nothing happened
@@ -701,10 +701,10 @@ unapproved plan holds an item wherever the override places it, because the cut w
 independently of position. The two exceptions are `sequenced` and `questions` — `LIFTABLE_HOLDS` in
 `src/dispatcher/admission.ts`, the same pair `StageContext.issueHold` answers: an override, or the goal's
 priority flag, clears either, because both hold work only until the operator says go — an order and an
-open question are the operator's to overrule ([40](../v1/40-discussions.md#an-open-question-holds-the-story)).
+open question are the operator's to overrule ([discussions](discussions.md#an-open-question-holds-the-story)).
 
 An override is written by `POST /api/upnext/order` (replace-all) and pruned once its origin stops
-being tracked — see [16](../v1/16-http-api.md) and [store](store.md).
+being tracked — see [http-api](http-api.md) and [store](store.md).
 
 ### Pricing one queued row
 
@@ -737,8 +737,8 @@ function of the origin and a retry of the run it priced runs on the same profile
 only** — an override never un-holds a held candidate and never lifts one over the headroom cut, the
 same way a priority override only orders.
 
-Written by `POST /api/upnext/profile` — see [16](../v1/16-http-api.md#post-apiupnextprofile) — and drawn
-as the `ProfilePicker` on each Up next row ([17](../v1/17-cockpit.md)).
+Written by `POST /api/upnext/profile` — see [http-api](http-api.md#post-apiupnextprofile) — and drawn
+as the `ProfilePicker` on each Up next row ([cockpit](cockpit.md)).
 
 ### Marking a goal a priority
 
@@ -1007,7 +1007,7 @@ issues have none, so it is a no-op for them). It never fires on a closed item.
 
 **The harness never moves a work item backwards.** Every state it writes is a step forward along the
 walk Ready → Doing → In Review → an environment's arrival state; the only backward move is a person's
-(the cockpit's state control, [16](../v1/16-http-api.md#post-apiissuesnumberstate)). An item in review with
+(the cockpit's state control, [http-api](http-api.md#post-apiissuesnumberstate)). An item in review with
 nothing open for it and work outstanding means something has gone wrong — a PR closed unmerged, a
 replan, a shortfall — and quietly re-filing it to "Ready" would mean nobody saw it. So it is put to the
 operator, who moves it back or settles it (a `done` conclusion clears the
@@ -1226,7 +1226,7 @@ rule `plan-part` nothing to do, and a delivered goal is out of `eligibleIssues`.
 **The operator's door into the same two dead ends is the instruction route**, not this rule. Pressing
 **More work** on a goal whose delivery holds it out of `eligibleIssues`, or whose plan has rolled up
 `complete`, would otherwise write the words and stop, so the route retracts the delivery and sends a settled plan back to a
-planner ([16](../v1/16-http-api.md#post-apiissuesnumberinstruction)). Nothing here reads instructions, and a
+planner ([http-api](http-api.md#post-apiissuesnumberinstruction)). Nothing here reads instructions, and a
 rule that did would be a second opinion about a decision the operator already made.
 
 This rule is the one consumer of `issue_shortfalls`, and it routes by the cause the assessor
@@ -1332,7 +1332,7 @@ Rule `issue-retro` is **unconditional** and puts one **desk** agent on a goal th
 parked as delivered, to write the run up: what shipped, and what came out of the process of shipping
 it. It is the consumer of a step the cockpit had always named and the harness had never taken — _report
 what was done_, which drew the working agent's conclusion note or an em dash and was read by nothing.
-The goal page's tail draws it now ([17](../v1/17-cockpit.md#the-pull-requests-and-the-tail)).
+The goal page's tail draws it now ([cockpit](cockpit.md#the-pull-requests-and-the-tail)).
 
 It fires when the issue passes the watch gate, has a standing delivery (or resolves `done`), has no
 `retrospectives` row, and has nothing live anywhere under `issue:<n>`. **A retained run counts**
@@ -1608,7 +1608,7 @@ the agent cannot start without.
 
 `feature-summary` puts one **desk** agent on a Feature to write the account a developer would give the
 person who asked for it: where it is, what of it is usable today and where, what is blocking, and what
-is left. What the summary _is_ and how it is drawn is [17](../v1/17-cockpit.md#the-feature-summary); the
+is left. What the summary _is_ and how it is drawn is [cockpit](cockpit.md#the-feature-summary); the
 dispatcher's half is:
 
 - A **desk** agent, **no branch and no worktree**, on origin `issue:<n>:summary` — `issue-retro`'s
@@ -1651,7 +1651,7 @@ dispatcher's half is:
   `src/dispatcher/` touches `buildFeatureBoard`.
 - **Absent means off.** Both fields are empty on a deployment without summaries — no `featureBoard`
   flag, or a tracker with no hierarchy — and nothing is ever summarised. The board itself is drawn
-  without the flag ([17](../v1/17-cockpit.md#the-two-gates)); one conjunction (`featureSummariesOn`) gates
+  without the flag ([cockpit](cockpit.md#the-two-gates)); one conjunction (`featureSummariesOn`) gates
   the rule's inputs, the dossier, the digest and the cockpit's banner, so they cannot come to
   different answers about whether anything is being summarised.
 - **One at a time.** A summariser already on the Feature is not joined by a second: it reads the
@@ -1675,7 +1675,7 @@ sentences of lede, then one-line bullets under `usable` and `blocked` and a sing
 `remaining` — a card is read in about ten seconds, and what the agent will not cut, `validateFeatureSummary`
 cuts for it: an over-long `standing` is refused outright and an over-long section is clipped at a line
 boundary so no half-bullet reaches the board. An operator's override that relaxes the wording does not
-relax the caps. → [17](../v1/17-cockpit.md#the-feature-summary)
+relax the caps. → [cockpit](cockpit.md#the-feature-summary)
 
 ## `pr-base-update` — two arms
 
@@ -1901,7 +1901,7 @@ Three properties hold, and each is the answer to a way this fails silently:
 
 **An escalation's `prompt` opens with a one-line lede, and never carries text the harness is quoting
 from an agent.** The cockpit reads the first paragraph as the card's headline and everything after it
-as the body ([17](../v1/17-cockpit.md)), so a prompt that opens with a paragraph opens with a wall.
+as the body ([cockpit](cockpit.md)), so a prompt that opens with a paragraph opens with a wall.
 
 Quoted text goes beside the prompt instead, as `context.detail`, with `context.detailFrom` naming who
 wrote it. That is what rule `issue-shortfall` does with an assessment, rule `plan-approval` does with
@@ -1924,7 +1924,7 @@ reaches a person. The prompt builders are pure functions with unit tests instead
 
 `PromptTemplates.describe()` returns the whole book — id, doc, placeholders, the **effective** text
 and whether an override replaced it — which is what `GET /api/prompts` serves to the cockpit's
-Prompts panel ([16](../v1/16-http-api.md#get-apiprompts), [17](../v1/17-cockpit.md)). `overridden` is held on the
+Prompts panel ([http-api](http-api.md#get-apiprompts), [cockpit](cockpit.md)). `overridden` is held on the
 book from the overrides it was constructed with rather than re-derived by comparing text back against
 the registry: the book is the one thing that knows an override happened, and a consumer deciding it a
 second way could disagree with it.

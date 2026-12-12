@@ -20,7 +20,7 @@ import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { LaterMatches } from './LaterMatches.js';
 
-// → docs/spec/40-discussions.md#in-the-cockpit
+// → docs/spec/discussions.md#in-the-cockpit
 
 const KIND: Record<DiscussionKind, { label: string; tone: TagTone }> = {
   note: { label: 'Note', tone: 'grey' },

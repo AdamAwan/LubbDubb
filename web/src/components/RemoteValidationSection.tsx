@@ -68,12 +68,12 @@ export function RemoteValidationSection({
    * draws. True on the goal page, where the checks these rows answer are the panel above and a
    * second list of them beside it is what made the pane read as three sets of tests. The rows keep
    * every control they have: approving a query and leaving a row out are per-row decisions, and
-   * they are still taken here. → docs/spec/17-cockpit.md#the-validate-pane
+   * they are still taken here. → docs/spec/cockpit.md#the-validate-pane
    */
   foldRows?: boolean;
   /**
    * The pane draws an unhealthy tenant as a banner above everything, with its reseed control. The gate
-   * then leaves both out, so the one control is in one place. → docs/spec/17-cockpit.md#the-validate-pane
+   * then leaves both out, so the one control is in one place. → docs/spec/cockpit.md#the-validate-pane
    */
   alertAbove?: boolean;
 }): JSX.Element {

@@ -362,7 +362,7 @@ ask, and a row would state a fault nothing has evidence for. `KIND_FOR_VERDICT`
 (`src/asks/inboxAsks.ts`) is total over the verdict, so a fifth one fails the typecheck rather than
 silently drawing as a fault. The queue is the server's, read off the last reading `GET /api/setup` took,
 and an `ok` or `unknown` check is shipped as a row that is not _standing_ — drawn only while the
-browser that applied its fix shows the undo ([v1 17](../v1/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code)).
+browser that applied its fix shows the undo ([cockpit](cockpit.md#one-list-for-the-cockpit-and-for-claude-code)).
 
 ### Nothing is persisted about it
 
@@ -555,7 +555,7 @@ for an operator who would rather be walked through it.
 ## In the cockpit
 
 **The rows** are on the Needs you rail, merged with everything else waiting on the operator
-([v1 17](../v1/17-cockpit.md)).
+([cockpit](cockpit.md)).
 
 - **Two kinds**, `config` (red) and `config_gap` (amber), rather than one kind with a per-row tone:
   `KIND_TONE` is total over `NeedKind`, which is what makes a new kind fail the typecheck instead of
@@ -573,7 +573,7 @@ for an operator who would rather be walked through it.
 `pointed` row. It is one screen because the two answers are ones the machine already has: they are
 prefilled, the derivation sits under them and re-reads on every
 edit, so correcting the email is a keystroke rather than a Back button. It is a modal and **not** on
-`Place`, against the usual rule ([v1 17](../v1/17-cockpit.md#the-address-bar)): restoring it on a reload would
+`Place`, against the usual rule ([cockpit](cockpit.md#the-address-bar)): restoring it on a reload would
 restore a review of answers the reload has already dropped. Same exception `ReviewWrite` takes on the
 config page, for the same reason.
 
@@ -584,7 +584,7 @@ that snapshot is built from.
 
 ## Routes
 
-Two, and **neither writes anything** — see [v1 16](../v1/16-http-api.md).
+Two, and **neither writes anything** — see [http-api](http-api.md).
 
 | Route                     | What                                                           |
 | ------------------------- | -------------------------------------------------------------- |

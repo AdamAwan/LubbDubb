@@ -16,14 +16,14 @@
  * are `--cn-*` so they cannot collide with the shared-component tokens in
  * `styles.css` while both sheets are loaded together — the two families are a
  * real distinction, not a prefix, since `--accent` is orange and `--cn-accent` is
- * blue. → docs/spec/17-cockpit.md#tokens
+ * blue. → docs/spec/cockpit.md#tokens
  */
 :root {
   /* The core: the thirteen a theme actually chooses. Everything under it is
      derived from these by `color-mix`, which is what makes a preset cheap — answer
      the core and the tints follow, and so do they under a picker drag, because a
      custom property substitutes at computed-value time rather than at parse.
-     → docs/spec/17-cockpit.md#tokens */
+     → docs/spec/cockpit.md#tokens */
   --cn-bg: #0e0f13;
   --cn-panel: #16181d;
   --cn-panel-2: #1d2027;
@@ -140,7 +140,7 @@
      the console blue, the same box outside takes the page orange from `body`, and
      neither call site says anything. The two families really do differ here —
      `--accent` is orange and `--cn-accent` is blue — so one answer for both would be
-     wrong on one of them. → docs/spec/17-cockpit.md#fields */
+     wrong on one of them. → docs/spec/cockpit.md#fields */
   accent-color: var(--cn-accent);
 }
 /* The console's reset for its own markup. It counts as (0,1,1) — stronger than a
@@ -794,7 +794,7 @@
    A rail row states its hue once, on the row, and the tag in it inherits rather
    than repeating the decision at the call site; that inheritance is the only way a
    tag takes a tone it was not passed, and it is what the parked row's fill reads.
-   → docs/spec/17-cockpit.md#the-tag */
+   → docs/spec/cockpit.md#the-tag */
 .cn-t-red {
   --tone: var(--cn-red);
   --tone-line: var(--cn-red-line);
@@ -1167,7 +1167,7 @@ a.cn-qbody {
    second row, with the situation area spanning both. `minmax(0, 1fr)` rather than
    `1fr` for the rail's row: a `1fr` track floors at its content, so a long queue
    would push the enclosure off the bottom instead of scrolling behind it.
-   → docs/spec/17-cockpit.md#the-console-at-width */
+   → docs/spec/cockpit.md#shape */
 @media (min-width: 1100px) {
   .cn-body {
     grid-template-columns: 360px 1fr;
@@ -1353,7 +1353,7 @@ a.cn-qbody {
  * `.cn button { font: inherit }` outranks a bare class, so anything here that
  * sets a control's font is scoped `.cn` first; and `.cn-tgl` sets no margin, so
  * a tone class must never be a name some *card* also uses.
- * → docs/spec/17-cockpit.md#the-control-kit
+ * → docs/spec/cockpit.md#the-control-kit
  * ------------------------------------------------------------------------- */
 
 .cn-ctlbar {
@@ -1614,7 +1614,7 @@ a.cn-qbody {
    name and never instead of it: the tab is the obligation, and the environment is where
    it is discharged. It takes the name line's own colour so it dims and lifts with the
    tab, which is what keeps it reading as part of the name rather than as a second badge.
-   → docs/spec/17-cockpit.md#the-panes */
+   → docs/spec/cockpit.md#the-panes */
 .cn-tabp-on {
   font-family: var(--cn-mono);
   font-size: 11px;
@@ -1695,7 +1695,7 @@ a.cn-qbody {
 /* The asks, a row each, above the tabs. */
 /* The pane's own asks, above its cards. Same gap as the rows above the
    navigation, so the two sets read as one kind of thing seen at two weights.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn-paneasks {
   display: flex;
   flex-direction: column;
@@ -1709,13 +1709,13 @@ a.cn-qbody {
   gap: 8px;
   min-width: 0;
 }
-/* → docs/spec/17-cockpit.md#the-ask-rows-are-tiles */
+/* → docs/spec/cockpit.md#the-ask-rows-are-tiles */
 .cn-asklines > .cn-needs-fold-open {
   grid-column: 1 / -1;
 }
 
 /* The orphan warning — a goal hanging off no Feature, said first in the Ask
-   pane. → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature
+   pane. → docs/spec/cockpit.md#a-goal-with-no-parent-feature
 
    Amber and not a tone class, deliberately: the tone families are the *needs-you*
    palette, and wearing `cn-t-amber` here would say this is an ask the rail is
@@ -2812,7 +2812,7 @@ a.cn-tgl {
    inside them at (0,1,1) and restyles a component that is meant to be restyleable
    through tokens alone. There was one, a `.cn textarea` no console markup needed,
    quietly overriding five components' note boxes and the `rows` their callers chose.
-   `test/console.test.ts` guards both shapes now. → docs/spec/17-cockpit.md#fields */
+   `test/console.test.ts` guards both shapes now. → docs/spec/cockpit.md#fields */
 .cn-in {
   background: var(--cn-bg);
   border: 1px solid var(--cn-line);
@@ -3693,7 +3693,7 @@ button.cn-grow {
    every button in the cockpit, so `primary` is one hue and one shape wherever it
    is pressed. What used to be here — `.cn-btn` and its four modifiers — was a
    second vocabulary for the same four readings, and the two had already drifted
-   in shape, radius and accent. → docs/spec/17-cockpit.md#the-button */
+   in shape, radius and accent. → docs/spec/cockpit.md#the-button */
 
 .cn-ctx {
   display: grid;
@@ -4364,7 +4364,7 @@ button.cn-grow {
    bubble is positioned against the row rather than against the marker: anchored
    to a 16px button it leaves the card on every row whose marker sits near an
    edge, and a tooltip clipped by its own panel is a reason nobody can read.
-   → docs/spec/17-cockpit.md#the-row-grammar */
+   → docs/spec/cockpit.md#a-row-is-one-factual-line */
 .cn-row {
   position: relative;
 }
@@ -4622,7 +4622,7 @@ button.cn-grow {
    question: which of these is *mine*. The band answers it for the card, the mark
    answers it for the row, and neither spends a hue — the five the console already
    has each mean something, and a sixth would be a word to learn.
-   → docs/spec/17-cockpit.md#yours-then-the-fleets */
+   → docs/spec/needs-you.md#pull-requests */
 
 /* A heading over the rows under it, on the card's full width rather than on the
    rail: lined up with the subject column it would read as a row whose every
@@ -5355,14 +5355,14 @@ button.cn-grow {
    `cn-ov-`: `.cn-ask`, `.cn-desk`, `.cn-seg`, `.cn-sw` and `.cn-track` are all
    already taken further up this sheet, and an unnamespaced collision here would
    land the goal page's padding on a lane's segment.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 
 /* The shape is a single object on an otherwise empty pane, so it is centred and
    given a measure rather than run to the pane's left edge — at 1900px hard left
    puts the ask a third of the way across a wide screen with nothing to its right,
    which reads as a layout that failed rather than one that chose. The switch
    shares the wrapper so the two line up.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 .cn-ov-focus {
   max-width: 1240px;
   margin-inline: auto;
@@ -5414,7 +5414,7 @@ button.cn-grow {
 }
 
 /* The name is the control and the ref sits beside it, never inside it.
-   → docs/spec/17-cockpit.md#links */
+   → docs/spec/cockpit.md#links */
 
 .cn-ov-track {
   list-style: none;
@@ -5573,7 +5573,7 @@ button.cn-grow {
 }
 /* The queue's last stop is not an ask, so its pip is not one either: a short
    inert mark reads as an end-stop rather than as one more row waiting on an
-   answer. → docs/spec/17-cockpit.md#moving-along-the-queue */
+   answer. → docs/spec/cockpit.md#one-ask-at-a-time */
 .cn-ov-pip-look {
   width: 12px;
 }
@@ -5659,7 +5659,7 @@ button.cn-grow {
    It does not grow with the fleet. Past the agents that get a tile the rest are a
    count on the control, and every free slot is one tile carrying its own number —
    a deployment with a cap of twelve draws six tiles, not twelve.
-   → docs/spec/17-cockpit.md#what-the-fleet-is-doing-above-the-ask */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ov-slots {
   margin-bottom: 16px;
   /* Held back at rest and brought up when reached for, and held back further than
@@ -5848,7 +5848,7 @@ button.cn-grow {
    figure, and nothing else: a fill behind five tiles is a page of colour. The
    rule is the tone's *line* rather than its ink, because five saturated edges is
    the loudest thing on a surface whose whole subject is that nothing is urgent.
-   → docs/spec/17-cockpit.md#when-nothing-needs-you */
+   → docs/spec/cockpit.md#one-ask-at-a-time */
 
 .cn-ov-leads {
   list-style: none;
@@ -5981,7 +5981,7 @@ button.cn-grow {
    The board's own readings, re-ordered for somebody sitting down to act: the
    Feature's account above, its asks in front, its goals under. Namespaced
    `cn-ff-` beside the board's `cn-fb-`, whose standing colours it reuses.
-   → docs/spec/17-cockpit.md#the-feature-board */
+   → docs/spec/cockpit.md#the-feature-board */
 
 .cn-ff-pick {
   display: flex;
@@ -6034,7 +6034,7 @@ button.cn-grow {
 /* The marks sit at the far end of the name, off the reading measure below it: this
    mode is for acting on one Feature, and the two things you can say about the whole
    of it belong beside the whole of it.
-   → docs/spec/17-cockpit.md#the-two-standing-marks */
+   → docs/spec/cockpit.md#the-two-standing-marks */
 .cn-ff-marks {
   margin-left: auto;
   display: inline-flex;
@@ -6363,7 +6363,7 @@ button.cn-grow {
 }
 
 /* The description an operator writes for one part's pull request.
-   → docs/spec/17-cockpit.md#the-description-a-reviewer-reads */
+   → docs/spec/cockpit.md#the-description-a-reviewer-reads */
 .cn-desc > h3 {
   display: flex;
   align-items: baseline;
@@ -6545,12 +6545,12 @@ button.cn-grow {
    answering it in place is the point; a second and third stacked under it push
    the pane's own content off the screen and leave the navigation reading as
    unrelated to what is below it.
-   → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+   → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
 /* The row carries the weight of the thing it is: a left rule in the kind's hue,
    the ask at reading size, and the verb drawn as a press. A 13px tinted strip
    with a faint "Open" on it loses every page where a pane below has a filled
    primary — and the pane's primary is never the thing waiting on anybody.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn .cn-needs-line {
   display: flex;
   flex-wrap: wrap;
@@ -6610,7 +6610,7 @@ button.cn-grow {
 }
 /* An ask with a proposal is answered on the row: the text still opens it, the
    buttons beside it answer it.
-   → docs/spec/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
+   → docs/spec/cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
 .cn .cn-needs-quick {
   padding-block: 6px;
 }
@@ -6642,7 +6642,7 @@ button.cn-grow {
   font-size: 12px;
 }
 /* A row whose answer does not fit on it opens the whole ask underneath, in place.
-   → docs/spec/17-cockpit.md#a-row-opens-in-place */
+   → docs/spec/cockpit.md#a-row-opens-in-place */
 .cn-needs-fold {
   display: flex;
   flex-direction: column;
@@ -6653,7 +6653,7 @@ button.cn-grow {
   flex: 1 1 auto;
 }
 /* The same ask on several pull requests, answered once.
-   → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask */
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-needs-group {
   display: flex;
   flex-direction: column;
@@ -6868,7 +6868,7 @@ button.cn-grow {
 }
 
 /* The press on a runner panel, with the sentence that says what the run is for.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-runpress {
   display: flex;
   flex-wrap: wrap;
@@ -6885,13 +6885,13 @@ button.cn-grow {
   min-width: 0;
 }
 /* The sheet's rows, folded behind the run they belong to on the goal page: the checks they answer
-   are the panel above. → docs/spec/17-cockpit.md#the-validate-pane */
+   are the panel above. → docs/spec/cockpit.md#the-validate-pane */
 .cn-sheet-fold > .fold-head {
   padding: 4px 10px;
 }
 
 /* The pane's run strip: one line per runner that could take a check, above the list they answer,
-   and the one place a run is started. → docs/spec/17-cockpit.md#the-validate-pane */
+   and the one place a run is started. → docs/spec/cockpit.md#the-validate-pane */
 .cn-runstrip {
   display: flex;
   flex-direction: column;
@@ -6927,7 +6927,7 @@ button.cn-grow {
 }
 /* An unhealthy tenant, first on the validate pane: it decides whether any reading below is worth
    reading, so it is said before them and carries the control that fixes it.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-tenant-alert {
   display: flex;
   align-items: center;
@@ -6950,7 +6950,7 @@ button.cn-grow {
   white-space: normal;
 }
 /* A check and what each environment's run made of it, read together.
-   → docs/spec/17-cockpit.md#a-check-carries-its-runs */
+   → docs/spec/cockpit.md#a-check-carries-its-runs */
 .vq-runs {
   display: flex;
   flex-direction: column;
@@ -6990,7 +6990,7 @@ button.cn-grow {
   padding: 0 13px 0 10px;
 }
 
-/* → docs/spec/40-discussions.md#in-the-cockpit */
+/* → docs/spec/discussions.md#in-the-cockpit */
 .cn-disc > p,
 .cn-disc-filters,
 .cn-disc-related,
@@ -7100,7 +7100,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- handled for you → docs/spec/43-handled-for-you.md ---------- */
+/* ---------- handled for you → docs/spec/handled.md ---------- */
 .cn-handled {
   display: flex;
   align-items: center;
@@ -7276,7 +7276,7 @@ button.cn-grow {
 }
 
 /* ---------- The asks: family chips, family folds, ask cards ----------
-   → docs/spec/44-needs-you.md#from-the-orchestrator */
+   → docs/spec/needs-you.md#somethings-wrong */
 .cn-ny-chiprow {
   display: flex;
   flex-wrap: wrap;
@@ -7521,7 +7521,7 @@ button.cn-grow {
   padding-left: 12px;
   background: var(--cn-panel-2);
 }
-/* → docs/spec/44-needs-you.md#opening-an-ask-in-place */
+/* → docs/spec/needs-you.md#opening-in-place */
 .cn-ny-askfold {
   position: absolute;
   inset: 0;
@@ -7582,7 +7582,7 @@ button.cn-grow {
 }
 
 /* ---------- The fleet panel ----------
-   → docs/spec/44-needs-you.md#the-fleet-panel */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ny-fleet-sum {
   display: flex;
   align-items: center;
@@ -7670,7 +7670,7 @@ button.cn-grow {
 
 /* ---------- The pull-request card, on the overview and on Needs you ----------
    A small top line, a bold headline, the court's sentence as its body.
-   → docs/spec/17-cockpit.md#the-pull-request-card */
+   → docs/spec/cockpit.md#the-pull-request-card */
 .cn-prcards {
   display: flex;
   flex-direction: column;
@@ -7966,7 +7966,7 @@ button.cn-grow {
 }
 
 /* Something's wrong — the goal's problem strip and the Needs you problem card.
-   → docs/spec/17-cockpit.md#something-wrong-on-the-goal */
+   → docs/spec/cockpit.md#something-wrong-on-the-goal */
 .cn-gprob {
   margin: 8px 0 4px;
   border: 1px solid var(--cn-red-line);
@@ -8080,7 +8080,7 @@ button.cn-grow {
   gap: 6px;
 }
 /* Every reviewer ask, one page, grouped by stack.
-   → docs/spec/17-cockpit.md#every-reviewer-ask-is-one-page */
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-rv-group li {
   flex-direction: column;
   align-items: stretch;

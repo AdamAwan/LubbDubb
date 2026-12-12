@@ -10,7 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { MCP_TOOL_NAMES, UNIVERSAL_TOOLS, toolsForRule } from '../src/mcp/names.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/40-discussions.md#what-fleet-agents-write
+// → docs/spec/discussions.md#what-fleet-agents-write
 
 interface ToolResultText {
   content: { type: 'text'; text: string }[];

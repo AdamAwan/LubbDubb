@@ -6,7 +6,7 @@ import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type Go = ReturnType<typeof useNavigation>['go'];
 type Refresh = (sections: null) => Promise<void>;

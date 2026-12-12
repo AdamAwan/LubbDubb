@@ -4,7 +4,7 @@ import { goalIssue } from './lines.js';
 import type { AskInputs } from './queue.js';
 import { PART_GROUP, askedPart, type PartGroup } from '../plans/partGroup.js';
 
-// → docs/spec/17-cockpit.md#the-setting-beside-the-act
+// → docs/spec/tool-channel.md#the-card
 
 interface AskGoalPart {
   id: string;

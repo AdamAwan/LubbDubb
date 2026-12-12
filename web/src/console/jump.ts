@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#the-panes
+// → docs/spec/cockpit.md#the-panes
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { NeedKind } from '../view/needsYou.js';
 import { GOAL_ANCHOR, GOAL_ASK_TAB, GOAL_TAB_OF } from '../view/goalPage.js';
@@ -33,7 +33,7 @@ export function scrollToAnchor(anchor: string): void {
  * pane comes from the same map that puts the ask's dot on the navigation, so
  * where the dot says the ask is and where the press lands cannot disagree; a kind
  * about the goal as a whole has no pane and leaves the landing to the rule.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  *
  * @public shared by the rail, the ask panel and the focus overview
  */
@@ -52,7 +52,7 @@ export function openGoalForAsk(actions: CockpitActions, ref: string, kind: NeedK
 export function openGoalChecks(actions: CockpitActions, ref: string): void {
   /* All three, in the order `buildJump` does them: the pane, then the card's own fold, then the
      scroll two frames later. A jump that skipped the fold would land on a heading and read as a
-     control that did nothing. → docs/spec/17-cockpit.md#folding-what-is-not-relevant-yet */
+     control that did nothing. → docs/spec/cockpit.md#folding-what-is-not-relevant-yet */
   actions.openGoalPane(ref, GOAL_TAB_OF.validation);
   actions.openGoalSection('validation', true);
   scrollToAnchor(GOAL_ANCHOR.validation);

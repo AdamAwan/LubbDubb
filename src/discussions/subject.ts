@@ -4,7 +4,7 @@ import type { DiscussionDocument, DiscussionSubjectKind, Issue } from '../types.
 import type { DiscussionFiles, DiscussionSubject } from './discussionFile.js';
 import { discussionParent, memoReader, type DiscussionReader } from './reader.js';
 
-// → docs/spec/40-discussions.md#the-file
+// → docs/spec/discussions.md#the-file
 
 export interface ResolvedSubject {
   kind: DiscussionSubjectKind | null;
@@ -97,7 +97,7 @@ export function fleetDiscussions(
   };
 }
 
-/** What the pulse hands the dispatcher about each goal, fresh each pulse; absent where discussions are off. → docs/spec/40-discussions.md#what-agents-read */
+/** What the pulse hands the dispatcher about each goal, fresh each pulse; absent where discussions are off. → docs/spec/discussions.md#what-agents-read */
 export interface GoalIntake {
   discussion?: DiscussionReader;
 }

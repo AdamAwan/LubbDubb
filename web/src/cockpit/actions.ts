@@ -18,7 +18,7 @@ import type { FeatureMode, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type ValidationAct =
   | { kind: 'result'; result: 'passed' | 'failed'; note: string }
@@ -119,7 +119,7 @@ export interface CockpitActions {
    * alone drops the pane and leaves
    * the landing to the lifecycle rule, which sends a goal whose checks have begun to
    * Validate however the press was about its plan — an ask that opens a pane it is not
-   * drawn in, with nothing red. → docs/spec/17-cockpit.md#which-pane-opens
+   * drawn in, with nothing red. → docs/spec/cockpit.md#which-pane-opens
    */
   openGoalPane(ref: string, pane: GoalTab): void;
   selectPr(prNumber: number | null): void;
@@ -262,6 +262,6 @@ export interface CockpitActions {
 
   fetchWorkSubtree(ref: string): Promise<{ nodes: WorkNodeView[] }>;
 
-  /** Called from the Needs you page and nowhere else. → docs/spec/44-needs-you.md#scope */
+  /** Called from the Needs you page and nowhere else. → docs/spec/needs-you.md#scope */
   listenSend(item: ListenItem): Promise<void>;
 }

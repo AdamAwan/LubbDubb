@@ -1,6 +1,6 @@
 import type { AppState, Issue } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface OrphanGoal {
   proposed: number | null;

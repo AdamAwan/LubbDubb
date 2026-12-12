@@ -2,7 +2,7 @@ import type { Issue } from '../types.js';
 import { openQuestions } from './entries.js';
 import { discussionPair, type DiscussionReader } from './reader.js';
 
-// → docs/spec/40-discussions.md#an-open-question-holds-the-story
+// → docs/spec/discussions.md#an-open-question-holds-the-story
 
 export interface QuestionHold {
   count: number;

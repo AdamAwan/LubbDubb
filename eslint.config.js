@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 // package.json override) once the plugin supports ESLint 10.
 const REACT_VERSION = createRequire(import.meta.url)('react/package.json').version;
 
-const SPEC = '→ docs/spec/34-usage-metrics.md#a-control-that-is-not-a-button';
+const SPEC = '→ docs/spec/usage-metrics.md#a-control-that-is-not-a-button';
 
 const CLICKABLE = [
   {
@@ -30,7 +30,7 @@ const CLICKABLE = [
 const FOLD = {
   selector: "JSXOpeningElement[name.name='details']",
   message:
-    'A <details> is a fold drawn by hand, with its own caret, its own look and no usage event. Use Collapsible or FoldToggle (web/src/components/collapsible.tsx). → docs/spec/17-cockpit.md#the-fold',
+    'A <details> is a fold drawn by hand, with its own caret, its own look and no usage event. Use Collapsible or FoldToggle (web/src/components/collapsible.tsx). → docs/spec/cockpit.md#the-fold',
 };
 
 const STYLED_AS_BUTTON = {
@@ -136,7 +136,7 @@ export default tseslint.config(
             {
               regex: '(^|/)src/(types|wire)/|^\\.\\.?/(\\.\\./)*(types|wire)/',
               message:
-                'Import the barrel (src/types.ts or src/wire.ts), never a module behind it. → docs/spec/16-http-api.md#the-wire-contract',
+                'Import the barrel (src/types.ts or src/wire.ts), never a module behind it. → docs/spec/http-api.md#the-wire-contract',
             },
           ],
         },
@@ -185,7 +185,7 @@ export default tseslint.config(
             {
               element: 'button',
               message:
-                'Draw it with Button, AsyncButton or BareButton (web/src/components/button.tsx), which require a `usage` event. → docs/spec/34-usage-metrics.md#every-button-names-its-event',
+                'Draw it with Button, AsyncButton or BareButton (web/src/components/button.tsx), which require a `usage` event. → docs/spec/usage-metrics.md#every-button-names-its-event',
             },
           ],
         },

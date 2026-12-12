@@ -1,4 +1,4 @@
-// → docs/spec/34-usage-metrics.md
+// → docs/spec/usage-metrics.md
 
 export type UsageVerb =
   | 'view'

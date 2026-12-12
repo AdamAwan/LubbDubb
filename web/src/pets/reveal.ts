@@ -1,6 +1,6 @@
 import type { PetSpecies, PetStage, PetView } from '../types.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export function petLabel(pet: PetView): string {
   if (pet.name !== null && pet.name.length > 0) return pet.name;

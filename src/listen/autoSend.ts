@@ -4,7 +4,7 @@ import { prOnYouReasons } from './prsOnYou.js';
 import type { AutoSendWhy } from '../types.js';
 import type { OpenPullRequest } from '../wire.js';
 
-// → docs/spec/44-needs-you.md#sending-by-itself
+// → docs/spec/needs-you.md#sending-by-itself
 
 function ciAllGreen(pr: OpenPullRequest): boolean {
   if (pr.ciStatus !== 'passing' || pr.ciChecksWithheld === true) return false;

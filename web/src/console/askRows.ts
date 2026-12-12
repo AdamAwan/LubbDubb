@@ -7,7 +7,7 @@ import { KIND_TONE, KIND_VERB } from '../view/askKinds.js';
 import { classes } from '../components/classes.js';
 import { panelUsage } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export { KIND_VERB };
 

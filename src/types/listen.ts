@@ -1,4 +1,4 @@
-// → docs/spec/44-needs-you.md
+// → docs/spec/needs-you.md
 
 /** Why the harness sent a pull request by itself: a review asked of the operator, or one of theirs ready. */
 export type AutoSendWhy = 'review' | 'ready';

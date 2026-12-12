@@ -3,7 +3,7 @@
 **Status: under discussion.** Recording is built on both channels: a local validation records itself
 ([validation](../spec/validation.md#the-recording)), and so does a remote validation run
 ([remote-validation](../spec/remote-validation.md#the-runs-recording)). Videos seek
-([16](../v1/16-http-api.md#byte-ranges)) and age out
+([http-api](../spec/http-api.md#byte-ranges)) and age out
 ([store](../spec/store.md#recording-retention)). What follows is not built.
 
 ## The problem

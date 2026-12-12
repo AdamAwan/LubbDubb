@@ -41,7 +41,7 @@ const askCardClass = (expanded: boolean): string => classes('cn-ny-ask cn-plainr
 const bodyLeads = (row: NeedRow, view: CockpitView, inGoal: boolean, body: ReactNode): boolean =>
   inGoal && body !== null && (view.state.humanTasks ?? []).some((t) => t.id === row.id);
 
-// → docs/spec/44-needs-you.md#the-ask-card
+// → docs/spec/needs-you.md#the-ask-card
 export function AskCard({
   row,
   view,

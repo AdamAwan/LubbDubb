@@ -12,7 +12,7 @@ import { askQueue } from '../src/server/askReads.js';
 import { answerWith } from '../src/mcp/askAnswers.js';
 import { failAppraisalOpen } from './support/plans.js';
 
-// → docs/spec/40-discussions.md#where-else-it-is-reached-from
+// → docs/spec/discussions.md#where-else-it-is-reached-from
 
 function system(discussions: boolean): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-discussion-ask-'));

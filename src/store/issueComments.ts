@@ -1,6 +1,6 @@
 import type { StoreContext } from './context.js';
 
-// → docs/spec/40-discussions.md#pulling-tracker-comments-in
+// → docs/spec/discussions.md#pulling-tracker-comments-in
 
 export class IssueCommentStore {
   constructor(private readonly ctx: StoreContext) {}

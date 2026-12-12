@@ -7,7 +7,7 @@ import { Ref } from './refs.js';
 import { relTime } from './util.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/43-handled-for-you.md#the-page
+// → docs/spec/handled.md#the-page
 
 const REFRESH_MS = 30_000;
 

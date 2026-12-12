@@ -62,7 +62,7 @@ function agentState(agent: Agent, view: CockpitView): { word: string; tone: 'red
   return null;
 }
 
-// → docs/spec/44-needs-you.md#the-fleet-panel
+// → docs/spec/needs-you.md#the-fleet-panel
 function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const rank = (agent: Agent): number =>
     view.escalationByAgent.has(agent.id) ? 0 : view.limitParked.has(agent.id) || agent.status === 'waiting' ? 1 : 2;

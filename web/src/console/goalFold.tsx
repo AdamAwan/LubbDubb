@@ -5,7 +5,7 @@ import type { GoalPageView, GoalSection } from '../view/goalPage.js';
 import { goalSectionsOpen, GOAL_SECTIONS } from '../view/goalPage.js';
 import { FoldToggle, type FoldSubject } from '../components/collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface Fold {
   open: boolean;

@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const PATHS = {
   clock: ['M14 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0', 'M8 4.4V8l2.6 1.6'],

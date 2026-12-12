@@ -58,9 +58,9 @@ assembles them (see [How a tool is built](#how-a-tool-is-built)).
 | `conclude_part`                          | Close **one plan part** that finished without a pull request — a report, or the determination that nothing needs building. Fenced to `issue:<n>:part:<slug>` origins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `scratch_append`                         | Leave a note on the shared scratchpad for the issue — or the pull request — this agent is working. Append-only, attributed from the credential. Refused outside an issue's or a pull request's subtree. Takes `note` and an optional `topic` only, and no `decision` ([below](#forks-on-the-pad)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `scratch_read`                           | Read that pad — every note left by every agent on the goal, oldest first, each fork with its decision. Same access rule as the write. The operator reads the same trail in the cockpit's notepad modal (`GET /api/scratchpads/:ref`), which resolves a ref through the same `padOriginFor`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `discussion_add`                         | Add a note, idea or question to the discussion file of the story the agent is working on — the ref is its own origin, never an argument (an `issue:<n>` subtree, the story behind a `pr:<n>` origin, or the work a `job:<id>` stands in for); anything else is refused, as is `kind: 'decision'`, which is the operator's. Authored `agent <rule>#<task id>`. An open question holds the story's next dispatch. Shares its name with the desktop tool, deliberately — a change to one is checked against the other. → [40](../v1/40-discussions.md#what-fleet-agents-write)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `discussion_add`                         | Add a note, idea or question to the discussion file of the story the agent is working on — the ref is its own origin, never an argument (an `issue:<n>` subtree, the story behind a `pr:<n>` origin, or the work a `job:<id>` stands in for); anything else is refused, as is `kind: 'decision'`, which is the operator's. Authored `agent <rule>#<task id>`. An open question holds the story's next dispatch. Shares its name with the desktop tool, deliberately — a change to one is checked against the other. → [discussions](discussions.md#what-fleet-agents-write)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `retro_submit`                           | Submit the retrospective for a delivered goal: what shipped, and how the run went. One document — a lesson that outlives the goal goes in the document, for the operator — plus `misses`, the goal's structured misses chosen from a remedy's lists. Fenced to `issue:<n>:retro` origins. → [jobs-and-tickets](jobs-and-tickets.md), [repo-lessons](repo-lessons.md#retrospective-misses)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `feature_summary`                        | Say where a Feature has got to, for the person who asked for it: how far along it is, where it is, what of it is usable today and where, what needs a person, what is left. Five fields, only `standing` required, and short by construction — two sentences of lede and one-line bullets, with the lengths enforced rather than advised. Fenced to `issue:<n>:summary` origins — a working agent has an opinion about one story and no view of the rest. → [17](../v1/17-cockpit.md#the-feature-summary)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `feature_summary`                        | Say where a Feature has got to, for the person who asked for it: how far along it is, where it is, what of it is usable today and where, what needs a person, what is left. Five fields, only `standing` required, and short by construction — two sentences of lede and one-line bullets, with the lengths enforced rather than advised. Fenced to `issue:<n>:summary` origins — a working agent has an opinion about one story and no view of the rest. → [cockpit](cockpit.md#the-feature-summary)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `bot_pr_risk`                            | Say how risky one dependency-bot pull request in the batch is to merge — `low`, `medium` or `high` — and a sentence or two on why. The run is resolved from the dispatch origin, so a pull request outside the batch is refused, and the verdict is written against the head the agent was shown. Advice only; nothing is approved or merged from it. → [bot-prs](bot-prs.md#the-risk-summary)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `app_error_triage`                       | Say which candidate goal probably caused one app error group in the triage run (`caused-by`, with `goalRef`), that it is `pre-existing`, or that it is `unclear` — with a confidence and two or three sentences. Fenced to the run resolved from the dispatch origin and to its keys; `caused-by` is refused unless `goalRef` is one of **that group's** candidates, and the refusal names them. Stored per episode; advice drawn beside the link, read by no rule. → [app-errors](app-errors.md#agent-triage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `app_error_detail`                       | Read the stored sample message and stack of one group in the triage run — the only way either reaches a model — and, where the group's environment declares `errors.detail`, run that query for the group (fingerprint in the env, never the command text) and return its capped output or its failure. Fenced like `app_error_triage`; every read is recorded (`app_error_detail_reads`, with whether the query ran and answered) and drawn on the Errors row. → [app-errors](app-errors.md#the-detail-query)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -242,13 +242,13 @@ shall we start with?", paying a round trip per question. Capped at ten in the ha
 trusted from the schema's `maxItems`, which is advice to a model; a malformed entry is dropped rather
 than failing the call, and the return value carries `questionsFiled` so the agent can see how many
 landed. The answers come back as one numbered message with each question restated and the ones left
-blank marked as unanswered — see [16](../v1/16-http-api.md#post-apiescalationsidanswer) for the fold and
-[17](../v1/17-cockpit.md) for the modal.
+blank marked as unanswered — see [http-api](http-api.md#post-apiescalationsidanswer) for the fold and
+[cockpit](cockpit.md) for the modal.
 
 `detail` is **markdown**, and the card renders it as such. This one is a description, not a
 validation: unlike a raised claim there is no one-line invariant to hold, and `question` is
 already the short field. Terminal output the harness captured stays preformatted — see
-[17](../v1/17-cockpit.md#agent-authored-prose).
+[cockpit](cockpit.md#agent-authored-prose).
 
 ### `world_read`
 
@@ -318,8 +318,8 @@ keeping the names:
   may still name a retired tool; a name that is simply gone comes back as an
   unknown method, which reaches the agent as a broken channel rather than an out-of-date prompt, and
   appears in no reading anywhere. Answered, it is a sentence the agent can act on — `retiredToolMessage`
-  says what stands in its place — and a **recorded call**, so the Insights MCP tab
-  ([17](../v1/17-cockpit.md#mcp)) names the deployment still reaching for it and the Setup reading
+  says what stands in its place — and a **recorded call**, so the `mcp_calls` record
+  ([what is recorded](#what-is-recorded)) holds the deployment still reaching for it and the Setup reading
   ([setup](setup.md#an-override-that-names-a-retired-tool)) names the file.
 - **Nothing is forwarded.** A call shaped for a retired schema is not a conclusion, and quietly
   turning it into one would park a goal nobody parked with the agent believing something else had
@@ -431,7 +431,7 @@ is read through `standsFor`, so a crash recovery's requeue reads as the work it 
   observed.
 - **Everything else has no reading.** Planning, assessing, investigating and validation agents report
   once at the end, so there is nothing to count while they run. A goal's own progress is its
-  `parts merged` reading ([17](../v1/17-cockpit.md)), not an agent's.
+  `parts merged` reading ([cockpit](cockpit.md)), not an agent's.
 - **A reading is never a verdict.** Like `notedAt`, nothing derives "stuck" or "done" from it: a count
   at its total is the agent finishing up, and only the agent's end says it is done.
 
@@ -623,7 +623,7 @@ identity structural as everywhere else — no issue argument, the origin resolve
   harness would then act on, at the default's price, having asked. It is dropped rather than refused
   with `unclear`: a goal nobody can start from has no work to size. A proposal that differs from what is
   standing is pinned by the handler after the verdict is recorded (the `handleAppraisal` seam), and
-  recorded with an undo for the operator ([43](../v1/43-handled-for-you.md)); the tool's own reply says so.
+  recorded with an undo for the operator ([handled](handled.md)); the tool's own reply says so.
   → [issue-pickup](issue-pickup.md#the-gate-the-appraiser-proposes-a-human-confirms)
 
 - **`investigate` is honoured only with `workable`** and dropped otherwise: true when the ticket reports
@@ -899,7 +899,7 @@ argument asks for it. Forks already recorded are kept, so nothing written is los
 - **The column.** `scratch_entries.decision` holds a `PadDecision` as JSON, null on a note, with its
   `ColumnMigrations` entry, `SCRATCH_COLUMNS` ([store](store.md#migrations)). No new row gets one.
 - **The readers.** A stored fork is still drawn apart from a note in the notepad modal
-  ([17](../v1/17-cockpit.md#the-notepad-modal)), replayed by `padTestimony`, and read by the retrospective.
+  ([cockpit](cockpit.md#the-notepad-modal)), replayed by `padTestimony`, and read by the retrospective.
 
 **The pad has a second family for the agents the issue pad refuses.** `padOriginFor` resolves
 `issue:<n>` subtrees, and refuses to reach an issue's pad from a `pr:<n>:*` origin on purpose:
@@ -909,13 +909,13 @@ they are exactly the agents whose pushes move a head. So a `pr:<n>:*` origin res
 own, `pr:<n>`, that no issue agent reads and no issue agent can reach — and the resolution is by the
 origin's own first segment, never by a join, so the sticky `linkedPrNumber` still reaches nothing.
 `scratch_read` and `GET /api/scratchpads/:ref` resolve the same way
-([16](../v1/16-http-api.md#get-apiscratchpadsref)). A desk agent on a pull request — the triage, the fleet
+([http-api](http-api.md#get-apiscratchpadsref)). A desk agent on a pull request — the triage, the fleet
 reviewer — may write there too, and rarely has reason to.
 
 Two things the pull request's pad does **not** yet do: it is not replayed into the next agent on the
 pull request the way `priorWorkBriefing` replays an issue's pad — a CI fixer reads it with
 `scratch_read` — and the cockpit draws no way into it, since the notepad is opened from a goal's page
-alone ([17](../v1/17-cockpit.md#the-notepad-modal)).
+alone ([cockpit](cockpit.md#the-notepad-modal)).
 
 **Do not ask an agent for its reasoning.** No prompt and no tool description asks an agent to record
 why it chose one approach over another or which alternatives it rejected.
@@ -1083,7 +1083,7 @@ and [the run](validation.md#getting-the-application-up);
 | `sequence_amend`         | Rewrite that order, as the whole order rather than a patch — what is sent replaces what stands. Lands `accepted`, so it holds work immediately; an empty order releases everything the last one held.                                                                                                                                                                                                                                                                                                                                                   |
 | `sequence_answer`        | `accept` or `decline` the order that stands, as written — the card's two answers, through the store write `POST /api/features/:number/sequence` makes, attributed to the session's label. Refused where no order stands.                                                                                                                                                                                                                                                                                                                                |
 | `feature_read`           | A Feature as the harness holds it: its ticket, the summariser's account, its story order, and every story with its state, plan and any appraisal hold. A story number resolves to its parent. Records nothing.                                                                                                                                                                                                                                                                                                                                          |
-| `discussion_read`        | A story's or Feature's discussion file — every entry, the open questions first, and for a story its Feature's standing decisions and open questions, for a Feature its stories'. Records nothing. → [40](../v1/40-discussions.md#the-desktop-tools)                                                                                                                                                                                                                                                                                                     |
+| `discussion_read`        | A story's or Feature's discussion file — every entry, the open questions first, and for a story its Feature's standing decisions and open questions, for a Feature its stories'. Records nothing. → [discussions](discussions.md#the-desktop-tools)                                                                                                                                                                                                                                                                                                     |
 | `discussion_add`         | Write a note, idea, question or **decision** — the one place a decision can be written — authored `operator (via Claude)`, or `Claude (suggested)` for an idea with `suggested: true`.                                                                                                                                                                                                                                                                                                                                                                  |
 | `discussion_settle`      | Answer a question; accept, park or drop an idea; supersede a decision.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `discussion_publish`     | Post the summary the operator approved, verbatim, as one comment on the ticket; again edits the same one. Composes nothing.                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1112,8 +1112,8 @@ and [the run](validation.md#getting-the-application-up);
 | `agent_control`          | The six verbs on a live agent: respond, interrupt, complete, kill, extend a stall park, resume a usage-limit park.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ask_next`               | The ask in front of "Needs you", in Focus mode's order, with its place in the queue and `answerWith` — the tool and pre-filled arguments that answer it here, or the cockpit page where it is answered instead. Records nothing.                                                                                                                                                                                                                                                                                                                        |
 | `ask_skip`               | Pass over one ask for the rest of this connection; `undo` brings it back. Held in memory on the connection — nothing written, the cockpit unchanged.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `ask_wait`               | Wait for what the cockpit's Needs you page sends: returns `{ item }` at once if one is queued, else holds up to `LISTEN_WAIT_MS` and returns `{ item: null }`; a newer call answers the older with `superseded: true`. Each item is handed out once, with the `skill` line to run and the session `title`. → [44](../v1/44-needs-you.md#the-wait)                                                                                                                                                                                                       |
-| `pr_read`                | The harness's record of one **open** pull request — title, body, branch, url, CI checks and `ciVerdict`, review threads and unresolved comments with their replies, `attention`, why it is on the operator (`onYou`), `assignAsk`, and the goal it delivers. Refuses one that is not open. Records nothing. → [44](../v1/44-needs-you.md#the-pull-request-skill)                                                                                                                                                                                        |
+| `ask_wait`               | Wait for what the cockpit's Needs you page sends: returns `{ item }` at once if one is queued, else holds up to `LISTEN_WAIT_MS` and returns `{ item: null }`; a newer call answers the older with `superseded: true`. Each item is handed out once, with the `skill` line to run and the session `title`. → [needs-you](needs-you.md#the-wait)                                                                                                                                                                                                         |
+| `pr_read`                | The harness's record of one **open** pull request — title, body, branch, url, CI checks and `ciVerdict`, review threads and unresolved comments with their replies, `attention`, why it is on the operator (`onYou`), `assignAsk`, and the goal it delivers. Refuses one that is not open. Records nothing. → [needs-you](needs-you.md#the-pull-request-skill)                                                                                                                                                                                          |
 
 ### Answering a question about a goal
 
@@ -1171,7 +1171,7 @@ retiring every unstarted part) and runs a cycle to put a fresh one up.
 
 `/lubbdubb:feature 500` is a conversation about a **Feature** rather than one goal — how it is going,
 what is left, whether the split into stories is right. The cockpit's feature page carries a deep link
-to it ([17](../v1/17-cockpit.md#the-feature-page)). `feature_read` (`src/mcp/desktopFeature.ts`) is its one
+to it ([cockpit](cockpit.md#the-feature-page)). `feature_read` (`src/mcp/desktopFeature.ts`) is its one
 read: the Feature's ticket, the summariser's `FeatureSummary` passed through as written, the stored
 order, and one line per story — state, plan status, and the appraisal summary where the goal check is
 holding it. It resolves a story to its parent through the same `featureFor` as `sequence_read`, so the
@@ -1470,7 +1470,7 @@ a stated reason it does not:
 | `bench`, `close_out`, `validate`, `watch`, `unwatched`, `supply` | `human_task_settle`; the checks a `validate` row asks for, `validation_claim` / `validation_report`; watching what `unwatched` or `supply` names, `goal_control` `watched`                        |
 | `watch_reading`                                                  | `watch_reading`, with what the query returned when the session ran it under the operator's own credential                                                                                         |
 | `intake`                                                         | `goal_gate` `appraisal`                                                                                                                                                                           |
-| `questions`                                                      | `discussion_settle` `answer`, one call per open question (read with `discussion_read`); talked through with `/lubbdubb:discuss <n>` ([40](../v1/40-discussions.md#where-else-it-is-reached-from)) |
+| `questions`                                                      | `discussion_settle` `answer`, one call per open question (read with `discussion_read`); talked through with `/lubbdubb:discuss <n>` ([discussions](discussions.md#where-else-it-is-reached-from)) |
 | `profile`                                                        | `goal_control` `profile`                                                                                                                                                                          |
 | `placement`                                                      | `goal_placement`                                                                                                                                                                                  |
 | `assign`                                                         | `pr_assign`                                                                                                                                                                                       |
@@ -1503,7 +1503,7 @@ the shortlist and a second read tool for one list would be a name to get wrong.
 
 `/lubbdubb:next` is the operator clearing "Needs you" from their own Claude Code, one ask at a time,
 in the order the cockpit's Focus mode walks it. `ask_next` (`src/mcp/desktopAskNext.ts`) is its one
-read: the head of `askQueue` ([17](../v1/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code)) — the
+read: the head of `askQueue` ([cockpit](cockpit.md#one-list-for-the-cockpit-and-for-claude-code)) — the
 same derivation `/api/state` ships, so "the next ask" here is the ask Focus mode shows — with
 `position` (its place in the whole standing queue), `total`, `remaining` (what this session has not
 skipped) and `skipped`. For an agent's own question — an escalation or a permission request with no
@@ -1562,7 +1562,7 @@ made executable, and has three shapes:
 - **`in: "nowhere"`** — `assigned` and `dispatch`, which ask for no decision.
 
 **The link is to the ask's own panel**: `<api url>/?ask=<id>`, the address bar's `ask` place
-([17](../v1/17-cockpit.md#the-address-bar)), off `cockpitUrl` — `apiUrl(config)` (`src/server/apiUrl.ts`),
+([cockpit](cockpit.md#the-address-bar)), off `cockpitUrl` — `apiUrl(config)` (`src/server/apiUrl.ts`),
 the URL the harness serves on, shared with `buildApp`. It carries **no token**: a link pasted into
 chat is a link anybody reading the transcript holds, and the cockpit already has its token in the
 browser that opened it.
@@ -1570,7 +1570,7 @@ browser that opened it.
 ##### The card
 
 Every ask `ask_next` hands back carries `card` (`src/mcp/askCard.ts`): what Focus mode draws for that
-ask ([17](../v1/17-cockpit.md#one-ask-at-a-time)), as data, so the skill draws a card that says what Focus mode says — the same words, the goal beside the
+ask ([cockpit](cockpit.md#one-ask-at-a-time)), as data, so the skill draws a card that says what Focus mode says — the same words, the goal beside the
 ask. It is drawn as plain markdown, never a widget ([needs-you](needs-you.md#in-chat)).
 
 **The card carries no position.** Focus mode's "2 of 7" sits beside its Prev and Next, and means
@@ -1593,7 +1593,7 @@ loop's own use.
 
 **Every ticket and pull request on the card is a link.** An operator handed "Merge #412?" with no
 way to #412 has to go and find it before they can decide, which is the dead end the cockpit's `<Ref>`
-exists to prevent ([17](../v1/17-cockpit.md#links)). Each url is read off the same `refUrls` the cockpit
+exists to prevent ([cockpit](cockpit.md#links)). Each url is read off the same `refUrls` the cockpit
 links with (`prAddress`, `issueAddress` in `src/asks/lines.ts`), so a reference the cockpit cannot
 open has `url: null` here too, and the skill draws it as plain text rather than a guessed address.
 
@@ -1601,10 +1601,9 @@ open has `url: null` here too, and the skill draws it as plain text rather than 
 `goal_read` worked out each kind's word and each part's place for itself, and a card that names an
 ask differently from the rail beside it is two answers to "what is this". So the kind tables and the
 part placement live in `src/` and reach the cockpit through the wire
-([17](../v1/17-cockpit.md#the-queue-rail--needs-you)); `card` is built from the same ones.
+([cockpit](cockpit.md#the-ask-queue)); `card` is built from the same ones.
 
-**And the goal is the cockpit's own reading of it.** `goal` is `askGoal` (`src/asks/askGoal.ts`) —
-the function Focus mode draws its goal column with ([17](../v1/17-cockpit.md#the-setting-beside-the-act)) —
+**And the goal is the cockpit's own reading of it.** `goal` is `askGoal` (`src/asks/askGoal.ts`),
 run over the very `AskInputs` the queue was derived from, which is why `DesktopToolDeps.asks()` hands
 back the inputs beside the rows (`askSnapshot`, `src/server/stateSnapshot.ts`). Read off the store
 instead, the card would be a second derivation free to disagree with the first — missing, say, a goal
@@ -1665,8 +1664,8 @@ agent's:
   approve a call ([Launch flags](#launch-flags)). Here somebody is, on their own machine.
 
 Installing [the plugin](#the-plugin) is the operator's **only** manual step, and it is one click on
-the cockpit's **MCP tab** ([17](../v1/17-cockpit.md#the-mcp-tab)). `GET /api/mcp`
-([16](../v1/16-http-api.md#get-apimcp)) still answers the argv, the credential path and the tool list off
+the cockpit's **MCP tab** ([cockpit](cockpit.md#the-mcp-tab)). `GET /api/mcp`
+([http-api](http-api.md#get-apimcp)) still answers the argv, the credential path and the tool list off
 the running channel, for the tab's other two steps. Nothing prints a `claude mcp add`, at
 boot or on the tab: a hand registration beside the plugin's is a second server named `lubbdubb`.
 
@@ -1684,7 +1683,7 @@ Everything the operator's own Claude Code needs from the harness arrives as **on
 **Fifteen skills, one per job:** `fleet`, `next`, `ask`, `feature`, `file`, `clarify`, `plan`, `order`,
 `run`, `check`, `describe`, `discuss`, `listen`, `pr` ([validation](validation.md#the-skill) owns what
 most of them say; `next` is [the next-ask loop](#the-next-ask-loop); `discuss` is
-[40](../v1/40-discussions.md#where-else-it-is-reached-from); `listen` and `pr` are
+[discussions](discussions.md#where-else-it-is-reached-from); `listen` and `pr` are
 [needs-you](needs-you.md#the-claude-button)'s), and `extension`, the guide to writing a project's
 extension, owned by [extensions](extensions.md#writing-an-extension). As static files each job is one
 document, read on its own and loaded only when it is the job.
@@ -1770,8 +1769,8 @@ lubbdubb` — **only when `claude mcp get lubbdubb` shows it is the old bridge**
   recorded like a pressed one, leaving the band and the tab offering Update. A Claude Code session
   already open keeps the version it loaded until it restarts.
 
-`GET /api/plugin` and `POST /api/plugin/install` ([16](../v1/16-http-api.md#get-apiplugin)) are the
-routes; the MCP tab and the band ([17](../v1/17-cockpit.md#the-plugin)) are their callers.
+`GET /api/plugin` and `POST /api/plugin/install` ([http-api](http-api.md#get-apiplugin)) are the
+routes; the MCP tab and the band ([cockpit](cockpit.md#the-plugin)) are their callers.
 
 #### The notice board
 
@@ -1806,7 +1805,7 @@ It raises a toast for each ask that is new since its last look, and adds `/board
 asks in order and points at `/lubbdubb:next`.
 
 - **It is a reader of the HTTP API, not of this channel.** It polls `GET
-/api/state?sections=asks,control,fleet,queue,goals` and `GET /api/features` ([16](../v1/16-http-api.md))
+/api/state?sections=asks,control,fleet,queue,goals` and `GET /api/features` ([http-api](http-api.md))
   every 30 seconds with the cockpit's bearer token: `LUBBDUBB_TOKEN` if set, else the file its
   `tokenFile` option names, which the bundle defaults to this harness's own. The MCP socket is for a
   model making calls; nothing here is a model, and the board costs no tokens. A deployment with no
@@ -1825,7 +1824,7 @@ asks in order and points at `/lubbdubb:next`.
   exactly when it most needs not to be. `/board`, `/panel` and Pause refresh at once from whichever
   session they were run in, and publish what they fetched like the leader does.
 - **It counts what "Needs you" counts, in the order `ask_next` walks it.** The `asks` section is the
-  server's one queue ([17](../v1/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code)); the board
+  server's one queue ([cockpit](cockpit.md#one-list-for-the-cockpit-and-for-claude-code)); the board
   keeps its standing rows and sorts by `focusRank`, so `/board` lists them in the order
   `/lubbdubb:next` would walk them. Counting escalations, proposals and human tasks itself would be a
   third account of what the operator owes, missing every other kind.
@@ -1867,7 +1866,7 @@ asks in order and points at `/lubbdubb:next`.
   every 100ms from a `$.clock` timer rather than by redrawing the pane; on desktop, VS Code and mobile
   it is the cockpit's SVG in an interactive `Svg`, animated by its own CSS. While the harness is not
   answering the timer blits nothing and the robot is drawn flat-lined, as the cockpit's is
-  ([17](../v1/17-cockpit.md#the-ident)). A blit while the pane is closed is refused by the engine and
+  ([cockpit](cockpit.md#the-ident)). A blit while the pane is closed is refused by the engine and
   ignored; the timer skips the blit outright while the board's flag says the pane is closed. The pixel art is drawn by hand rather than downsampled from the SVG, which at 16 columns
   turned the heartbeat to noise.
 - **A pane button needs focus on desktop.** A click on a pane that does not hold the keyboard gives
@@ -1969,7 +1968,7 @@ unadvertised, but a name with no tool behind it.
 `test/mcpChannel.test.ts` asserts each side of it: the addendum names every `addendum` tool and no
 other, and a retired name is answered but never advertised.
 
-A classification a test owned would be one the reading has to keep a second copy of, free to disagree
+A classification a test owned would be one the grants have to keep a second copy of, free to disagree
 with what is actually granted and silent when it does — which is the whole failure this module exists
 to make impossible, arriving through the list rather than through the names.
 
@@ -1996,7 +1995,7 @@ it scopes, for the reason the naming classification lives there:
   `--permission-prompt-tool` value and Claude Code invokes it whatever the rule; plus the scratch pair,
   which is cross-agent memory on any dispatch; plus `validation_amend`, which is open to every agent on
   the goal; plus `discussion_add`, because every agent on a story may have something for the operator
-  ([40](../v1/40-discussions.md#what-fleet-agents-write)).
+  ([discussions](discussions.md#what-fleet-agents-write)).
 - `RULE_TOOLS` — a `Record<DispatchRuleId, …>` of the **extras** each rule adds, so a new rule does not
   compile until it has been placed and a new tool has somewhere to be placed. `manual-job` maps to the
   whole set: its prompt is written by an operator and may name anything.
@@ -2028,19 +2027,9 @@ works, because the call is answered; but the agent is being asked to reach for s
 does not show, which is a prompt and a table disagreeing rather than a broken channel.
 → [dispatch](dispatch.md#prompt-templates)
 
-The Insights MCP tab's `toolsAdvertised` for the fleet
-channel is the whole granted set, not what any one agent saw, and a `point-of-use` tool's silence has
-a third cause beside "no such work ran" and "the prompt stopped naming it": no dispatch in the window was
-advertised it. The verdicts themselves are unaffected — every `addendum` tool is universal, so the one
-verdict that means _broken channel_ still does — and the tab was left alone deliberately rather than
-taught a per-rule expectation it has no per-agent record to check against. → [17](../v1/17-cockpit.md#mcp)
-
-The classification has a second reader, and it is the one that gives it teeth: the Insights MCP tab
-reads it to say what a tool's **silence means**. An `addendum` tool nothing called is a broken channel
-or a prompt that stopped naming it; a `point-of-use` tool's silence only tracks what ran. That reading
-also checks the claim against the evidence — a tool classified `addendum` whose name does not actually
-appear in `MCP_PROTOCOL_ADDENDUM` is a defect the tab names outright, which a check of the
-classification alone would agree was fine. → [17](../v1/17-cockpit.md#mcp)
+**Nothing reads the classification to judge a tool's silence.** `TOOL_NAMING` is read by the
+addendum test and by the rule that every `addendum` tool is in `UNIVERSAL_TOOLS`; what the harness
+reads off the calls themselves is refusals ([what is recorded](#what-is-recorded)).
 
 ### A field or a tool
 
@@ -2064,18 +2053,19 @@ where an operator's template override may not.
 
 Every `tools/call` that reaches a tool body is written to `mcp_calls`, on **both** channels — the tool,
 the channel, the calling agent and its origin, whether it was refused and with what words, how long the
-body took, and the arguments. It is the only table in the harness whose sole reader is a cockpit panel
-([17](../v1/17-cockpit.md#mcp)), and it exists because the failure it is about leaves no trace anywhere else.
+body took, and the arguments. Its one reader is the Insights **unreachable tool** finding
+(`unreachableTool`, `src/insights/findings.ts`): a tool, per channel, refused on more than half its
+calls in the window ([insights](insights.md#findings)). It exists because the failure it is about
+leaves no trace anywhere else.
 
 **The failure.** An operator `--allowedTools` in `claudeArgs` is appended last, so it beats the
 harness's and drops every `mcp__lubbdubb__*` grant from the launch. The channel connects; every call is
 refused before it arrives; the agent falls back to the sentinels, finishes its work and reports
 nothing. Its transcript is indistinguishable from an agent that chose not to use the tools, and nothing
-is red. A call that never arrives cannot be recorded — which is exactly why the reading is built on the
-_runs_ that made no call rather than on the calls themselves. And on a run's **whole life**, never on
-the slice of it a window holds: the launch either carried the grants or it did not, so a run that
-called the channel at all did not have this problem, whenever it called.
-→ [17](../v1/17-cockpit.md#mcp)
+is red. A call that never arrives cannot be recorded, so this table holds no row for such a run, and
+no reading in the harness detects it from the table: the finding above counts refusals of calls that
+did arrive. What the record does give is the evidence to check by hand — a run with no row at all,
+over its **whole life**, either was never granted the channel or chose not to use it.
 
 Four rules the recording keeps:
 

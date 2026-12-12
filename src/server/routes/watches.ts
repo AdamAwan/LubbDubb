@@ -7,7 +7,7 @@ import { watchSourceRefusal } from '../../environments/watchSource.js';
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, ctx: RouteContext): void {
   const { system, hub } = ctx;

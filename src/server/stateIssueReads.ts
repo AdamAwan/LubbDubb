@@ -20,7 +20,7 @@ import { localValidationView } from './stateLocalRunViews.js';
 import { investigationStanding } from '../intake/investigation.js';
 import { pauseByIssue } from '../goalPause.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export type IssueReadsOn = ContextReadsOn & ReturnType<typeof issueReads>;
 

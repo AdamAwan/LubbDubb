@@ -9,7 +9,7 @@ import type { RouteContext } from './context.js';
 import { MAX_BUG_SUMMARY } from './issues.js';
 import type { FilingTargetProbe, IssueFiled } from '../../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const MAX_ISSUE_TITLE = 200;
 

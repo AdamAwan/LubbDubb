@@ -18,10 +18,10 @@ import { liveFeed } from './liveFeed.js';
 import { supervisorFeed } from './supervisorFeed.js';
 import { RefreshOrder } from './refreshOrder.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 const REFRESH_COALESCE_MS = 200;
-/** → docs/spec/17-cockpit.md#the-clock */
+/** → docs/spec/cockpit.md#the-clock */
 const VIEW_CLOCK_MS = 10_000;
 
 type CockpitStatus =

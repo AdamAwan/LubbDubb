@@ -51,7 +51,7 @@ re-litigated:
 | A plan                    | A plan decomposes **one** issue into parts and cuts a branch per part ([planning](planning.md)). A sequence orders issues somebody else already wrote, creates nothing, and cuts no branch.                                           |
 | A priority                | `issuePriorityLabels` says which of two eligible items claims scarce headroom first. This says one of them is not eligible yet. Ranking never withholds work; a sequence does. → [precedence](#precedence)                            |
 | A workflow state          | `pickupStates` is the operator's statement about their board. The harness never writes a state on the strength of a sequence — the hold is harness-side and invisible to the tracker. → [what it never writes](#what-it-never-writes) |
-| A verdict about a Feature | The feature board composes no sentence of its own ([17](../v1/17-cockpit.md#the-feature-summary)) and neither does this. A sequence is an ordering with a stated reason, not a reading of how the Feature is going.                   |
+| A verdict about a Feature | The feature board composes no sentence of its own ([cockpit](cockpit.md#the-feature-summary)) and neither does this. A sequence is an ordering with a stated reason, not a reading of how the Feature is going.                       |
 | A dependency graph        | Nothing here is transitive reasoning over the repo. The edges are what the tracker's links say plus what one agent read in the items' own text, and both are recorded as such. → [two sources](#where-the-order-comes-from)           |
 | Automatic                 | An order holds work once a person has accepted it, or while one proposed at `full` waits for their answer. → [an unanswered order holds](#an-unanswered-order-holds)                                                                  |
 
@@ -148,7 +148,7 @@ Feature still does, because that is a change to the statements the order was wri
 
 A Feature the world snapshot does not hold is read off its children alone. The harness cannot read a
 tag it was never shown, so an absent container is never the same as an unwatched one — the same
-three-valued discipline the mirror's `parent` is held to ([17](../v1/17-cockpit.md#three-buckets-for-a-parent-link-not-two)).
+three-valued discipline the mirror's `parent` is held to ([cockpit](cockpit.md#three-buckets-for-a-parent-link-not-two)).
 
 **It may decline to order.** An agent that cannot support an order from the items' own text says so
 and proposes them all parallel. This is `isOrphanIssue`'s discipline one tier up
@@ -263,7 +263,7 @@ The verdict rides on `StageContext.sequenceWaits` for later stages to read, and 
 **once**, in the
 dispatcher's context assembly, beside `routes` and `eligibleIssues`. It is not a second opinion
 formed inside a rule: `issue-appraisal`, `issue-investigate` and `issue-plan` all consult it, through the one
-`StageContext.issueHold` ([40](../v1/40-discussions.md#an-open-question-holds-the-story)), and must
+`StageContext.issueHold` ([discussions](discussions.md#an-open-question-holds-the-story)), and must
 never disagree about whether a story is ready, exactly as they must never disagree about which plan
 arm it is on ([dispatch](dispatch.md#the-rule-book)).
 
@@ -391,7 +391,7 @@ story already held by a tracker link or an accepted order is left to that hold.
 `issueHold` answers it after the accepted-order hold and before the open-question hold, as `held:
 'sequenced'`, so `issue-appraisal`, `issue-investigate`, `issue-plan` and `plan-part` all wait on it.
 `plan-part` asks with `sequence: false`, which skips only the accepted-order hold
-([40](../v1/40-discussions.md#an-open-question-holds-the-story)): an order proposed after a plan was
+([discussions](discussions.md#an-open-question-holds-the-story)): an order proposed after a plan was
 approved — a story added to the Feature re-proposes it — still stops the parts going out until it is
 answered. `plan-approval` does not raise `propose_plan` for a story in the map. An ask raised before the
 order was proposed is not withdrawn. A story the order puts in its first wave is not held.
@@ -613,7 +613,7 @@ bucket, which is not a Feature: an order is a statement about the stories under 
 ### The Goal page
 
 A copy of the same sequence, with this goal highlighted, **folded shut by default** — `Environments`'
-treatment ([17](../v1/17-cockpit.md)) — because a story's own page is read for the story, not for its
+treatment ([cockpit](cockpit.md)) — because a story's own page is read for the story, not for its
 neighbours.
 
 The folded reading is the whole point of folding it: `wave 2 of 4 · 2 waiting on this`. A goal

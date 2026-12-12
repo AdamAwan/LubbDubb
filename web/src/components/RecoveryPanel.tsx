@@ -5,7 +5,7 @@ import { Ref } from './refs.js';
 import { HeadRow, Panel } from './panel.js';
 import { Tag, type TagTone } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const VERDICT_HELP: Record<RecoveryVerdict, string> = {
   restore: 'Re-attach to the same Claude conversation in the same worktree; it picks up where it left off',

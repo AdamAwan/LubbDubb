@@ -459,7 +459,7 @@ every call and `emptyReason` on an empty set, on the principle that a null with 
 is the failure this document keeps meeting; a decline is the same shape of null and carries the same
 obligation. The card holds the accept while a struck row has nothing typed against it, because a
 control that let the click through would put the route's refusal in front of somebody who had no way
-to see it coming ([v1 17](../v1/17-cockpit.md#saying-the-sentence-a-refusal-asks-for)).
+to see it coming ([cockpit](cockpit.md#saying-the-sentence-a-refusal-asks-for)).
 
 **Declining every row is still sending the set back.** `ProposalDesk.accept` reads the declines
 against the goal's live rows before it decides anything, and where they cover all of them it lands on
@@ -1114,7 +1114,7 @@ _Not validating here_ answers it. → [remote-validation](remote-validation.md#t
 **The cockpit draws the row as the checks themselves**, not as the sentence naming them: the goal's own
 check rows, with the ones still owed already open, under the goal's run strip — the OK a waiting page
 needs is a control there rather than a sentence. The detail is still what this desk writes and still
-refreshed every pulse — it is what the row says on every surface that has no check rows to draw. → [v1 17](../v1/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work)
+refreshed every pulse — it is what the row says on every surface that has no check rows to draw. → [cockpit](cockpit.md#an-ask-that-asks-for-work-draws-the-work)
 
 **It waits for the check set's accept.** A set still proposed is not work yet
 ([The check set is proposed before it is work](#the-check-set-is-proposed-before-it-is-work)), so the
@@ -1710,7 +1710,7 @@ drifting.
 _own_ checkout is, when `installRoot()` resolves one (`writePluginBundle`, handed the root by
 `publishPlugin` in `src/server/main.ts`). The session a skill is written for opens on `repoRoot` —
 the repository the fleet **works on** — and the cockpit's
-[Claude Code hand-off](../v1/17-cockpit.md#the-top-bar-and-the-panels) collects plenty of questions that
+[Claude Code hand-off](cockpit.md#the-top-bar-and-the-panels) collects plenty of questions that
 are about the harness instead: why nothing picked a goal up, why a rule did not fire. Answered from
 the harness's output those get the shape of confident wrong answer `ask` already warns about. The
 note says to read the record first and the source second, and to change nothing in that checkout — it
@@ -1723,7 +1723,7 @@ The bundle is always rewritten, and each skill says so in its own body — telli
 from a stale copy has no honest implementation, and a skill that silently stopped being refreshed
 would describe a channel that had since changed. Its version is a digest of what it carries, so a
 build that changed a skill reads as `stale` and the cockpit asks for the update
-([v1 17](../v1/17-cockpit.md#the-plugin)). There is no key to stop it: the skills are the channel's interface,
+([cockpit](cockpit.md#the-plugin)). There is no key to stop it: the skills are the channel's interface,
 so a channel running without them is the channel failing at the job it was turned on for.
 
 ### Starting a run from the cockpit
@@ -2290,11 +2290,11 @@ answerable by editing a text box and pressing the button again.
 
 ### Local validation in the cockpit
 
-**A control, a chip and a card**, all on the goal page ([v1 17](../v1/17-cockpit.md)).
+**A control, a chip and a card**, all on the goal page ([cockpit](cockpit.md)).
 
 The control is **Run it here**, on the **run strip** at the top of the goal's Validate pane, on the
 `your machine` line beside every environment that could take a check
-([v1 17](../v1/17-cockpit.md#the-validate-pane)). The strip is where a run is started, and the panel
+([cockpit](cockpit.md#the-validate-pane)). The strip is where a run is started, and the panel
 below is where it is read.
 Where there is nothing to press the line says which of the three reasons it is — nothing configured to
 start the project, no branch of its own, or one already running — **in place of** the control rather
@@ -2314,7 +2314,7 @@ drawn beside the row it describes.
 
 The card is `localValidation` in `GOAL_SECTIONS` — the fold id is the store's word; what a person
 reads is **Runs on your machine**, on the Validate pane, below the check set and beside the other
-runners ([v1 17](../v1/17-cockpit.md#the-validate-pane)). Its own card rather than a band inside the check
+runners ([cockpit](cockpit.md#the-validate-pane)). Its own card rather than a band inside the check
 set, which is the cheaper shape and the wrong one: that card is a checklist against the _delivered_
 goal and folds until the work ships, and a report an operator asked for two minutes ago would be
 hidden on exactly the unshipped goal they asked about. It opens when there is a row and folds when
@@ -2327,7 +2327,7 @@ a settled check does one card over.
 
 **The screenshots and the recording are served like attachments** — `GET /local-validations/:id/files/:name`, outside
 `/api`, on a per-file capability minted into the snapshot
-([v1 16](../v1/16-http-api.md)). An `<img src>` or `<video src>` carries no `Authorization` header, so a path the browser
+([http-api](http-api.md)). An `<img src>` or `<video src>` carries no `Authorization` header, so a path the browser
 assembled would 401 on every authenticated deployment while working perfectly on an open one. The
 directory comes from the stored row and the name from the request, so the name is refused as a path
 before it is joined and the join is re-confined afterwards.
@@ -2337,7 +2337,7 @@ in the output directory, read by the desk into the row's `screenshots` column at
 one table of which extension is which is `mediaKind` (`src/validation/media.ts`): the desk
 lists by it, and the view tags each file with its `kind`, so the cockpit draws a `<video>` or an
 `<img>` without an extension list of its own. The route streams the file and answers a byte range
-([v1 16](../v1/16-http-api.md#byte-ranges)), so a long recording seeks before it has loaded. A video is deleted
+([http-api](http-api.md#byte-ranges)), so a long recording seeks before it has loaded. A video is deleted
 `recordingRetentionDays` after the run ended, and its name taken off the row; the screenshots stay
 ([v1 14](../v1/14-persistence.md#recording-retention)).
 
@@ -2466,13 +2466,13 @@ changes five readings:
   arrive as a button that swallows clicks. The bench's Done reads `Done…` and opens the same box Decline uses — and so does Close the
   ticket…, one box for all three; End the run
   opens `EndRunModal` — on **every** goal, because ending a run also kills the goal's agents and
-  cancels its queued work ([v1 16](../v1/16-http-api.md#post-apiissuesnumberdismiss-run)), so it confirms
+  cancels its queued work ([http-api](http-api.md#post-apiissuesnumberdismiss-run)), so it confirms
   whether or not a plan is flagged. What the flag still decides is what happens _inside_ that modal:
   the note is required and the confirm disabled until it is filled. Both mirror the route in its
   **condition only** — `close_out` on a goal whose
   `validation` is `flagged` — and never in its counts, which stay the server's fold; and the route
   stays the authority, so a plan flagged between the draw and the click refuses there and the refusal
-  is drawn where it lands. → [v1 17](../v1/17-cockpit.md#saying-the-sentence-a-refusal-asks-for)
+  is drawn where it lands. → [cockpit](cockpit.md#saying-the-sentence-a-refusal-asks-for)
 - **The bench row** that says the goal is ready to be validated lists the same outstanding checks,
   from the moment of the delivery rather than at the point of closing —
   [above](#saying-so-on-the-bench).
@@ -2486,7 +2486,7 @@ be no way out that costs nothing to say.
 ## Routes
 
 `src/server/routes/validation.ts`, a module and a `ROUTE_MODULES` entry — `app.ts` stays wiring only
-([v1 16](../v1/16-http-api.md)). Every handler is wrapped in `checked(schemas, handler)`; a refusal is a
+([http-api](http-api.md)). Every handler is wrapped in `checked(schemas, handler)`; a refusal is a
 returned value, never a throw.
 
 | Route                                                   | Does                                                                               |
@@ -2499,7 +2499,7 @@ returned value, never a throw.
 
 The required account is called `note` on `result` and `reason` on `defer` and `waive`, and each
 route's 400 says the name **its own** body takes. The 400 body joins the schema's messages and drops
-their field paths ([v1 16](../v1/16-http-api.md#request-validation)), so the message is the caller's only
+their field paths ([http-api](http-api.md#request-validation)), so the message is the caller's only
 statement of which field is wrong — and zod strips the unknown key, so a refusal naming the wrong one
 asks for a field that is then discarded, refused again, forever.
 
@@ -2516,7 +2516,7 @@ cause is not a typo but an amendment landing between the sheet being drawn and t
 A decline is **not** one of these routes. It is not a reading somebody records on a goal they are
 working; it is part of the answer to an ask, so it rides on `POST /api/proposals/:id/accept` as
 `declined: [{letter, reason}]` and is written by the press that releases the rest of the set
-([v1 16](../v1/16-http-api.md), [Declining a single row](#declining-a-single-row)). A reasonless entry is a 400. `reset` above is its undo, like every other reading's.
+([http-api](http-api.md), [Declining a single row](#declining-a-single-row)). A reasonless entry is a 400. `reset` above is its undo, like every other reading's.
 
 **No route here runs a cycle.** Nothing schedules work, so a pulse per checkbox would be the cost of
 saying nothing.
@@ -2580,12 +2580,12 @@ was approved and usually by somebody with no reason to open it. A control reacha
 the document that proposed it is a control nobody finds. Each row draws its letter in the gutter where
 a part's sequence number sits, because it is the same kind of handle, and collapses to its head — with
 the amendment band, the hand-back band and the result note staying visible on a closed row, because
-those are what a reader must not scroll past. → [v1 17](../v1/17-cockpit.md#validation-on-the-goal)
+those are what a reader must not scroll past. → [cockpit](cockpit.md#validation-on-the-goal)
 
 A **settled** head — passed or waived — is drawn a step back from one still to run, so the card reads
 as the work that is left rather than as the whole list. Scoped to the head, lifted when the row is
 opened, and lighter than the treatment a withdrawn check gets: withdrawn and done are not the same
-news. → [v1 17](../v1/17-cockpit.md#validation-on-the-goal)
+news. → [cockpit](cockpit.md#validation-on-the-goal)
 
 A set the plan document wrote draws a band of its own saying so: **written at plan time**, no test
 plan on any row, nothing here the fleet can run, and superseded once the planner writes a set against
@@ -2602,7 +2602,7 @@ and the failure worth designing against is the two describing one goal different
 The **plan sheet** keeps a read-only `ValidationDigest` between the parts and the caveats, with a rail
 entry carrying the settled count — the reading order is answer, then work, then how anyone knows it
 worked. A plan under review has to show what it proposes to check; it just offers no verb, and points
-at the goal instead. → [v1 17](../v1/17-cockpit.md#the-validation-digest)
+at the goal instead. → [cockpit](cockpit.md#the-validation-digest)
 
 Three markers say who, and each exists because its absence would be read as something else: **with
 the fleet** on a handed-over check, **running at ‹label›** while a desktop session holds a **live**
@@ -2640,7 +2640,7 @@ a fact about that plan, while the goal's card lists what is still to be checked.
 the list wherever it is drawn and only where two or more qualify. It is asked twice — the press, then
 _Mark N passed_ naming the count, the cockpit's ordinary armed double-press — and then records an
 ordinary operator `passed` on each check, so nothing about it is a new kind of reading. It is **one**
-write, `POST /api/issues/:number/validation/pass` ([v1 16](../v1/16-http-api.md)), so the bench row is settled
+write, `POST /api/issues/:number/validation/pass` ([http-api](http-api.md)), so the bench row is settled
 and the cockpit refreshed once rather than once per check. Which checks qualify is decided twice, on
 purpose: `markableAsPassed` (`web/src/view/validationChecks.ts`) chooses what the button offers, and
 the route skips any id that does not qualify, so a stale page cannot pass the wrong one. A check

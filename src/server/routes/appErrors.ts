@@ -18,7 +18,7 @@ import { issueWatchContext } from '../../issueWatch.js';
 import { checked, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md, docs/spec/app-errors.md#on-the-wire, docs/spec/app-errors.md#the-presses,
+// → docs/spec/http-api.md, docs/spec/app-errors.md#on-the-wire, docs/spec/app-errors.md#the-presses,
 //   docs/spec/app-errors.md#agent-triage
 
 const GroupBody = z.object({

@@ -4,7 +4,7 @@ import type { OpenPullRequest, PartGroup, Plan } from '../types.js';
 import { inFlight, localValidationSaid } from './localValidation.js';
 import { isProposed } from './watchChecks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function buildGoalTrack(parts: readonly Pick<GoalPartView, 'group'>[]): GoalTrack {
   const count = (g: PartGroup) => parts.filter((p) => p.group === g).length;
@@ -198,7 +198,7 @@ function reachStage(page: CloseInputs): GoalStage {
  * The Watch tab's reading: the windows this deployment's watched environments opened, each
  * folded by {@link watchFold} and the worst of them taken. A goal with no window open yet reads
  * what is true of the signals instead — a window that never opened and one that opened and read
- * nothing are different answers. → docs/spec/17-cockpit.md#the-panes
+ * nothing are different answers. → docs/spec/cockpit.md#the-panes
  */
 /** The proposed checks still the operator's to accept: none once a send-back has un-authored the set. */
 export function awaitingAccept(signals: readonly GoalWatch[], record: WatchPlanRecord | null): number {
@@ -239,7 +239,7 @@ function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
  * appraisal found it workable — and two more where the tracker places work items: it rolls up to
  * a feature, and it is on an area path. A placement the operator declined counts as met. The
  * denominator is the deployment's, so the meter never runs backwards.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export function askStage(page: GoalPageView): GoalStage {
   const { issue } = page;

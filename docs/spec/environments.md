@@ -443,7 +443,7 @@ breaking one.
 the worst reading as a count and a word, `1 red`, `2 not well`, `1 no answer`, tinted red or amber. It
 opens the **Environments panel**: one row per environment that declares a check, with the word, how long
 it has been that word, when it was last read, and the check's own reasons behind the row's marker. The
-`Env` row in [the bar's menu](../v1/17-cockpit.md#the-bars-menu) opens the same panel, and is where an
+`Env` row in [the bar's menu](cockpit.md#the-bars-menu) opens the same panel, and is where an
 operator goes to confirm that nothing is broken — the chip answers _is something_, the row answers _what
 did each of them say_. One panel for both, because two surfaces drawing one check's sentences are two
 places for them to disagree. There is no Environments card on the overview.
@@ -462,7 +462,7 @@ an empty box.
 
 Beside the fleet cap because that gauge and this one are the same subject read left to right — what the
 fleet is allowed to do, when it next gets to decide, and whether where it ships is up. The ranking, the
-wording and the tones are [v1 17](../v1/17-cockpit.md#the-environments-gauge).
+wording and the tones are [cockpit](cockpit.md#the-environments-gauge).
 
 Nothing here re-decides anything: the word is the check's own tier, and `unknown` draws as its own
 reading rather than folded into either of the two that mean something. The tones are ones the cockpit
@@ -477,7 +477,7 @@ both **volume rather than meaning** — nothing here opens a gate, files a bench
 which is still the whole of what health does.
 
 **An `environments` notification category**, beside Needs you, Errors and Agent finished
-([v1 17](../v1/17-cockpit.md#notifications)). It fires on a change of **state or tier** between two readings the
+([cockpit](cockpit.md#notifications)). It fires on a change of **state or tier** between two readings the
 cockpit holds both of — which is `changed_at`'s own rule read forwards, and it is the rule that makes
 this channel survivable: a check whose reason list shifts under one tier is the same episode still
 running, and firing on it would be a notification every `environmentHealthIntervalMs` for as long as the
@@ -854,7 +854,7 @@ it too ([validation](validation.md#saying-so-on-the-bench), [remote-validation](
 It is read off the **bench**, not off the verdict. A `flagged` verdict would hold the close for good
 on a goal with one failing check, and the operator's way of saying "I am done with this" is the row,
 not the checks: skipping what they will not run, which settles it, or settling it from a conversation
-([v1 17](../v1/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal)). The close-out's detail still carries what validation is
+([cockpit](cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal)). The close-out's detail still carries what validation is
 outstanding ([validation](validation.md)), so a row settled early is closed in front of the count rather
 than past it.
 
@@ -944,7 +944,7 @@ A pass that throws is recorded through `errors.record` and never fails the cycle
 environment.
 
 The fold itself is `rollUpReach`, and it is **exported rather than private** because the
-[feature board](../v1/17-cockpit.md#the-feature-board) asks the same question one tier up: a Feature is to
+[feature board](cockpit.md#the-feature-board) asks the same question one tier up: a Feature is to
 its goals what a goal is to its landings, and `partial` is the interesting value in both places. One
 implementation and not two, because the rule that matters — **`unknown` never folds to `absent`** — is
 exactly the one a second copy would get wrong quietly. Nothing else about the feature board is this
@@ -1036,7 +1036,7 @@ and the card says the rest in a sentence: _nothing can be checked yet_, and what
 first check can exist.
 
 **The counts and the rows are read off the same two lists**, in `src/environments/reach.ts`, so a cell
-and the fraction over it cannot disagree — the first rule of a tab's reading ([v1 17](../v1/17-cockpit.md#the-panes)),
+and the fraction over it cannot disagree — the first rule of a tab's reading ([cockpit](cockpit.md#the-panes)),
 one layer down.
 
 A cell is five-valued, and the two additions to [the three verdicts](#the-three-verdicts) are both
@@ -1081,7 +1081,7 @@ the answer is configuration they may not remember writing.
 and means one thing both times: here, as what this environment's arrival _does_, and by
 `goalObligations` as which obligation this environment _carries_ — so the goal page's `validate` and
 `close` tabs each name whichever environment declares that gate, and a `watch` block does the same for
-the `watch` tab ([v1 17](../v1/17-cockpit.md#the-panes)). The obligations are the tabs and the environments are
+the `watch` tab ([cockpit](cockpit.md#the-panes)). The obligations are the tabs and the environments are
 where they are discharged, which is why a deployment that validates on test and watches production
 gets that row without the cockpit having an opinion, and why two environments opening one gate put a
 picker on that one tab rather than reshaping the row. What `opens` changes is therefore no longer only
@@ -1092,7 +1092,7 @@ The gate's own hold is drawn on `close` and nowhere else, whichever gate is held
 operator's to release and the release control stands beside the environment rows, so sending them to
 the gate's own tab would be sending them away from the control. The tab says `gate held` before it
 says the delivery or the count, because what wants a person outranks how far the work got
-([v1 17](../v1/17-cockpit.md#the-panes)).
+([cockpit](cockpit.md#the-panes)).
 
 **A hold is drawn, because nothing else would draw it.** `GoalReachView.gateHold` is non-null only for
 a goal that is delivered and gated right now, and the card states it in a sentence with the release

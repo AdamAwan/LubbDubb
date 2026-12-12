@@ -5,7 +5,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 
 /* Two sentences of lede and a handful of short bullets under it. The caps were
    1200 and 2000, which is four paragraphs — long enough that the board's one
-   piece of prose became the thing a reader skipped. → docs/spec/17-cockpit.md#the-feature-summary */
+   piece of prose became the thing a reader skipped. → docs/spec/cockpit.md#the-feature-summary */
 /** A headline is repeated out loud, so it is a clause and not a sentence. */
 const MAX_HEADLINE = 90;
 const MAX_STANDING = 360;

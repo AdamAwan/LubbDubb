@@ -102,7 +102,7 @@ export interface FeatureLandingRow {
   at: string;
 }
 
-/** A story's feature, or a feature's story, as its own Discussion tab gathers it. → docs/spec/40-discussions.md#in-the-cockpit */
+/** A story's feature, or a feature's story, as its own Discussion tab gathers it. → docs/spec/discussions.md#in-the-cockpit */
 export interface DiscussionNeighbour {
   number: number;
   title: string | null;
@@ -113,7 +113,7 @@ export interface DiscussionNeighbour {
   openQuestions: DiscussionEntry[];
 }
 
-/** `GET /api/discussions/:number`. → docs/spec/40-discussions.md#in-the-cockpit */
+/** `GET /api/discussions/:number`. → docs/spec/discussions.md#in-the-cockpit */
 export interface DiscussionReading {
   /** False where `discussionsDir` is unset — the tab says how to turn it on. */
   enabled: boolean;

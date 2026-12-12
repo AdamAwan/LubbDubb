@@ -127,7 +127,7 @@ the way in would corrupt the record to protect a transport that is not the recor
 one is LubbDubb's author — but every entry is written from the operator's own world: repo names, issue
 titles, paths, hosts. `GET /api/errors/reports` turns the log into reports that are safe to hand over,
 and the cockpit's Faults panel offers each one as a prefilled issue on LubbDubb's tracker or as text to
-copy ([17](../v1/17-cockpit.md)). Nothing is sent by the harness itself; the operator reads the report and
+copy ([cockpit](cockpit.md)). Nothing is sent by the harness itself; the operator reads the report and
 presses.
 
 **The scrub is an allow-list.** A word survives only if it appears in LubbDubb's own source
@@ -225,7 +225,7 @@ self-computed), and `rateLimits` is `Store.readRateLimits()` — the freshest re
 reported, or `null`.
 
 **The Usage chip on the top bar draws them**, and it is the only reader either has
-([17](../v1/17-cockpit.md#the-usage-chip)). It draws **both** windows as percentages — either one parks the
+([cockpit](cockpit.md#the-usage-chip)). It draws **both** windows as percentages — either one parks the
 fleet, and a chip carrying the five-hour alone reads fine on the morning a weekly allowance runs out —
 in a fixed order, with the one nearer its limit lettered at full strength. It falls back to the
 five-hour cost only where `rateLimits` is null altogether, which is the rule the shape of the reading
@@ -248,7 +248,7 @@ So the addition happens once, in `src/store/store.ts`:
 
 - `sumUsageCostSince` is both tables, because the question it answers — what has this deployment spent
   in this window — has one answer. It is what the gauges draw and what the pets' beats are earned from
-  ([22](../v1/22-pets.md#the-two-economies)).
+  ([pets](pets.md#the-two-economies)).
 - `listCostDeltasSince` is both, merged and dated, for the timeline.
 - `listUsageEventsSince` is the **agents' alone**, deliberately, for the one reader that needs to know
   whose.
@@ -456,7 +456,7 @@ diagnosis and either alone is half of it.
 whole point of flagging a cheap runaway: the operator's next move is usually to lift the run rather
 than to kill it ([10](runtime.md#lifting-a-live-run-to-another-profile)), and a notice that makes them
 go and work out which profile is next has spent the attention it just asked for. The cockpit draws
-the same judgement as a button on the row ([17](needs-you.md)).
+the same judgement as a button on the row ([needs-you](needs-you.md)).
 
 **It files a note and kills nothing.** An expensive run is not a wrong run, and this module cannot
 tell the two apart — a bucket mixes a one-line fix with a goal that touches nine files. Killing on a
@@ -714,7 +714,7 @@ period are counted, and the next entry says how many it held back. The grouping 
 restart may record one more; the error log is the record an operator clears
 ([above](#the-error-log)), and a fault worth the list is one that comes back after a clear.
 
-**What it shows.** `GET /api/health` ([16](../v1/16-http-api.md#get-apihealth)) carries
+**What it shows.** `GET /api/health` ([http-api](http-api.md#get-apihealth)) carries
 `RuntimeHealthReading`: the last closed window and the slow statements seen since boot (the 20 most
 recent), so a probe that answers can say how close to the line the loop is, and a probe that times out
 is the reading itself.
@@ -767,7 +767,7 @@ arithmetic is pinned on a `TimingLedger` built directly (`test/runtimeHealth.tes
 ## Live agent output
 
 `agent:output` carries an agent's raw output, chunk by chunk, to the sockets subscribed to that agent
-— the open drawer — and to nobody else ([16](../v1/16-http-api.md#server-events)). It is **ephemeral**: it
+— the open drawer — and to nobody else ([http-api](http-api.md#server-events)). It is **ephemeral**: it
 lives in the cockpit's live feed only, so a reload or a drawer opened mid-run starts from the next
 chunk. Nothing derives a fleet-wide "last line" from it: a frame per chunk to every socket is the
 largest traffic the socket could carry, for a line no surface draws. `note_progress` (see

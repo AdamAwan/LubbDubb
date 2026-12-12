@@ -1,7 +1,7 @@
 import type { OpenPullRequest, PrOnYouReason } from '../types.js';
 import { prOnYouReasons } from './needsYouPage.js';
 
-// → docs/spec/44-needs-you.md#pull-requests-waiting-on-you
+// → docs/spec/needs-you.md#pull-requests
 
 export const PR_REASON_LABEL: Record<PrOnYouReason, string> = {
   review: 'Your review',

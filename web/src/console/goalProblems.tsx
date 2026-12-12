@@ -12,7 +12,7 @@ import { tabUsage } from '../cockpit/usage.js';
 import { familyOf } from '../view/askFamilies.js';
 import { plural } from '../view/plural.js';
 
-// → docs/spec/17-cockpit.md#something-wrong-on-the-goal, docs/spec/app-errors.md#on-the-goal
+// → docs/spec/cockpit.md#something-wrong-on-the-goal, docs/spec/app-errors.md#on-the-goal
 
 /**
  * What is not working on this goal's environments: its declared watch checks that read regressed, and the

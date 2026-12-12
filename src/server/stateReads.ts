@@ -23,7 +23,7 @@ import { watchWindowReadings } from '../environments/watchFinding.js';
 import { openWatchAsks } from '../environments/watchAsks.js';
 import type { SetupReading } from '../setup/reading.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function once<T>(read: () => T): () => T {
   let held: { value: T } | null = null;

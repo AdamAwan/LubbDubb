@@ -4,7 +4,7 @@ import { FAMILY_ORDER, familyOf } from './askKinds.js';
 
 export { familyOf, type AskFamily };
 
-// → docs/spec/44-needs-you.md#from-the-orchestrator, docs/spec/needs-you.md#one-card
+// → docs/spec/needs-you.md#somethings-wrong, docs/spec/needs-you.md#one-card
 
 export const FAMILY_LABEL: Record<AskFamily, string> = {
   wrong: "Something's wrong",

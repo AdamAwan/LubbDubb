@@ -3,7 +3,7 @@ import type { DiscussionDocument, TrackerComment, WorldSnapshot } from '../types
 import { DISCUSSION_AUTHORS, DISCUSSIONS_OFF, type DiscussionFiles } from './discussionFile.js';
 import { failure } from '../primitives.js';
 
-// → docs/spec/40-discussions.md#pulling-tracker-comments-in
+// → docs/spec/discussions.md#pulling-tracker-comments-in
 
 const PULL_INTERVAL_MS = 5 * 60_000;
 

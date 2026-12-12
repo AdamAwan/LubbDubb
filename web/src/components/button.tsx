@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, JSX, KeyboardEvent, Mo
 import type { ControlUsage } from '../types.js';
 import { logControl } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type ButtonTone = 'primary' | 'secondary' | 'danger';
 
@@ -60,7 +60,7 @@ export function buttonClass({ tone, ghost, size, className }: ButtonLook, ...ext
  *
  * Tone is a prop, never a class string, so they are tones now — and the rule
  * they resolve to is already written, once, in the `.btn` block.
- * → docs/spec/17-cockpit.md#the-button
+ * → docs/spec/cockpit.md#the-button
  */
 export function expected(look: ButtonLook): ButtonLook {
   return { ...look, tone: 'primary' };
@@ -77,7 +77,7 @@ export type Destination = Usage & { go: () => void };
 /**
  * The one element in the cockpit that draws a `<button>`, and it wears no look.
  * Every other button renders through it, so a control nobody named a usage event
- * for does not compile. → docs/spec/34-usage-metrics.md#every-button-names-its-event
+ * for does not compile. → docs/spec/usage-metrics.md#every-button-names-its-event
  */
 export function BareButton({
   usage,
@@ -106,7 +106,7 @@ export function BareButton({
 /**
  * What a press of a control that leaves the cockpit is: always a `ui` event, and
  * always `open` — nothing in the harness records a page opened elsewhere.
- * → docs/spec/34-usage-metrics.md#a-control-that-is-not-a-button
+ * → docs/spec/usage-metrics.md#a-control-that-is-not-a-button
  */
 export type OpenUsage = Extract<ControlUsage, `${string}.open`>;
 

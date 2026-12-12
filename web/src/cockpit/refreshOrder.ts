@@ -1,6 +1,6 @@
 import type { StateSection } from '../types.js';
 
-// → docs/spec/17-cockpit.md#one-refresh-per-click
+// → docs/spec/cockpit.md#one-refresh-per-click
 
 export type RefreshVerdict = 'draw' | 'drop' | 'refetch-whole';
 

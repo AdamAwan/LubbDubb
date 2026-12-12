@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { AgentFile } from '../types.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function FilesList({ files }: { files: AgentFile[] | undefined }): JSX.Element | null {
   if (!files || files.length === 0) return null;

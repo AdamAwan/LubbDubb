@@ -324,7 +324,7 @@ keep them apart:
   say it is still starting.
 - **The hub coalesces.** The runner's `changed` fires per line of output, and every `dirty` costs every
   connected cockpit a whole snapshot, so 400ms of events become one refetch
-  ([v1 16](../v1/16-http-api.md#the-local-run-is-coalesced)).
+  ([http-api](http-api.md#the-local-run-is-coalesced)).
 
 **What none of this makes faster.** The panel says what is happening; the clock is unchanged, and
 deliberately so. The harness's own share of a start is a commit resolution, the checkout's
@@ -400,7 +400,7 @@ Three things about how it runs:
 - **Its own class, not the runner's.** The runner holds the process and must never block on git or a
   socket; this blocks on both, on purpose, off to one side.
 - **`changed` only when a reading changes**, `checkedAt` excepted. It rides the hub's local-run
-  coalescer ([v1 16](../v1/16-http-api.md#the-local-run-is-coalesced)), so a port coming up in the same 400ms as a phase
+  coalescer ([http-api](http-api.md#the-local-run-is-coalesced)), so a port coming up in the same 400ms as a phase
   line is one refetch — and a steady environment read every ten seconds costs no snapshot at all.
 
 The snapshot ships the readings only while the run is live. The watch clears them itself, but a view
@@ -508,7 +508,7 @@ prevent.
 
 `src/server/routes/localRun.ts`, a module and a `ROUTE_MODULES` entry. Every handler wrapped in
 `checked(schemas, handler)`; a refusal is a returned 400 carrying the reason, never a throw
-([v1 16](../v1/16-http-api.md#request-validation)).
+([http-api](http-api.md#request-validation)).
 
 | Route                         | Does                                                                                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -554,7 +554,7 @@ flight draws its stage in the same line the run's own turns use.
 
 The panel (`web/src/components/LocalRunPanel.tsx`) is `'localRun'` on `ConsolePanel`, so it is a
 **place**: it survives a reload and the back button steps out of it
-([v1 17](../v1/17-cockpit.md#the-address-bar)). It is a **card and two folds**, never a table of runs — a
+([cockpit](cockpit.md#the-address-bar)). It is a **card and two folds**, never a table of runs — a
 list would imply two could be up.
 
 The card is the environment, and the only thing that moves while somebody is watching: a status dot
@@ -573,7 +573,7 @@ the status line already says so. Refresh is primary and drawn only while there i
 Start appears once a row is picked, primary, with the ref beside it. Nothing on the panel is ever
 disabled: a control that would be is absent, and the stage line says why.
 
-The output and the picker are inline folds under the card ([v1 17](../v1/17-cockpit.md#the-fold)). The
+The output and the picker are inline folds under the card ([cockpit](cockpit.md#the-fold)). The
 output is open while a turn is in flight or the run has settled — the cases with something to read —
 and folded under a steady environment, its header carrying the last line; the picker is open when
 nothing is running and folded under "Run a different goal", with "stops what is running now" beside it,
@@ -600,7 +600,7 @@ the type exists to make unrepeatable.
 
 Each row carries the branch, the part's position, that ref's PR with the CI policy's own verdict, and
 whether an agent is on the branch **now** — because then what a run shows is a moving target. There is
-no per-check reading of its own: `CiMark` ([the checks mark](../v1/17-cockpit.md#the-checks-mark)) is the
+no per-check reading of its own: `CiMark` ([the checks mark](cockpit.md#the-checks-mark)) is the
 one thing allowed to draw `ciVerdict`, and a second classification written for this row would be a
 second chance to disagree with the policy. So the server ships the classification it has already made
 and the row draws it in words.
@@ -612,7 +612,7 @@ says "last agent activity" and means it.
 Two more rules the layout obeys:
 
 - **A ref never goes inside the row's button.** The row is clickable to select, so its `<Ref>`s sit in
-  a group beside it — one click cannot have two destinations ([v1 17](../v1/17-cockpit.md#links)).
+  a group beside it — one click cannot have two destinations ([cockpit](cockpit.md#links)).
 - **Clicking selects; a labelled button starts.** `Start #402` names what it will do, and the ref sits
   beside it, because a mis-selection costs a warm environment and several minutes. The goal number
   alone does not say which branch.
@@ -643,12 +643,12 @@ Some details are about the minutes a start takes rather than the state it ends i
   presented in the voice of a milestone invents the one thing this row is for. Drawn only while
   `starting`, for the reason the phase is cleared at the same moment.
 - **The tail is polled every two seconds while the run is live**, on a tick of the panel's own
-  `useNow(POLL_MS)` — not `view.now`, which moves only every ten seconds ([v1 17](../v1/17-cockpit.md#the-clock)). It is
+  `useNow(POLL_MS)` — not `view.now`, which moves only every ten seconds ([cockpit](cockpit.md#the-clock)). It is
   off the snapshot, so nothing else would ever refetch it. The prop that fetches it is also a fresh
   closure per render and so polls incidentally — the explicit tick is there because a `useCallback`
   upstream is a reasonable thing for somebody to add and would silently freeze the log.
 - **The tail is drawn in `TranscriptPane`, the same pane the fleet's transcripts use**
-  ([v1 17](../v1/17-cockpit.md#the-agent-drawer)). A local run is a session and `absorb` takes its `output`
+  ([cockpit](cockpit.md#the-agent-drawer)). A local run is a session and `absorb` takes its `output`
   event, so what this holds is `renderBlocks` output — the identical bytes the drawer renders, ANSI
   colour and `⚙` / `↳` markers and all. The pane translates the colour and folds each call to a line,
   so the session's account of what it did is the spine and the output of any one step is a click away.

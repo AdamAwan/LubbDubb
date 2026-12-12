@@ -15,7 +15,7 @@ owns:
 Work turns up in conversations long before anyone wants to start it: a call, a chat, a meeting
 transcript, a screenshot. Some of it is work to do; some is feedback on something planned, a
 decision, or a preference someone holds. A ticket is too early for it — a watched ticket is work the
-fleet dispatches for — and a discussion file ([40](../v1/40-discussions.md)) belongs to one story,
+fleet dispatches for — and a discussion file ([discussions](discussions.md)) belongs to one story,
 which most of this has no story yet.
 
 The **inbox** is where it goes. The operator drops it in; a short model turn splits it into items and
@@ -34,7 +34,7 @@ writes — until the operator shares it.
 - **The match turn names only items it was shown**; any other id is dropped, and at most five are kept. → [§](#coming-back) · `test/inbox.test.ts`
 - **A goal's match verdict is judged again only when its or its feature's title changes or an item it has not judged is in Later**; an item leaving does not, and a failed turn is not retried until one of those changes. → [§](#coming-back) · `test/inbox.test.ts`
 - **Every write to Later re-reads the file and replaces only its own section**, keeping every line the operator wrote. → [§](#later) · `test/inbox.test.ts`
-- **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([40](../v1/40-discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
+- **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([discussions](discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
 - **A suggestion that a parked item is related never holds a goal.** It is a box on the Discussion tab, not an ask and not a hold. → [§](#coming-back) · `test/inboxAgents.test.ts`
 - **The raw drop never reaches a worker's prompt.** Only what the operator accepts, written as a discussion entry, is handed to agents — and only once shared. → [§](#checking-what-it-found) · `test/inboxAgents.test.ts`
 - **An entry the inbox writes is private until the operator shares it**: `discussionSection` hands no agent an entry authored `operator (via the inbox)`. → [§](#private-until-shared) · `test/inboxTeams.test.ts`
@@ -164,7 +164,7 @@ leaves private entries out of every agent's prompt, standing decisions included,
 writes — a pull request, a ticket, a tracker or review comment — can carry it. While a story's or
 its feature's file holds a private entry, the section names "the operator's discussion file" in
 place of its path, so an agent is not pointed at the file to read it whole. This changes what v1's
-[40](../v1/40-discussions.md#what-agents-read) says agents read.
+[discussions](discussions.md#what-agents-read) says agents read.
 
 - **Share with agents**, on the entry in the Discussion tab
   (`POST /api/discussions/:number/entries/:id/share`, `DiscussionFiles.share`), rewrites its author to
@@ -218,7 +218,7 @@ entries with **Pull in** and **Not related**:
 - **Pull in** moves the item into the goal's discussion file as a private entry: no agent reads it
   until the operator shares it ([Private until shared](#private-until-shared)), and then the planner,
   coders and reviewer read it through the existing prompt section
-  ([40](../v1/40-discussions.md#what-agents-read)). Nothing new is put into any prompt template.
+  ([discussions](discussions.md#what-agents-read)). Nothing new is put into any prompt template.
 - **Not related** adds the goal to the item's `Not related:` line, so it is not offered there again.
 
 ### The match turn

@@ -16,7 +16,7 @@ document describes), and every import site names the `src/types.ts` barrel that 
 cockpit names the same types rather than keeping a copy of them: `web/src/types.ts` re-exports the wire
 contract in `src/wire.ts`, which is declaration-only
 and reaches the SPA through `import type`, so nothing survives erasure and the web bundle still imports
-no server code. See [16 — HTTP API](../v1/16-http-api.md#the-wire-contract).
+no server code. See [HTTP API](http-api.md#the-wire-contract).
 
 ## Invariants
 
@@ -100,7 +100,7 @@ The snapshot above is the connector's answer and stays that way — everything t
   `issue_runs` row by `retainedRunIssues` and appended to `issues`. Their numbers ride alongside as
   `DispatchContext.retainedIssues`.
 - **Abandoned goals are removed.** An issue whose `issue_runs` row is dismissed
-  ([16](../v1/16-http-api.md#post-apiissuesnumberdismiss-run)) is cut from `issues` even when the tracker
+  ([http-api](http-api.md#post-apiissuesnumberdismiss-run)) is cut from `issues` even when the tracker
   still returns it open and watched, so no `issue:<n>` rule can staff it again. Abandon is a kill
   switch; a watch tag the operator forgot, or one whose removal failed, must not undo it.
 
@@ -217,7 +217,7 @@ for it now (`Resolved`, `Closed`, open with the watch tag gone). The reading the
 tracker's copy: title, body, labels, `workItemState`. Everything else on the goal is the harness's own
 record — its run, plan, pull requests, spend, pad and instructions — and is as current as any live
 goal's, which is why the cockpit keeps drawing the goal rather than losing it the moment the tracker
-does ([17](../v1/17-cockpit.md#the-goal-page)).
+does ([cockpit](cockpit.md#the-goal-page)).
 
 ## The ref vocabulary
 

@@ -14,7 +14,7 @@ import { loadConfig } from './support/config.js';
 import type { CockpitState } from '../src/wire.js';
 
 /* The queue is derived once, on the server, and the cockpit and Claude Code read that one list.
-   → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code */
+   → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code */
 
 function build(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-askqueue-'));

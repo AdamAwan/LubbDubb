@@ -89,7 +89,7 @@ un-paused on its own would put a Feature back on the fleet with nobody having as
 why the count has to be visible: the only thing that ends it is a person seeing it.
 
 The feature board's toggle is `POST /api/features/:number/pause`
-([16](../v1/16-http-api.md#post-apifeaturesnumberpause)); any goal is snoozed from its own page
+([http-api](http-api.md#post-apifeaturesnumberpause)); any goal is snoozed from its own page
 ([below](#the-goal-page)).
 
 **A pause holds issue pickup, and nothing else.** Pull requests already open under a paused Feature go

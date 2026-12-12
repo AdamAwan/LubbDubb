@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Panel({ density, className, children }: PanelProps): JSX.Element {
   const cls = ['pl'];

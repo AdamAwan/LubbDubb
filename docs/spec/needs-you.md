@@ -5,6 +5,10 @@ owns:
   - src/asks/**
   - src/mcp/humanTasks.ts
   - src/types/asks.ts
+  - src/listen/**
+  - src/types/listen.ts
+  - src/server/routes/listen.ts
+  - src/system/systemListen.ts
   - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,PullRequestsPage}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
@@ -15,9 +19,11 @@ owns:
 # Needs you
 
 The cockpit's queue: every goal in flight drawn as a train on a line, a signal wherever one is
-stopped on the operator, and the one ask in front opened in a callout under its train. It replaces the page
-`docs/v1/44-needs-you.md` describes. The cockpit opens on [Home](#home), which leads here. The pull
-requests that page drew beside the asks have [a tab of their own](#pull-requests).
+stopped on the operator, and the one ask in front opened in a callout under its train. The cockpit
+opens on [Home](#home), which leads here. The pull requests waiting on the operator have
+[a tab of their own](#pull-requests), and the [listen loop](#is-a-chat-listening) hands an ask or a
+pull request to a Claude chat, where the operator talks it through rather than answering with a
+button.
 
 ## Invariants
 
@@ -48,6 +54,17 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
 - **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
 - **Whether a chat is listening is on the top bar of every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-pill) · `test/needsYouPage.test.ts`
+- **An ask opens with the same body the ask panel draws.** The opened card renders `needBody`, never a second copy of an ask's actions, so the card and the panel cannot disagree about how an ask is closed. → [§](#the-ask-card) · `test/needsYouPage.test.ts`
+- **Only the cockpit's Claude buttons and the harness's own sending send to the listening chat.** `listenSend` is called only from `listenControls.tsx`, and the shell hands it to every `DesktopLink`; the one server-side sender is `AutoSend`. → [§](#scope) · `test/needsYouPage.test.ts`
+- **Sending by itself is off by default, and needs every CI check passing.** Both `listen.autoSend*` keys default to false; a pull request with any check failing, pending, unread or withheld — advisory ones included — is never sent. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
+- **A pull request is sent by itself at most once per reason while it is open**, and never for what already qualified on the first pass after sending was turned on. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
+- **Which pull requests wait on the operator is `prOnYouReasons`, one pure function the server and the page share.** A pull request waits on the operator when any one of its reasons holds, and a reason is read off fields the server already decided — never re-derived in the browser. The PRs tab, the pruning of `sent` and `pr_read`'s `onYou` all read its keys. → [§](#pull-requests) · `test/prsOnYou.test.ts`
+- **The page reads `listener.state`; it never guesses.** `listening`, `busy` and `off` are the server's, off whether a wait is open. → [§](#is-a-chat-listening) · `test/needsYouPage.test.ts`
+- **A wait is bounded.** `ask_wait` returns by itself after `LISTEN_WAIT_MS` (10 minutes) with nothing, and the skill calls it again; a held call never outlives that bound. → [§](#the-wait) · `test/listener.test.ts`
+- **The listener tells the cockpit only when what it shows has changed**, and that is its own `listener` section — never a rebuild of the ask queue. → [§](#the-wait) · `test/listener.test.ts`
+- **An item is handed out once.** A sent item leaves the queue the moment one `ask_wait` returns it; a second waiter never receives it too. → [§](#the-wait) · `test/listener.test.ts`
+- **The listen loop decides nothing.** `/lubbdubb:listen` hands each item to the same reading the `next` skill does; the operator answers. → [§](#the-listen-skill) · _no test_
+- **`ask_wait` names the skill line and the title; the skill only runs them.** Which skill a pull request is talked through with is `listen.prSkill`, read by the tool, never by the chat. → [§](#the-wait) · `test/listenAutoSend.test.ts`
 - **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
 ## Home
@@ -78,7 +95,7 @@ Clearing the small ones that way is slow, and seeing them mixed in with the big 
 feel heavier than it is. So Home splits them (`quickAsks`, `web/src/view/home.ts`).
 
 - **An ask is quick when its answer fits on its row**: the same test the goal page uses to draw an
-  ask as a row answered in place ([v1 17](../v1/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row)):
+  ask as a row answered in place ([cockpit](cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row)):
   a profile or area-path ask with a proposal, or an assign ask with its shortlist. Quickness is read
   off the ask, never declared by its author, so an ask cannot be called quick and then need a form.
 - Each is drawn as that row (`NeedsBand` with `line`): its text opens the ask panel, its buttons
@@ -102,12 +119,9 @@ here too; moving an ask the operator finds needs thought out of the list.
 `web/src/view/workPage.ts`) and draws one row per goal that is in flight or holds an ask
 (`web/src/console/GoalLine.tsx`), and one row for each [idle story](#idle-stories) under a feature.
 
-The line replaced v1's **Work tab** (`?tab=inflight`, [`docs/v1/17-cockpit.md#the-work-tab`](../v1/17-cockpit.md#the-work-tab)):
-it drew the same goals at the same stages, so the cockpit said one thing twice. What the line did not
-already say, the Held reasons and the spend, moved onto the line's rows. The tab's Feature headings,
-and its fold of goals not in flight went with it; its list of every open pull request is on
-[the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
-saved `?tab=inflight` link opens Needs you.
+The line is the one list of goals in flight: a goal's held reasons and its spend are on its row,
+every open pull request is on [the PRs tab](#pull-requests), a goal's Feature is on its own page, and
+Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
 
 - **Stations**, left to right: Intake, Plan, Build, Review, Validate, Close, Watch, after the two owner
   stations, Module and Feature ([owners on the line](#owners-on-the-line)). They are the goal's
@@ -151,14 +165,12 @@ saved `?tab=inflight` link opens Needs you.
   the train's signal.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
   listed as chips in a card below the line, in the queue's order, each putting its ask in front.
-- The strip is as tall as its rows. It once scrolled within itself at about half the window so the
-  ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
+- The strip is as tall as its rows; [the callout](#the-callout) keeps the ask in front on screen.
 
 ## Idle stories
 
-The line once drew only goals in flight, so a feature whose stories were not moving looked like it
-had one or two stories and no reason for the rest. Every open story under a feature is now drawn
-under it, so the operator can see why the feature is not moving.
+Every open story under a feature is drawn under it, moving or not, so a feature whose stories are
+not moving shows all of them and why, rather than looking as if it had one or two.
 
 - **Which.** An issue with a parent, open, whose pickup status is neither in flight nor one that says
   there is nothing to do (`done`, `retained`, `abandoned`, `delivered`, `container`). A story under no
@@ -266,16 +278,91 @@ reduced motion; the gold stays.
 
 ## The ask in front
 
-- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md); [urgent ones first](#urgent-asks)) is in front
+- The first ask in the queue's order (the `asks` section of the snapshot, [urgent ones first](#urgent-asks)) is in front
   until the operator picks another. Previous and Next step through the queue and wrap.
-- It is drawn as the ask card v1 describes, opened: its body, its answer controls and the control
-  that hands it to a Claude conversation ([reaching-the-operator](reaching-the-operator.md)). Its fold control folds
-  it.
+- It is drawn as [the ask card](#the-ask-card), opened: its body, its answer controls and the
+  [Claude button](#the-claude-button) that hands it to a Claude conversation
+  ([reaching-the-operator](reaching-the-operator.md)). Its fold control folds it.
 - An ask that leaves the queue while in front gives way to the queue's first.
-- App errors that v1 listed under "Something's wrong" are listed under it.
+- [Something's wrong](#somethings-wrong) is listed under it.
 - An ask on the line opens in [the callout](#the-callout) under its train. An ask not on the line
   opens in the card below the line instead, which takes the page's width with nothing beside it but
   [its own panel](#beside-the-ask). The fleet's row of tiles stands below both.
+
+### The ask card
+
+Each ask is a card (`AskCard`, `web/src/console/askCard.tsx`) of three parts, so the eye finds what it
+is about before reading what it asks:
+
+1. **A small top line**: the kind in its tone's colour (`Escalation`, `Plan`, …), the age on the right,
+   and a red dot after it when the ask is `urgency: 'now'`.
+2. **The headline**, bold: what the ask is about — its goal's title, else the run it came from
+   (`agentLabel`) — with its `<Ref>` beside it as a plain link. An ask with neither has its own text
+   as the headline and no body.
+3. **The body**: the ask itself, with its [frame](#one-card) under it.
+
+The server's `title` is one line, `<ask>[ for #n] · <goal title>`, for Claude Code. A row built by
+`askTitle` (`src/asks/lines.ts`) also carries `summary`, the ask without that suffix, and the card's
+body is `summary`, falling back to `title` on a row without one. The headline reads the goal's own
+title off the world, never out of the joined string. The ask's `note` (or a setup check's remedy) is a
+faint line only when it says something the headline does not.
+
+There are no boxes on the card: references are plain links, and the two controls — the Claude button
+and the kind's verb — sit in the card's corner. The urgency tier, `Blocking`, the holding count and the
+agent's name are not drawn: the dot carries the first and the rest are one press away.
+
+**Opened**, the card draws `needBody` (`web/src/console/NeedsBand.tsx`) — the very body the ask panel
+shows under its own header — below the headline, so an ask is closed without leaving the page: picking
+a parent, OK-ing or declining a check set, answering a question. It then drops what the body says for
+itself — the summary, the note and the kind's verb button — and keeps the headline, its reference and
+the Claude button. An ask whose `needBody` is null (a setup check, an ask that opens a goal or pull
+request) has nothing to draw in place; it opens to its full text and keeps the verb button, which goes
+where it always went.
+
+The press lands on one button laid under the card's text (`cn-ny-askfold`); the text lets clicks
+through to it except on the references, the corner controls and the opened body, so a link or a
+control inside the card never also folds it. Anything new on the card that must take a press or a
+hover joins that list (`console.css`), or it silently stops answering.
+
+**`inGoal`.** Drawn under a goal's own heading, the goal is already said, so with `inGoal` the card
+drops the goal's title from the headline and its reference: the ask leads. An ask about no goal keeps
+its run's name. Opened, a task's body leads with the task's own title, so an in-goal card drops its
+headline then rather than say the title twice (`bodyLeads`).
+
+### Something's wrong
+
+A declared watch check that read regressed ([post-merge](post-merge.md#the-bench-row)) and an app
+error put on a goal ([app-errors](app-errors.md#on-the-goal)) are the same thing to the operator —
+_something on an environment is not working as it should, and it is probably this work_ — so they
+share a family, **Something's wrong** (`FAMILY_LABEL.wrong`, `web/src/view/askFamilies.ts`), listed
+under the ask in front.
+
+- **Watch findings** are the queue's own `watch` asks, drawn as every ask is, with **Raise a bug** and
+  **It's fine** in their body.
+- **App errors are not in the queue.** The linked payload is too heavy for the snapshot
+  ([app-errors](app-errors.md#where-it-is-computed)), so the page reads the Errors tab's one poll
+  (`useAppErrors`) — only where `CockpitConfig.appErrors` is true — and draws `needsYouProblems`
+  (`web/src/view/appErrors.ts`): the moved errors put on a goal with no bug open, linked or guessed at
+  `medium` confidence or above, **one per key** since filing is per key. A `low` guess stays on the
+  goal and the Errors tab. Each says first how the error was put on the goal — the link's `how` in red,
+  or _agent's guess · high_ in amber and dashed, with the agent's reason under _Is this goal the
+  cause?_ — then where, the goal, and the presses ([app-errors](app-errors.md#on-the-goal)): **File
+  bug** or **Yes, file bug**, **Not it**, and **Open errors**. A filed bug or a Not it takes it off on
+  the poll that follows the press.
+- Being off the queue, an app error is not an ask: `ask_next`, `attention_read` and the listen loop
+  do not see it. This page and the goal strip are where it is answered.
+
+### The fleet panel
+
+Below the ask, a full-width card (`FleetPanel`, `web/src/console/NeedsYouPage.tsx`). Its top line is
+`n of cap out`, `n queued`, and a thin bar for how full the cap is. Under that, **one tile per live
+agent**, in a grid that fills the width and wraps: its status lamp (the fleet's own, from
+`agentLamp`), its task title, how long it has been out, and a second line — a state chip where the
+agent is stopped (`question` red, `limit` or `waiting` amber) and its latest note, or `running`.
+Agents with an open ask come first, then waiting or limit-parked ones; an agent with an open ask also
+carries a red left edge. Pressing a tile opens that agent's drawer. Every agent out is listed, and the
+grid shows two rows and scrolls past that, so a big fleet never pushes the page below the screen. With
+none out it says `No agents out.`
 
 ## The callout
 
@@ -326,9 +413,9 @@ family's cards. A card kind says, in one place:
 - its **frame**, `frame(row, inputs) → { why, waiting }`, read off the row and the snapshot.
 
 `AskKind` is derived from `FAMILY_KINDS`, and `CARDS` (`src/asks/cards/index.ts`) is typed as total
-over it, so a kind declared and not defined fails the typecheck. The old per-property tables
+over it, so a kind declared and not defined fails the typecheck. The per-property tables
 (`KIND_LABEL`, `KIND_TONE`, `KIND_SYMBOL`, `KIND_VERB`, the urgency and stage tables, the family map)
-are now read off the cards rather than kept beside them.
+are read off the cards rather than kept beside them.
 
 **The frame** is the two lines every card carries under its headline, wherever the ask is drawn —
 the ask card on Needs you, the band on a goal page, and the row `ask_next` hands Claude Code:
@@ -428,10 +515,39 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 ## Pull requests
 
 The pull requests waiting on the operator are the PRs tab (`?tab=prs`,
-`web/src/console/PullRequestsPage.tsx`), not columns beside the ask: drawn beside it they halved the
-card's width for a list that answers a different question. Which pull requests are on it, how a card
-reads and the listen loop's controls are as v1 says
-([`docs/v1/44-needs-you.md#pull-requests-waiting-on-you`](../v1/44-needs-you.md#pull-requests-waiting-on-you)).
+`web/src/console/PullRequestsPage.tsx`), not columns beside the ask: drawn beside it they would halve
+the card's width for a list that answers a different question.
+
+`prOnYouReasons` (`src/listen/prsOnYou.ts`) is the table, once: it answers a pull request's reasons as
+keys, in this order, and is re-exported as a runtime value from `src/wire.ts` so the page calls the same
+function the server does. A pull request waits on the operator when any of these hold; the first that
+holds, in this order, is the word its card leads with:
+
+| Key        | Tag                | Read off                                                              |
+| ---------- | ------------------ | --------------------------------------------------------------------- |
+| `review`   | `Your review`      | `attention.assignedToYou` is set                                      |
+| `call`     | `Your call`        | `attention.status === 'you'` and not assigned to you                  |
+| `comments` | `Comments`         | `unresolvedComments` is not empty — even while the fleet answers them |
+| `assign`   | `Needs a reviewer` | `assignAsk` is set and not empty                                      |
+| `describe` | `No description`   | `body` is read and empty after trimming                               |
+
+The page's `prsOnYou` (`web/src/view/prsOnYou.ts`) holds only what is the page's own: the reason words
+and which pull requests are drawn; the word's colour is `LEAD_TONE` in `web/src/console/PrCards.tsx`,
+drawn through the shared `cn-ink-*` classes the ask card's kind word uses too. The same keys drop a
+sent pull request's strip once it no longer waits on the operator, and are `pr_read`'s `onYou`.
+
+**Assigned to you** holds those somebody asked the operator to review (`viewerAssignment` or
+`attention.assignedToYou`, `assignedToYou` in `web/src/view/prsOnYou.ts`); **Your pull requests** the
+operator's own and the fleet's. Reviewing someone else's work and moving your own along are different
+jobs. An empty box shrinks to its heading and one line.
+
+In each box they are **grouped by goal, a stack drawn as a block** — the `goalPrCards` builder
+([cockpit](cockpit.md#grouped-by-goal-a-stack-as-one-block)), so no two surfaces disagree about which
+goal a pull request is under or what it is stacked on. Goals go in number order, no goal last; inside
+a goal, base first, then number order. Each is drawn as [the pull-request card](cockpit.md#the-pull-request-card)
+with the [Claude button](#the-claude-button) (icon only) as its action and the sent strip below it.
+The card leads its second line with the **first** of its reasons as a coloured word; the rest are
+already said by its marks or its sentence.
 
 - The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
 - One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
@@ -446,19 +562,28 @@ reads and the listen loop's controls are as v1 says
 
 ## The Claude button
 
-As v1 says ([`docs/v1/44-needs-you.md#the-claude-button`](../v1/44-needs-you.md#the-claude-button)),
-except with no chat listening: it no longer says `Open in Claude ↗` and opens a one-off chat on
-`/lubbdubb:next <id> only` or `/lubbdubb:pr <n>`. It says **`Talk it through ↗`**, sends the item
-(`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
-first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
-stays open for the next one. The same holds on the PRs tab, which draws the same button.
+On every ask and every pull request card. What it does depends on the [listener](#is-a-chat-listening):
 
-The same holds for the two conversations a self-settling ask offers in place of Done and Decline,
-**Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out.
-v1 drew them as a one-off chat on `/lubbdubb:ask <n>` with the question in the box
-([`docs/v1/17-cockpit.md`](../v1/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal));
-v2 draws them as this button (`TalkAnswers`, `web/src/console/taskAnswers.tsx`), sending the ask
-itself, so the listening chat works it on `/lubbdubb:next <id> only` like any other ask.
+| Listener    | Label               | Press                                                                                             |
+| ----------- | ------------------- | ------------------------------------------------------------------------------------------------- |
+| `listening` | `Talk it through`   | `POST /api/listen/send` with the item                                                             |
+| `busy`      | `Talk it through`   | the same; the item queues behind the one the chat is on                                           |
+| `off`       | `Talk it through ↗` | sends the item the same way and opens a new chat on `/lubbdubb:listen`, whose first wait takes it |
+
+One way to talk anything through, so what was sent shows its strip and the chat stays open for the
+next one. An item in `listener.sent` draws a strip under its card — **In your Claude chat**, with when
+it was sent — until it no longer stands (the ask settled, the pull request no longer waiting).
+
+The same holds for the two conversations a self-settling ask offers in place of Done and Decline
+([cockpit](cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal)),
+**Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out: they
+are this button (`TalkAnswers`, `web/src/console/taskAnswers.tsx`), sending the ask itself, so the
+listening chat works it on `/lubbdubb:next <id> only` like any other ask.
+
+`ClaudeButton`, `ListenerStatus` and `SentLine` live in `web/src/console/listenControls.tsx`, the one
+module that calls `listenSend` for an item. Whether the chat holds an item — `inChat`, working it or
+handed it — and whether it holds anything of a goal's (`goalInChat`) sit beside `sameItem` in
+`src/listen/sameItem.ts`, so every `in Claude` mark and the listener read one match.
 
 ## Every Claude button
 
@@ -486,12 +611,31 @@ with no chat listening, which are how the loop is started, and **Set it up with 
 setup panel, which runs before the plugin the loop needs is there. A `DesktopLink` drawn outside the
 shell, with no provider, opens its prompt directly too.
 
+## Is a chat listening
+
+`ListenerView` (`src/types/listen.ts`) on the snapshot as `listener`, a [section](http-api.md#sections)
+of its own:
+
+- **`listening`** — an `ask_wait` call is open, or one returned less than `LISTEN_GRACE_MS` (60
+  seconds) ago. The grace covers the gap between one bounded wait and the next.
+- **`busy`** — the chat was handed an item and has not called `ask_wait` since. `on` names the item;
+  `queued` counts what is waiting behind it.
+- **`off`** — neither. A closed chat, a sleeping laptop and a restarted harness all land here.
+
+The status draws on the Needs you and PRs headings: a filled pill **Claude is listening**; **Claude is
+on #212 · 1 queued**; or a dashed **No Claude chat listening** with **Start listen loop ↗** — a deep
+link opening a new chat with `/lubbdubb:listen` typed in — and **Copy**, which puts the same command
+on the clipboard for a chat already open. The prompts are `listenPrompt`, `prPrompt` and
+`askOnlyPrompt` in `web/src/cockpit/desktopLink.ts`, beside every other skill prompt.
+
+The controls count under their own usage subject, `listen` ([usage-metrics](usage-metrics.md)): the
+tab is `listen.view` at place `needs`, **Talk it through** is `listen.send`, the deep links are
+`listen.open` and **Copy** is `listen.copy`.
+
 ## The listen pill
 
-v1 drew the listener's status only on the Needs you heading
-([`docs/v1/44-needs-you.md#is-a-chat-listening`](../v1/44-needs-you.md#is-a-chat-listening)), so on
-any other page an operator could not tell that Talk it through and a supervisor's
-[conversation](reaching-the-operator.md#a-conversation) had nowhere to go. v2 also draws it on the
+So that on any page an operator can tell whether Talk it through and a supervisor's
+[conversation](reaching-the-operator.md#a-conversation) have anywhere to go, the status is also on the
 top bar, beside Question? (`ListenPill`, `web/src/console/listenControls.tsx`), reading the same
 `listener.state`:
 
@@ -500,8 +644,6 @@ top bar, beside Question? (`ListenPill`, `web/src/console/listenControls.tsx`), 
 - **`off`**: an amber **Listen off**. Pressing it opens a box saying what cannot reach the operator
   and what is waiting, with **Start listen loop ↗** and **Copy**, the same two controls the heading
   draws. Amber rather than grey, because off is something to fix.
-
-The heading's own status on Needs you and PRs stays as v1 says.
 
 ## The listen band
 
@@ -515,27 +657,156 @@ in this browser only (`localStorage`); the pill stays.
 The pill's box counts as `listen.expand` and `listen.close`, and **Snooze today** as `listen.close`;
 the deep link and Copy are `listen.open` and `listen.copy` wherever they are drawn.
 
+## The wait
+
+`src/listen/listener.ts` holds the state: the open waiter, the queue of sent items, the item being
+worked and the sent list ([across a restart](#the-listen-loop-across-a-restart)).
+
+`ask_wait` is a desktop tool (`DESKTOP_TOOL_NAMES`, [tool-channel](tool-channel.md#the-desktop-channel)). It
+returns at once with the head of the queue if there is one; otherwise it holds until an item is sent
+or `LISTEN_WAIT_MS` passes, and returns `{ item }` or `{ item: null }`. One waiter at a time: a new
+call answers the older one with `{ item: null, superseded: true }`. Returning an item marks the chat
+`busy` on it and records it in `sent`.
+
+An item comes back with two more fields, so the skill never works out what to run
+(`src/mcp/desktopListen.ts`):
+
+- **`skill`** — the line its thread runs: `/lubbdubb:next <id> only` for an ask; for a pull request,
+  `listen.prSkill` (empty is `/lubbdubb:pr`) followed by its number; for a prompt item
+  ([every Claude button](#every-claude-button)), the prompt. That is how an operator's own skill for
+  reading a pull request replaces the harness's.
+- **`title`** — the thread's name: `Talk through ask <id>`; for a pull request `Review #<n>` or
+  `Ready #<n>` when the harness [sent it by itself](#sending-by-itself), `Talk through #<n>` when a
+  button did.
+
+`POST /api/listen/send` (`{ item: ListenItem }`) appends to the queue and answers the open waiter if
+there is one. Sending an item already queued or already on the chat is a no-op. A sent entry is
+dropped when the ask no longer stands or the pull request no longer [waits on the operator](#pull-requests),
+or after a day. Those are read off the snapshot as it is built, and only for what is in `sent`: nothing
+at all when `sent` is empty, the standing rows of `asks` (the reply's own, or the queue built for the
+`listener` section alone) for a sent ask, and `prOnYouReasons` over that one open pull request for a sent
+one. So the pruning happens on read, and `sentAt` is when the operator pressed the button, not when the
+chat took the item. Every broadcast that refreshes `asks` refreshes `listener` too, so a settled ask
+leaves `sent` on the same refetch that takes it off the page. Sending an item again once the chat has
+moved off it is not a duplicate: it queues, and its `sent` entry moves to the top.
+
+The listener's changes — a wait opened or answered, a send, the grace running out — broadcast
+`dirty` for `listener`, so the status follows without polling, and only when the view it would
+answer has changed from the last one it announced: a newer wait replacing an open one, or a send that is
+a no-op, is silent. The section is its own so that a wait opening every ten minutes rebuilds the
+listener and nothing else, never the ask queue. Its clock and timers are a seam
+(`ListenClock`); a test injects `FakeListenClock` as `listenClock`.
+
+The grace timer reads the clock when it fires: a timer that fires early re-arms for what is left
+rather than announcing a view that still reads `listening`.
+
+## Sending by itself
+
+With `listen.autoSendReviews` or `listen.autoSendReady` on, the harness presses the Claude button for
+the operator on each pull request that became ready or that they were asked to review: `AutoSend`
+(`src/listen/autoSend.ts`), wired by `wireAutoSend` (`src/system/systemListen.ts`), reads the open pull
+requests (`openPrs`) at the end of every cycle that ran and sends each new one to the listener as
+`{ kind: 'pr', number, why }` — the same queue the button feeds, so it lands as a linked session under
+the listen chat. The desktop app offers no way to put a session into a sidebar Section, so nesting
+under the one listen chat is the grouping there is.
+
+`autoSendWhy` answers one reason or none, built on [`prOnYouReasons`](#pull-requests) so the two cannot
+disagree about what is on the operator — and only for a pull request whose **every CI check passed**
+(`ciStatus` passing, nothing withheld, every check `passing` — an advisory failure holds it too, since
+the operator asked for nothing failing at all):
+
+| `why`    | Holds when                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review` | `prOnYouReasons` holds `review` — somebody asked the operator, and attention puts it on them (not once they have approved it)                        |
+| `ready`  | it holds `call` or `assign`; or the operator opened it (`viewerAuthored`) and no agent is on it (`attention.status` is neither `harness` nor `done`) |
+
+A pass only counts once a whole world has been read: with no baseline yet, or one with `staleSources`,
+`wireAutoSend` hands it no read and the pass learns, sends and forgets nothing — so a first cycle on an
+empty read never primes on nothing, and a partial read never drops a pull request it would then send
+again.
+
+Each key gates its own reason. A pull request is sent **once per reason** while it is open: going red
+and green again does not send it twice, and a key is forgotten only when the pull request is no longer
+open. The **first pass after sending is turned on** — a boot with no memory yet, or the keys switched
+on — only learns what already qualifies and sends none of it, so switching it on never sends a burst of
+every ready pull request at once. While both keys are off nothing is read at all.
+
+The listener queues an item whether or not a chat is listening, so what is sent while no chat
+listens waits for the next `ask_wait`. A pull request already sent, queued or on the chat is not sent
+again ([the wait](#the-wait)).
+
+Both keys and `listen.prSkill` are restart-only ([configuration](configuration.md#liveness)).
+
+## The listen skill
+
+`/lubbdubb:listen` (`plugin/skills/listen/SKILL.md`). The chat loops on `ask_wait`:
+
+1. Call `ask_wait`. `{ item: null }` → call it again, saying nothing; say "still waiting" at most
+   once per session. An error (the harness restarted) → call it again. `superseded: true` → another
+   wait took over, so this loop stops and says so in one line.
+2. An item → hand it to a thread of its own, in this order of preference. Each runs one skill for the
+   one item and nothing else — the `skill` line `ask_wait` returned — told to talk it through with the
+   operator, decide nothing, and end with one line: what landed, or "left open".
+   - **A linked session**, where the Claude desktop app offers `start_session`
+     (`mcp__ccd_session__start_session`): a Claude Code session nested under the listen session in
+     the sidebar, which the operator opens and talks to. It is started fresh, in this checkout (no
+     worktree), titled with the `title` `ask_wait` returned, with a background note that the item came
+     through the listen loop — from a button or from the harness sending it by itself — and that the
+     session holds the conversation for that one item. A fork in the desktop app runs as a background
+     task the operator cannot open, which defeats "Talk it through" — so the linked session comes first.
+   - **A fork**, where the `Agent` tool can start one, exactly as the `next` skill's side thread does
+     ([tool-channel](tool-channel.md#the-next-ask-loop)).
+
+   Then go back to step 1 at once — the thread holds the conversation, the main chat keeps only its
+   one-line outcome (repeated in one line when it arrives), so its context stays small. A linked
+   session reported blocked or waiting on the operator is said in one line with a link to it.
+
+3. Where neither can be started, work the item inline, then go back to step 1. While it does, the
+   status reads `busy`.
+
+The loop decides nothing at any of the three: the item is a conversation the operator asked for, and
+the thread it lands in — session, fork or this chat — only acts on the operator's word.
+
+The operator can press Esc to stop the wait and talk to the chat; `/lubbdubb:listen` starts it again.
+
+## The pull request skill
+
+`/lubbdubb:pr <n>` (`plugin/skills/pr/SKILL.md`), and the desktop tool it reads with, `pr_read`: the
+harness's record of one open pull request — `world_read`'s view of it (`prView` in
+`src/mcp/worldRead.ts`), with the body, `ciVerdict`, review threads with their replies, `attention` with
+its reasons, `onYou` (the [keys](#pull-requests)), `assignAsk`, and the goal it delivers — the goal
+`goalOfPr` names, as every ask line reads it, with its issue and plan part. It reads its inputs off
+`prInputs` (`src/server/askReads.ts`): the open pull requests and the plans, with no ask queue built.
+A number that is not open is refused with what the harness does hold, as `world_read` refuses. The
+skill puts the pull request in front of the operator, reads the diff in the checkout or through a
+subagent where the conversation turns on it, and acts only on the operator's word through the tools
+that already exist (`pr_assign`, `description_read`, `description_check`).
+
+## Scope
+
+What is sent to the listening chat comes from the cockpit's Claude buttons
+([the Claude button](#the-claude-button), [every Claude button](#every-claude-button)) and from
+[sending by itself](#sending-by-itself), which the operator turns on. Nothing else calls
+`POST /api/listen/send`.
+
 ## The listen loop across a restart
 
-v1 kept the listener in memory ([`docs/v1/44-needs-you.md#the-wait`](../v1/44-needs-you.md#the-wait)), so a
-restart dropped what the operator had sent and nobody had taken yet, emptied the sent strip, and made
-auto-send forget what it had sent, which is why v1 had it learn quietly on every boot and skip anything
-that became ready while the harness was down. v2 keeps all three in SQLite, in `listen_memory`
-(`src/store/listen.ts`): one JSON row per holder, `listener` and `autoSend`, written whole whenever
-it changes and read back once when the system is built.
+The listener and auto-send's memory are kept in SQLite, in `listen_memory` (`src/store/listen.ts`):
+one JSON row per holder, `listener` and `autoSend`, written whole whenever it changes and read back
+once when the system is built.
 
 - **The queue and the sent list** are restored. An item sent before the restart and not yet taken is
-  handed to the next `ask_wait`, and the sent strip keeps its entries and their `sentAt`, still pruned on
-  read as v1 says.
+  handed to the next `ask_wait`, and the sent strip keeps its entries and their `sentAt`, still pruned
+  on read ([the wait](#the-wait)).
 - **The open waiter and the item being worked are not.** A wait cannot outlive the process holding it;
-  the skill already answers the error by waiting again, and that wait clears the item being worked
-  anyway. So a restart still reads `off` until the chat calls again, and a chat closed while `busy` no
-  longer reads `busy` for ever. The worked item stays in `sent`, so sending it again after a restart is
-  not a duplicate — the same rule as when the chat has moved off it.
+  the skill answers the error by waiting again, and that wait clears the item being worked anyway. So
+  a restart reads `off` until the chat calls again, and a chat closed while `busy` does not read
+  `busy` for ever. The worked item stays in `sent`, so sending it again after a restart is not a
+  duplicate — the same rule as when the chat has moved off it.
 - **Auto-send's memory** is restored with its `primed` flag. Once primed, a restart neither sends again
   what it sent nor skips what became ready while the harness was down: the first pass after the restart
-  sends it. A boot with no memory yet, and switching the keys on, still only learn, as v1 says; switching
-  both keys off clears the memory.
+  sends it. A boot with no memory yet, and switching the keys on, only learn
+  ([sending by itself](#sending-by-itself)); switching both keys off clears the memory.
 
 A stored row that does not parse is read as no memory, and each entry that does not parse is dropped,
 so a bad row costs what it held and never the boot.

@@ -13,7 +13,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 ## Routes
 
 - **A route refusal is a returned value and a 400, not a throw** — `setErrorHandler` means _unanticipated_. Handlers
-  take `checked` input (asserted). → [16](../../docs/v1/16-http-api.md#request-validation)
+  take `checked` input (asserted). → [http-api](../../docs/spec/http-api.md#request-validation)
 - **A new route goes in the `src/server/routes/` module that owns its group**; a new group is a new
   module plus an entry in `app.ts`'s `ROUTE_MODULES`. A schema encoding a domain rule lives with the
-  rule — `ShortfallBody` is in `src/delivery/shortfall.ts`. → [16](../../docs/v1/16-http-api.md#shape)
+  rule — `ShortfallBody` is in `src/delivery/shortfall.ts`. → [http-api](../../docs/spec/http-api.md#shape)

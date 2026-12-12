@@ -12,7 +12,7 @@ import type {
   TicketWatchFilter,
 } from '../types.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 export interface Place extends OrchPlace {
   tab: ConsoleTab;
@@ -34,7 +34,7 @@ export interface Place extends OrchPlace {
    */
   goalOpen: string[];
   goalShut: string[];
-  /** Which kind of entry the Discussion tab draws, or null for every kind. → 40-discussions.md#in-the-cockpit */
+  /** Which kind of entry the Discussion tab draws, or null for every kind. → docs/spec/discussions.md#in-the-cockpit */
   discussionKind: DiscussionKind | null;
   /** Which state of entry the Discussion tab draws, or null for every state. */
   discussionState: DiscussionEntryState | null;
@@ -103,7 +103,7 @@ const WATCH_FILTERS: readonly WatchFilter[] = ['all', 'wants', 'watching', 'wait
  * property of the board rather than a preference: full cards are right for five
  * Features and unreadable for thirty, and an operator should not have to discover a
  * setting to be shown a page they can read.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 export type FeatureDensity = 'auto' | 'brief' | 'rows';
 /** Not exported, on `FEATURE_PRS`' terms: nothing iterates it — the control names the
@@ -155,7 +155,7 @@ export function homeTab(tab: ConsoleTab): ConsoleTab {
  * the operator has never opened — so a rail row sending them to a goal to answer
  * something lands them wherever they happened to be reading last, on a pane that
  * may draw nothing about why they were sent, with nothing red.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  *
  * @public the seam `useCockpit`'s goal moves are asserted through
  */

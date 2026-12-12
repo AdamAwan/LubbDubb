@@ -96,7 +96,7 @@ The id is a fresh call id, `read-<hex>`.
 
 ### A discussion
 
-`{ discussion: <issue> }` reads that issue's discussion file ([v1 40](../v1/40-discussions.md)) through
+`{ discussion: <issue> }` reads that issue's discussion file ([discussions](discussions.md)) through
 `DiscussionFiles`: its entries **shared with agents**, dated on or after `{since}`'s day or undated,
 each a row with its id, kind, heading, date, `text` (cut at 4,000 characters) and `link` (the file and
 the entry's block id). `seen` is the count of shared entries in the file. A private inbox entry is

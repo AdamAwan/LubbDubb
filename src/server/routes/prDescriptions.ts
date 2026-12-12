@@ -6,7 +6,7 @@ import { descriptionRefusal } from '../../pr/prDescription.js';
 import { checked, IssueNumberParams, PrNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const PartParams = IssueNumberParams.extend({
   slug: requiredText('slug is required — a description belongs to a part, because a part is a pull request'),
@@ -145,7 +145,7 @@ function registerGoalReadRoutes(app: FastifyInstance, { system }: RouteContext):
   /* One read for the goal, because the plan draws every part and the page badges
      each with whether it has been described. A panel per part would be five reads
      and five panels; the board is where the parts are told apart, so it is where
-     the badge belongs. → docs/spec/17-cockpit.md#the-description-a-reviewer-reads */
+     the badge belongs. → docs/spec/cockpit.md#the-description-a-reviewer-reads */
   app.get(
     '/api/goals/:number/descriptions',
     checked({ params: IssueNumberParams }, async ({ params }) => ({

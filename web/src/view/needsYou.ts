@@ -1,6 +1,6 @@
 import type { AskGroup, AskKind, AskRow } from '../types.js';
 
-// → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+// → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
 
 export type NeedKind = AskKind;
 export type NeedGroup = AskGroup;

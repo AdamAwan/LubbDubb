@@ -12,7 +12,7 @@ import { proposedParentTitle } from '../view/orphanGoal.js';
 import { Ref } from '../components/refs.js';
 import { ButtonRow } from '../components/button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function placementBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const issue = row.goalRef === null ? undefined : goalIssue(view.state, row.goalRef);

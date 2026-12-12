@@ -32,7 +32,7 @@ import { openWatchAsks } from '../environments/watchAsks.js';
 import { watchOutcomeStanding } from '../validation/watchAuthoring.js';
 import { watchHintRequired } from '../plans/planning.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function buildEnvironmentHealth(
   store: System['store'],

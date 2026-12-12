@@ -11,7 +11,7 @@ import {
 } from '../cockpit/notify.js';
 import { Button } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const NOTIFY_TEST_WORDING: Record<NotifyTestResult, string> = {
   sent: 'Sent. If nothing appeared, the browser accepted it and your desktop dropped it — check Do Not Disturb or focus mode, and this browser’s own entry in the system notification settings.',

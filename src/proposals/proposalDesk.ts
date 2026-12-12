@@ -14,7 +14,7 @@ import { backOutOfPlan, type BackOutContext, type BackOutVerdict } from '../plan
 import { resolveDeclines, wholeSetNote } from '../validation/planDecline.js';
 import { readProposedAct } from './proposals.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 interface UnacknowledgedCaveats {
   unacknowledged: PlanCaveat[];

@@ -25,7 +25,7 @@ import type { PullRequest } from '../src/types.js';
 import type { OpenPullRequest } from '../src/wire.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/44-needs-you.md */
+/* → docs/spec/needs-you.md */
 
 const NOBODY: ListenStanding = () => false;
 

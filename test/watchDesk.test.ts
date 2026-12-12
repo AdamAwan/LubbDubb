@@ -138,7 +138,7 @@ test('presence answering zero reads unknown on the glass, in the goal page’s o
   assert.match(check!.reading!.detail!, /could not read testUk/);
   assert.match(check!.reading!.detail!, /has not run here/);
   /* The one place a watch is reduced to a word, and the reduction is one-directional: a
-     window with an unread check never reads clean. → docs/spec/17-cockpit.md#the-panes */
+     window with an unread check never reads clean. → docs/spec/cockpit.md#the-panes */
   const watch = buildGoalNav(page!).find((t) => t.tab === 'watch');
   assert.equal(watch?.on.join(), 'testUk', 'the tab names the environment that carries the watch');
   assert.equal(watch?.reading, 'not read');

@@ -323,7 +323,7 @@ that fires on its own, so a rule consulting it would be a second opinion about a
 elsewhere. `test/stacks.test.ts` asserts that structurally — no file under `src/dispatcher/` names
 `stacks/`, and the only importer is `src/server/stateSnapshot.ts`.
 
-**What a stack says about its plan**, for the cockpit's [stack block](../v1/17-cockpit.md#a-stack-is-drawn-as-a-path-into-its-base),
+**What a stack says about its plan**, for the cockpit's [stack block](cockpit.md#a-stack-is-drawn-as-a-path-into-its-base),
 which draws it and never re-derives it:
 
 - `StackRung.partSeq` — the rung's part's `seq` in its plan, so a rung is numbered as the plan numbers
@@ -852,7 +852,7 @@ answered:
 | `done`                                | **is nothing.** A merged pull request is off the board, and an assignment on one is a fact about a thing that has finished.                                                                                                                                                  |
 
 `assignedToYou` carries the kind on exactly the first row, and it is what the queue rail keys on
-([17](../v1/17-cockpit.md#the-queue-rail--needs-you)) — a field rather than the leading reason's wording, so
+([cockpit](cockpit.md#the-ask-queue)) — a field rather than the leading reason's wording, so
 rephrasing a sentence cannot silently empty the queue.
 
 **The clause names the person who asked**, because that is the whole of what makes it an obligation
@@ -867,7 +867,7 @@ for nothing else, and it rides on the payload the snapshot already fetches, so i
 
 **Which kind of reviewer is deliberately not in the sentence.** It is `assignedToYou`, and a surface
 that wants to say it reads the field — the queue rail draws it as `Required reviewer` /
-`Optional reviewer` on the row's metadata line ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). Saying
+`Optional reviewer` on the row's metadata line ([cockpit](cockpit.md#the-ask-queue)). Saying
 it in the clause as well would put a real distinction in a string that any rewording can silently
 drop, which is the same reason the queue does not key on the wording either.
 
@@ -888,7 +888,7 @@ is not a record of who asked, whose pull request it is, or that an assignment wa
 that wants any of those three reads the field that holds it. Read `assignedToYou` for attribution
 instead and the operator's own vote silently deletes a colleague's name from the page: a rack banded and
 drawing its who-asked column off this field loses the band and every name on the card at one approve
-([17](../v1/17-cockpit.md#yours-then-the-fleets)).
+([needs-you](needs-you.md#pull-requests)).
 
 **Absent is never a verdict.** A provider that does not resolve a vote leaves the row exactly where it
 was; it costs the operator the clearing and nothing else. Both providers resolve it from the reviewer
@@ -997,14 +997,14 @@ been: on a team the reviewer is somebody else, and an obligation that is not you
 "Needs you" — a queue of other people's obligations is what makes an inbox stop being read. Nothing
 dispatches, escalates or files a task at any threshold, because the harness has no more idea than the
 operator does how to make a colleague review faster. The whole of its effect is an age on the court
-chip from the first pulse it is observed waiting ([17](../v1/17-cockpit.md#the-overview)).
+chip from the first pulse it is observed waiting ([cockpit](cockpit.md#the-pull-request-card)).
 
 **An assignment is the second arm that carries it**, and it is the same clock rather than a second one.
 Where an assignment takes over a court ([above](#a-pull-request-a-person-put-on-you)), the reviewer the
 wait is about **is** the operator, so the verdict carries the watermark whichever arm the assignment
 displaced — including `unwatched` and `stalled`, which never reach the `waiting on review` arm and would
 otherwise carry no age at all, the case the rail shows most. The queue row draws it as its age
-([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). Nothing else moves: the predicate, the fold, the
+([cockpit](cockpit.md#the-ask-queue)). Nothing else moves: the predicate, the fold, the
 watermark and every rule about when the clock runs are untouched — an assignment changes only _whose_
 wait it is.
 
@@ -1434,7 +1434,7 @@ dispatches one are one reading rather than two.
 
 One reading, `prReviewState` (`src/review/prReviewState.ts`), folded onto every pull request on the
 wire beside `health`, `attention` and `ciVerdict`, and drawn as the review mark
-([17](../v1/17-cockpit.md#the-fleet-reviews-mark)). It has six answers where the verdict has two, because the
+([cockpit](cockpit.md#the-fleet-reviews-mark)). It has six answers where the verdict has two, because the
 verdict is the half an operator sees **last**: `deciding` (no route, and the triage takes one),
 `routed` (a mode chosen, nothing read yet), `clear`, `findings`, `skipped` and `elsewhere`. A pull
 request nothing has read is the common case, and drawing that as an absent verdict says the review
@@ -1614,7 +1614,7 @@ clears the column: the old thread answers findings the new row no longer carries
 What it buys is the one thing the findings list cannot say on its own — whether anybody has dealt with
 them. A person (or the fix agent, through `reply_to_review`'s `resolved`) resolving that thread is the
 statement that they were, and it is what turns the review mark from red to green
-([17](../v1/17-cockpit.md#the-fleet-reviews-mark)). Nothing wider is allowed to say it: not every thread on
+([cockpit](cockpit.md#the-fleet-reviews-mark)). Nothing wider is allowed to say it: not every thread on
 the pull request, not a thread whose author matches the credential — either would let somebody else's
 tidy-up report the fleet's findings as answered.
 

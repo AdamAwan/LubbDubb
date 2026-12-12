@@ -1,7 +1,7 @@
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';
 import type { AskDraft, AskInputs } from './queue.js';
 
-// → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+// → docs/spec/cockpit.md#the-ask-queue
 
 function snoozed(until: string | null, nowIso: string): boolean {
   if (until === null) return false;

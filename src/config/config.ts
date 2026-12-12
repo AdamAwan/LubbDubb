@@ -98,7 +98,7 @@ export interface Config {
   spendBurn: BurnPolicy;
   runway: RunwayPolicy;
   pets: PetPolicy;
-  /** The listen loop's sending by itself. → docs/spec/44-needs-you.md#sending-by-itself */
+  /** The listen loop's sending by itself. → docs/spec/needs-you.md#sending-by-itself */
   listen: ListenPolicy;
   /**
    * Use every agent draft as if the operator had pressed

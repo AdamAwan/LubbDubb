@@ -7,7 +7,7 @@ import { CheckDetail } from './checkDetail.js';
 import { renderMarkdown } from './markdown.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The check set as the operator meets it: one row per check, its journey under it, and who each step
@@ -32,7 +32,7 @@ export function CheckSetAsk({ set, declines }: { set: ProposedCheckSet; declines
     <div className="vp-ask">
       {/* The checks first, the planner's case beside them: the verdict is on the set, and three
           paragraphs above it put the thing being approved below the fold.
-          → docs/spec/17-cockpit.md#a-check-set-ask-is-named-by-its-checks */}
+          → docs/spec/cockpit.md#a-check-set-ask-is-named-by-its-checks */}
       <div className="vp-main">
         {set.checks.length === 0 ? (
           <p className="vp-empty">

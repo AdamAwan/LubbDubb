@@ -15,7 +15,7 @@ export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<
   return system.config.priorities.enabled ? system.store.rankings.urgentAsks() : new Map();
 }
 
-// → docs/spec/16-http-api.md#sections
+// → docs/spec/http-api.md#sections
 
 /**
  * Parts with a pull request open and no description written, which is the rail's ask. Read here
@@ -92,7 +92,7 @@ export function prReadInputs(r: Reads): PrReadInputs {
   };
 }
 
-/** Every other section feeds the asks. → docs/spec/16-http-api.md#the-asks-section */
+/** Every other section feeds the asks. → docs/spec/http-api.md#the-asks-section */
 export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partial<CockpitState>): AskInputs {
   const inputs: Partial<AskInputs> = { ...out, refUrls: r.refUrls };
   for (const [section, read] of Object.entries(ASK_READS) as [StateSection, (r: Reads) => Partial<AskInputs>][]) {
@@ -101,7 +101,7 @@ export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partia
   return inputs as AskInputs;
 }
 
-/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/reaching-the-operator.md#a-conversation */
+/** The `asks` and `listener` sections, as `want` names them. → docs/spec/needs-you.md#the-wait, docs/spec/reaching-the-operator.md#a-conversation */
 export function askSections(
   system: System,
   r: Reads,

@@ -6,7 +6,7 @@ import { nextRunAfter, scheduleJobRequest } from '../../schedules/schedule.js';
 import { checked, IdParams, optionalText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const CronField = z.string({ error: 'cron required' }).trim().min(1, 'cron required');
 

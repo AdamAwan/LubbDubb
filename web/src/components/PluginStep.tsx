@@ -4,7 +4,7 @@ import type { PluginInstallPayload, PluginStatusPayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Panel } from './panel.js';
 
-// → docs/spec/17-cockpit.md#the-plugin
+// → docs/spec/cockpit.md#the-plugin
 
 /* One reading for every surface that draws it: each read spawns `claude plugin list`
    on the harness, and the band must drop the moment the tab's button lands. */

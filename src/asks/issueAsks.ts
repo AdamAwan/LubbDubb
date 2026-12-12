@@ -3,7 +3,7 @@ import { askTitle, oneLine, opensAt } from './lines.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { supervisorMark } from '../escalation/context.js';
 
-// → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+// → docs/spec/cockpit.md#the-ask-queue
 
 function watched(labels: string[] | undefined, watchLabel: string): boolean {
   return !watchLabel || (labels ?? []).includes(watchLabel);
@@ -60,7 +60,7 @@ export function intakeRows(state: AskInputs): AskDraft[] {
 }
 
 // A story Up next holds on open discussion questions, one row per story however many of its dispatches
-// wait. It stands exactly while the dispatcher holds it. → docs/spec/40-discussions.md#where-else-it-is-reached-from
+// wait. It stands exactly while the dispatcher holds it. → docs/spec/discussions.md#where-else-it-is-reached-from
 export function questionRows(state: AskInputs): AskDraft[] {
   const held = new Map<number, string>();
   for (const item of state.upcoming?.items ?? []) {

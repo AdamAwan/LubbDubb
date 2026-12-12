@@ -11,7 +11,7 @@ import type { HandledAction, Issue, IssueAppraisal } from '../types.js';
 import type { Config } from '../config/config.js';
 import { DAY_MS } from '../primitives.js';
 
-// → docs/spec/43-handled-for-you.md
+// → docs/spec/handled.md
 
 export interface HandledContext {
   store: Pick<Store, 'verdicts' | 'world' | 'tickets' | 'handled'>;

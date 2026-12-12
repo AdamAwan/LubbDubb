@@ -150,7 +150,7 @@ Because it is an ordinary document, **a regroup is refused by exactly the refine
 cycle refusal is the one that matters here, and it is what stops a bad grouping rather than any check
 the surface invents: a grouping that puts two parts in a cycle is a part held `pending` forever with
 nothing red. What the cockpit adds is that the operator sees it _before_ they commit —
-[17](../v1/17-cockpit.md#regrouping-the-atoms) says how.
+[cockpit](cockpit.md#regrouping-the-atoms) says how.
 
 **Only where the amendment rules already apply.** `regroupRefusal` offers it on `awaiting_approval`
 and nowhere else, and each refusal names the route that does apply: an `active` plan's change is an
@@ -850,7 +850,7 @@ The **body of the card is `planApprovalDetail(plan)`** — the plan's `diagnosis
 labelled _What's wrong_ and _What we'll do_ — carried as the escalation's `context.detail` with
 `context.detailFrom` of `What the plan says`, never spliced into the prompt. Same discipline as a
 shortfall's assessor quote and for the same two reasons: it is the planner's prose, and the cockpit can
-label a block whose edges it can see ([17](../v1/17-cockpit.md#how-an-escalation-card-is-laid-out)). It falls
+label a block whose edges it can see ([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)). It falls
 back to `reason` when the planner filled in neither, and is absent when it said nothing at all.
 
 **The split is not in the ask.** How the work is cut up is a question you reach _after_ agreeing the
@@ -896,7 +896,7 @@ the planner named", "PR #31231 is open on this issue and unclaimed" — and `det
 about: the stored blocked reason, what approving that pull request does not do, or the planner's own
 field. Four whole cases stacked above a primary button would be a paragraph again in checkbox form, with
 nothing scannable to tick against. The cockpit draws the label as the line being ticked and the detail
-quietly under it ([17](../v1/17-cockpit.md#how-an-escalation-card-is-laid-out)); `caveatNotice` renders
+quietly under it ([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)); `caveatNotice` renders
 the same two parts as a bullet and an indented block.
 
 **`caveatNotice`'s closing instructions are a list too, for the same reason the caveats are.** What to
@@ -946,8 +946,8 @@ for a sentence nobody put in front of them. The verdict is on what was proposed 
 accept leaves the proposal `pending` and its inbox item open — the operator ticks the boxes and clicks
 again, rather than finding a verdict spent on a 400. `POST /api/proposals/:id/accept` turns that into a
 400 naming the outstanding caveats
-([16](../v1/16-http-api.md#post-apiproposalsidaccept)); the cockpit holds the button a step earlier
-([17](../v1/17-cockpit.md#how-an-escalation-card-is-laid-out)), which is the same answer given sooner and not
+([http-api](http-api.md#post-apiproposalsidaccept)); the cockpit holds the button a step earlier
+([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)), which is the same answer given sooner and not
 the enforcement.
 
 **Only the accept is gated.** Reject, Hold and Close the ticket are all ways of _not_ releasing the
@@ -1043,7 +1043,7 @@ a visible no on the approval card rather than a silent park.
 
 A plan is answered four ways, and the cockpit draws the same four wherever it is decided — the inbox
 card and the plan sheet, through one component (`web/src/components/PlanAnswers.tsx`,
-[17](../v1/17-cockpit.md#the-four-answers-to-a-plan)).
+[cockpit](cockpit.md#the-four-answers-to-a-plan)).
 
 | The question an operator arrives with | The answer                                    | What it reaches               |
 | ------------------------------------- | --------------------------------------------- | ----------------------------- |
@@ -1093,7 +1093,7 @@ decision row under `human:<proposal id>` — and then does something else entire
    stops the re-pickup, and it is done before anything that can fail on somebody else's network.
 3. The **watch tag** comes off, through the same `watchCascadeTargets` walk the cockpit's own toggle
    uses, and both mirrors are patched (`patchWorldLabels`, `patchTicketLabels`) for the reason
-   [16](../v1/16-http-api.md#why-both-watch-routes-patch-the-baseline) gives. A closed ticket that kept the
+   [http-api](http-api.md#why-both-watch-routes-patch-the-baseline) gives. A closed ticket that kept the
    tag would come back the day somebody reopens it.
 4. The **comment**, then the **close** — `IssueCloseCapable`, `state_reason: not_planned`. The
    operator's words are a comment beside the close rather than anything smuggled into it: a close
@@ -1189,7 +1189,7 @@ evidence is what the harness declines everywhere.
 
 **The plan sheet draws the criteria but does not tick them.** They are read there while a plan is being
 judged, which is before there is any work to judge against, so a checkbox there would ask for a reading
-nobody was in a position to give ([17](../v1/17-cockpit.md#the-parts)). The route and the column serve
+nobody was in a position to give ([cockpit](cockpit.md#the-parts)). The route and the column serve
 the other surfaces.
 
 **Keyed on the criterion's text, not its index**, so a re-worded criterion loses its tick. That is the
@@ -1315,7 +1315,7 @@ resolved.
 feed — a feed carries news, and a line per pulse for a standing condition is how a feed stops being
 read. But it means a plan blocked yesterday explains itself to nobody today, and to nobody at all across
 a restart. So the feed keeps the news and the reason moves onto the row beside the status it explains,
-where the [goal page](../v1/17-cockpit.md#the-plan) quotes it verbatim on the held part. A blocked part
+where the [goal page](cockpit.md#the-plan) quotes it verbatim on the held part. A blocked part
 is never queued, so the queue's held-reason plate cannot speak for it, and it has no pull request to be
 read for one.
 
@@ -1447,7 +1447,7 @@ this route there are three, and each is specified where it belongs:
 - **An accepted shortfall with cause `plan`** — `shortfallArm`'s arm A, the assessor saying the
   decomposition itself was wrong ([dispatch](dispatch.md#issue-shortfall--routing-a-failed-assessment)).
 - **An instruction written on a goal whose plan has rolled up `complete`** — the cockpit's **More work**
-  control, the operator saying it there ([16](../v1/16-http-api.md#post-apiissuesnumberinstruction)). Only a
+  control, the operator saying it there ([http-api](http-api.md#post-apiissuesnumberinstruction)). Only a
   settled plan is rewound; one still in flight already has a next dispatch or a decision the operator
   owes.
 
@@ -1582,7 +1582,7 @@ that make it worth having are all properties of _not_ writing:
 a caller told only "no" writes its correction into a comment nobody reads. `awaiting_approval` is
 amended in place (above), `planning` is already with a planner, and `complete` / `abandoned` have no
 schedule left for an amendment to keep running, which is the whole thing this holds open; more work on
-a delivered goal is an instruction on the goal ([16](../v1/16-http-api.md)).
+a delivered goal is an instruction on the goal ([http-api](http-api.md)).
 
 **One pending amendment per plan.** A second would put two cards in front of one operator, each
 describing the plan as if the other did not exist, and accepting both would apply the older
@@ -1656,7 +1656,7 @@ merge on slug is what makes an amendment safe — but it leaves an operator hold
 to a declaration nobody stands behind. Restarting the part ends that run without closing the pull
 request and deleting the branch by hand.
 
-`POST /api/plans/:id/restart-part` ([16](../v1/16-http-api.md#post-apiplansidrestart-part)) is the
+`POST /api/plans/:id/restart-part` ([http-api](http-api.md#post-apiplansidrestart-part)) is the
 affordance, and `src/plans/partRestart.ts` is the module. It makes three writes, and each one is load
 bearing:
 
@@ -1685,7 +1685,7 @@ false ([integrations](integrations.md#outbound-is-many-small-interfaces-not-one-
 
 On the sheet it is a two-step confirm on a part in review, beside its PR chip: `in_review` is exactly
 the state that means an open pull request and no agent running, so the control is offered only where it
-applies. → [17](../v1/17-cockpit.md#the-plan-sheet)
+applies. → [cockpit](cockpit.md#the-plan-sheet)
 
 ### What a rejection deliberately does not do
 
@@ -1723,7 +1723,7 @@ kind of thing either side of the decision that applies it. The sheet draws it ab
 and offers the control on a plan with a single revision, which a pending amendment is the one reason
 to. It carries no verdict: accepting or declining is the proposal's, on its card, and a second pair of
 buttons over one decision is two places for it to be answered differently.
-→ [17](../v1/17-cockpit.md#the-plan-sheet)
+→ [cockpit](cockpit.md#the-plan-sheet)
 
 ## What the prompts spend their words on
 

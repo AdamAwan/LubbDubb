@@ -31,7 +31,7 @@ import { PluginBand } from './PluginBand.js';
 import { ListenBand } from './listenControls.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: CockpitActions }) {
   if (!view.connected) {
@@ -100,7 +100,7 @@ function situationOf(view: CockpitView, actions: CockpitActions): JSX.Element {
     view.state.config.featureBoard &&
     isContainerType(view.goalPage.issue, view.state.config.containerTypes) ? (
     /* A container is never worked, so its goal page has nothing to draw — its page
-       is the Feature's. → docs/spec/17-cockpit.md#the-feature-page */
+       is the Feature's. → docs/spec/cockpit.md#the-feature-page */
     <FeaturePage number={view.goalPage.issue.number} back={tabStep(view.tab, actions)} view={view} actions={actions} />
   ) : view.goalPage !== null ? (
     <>

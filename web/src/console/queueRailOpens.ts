@@ -4,7 +4,7 @@ import type { NeedRow } from '../view/needsYou.js';
 import { panelUsage } from '../cockpit/usage.js';
 import { openGoalForAsk } from './jump.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /* Narrowed at the one place that needs it, so `selectPr` is never handed the
    number of an ask whose destination is not a pull request. */

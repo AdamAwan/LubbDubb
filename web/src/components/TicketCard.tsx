@@ -10,7 +10,7 @@ import { Ref } from './refs.js';
 import { fmtUsd, relAge } from './util.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function TicketCard({
   row,
