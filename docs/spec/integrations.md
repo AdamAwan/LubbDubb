@@ -23,6 +23,7 @@ providers selected in config. Swapping a provider is a config change, not a code
 - **Every piece of outbound prose is signed in `CompositeConnector.signed`, and no act is** — signing at the seam covers surfaces added later, and the sign-off is unconditional, not a config key. → [§](#signing-what-the-harness-says) · `test/signOff.test.ts`
 - **Bodies are written in Markdown and converted to HTML only at the composite's door, with markup arriving in a body escaped as content** — converting elsewhere posts a wall of punctuation, and passing markup through opens agent prose to injection. → [§](#markdown-or-html) · `test/markdownToHtml.test.ts`
 - **A ticket search by key that fails throws; a provider never answers "nothing found" for a search it could not make.** → [§](#finding-a-ticket-by-a-search-key) · `test/githubIntegration.test.ts`
+- **On GitHub, only a pull request in this repository can become an issue's `linkedPrNumber`.** A cross-reference from a pull request in another repository or a fork reads as no link at all, and the owner/repo match is case-insensitive — a PR number means nothing outside its own repository, so a fork's #5 would otherwise claim this repository's #5. → [§](#the-github-provider) · `test/githubIntegration.test.ts`
 - **Both integrations of a real provider implement `RefResolvable` and answer every ref shape** — the composite routes to the first resolver, and a missing one renders every ref as plain text, silently. → [§](#reference-links) · _no test_
 - **An agent is on a pull request by its origin, read through a job, or else by its branch.** A `pr:<n>` origin (any suffix) names the pull request; a `job:<id>` origin is read through to the work it redoes; failing both, a task whose branch is an open pull request's branch is on that pull request. Only live agents count. → [§](#which-pull-request-an-agent-is-on) · `test/prAgents.test.ts`
 - **The bridge answers only its own parent, and only when that parent is Azure DevOps.** It replies to a message whose source is the embedding window and whose origin is `https://dev.azure.com` or `https://<org>.visualstudio.com`, and posts back to that origin alone. → [§](#the-bridge) · _no test_
@@ -629,16 +630,16 @@ file that imports octokit. Tests inject a scripted fake `GitHubApi` — **no net
 
 The field-mapping logic is exported as **pure functions** and tested directly:
 
-| Function                                    | Does                                                                                               |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `aggregateCiStatus(checkRuns, status)`      | Folds check runs and the combined status into one `CiStatus`.                                      |
-| `computeApproved(reviews)`                  | Folds reviews into a single approval flag.                                                         |
-| `buildUnresolvedComments(comments, viewer)` | Threads review comments and marks the ones the viewer has **replied** to as handled.               |
-| `normalizeMergeState(state)`                | GitHub `mergeable_state` → `MergeableState`; `draft` → `blocked`, as Azure reads `isDraft`.        |
-| `mapClosedPull(p)`                          | A closed PR in domain shape.                                                                       |
-| `linkedPrFromTimeline(events)`              | The last PR to cross-reference an issue. No open/merged filter — hence `linkedPrNumber` is sticky. |
-| `viewerAddedLabels(events, viewer, labels)` | Labels the viewer added, from `labeled`/`unlabeled` timeline events.                               |
-| `githubRefUrl(owner, repo, ref)`            | Canonical web URL for a ref, or null.                                                              |
+| Function                                    | Does                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `aggregateCiStatus(checkRuns, status)`      | Folds check runs and the combined status into one `CiStatus`.                                     |
+| `computeApproved(reviews)`                  | Folds reviews into a single approval flag.                                                        |
+| `buildUnresolvedComments(comments, viewer)` | Threads review comments and marks the ones the viewer has **replied** to as handled.              |
+| `normalizeMergeState(state)`                | GitHub `mergeable_state` → `MergeableState`; `draft` → `blocked`, as Azure reads `isDraft`.       |
+| `mapClosedPull(p)`                          | A closed PR in domain shape.                                                                      |
+| `linkedPrFromTimeline(events)`              | The last PR in this repository to cross-reference an issue. No open/merged filter — hence sticky. |
+| `viewerAddedLabels(events, viewer, labels)` | Labels the viewer added, from `labeled`/`unlabeled` timeline events.                              |
+| `githubRefUrl(owner, repo, ref)`            | Canonical web URL for a ref, or null.                                                             |
 
 Behaviour worth knowing:
 
@@ -655,6 +656,14 @@ Behaviour worth knowing:
   be _seen_, never acted on, and the per-PR fan-out is exactly the cost the feature must not have.
   Pagination stops at the first entry outside the window: GitHub sorts by `updated` descending, and
   `updated_at >= closed_at` always holds, so the break is sound.
+- **A cross-reference names a linked pull request only from this repository.** An issue's timeline
+  carries a `cross-referenced` event for a pull request in **any** repository that mentions it, and a
+  PR number means nothing outside its own repository: counted, a fork's PR #5 makes this repository's
+  #5 read as the issue's PR, so pickup skips the issue, `issueForPr` maps the wrong PR to it and the
+  rename names it. `listIssueTimeline` therefore sets `sourcePrNumber` only when the source is a pull
+  request whose `repository_url` ends in `/repos/<owner>/<repo>`, compared lowercased because GitHub
+  does not case it as the config does. A pull request opened _from_ a fork is kept: it lives in this
+  repository. Every other event maps to `null`, which `linkedPrFromTimeline` skips.
 - **`userId`** narrows the PR list to the ones you opened, client-side, for both open and closed PRs.
 - **`updatePullBranch(n)` is the one write with no local git behind it.** GitHub merges the base into
   the pull request on its own machines and answers `202` with a job message rather than a commit, so
