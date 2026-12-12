@@ -300,7 +300,9 @@ A chip in the header (_Local: #n · 3 waiting_) opens the tab from anywhere.
 > **Not yet built:** the goal's page saying where the goal is in the queue, and a button there to
 > add it.
 
-The word `waiting for a slot` is not used. An entry is `queued`, at position _n_.
+A queue entry is never worded `waiting for a slot`: it is `queued`, drawn under **Up next** at its
+position _n_. That phrase is a local validation's — the Validate pane's press, which the queue does not
+take over — while it waits for an agent slot ([validation](validation.md#local-validation-in-the-cockpit)).
 
 ## What it replaces
 

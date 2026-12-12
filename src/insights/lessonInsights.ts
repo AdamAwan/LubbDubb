@@ -160,7 +160,7 @@ function period(
 }
 
 /** Misses per same-kind return dispatch; null when nothing missed and nothing came back, unbounded for a miss with no return to divide by. */
-export function missRate(period: LessonPeriod): number | null {
+function missRate(period: LessonPeriod): number | null {
   if (period.returns > 0) return period.misses / period.returns;
   return period.misses > 0 ? Number.POSITIVE_INFINITY : null;
 }

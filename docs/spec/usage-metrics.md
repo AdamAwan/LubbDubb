@@ -302,8 +302,8 @@ deliberately _not_ an error is the operator's browser failing to deliver a row.
 by **subject and verb**, carrying **counts and never percentages**, on the same UTC day bucket, with
 the same partial-day marking and the same ninety-day retention. It is `byUsage` on
 `PoolDigestDocument`, folded by `byUsage` in `src/pool/digestArm.ts`, named in `digestSections`
-(`src/store/pool.ts`) so the mirror stores it, and summed by `foldPoolDigest`
-(`src/pool/aggregate.ts`).
+(`src/store/pool.ts`) so the mirror stores it; nothing sums it yet
+([pool](pool.md#in-the-cockpit)).
 
 **It carries no money, and that is not an omission.** What a person did has no dollar figure
 anywhere in the harness, and deriving one here would be a new measurement invented for the pool
@@ -323,16 +323,16 @@ without an exception. The place key stays local: it is the cockpit's own layout,
 moves, and a cross-fleet series keyed on it would break at a release rather than at a change of
 behaviour.
 
-**"How many people" is a count of fleets, and the aggregator gets it for nothing.** A fleet is an
+**"How many people" is a count of fleets, and a reader of the mirror gets it for nothing.** A fleet is an
 engineer, so a fleet publishing a non-zero count for a key _is_ the evidence that that person did
 that thing — and the number of fleets carrying a row for a key, against the number publishing at all
 that day, is the reading. It needs no per-operator field, which is what
 [the table](#the-table) refuses to have; it is the property that makes the refusal cost
 nothing. **A count of events and a count of fleets are both shipped and are never confused**: one
 operator amending forty plans and forty operators amending one each are the same event count and
-opposite findings. `PoolRollupRow.count` is the first and `PoolRollupRow.fleets` the second, read
-against `PoolRollup.fleets.length` — the fleets publishing at all in the window — and never summed
-together.
+opposite findings. A reader keeps the summed count and the number of fleets carrying the key apart,
+reads the second against the fleets publishing at all in the window, and never sums the two together;
+no reader is built yet ([pool](pool.md#in-the-cockpit)).
 
 ### It carries the `ui` half of the registry, by declaration
 
@@ -457,7 +457,7 @@ happened rather than why. It narrows where to ask; it does not answer.
 - **The store** — `src/store/surfaceReach.ts`, a `StoreContext` module reached as
   `store.surfaceReach` ([store](store.md#shape)); the route prunes past ninety days on each batch.
 - **The digest** — `byUsage` and `byChoice` in `src/pool/digestArm.ts`, `digestSections` in
-  `src/store/pool.ts`, `foldPoolDigest` and `poolUsageLabel` in `src/pool/aggregate.ts`, and the
+  `src/store/pool.ts`, `poolUsageLabel` in `src/pool/aggregate.ts`, and the
   companion's `SECTIONS` entry in `src/pool/markdown.ts`. Nothing is wired into
   `src/system/system.ts`: `PoolDesk` derives the whole document on its clock and the sections ride it.
   No cockpit page draws either section ([pool](pool.md#in-the-cockpit)).

@@ -233,10 +233,9 @@ test('the bar offers the v2 tabs and the shell draws no pets strip', () => {
   assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
 });
 
-test('a dropped socket draws no gauge, no rail and no situation area', () => {
+test('a dropped socket draws no gauge and no situation area', () => {
   const html = render(view({ connected: false }));
   assert.ok(html.includes('Off the air'));
-  assert.ok(!html.includes('cn-rail'), 'the rail must not render while offline');
   assert.ok(!html.includes('cn-sit'), 'the situation area must not render while offline');
 });
 

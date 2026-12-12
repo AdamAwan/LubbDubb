@@ -123,8 +123,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 ## The Orchestrator tab
 
-The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
-the Feed still land) shows what the harness decided and what each supervisor is doing. It holds only
+The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`) shows what the harness decided and what each supervisor is doing. It holds only
 what the harness _does_: what it reads is on [Sources](inbox.md#the-sources-tab), and the daily
 update on [Home](needs-you.md#home). Over everything stand five readings: worker slots
 busy, supervisor turns running against `supervisor.maxWakes`, the fleet's wakes this hour against
@@ -159,7 +158,7 @@ module's negative key ([module-supervisor](module-supervisor.md#one-more-supervi
 - **Trace** (`?ov=trace`) follows one thing back ([the trace](#the-trace)) in place of whatever was
   open; it is reached from a Trace control, not a view of its own. With nothing chosen it says how to
   start one, beside the newest decisions that ran, each a way in.
-- A link to a view the tab no longer has lands where it went: `ov=signals` and `ov=reads` on Sources,
+- A link to a view the tab does not have lands on the one that holds it: `ov=signals` and `ov=reads` on Sources,
   `ov=standup` on Home, and `ov=supervisors` on Cycles (`retiredOrchView`,
   `web/src/cockpit/orchPlace.ts`).
 
@@ -233,21 +232,23 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 ## Navigation
 
-This replaces the tab list and the queue rail in `cockpit.md`.
-
 - The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([needs-you](needs-you.md#pull-requests)), Orchestrator, Tickets,
   Watch ([post-merge](post-merge.md#the-watch-tab)), Local ([local-queue](local-queue.md#in-the-cockpit)), Sources
-  and Insights ([inbox](inbox.md#the-sources-tab)), in that order. Work ([needs-you](needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
-- **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
-  other page uses the full width. An ask with no goal page still opens in the ask panel.
+  and Insights ([inbox](inbox.md#the-sources-tab)), in that order. Features, Errors and Bot PRs are
+  not in it, whatever `featureBoard`, `appErrors` and `botPrs` say. `work` is not a tab: `?tab=work` is an
+  alias (`TAB_ALIASES`) that opens Tickets ([needs-you](needs-you.md#the-line)).
+- **No page draws a queue rail** (a left-hand list of asks). Needs you is the queue, so every
+  other page uses the full width. An ask with no goal page opens in the ask panel.
 - The Needs you page draws no "Handled for you" line.
-- Only the ways in are removed. The pages (`?tab=features`, `errors`, `bots`, `handled`, `pets`)
-  still open from a link, and cards that lead to one still do.
-- **Removed pages.** The overview (both shapes, and the pets drawn on Focus's floor), the Reviewers page,
-  and the `signals` and `upnext` panels are gone: Home and Needs you cover the overview, Needs you
-  lists the review asks, and this feed covers the world signals and the queue. `/api/state` no longer
-  ships `worldEvents`, which only the signals panel read. A saved `?tab=overview` lands on Home,
-  `?tab=reviewers` on Needs you, and `?panel=signals` or `?panel=upnext` on the Orchestrator tab.
+- **The pages off the bar open from their address, and some from a card.** `features` opens from a
+  Feature's press (`openFeature`): on the Needs you line, and in the story-order and unwatched-children asks; `errors`
+  from an error card's _Open errors_ on Needs you and from its own filters (`openErrors`); `bots`,
+  `handled` and `pets` only from their address (`?tab=bots`, `?tab=handled`, `?tab=pets`) or, for
+  pets, the `?panel=pets` alias.
+- **There is no overview page, Reviewers page, or `signals` or `upnext` panel.** Home and Needs you
+  cover the overview, Needs you lists the review asks, and this feed covers the world signals and the
+  queue. `/api/state` ships no `worldEvents`. A saved `?tab=overview` lands on Home, `?tab=reviewers`
+  on Needs you, and `?panel=signals` or `?panel=upnext` on the Orchestrator tab.
   → `test/cockpitPlace.test.ts`
 
 Rows are drawn through the cockpit's own tokens and its reference component, like every other

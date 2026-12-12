@@ -375,10 +375,10 @@ lists. A benchmark seeding a store at scale (`issues × parts × tasks`) and pro
   `stuckGoals` uses it, and groups landings by goal and readings by environment once as well.
 - **`localRunRefFacts`** takes the tasks already grouped by branch (`tasksByBranch`), grouped once per
   build (`harness` part).
-- **`issuePickupStatus`** runs per issue twice in a build (the goals' enrichment and the runway), and
+- **`issuePickupStatus`** runs per issue in a build (the goals' enrichment) and in the runway desk's pass, and
   looks each task, plan, part, run, delivery and appraisal up in an index built once per list. The
   index is held against the list itself (a `WeakMap`), so every caller that reuses one context — the
-  snapshot, the runway, the dispatcher — gets it without changing what it passes; a list whose length
+  snapshot, the runway desk, the dispatcher — gets it without changing what it passes; a list whose length
   has changed is re-indexed. Each lookup keeps the per-item answer: the _first_ row that matched.
 
 ## A write around `prep` forgets everything
