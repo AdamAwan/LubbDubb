@@ -11,21 +11,24 @@ export function needsKey(
 ): number | 'fold' | 'close' | null {
   if (e.metaKey || e.ctrlKey || e.altKey) return null;
   const el = typeof Element !== 'undefined' && e.target instanceof Element ? e.target : null;
-  if (el?.closest('input, textarea, select, [contenteditable], dialog, [role="dialog"]') != null) return null;
+  if (el?.closest('input, textarea, select, [contenteditable], dialog') != null) return null;
   if (e.key === 'o') return 'fold';
   if (e.key === 'Escape') return 'close';
   return STEP[e.key] ?? null;
 }
 
-export function useNeedsKeys(step: (by: number) => void, fold: () => void, close: () => void): void {
+/** Arrow keys and J/K step, Esc closes, and O folds where the page has a fold to give it. */
+export function useNeedsKeys(step: (by: number) => void, fold: (() => void) | null, close: () => void): void {
   const latest = useRef({ step, fold, close });
   latest.current = { step, fold, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const meant = needsKey(e);
       if (meant === null || anyLayerOpen()) return;
+      const { fold: folds } = latest.current;
+      if (meant === 'fold' && folds === null) return;
       e.preventDefault();
-      if (meant === 'fold') latest.current.fold();
+      if (meant === 'fold') folds?.();
       else if (meant === 'close') latest.current.close();
       else latest.current.step(meant);
     };

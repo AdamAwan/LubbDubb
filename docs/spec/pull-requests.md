@@ -1,5 +1,5 @@
 ---
-summary: 'What the harness knows about a pull request — health, CI, stacks and landings, ownership, naming, attention, review threads, the fleet review, watching and work-item links'
+summary: 'What the harness knows about a pull request — health, CI, stacks and landings, ownership, naming, attention, review threads, the fleet review, watching and work-item links — and the PRs tab that draws them'
 area: integrations
 owns:
   - src/pr/**
@@ -8,6 +8,8 @@ owns:
   - src/review/**
   - src/proposals/settledMerges.ts
   - src/types/prReview.ts
+  - web/src/console/{PullRequestsPage,prStop}.tsx
+  - web/src/view/prsPage.ts
 ---
 
 # Pull requests
@@ -38,6 +40,10 @@ Every PR predicate lives in `src/pr/prHealth.ts`, pure and unit-tested (`test/pr
 - **With `review.blocking` on, a pull request with no review row is not merge-ready, and unknown is never clear.** The gate asks whether a review happened, not whether it liked the diff, so findings never wedge a PR. → [§](#the-merge-gate) · `test/prReview.test.ts`
 - **Without `review.routeExtension` or `review.publishExtension` the review routes through the triage and publishes through `review.publish`, even with an extension loaded that fills `routeReview` or `publishReview`.** An operator who never opts in is never affected. → [§](#the-review-from-the-projects-extension) · `test/extensionReview.test.ts`
 - **The harness tags its own pull request for watching exactly once, recorded in `pr_watch_seeds`, and an operator's watch toggle writes a row too.** A seeder re-deriving from the world would re-tag a runaway agent's PR the operator just un-watched. → [§](#watching) · `test/prWatch.test.ts`
+- **The PRs tab is grouped by what the operator does with each pull request, one line each**, and every open pull request is drawn once: in a verb's section, in a stack block, or under _Moving without you_. → [§](#the-prs-tab) · `test/prsPage.test.ts`
+- **A stack with asks on two or more of its pull requests is one block, its rungs top first, and its asks are stepped bottom first**; a stack with one ask stays a row in that ask's section. → [§](#stacks-on-the-prs-tab) · `test/prsPage.test.ts`
+- **A row opens its pull request in a modal over the tab, kept in the address, and Previous and Next step through the rows in the page's order.** The modal answers through the pull request's own ask body, never a second set of controls. → [§](#the-pull-request-modal) · `test/needsYouPage.test.ts`
+- **_Land all_ is drawn only when the server offers it**; otherwise the stack says what holds it, in the server's words. → [§](#the-pull-request-modal) · `test/prsPage.test.ts`
 
 ## `prState(pr)`
 
@@ -323,7 +329,7 @@ that fires on its own, so a rule consulting it would be a second opinion about a
 elsewhere. `test/stacks.test.ts` asserts that structurally — no file under `src/dispatcher/` names
 `stacks/`, and the only importer is `src/server/stateSnapshot.ts`.
 
-**What a stack says about its plan**, for the cockpit's [stack block](cockpit.md#a-stack-is-drawn-as-a-path-into-its-base),
+**What a stack says about its plan**, for the PRs tab's [stacks](#stacks-on-the-prs-tab),
 which draws it and never re-derives it:
 
 - `StackRung.partSeq` — the rung's part's `seq` in its plan, so a rung is numbered as the plan numbers
@@ -997,7 +1003,7 @@ been: on a team the reviewer is somebody else, and an obligation that is not you
 "Needs you" — a queue of other people's obligations is what makes an inbox stop being read. Nothing
 dispatches, escalates or files a task at any threshold, because the harness has no more idea than the
 operator does how to make a colleague review faster. The whole of its effect is an age on the court
-chip from the first pulse it is observed waiting ([cockpit](cockpit.md#the-pull-request-card)).
+chip from the first pulse it is observed waiting ([below](#by-what-you-do)).
 
 **An assignment is the second arm that carries it**, and it is the same clock rather than a second one.
 Where an assignment takes over a court ([above](#a-pull-request-a-person-put-on-you)), the reviewer the
@@ -1950,3 +1956,92 @@ Independently of all that, rule `pr-merge-ready` evaluates merge-readiness (see 
 `merge_pr`, which claims no headroom and is always written as a proposal for you — and is withdrawn
 again if the pull request merges before you answer it
 ([#a-merge-ask-outlives-its-pull-request](#a-merge-ask-outlives-its-pull-request)).
+
+## The PRs tab
+
+The cockpit's PRs tab (`?tab=prs`, `web/src/console/PullRequestsPage.tsx`) draws the open pull requests
+this spec describes, read off the fields the server already decided. Which of them wait on the
+operator is `prOnYouReasons`, owned by [needs-you](needs-you.md#pull-requests) because the listen loop
+and `pr_read` read it too; this section owns how the tab draws them. The pull request open in the
+modal is `?popen=<number>` on `Place`.
+
+### By what you do
+
+The tab used to be three boxes grouped by goal number, each pull request a card repeating the court's
+sentence under a row of bare marks. It answered "which goal is this for" and not the question an
+operator brings to it — _what do I do next_ — so it went unread. It is now **grouped by verb**
+(`buildPrsPage`, `web/src/view/prsPage.ts`), in this order, quickest first:
+
+| Section              | Holds                                                              | Its rows' button |
+| -------------------- | ------------------------------------------------------------------ | ---------------- |
+| _Your call_          | `call` leads                                                       | Decide           |
+| _Answer comments_    | `comments` leads                                                   | Reply            |
+| _Say what it does_   | `describe` leads                                                   | Describe         |
+| _Needs a reviewer_   | `assign` leads                                                     | Pick             |
+| _Review for someone_ | somebody asked the operator (`assignedToYou`), whatever else holds | Review           |
+
+A pull request sits in the section of its first reason, except one somebody asked the operator to
+review, which is _Review for someone_ whatever else holds: reviewing someone else's work and moving your
+own along are different jobs. Inside a section, number order. An empty section is not drawn; with
+nothing waiting, the page says so in one line.
+
+**One line per pull request**: its `<Ref>` and its goal's, the title as the control that opens it in
+[the modal](#the-pull-request-modal), one line under it — where it sits in its stack, else the court's
+first sentence — the checks (or the agent on its branch), the fleet review and comments marks, how long
+it has waited, the [Claude button](needs-you.md#the-claude-button) (icon only) and the verb's button. The sent strip
+hangs under it. The title goes through `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the
+`#390 [2/3] feat(checkout): ` the fleet writes in front; the full title is the control's tooltip.
+
+**Moving without you** comes last: every open pull request not waiting on the operator, number order,
+each with the court's first sentence as what it waits on. Its title opens the pull request's own page.
+The tab carries the count of those waiting on the bar, and a pull request page opened from it returns
+to it.
+
+### Stacks on the PRs tab
+
+Only a stack's bottom open rung can merge ([above](#landing-a-stack)), so a
+stack is not a list of separate jobs, and the page draws it by how many of its rungs wait on the
+operator. Which pull requests are a stack is the server's `state.stacks`, never re-derived from
+`baseBranch`.
+
+- **One rung waiting**: it is an ordinary row in its section, and its line under the title says where
+  it sits — `2/6 of a stack of 3 · next to land · held: #414 CI failing`. Its other rungs, two or more
+  not waiting, are **one row** under _Moving without you_ (`Stack of 2: …`, with the stack's held
+  reason), not a row each.
+- **Two or more waiting** — a reviewer went through several rungs at once — the stack is lifted into
+  **Stacks waiting on you**, above every section, as one block: the goal and its track (`n of m
+merged`), how many of its rungs wait, the server's _held_ or _ready to land_, and **Open stack**.
+  Under it every open rung, top first, each a full row with its own verb, the blocking rung's label
+  red, then the merged parts below and the base.
+
+A rung is numbered as its plan numbers it (`2/6`), or by its place in the stack where no single plan
+owns it (`rungLabel`). A pull request in two forked stacks belongs to the first.
+
+### The pull-request modal
+
+Pressing a row opens its pull request in [the modal](needs-you.md#the-modal) Needs you opens an ask in — fixed over
+the dimmed tab, so stepping never moves it (`PrStop`, `web/src/console/prStop.tsx`). Its number is its
+place among the rows that wait on the operator — stack blocks first, each **bottom rung first**, then
+the sections in order — and Previous, Next and the keys follow it. The header says what Next opens.
+Close, Esc and a press on the dimmed page clear `?popen=`. A pull request that leaves the stops while open — its merge answered,
+its thread replied to — gives way to the first stop, so answering one moves straight on, as on Needs
+you.
+
+- **The head**: the verb's section in its colour, the `<Ref>`s, how long it has waited, and the title,
+  which opens the pull request's own page. Under it, the court's sentences in full.
+- **The ask, if it has one**: the pull request's ask from the queue (`asksByPr`), drawn as [the ask
+  card](needs-you.md#the-ask-card), opened and leading. A merge verdict, a reviewer pick or a bot's upgrade is
+  answered here with the very body Needs you draws, so the modal adds no second way to answer.
+- **What its verb needs**: the description editor for _Say what it does_, the review threads with
+  their Reopen for _Answer comments_. Then the fleet review and what holds the merge up, as the pull
+  request's page draws them (`Review`, `Merge`, `Threads` in `web/src/console/PrPage.tsx`).
+- **Beside it, the stack**, where it is a rung of one: every open rung top first, this one lit, the
+  blocking one red, each saying what it waits on you for or _nothing from you_, then the merged parts
+  and the base. A rung that waits on the operator opens in place; one that does not opens its page.
+  Under it: **Land all** when the server offers it (`StackLandingView.offer`, which holds only while
+  every rung is clear), else the server's _Held: …_; while a landing stands (`status: 'standing'`),
+  how many have merged. A landing that stopped says so with its reason, above the offer or the held
+  reason: `landingFor` returns the stack's latest landing whatever its status, so a stopped one is never
+  read as still landing.
+- **Talk it through** sends the ask, or the pull request where it has none, to the listen loop; **Open
+  pull request ↗** goes to the provider.

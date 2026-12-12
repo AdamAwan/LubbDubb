@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { GoalTrack } from '../view/goalPage.js';
 import { plural } from '../view/plural.js';
 
-// → docs/spec/cockpit.md#grouped-by-goal-a-stack-as-one-block
+// → docs/spec/pull-requests.md#stacks-on-the-prs-tab
 
 export function Track({ track }: { track: GoalTrack }): JSX.Element {
   const segs = [

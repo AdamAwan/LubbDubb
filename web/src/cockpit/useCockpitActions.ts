@@ -263,6 +263,7 @@ function placeActions(go: Go) {
     setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
+    openPrStop: (prNumber) => go(prNumber === null ? { prsOpen: null } : { tab: 'prs', pr: null, prsOpen: prNumber }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setFeatureMode: (featureMode) => go({ featureMode }),
     setWatchFilter: (watchFilter) => go({ watchFilter }),

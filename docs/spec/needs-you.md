@@ -9,7 +9,7 @@ owns:
   - src/types/listen.ts
   - src/server/routes/listen.ts
   - src/system/systemListen.ts
-  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,PullRequestsPage}.tsx
+  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,stepModal}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
   - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
@@ -404,7 +404,8 @@ line; hovering a stop lights its row. Pressing a row opens the ask in [the modal
 ## The modal
 
 A picked ask opens in a dialog fixed over a dimmed page, the same place wherever it was picked from,
-so stepping never moves it (`AskModal`, `web/src/console/NeedsYouPage.tsx`). The line stays where it
+so stepping never moves it (`StepModal`, `web/src/console/stepModal.tsx`, which the PRs tab's
+[pull-request modal](pull-requests.md#the-pull-request-modal) is drawn in too). The line stays where it
 was underneath, with the open ask's stop and rail row marked.
 
 - Its header carries the ask's number, the count, Previous and Next, and close.
@@ -543,14 +544,14 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 
 ## Pull requests
 
-The pull requests waiting on the operator are the PRs tab (`?tab=prs`,
-`web/src/console/PullRequestsPage.tsx`), not columns beside the ask: drawn beside it they would halve
-the card's width for a list that answers a different question.
+The pull requests are the PRs tab ([pull-requests](pull-requests.md#the-prs-tab)), not columns beside
+the ask: drawn beside it they would halve the card's width for a list that answers a different
+question. This section owns which of them wait on the operator, which the tab, the listen loop and
+`pr_read` all read.
 
 `prOnYouReasons` (`src/listen/prsOnYou.ts`) is the table, once: it answers a pull request's reasons as
 keys, in this order, and is re-exported as a runtime value from `src/wire.ts` so the page calls the same
-function the server does. A pull request waits on the operator when any of these hold; the first that
-holds, in this order, is the word its card leads with:
+function the server does. A pull request waits on the operator when any of these hold:
 
 | Key        | Tag                | Read off                                                              |
 | ---------- | ------------------ | --------------------------------------------------------------------- |
@@ -561,33 +562,11 @@ holds, in this order, is the word its card leads with:
 | `describe` | `No description`   | `body` is read and empty after trimming                               |
 
 The page's `prsOnYou` (`web/src/view/prsOnYou.ts`) holds only what is the page's own: the reason words
-and which pull requests are drawn; the word's colour is `LEAD_TONE` in `web/src/console/PrCards.tsx`,
-drawn through the shared `cn-ink-*` classes the ask card's kind word uses too. The same keys drop a
-sent pull request's strip once it no longer waits on the operator, and are `pr_read`'s `onYou`.
+and which pull requests are drawn. The same keys drop a sent pull request's strip once it no longer
+waits on the operator, and are `pr_read`'s `onYou`.
 
-**Assigned to you** holds those somebody asked the operator to review (`viewerAssignment` or
-`attention.assignedToYou`, `assignedToYou` in `web/src/view/prsOnYou.ts`); **Your pull requests** the
-operator's own and the fleet's. Reviewing someone else's work and moving your own along are different
-jobs. An empty box shrinks to its heading and one line.
-
-In each box they are **grouped by goal, a stack drawn as a block** — the `goalPrCards` builder
-([cockpit](cockpit.md#grouped-by-goal-a-stack-as-one-block)), so no two surfaces disagree about which
-goal a pull request is under or what it is stacked on. Goals go in number order, no goal last; inside
-a goal, base first, then number order. Each is drawn as [the pull-request card](cockpit.md#the-pull-request-card)
-with the [Claude button](#the-claude-button) (icon only) as its action and the sent strip below it.
-The card leads its second line with the **first** of its reasons as a coloured word; the rest are
-already said by its marks or its sentence.
-
-- The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
-- One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
-  to you on top, then Your pull requests, then **Every other open pull request**: the open ones
-  not waiting on the operator, grouped by goal the same way, so every open pull request is on the
-  tab. It took over from the Work tab's list ([the line](#the-line)). Assigned to you
-  rarely holds more than two or three, so it never gets a column of its own: beside the other box
-  it stood mostly empty and squeezed every card to half the page.
-- Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so
-  the groups read apart.
-- The tab carries the count on the bar. A pull request page opened from it returns to it.
+How the tab draws them — by what the operator does, stacks worked together, and the modal a row opens
+— is [pull-requests](pull-requests.md#the-prs-tab).
 
 ## The Claude button
 
@@ -855,8 +834,10 @@ so a bad row costs what it held and never the boot.
   buttons show their key.
 - O folds or opens the ask in front.
 - Esc closes the modal.
-- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a dialog, is left
-  alone. ↑ and ↓ still scroll.
+- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a native `<dialog>`,
+  is left alone, and so is any key while another layer (`Modal`) is open. A press inside the step
+  modal itself still steps and closes: clicking one of its controls must not take the keys away. ↑ and
+  ↓ still scroll.
 - No key answers an ask. Merging, approving and sending to Claude stay presses on the ask's own
   controls, so a stray key can never act on the operator's behalf.
 

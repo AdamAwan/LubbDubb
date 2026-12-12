@@ -97,6 +97,7 @@ export interface CockpitView {
   sourceView: SourceView | null;
   needsAsk: string | null;
   needsFolded: boolean;
+  prsOpen: number | null;
   needsOpen: readonly string[];
   needsShut: readonly string[];
   selectedAgent: Agent | null;
@@ -180,6 +181,7 @@ interface StateInputs {
   sourceView?: SourceView | null;
   needsAsk?: string | null;
   needsFolded?: boolean;
+  prsOpen?: number | null;
   needsOpen?: readonly string[];
   needsShut?: readonly string[];
 }
@@ -330,6 +332,7 @@ function workView(input: StateInputs) {
     sourceView: input.sourceView ?? null,
     needsAsk: input.needsAsk ?? null,
     needsFolded: input.needsFolded ?? false,
+    prsOpen: input.prsOpen ?? null,
     needsOpen: input.needsOpen ?? [],
     needsShut: input.needsShut ?? [],
   };

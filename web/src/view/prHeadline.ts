@@ -1,6 +1,6 @@
 import { capitalise } from './capitalise.js';
 
-// → docs/spec/cockpit.md#the-pull-request-card
+// → docs/spec/pull-requests.md#by-what-you-do
 
 const GOAL_PREFIX = /^#\d+\s+/;
 const STACK_PREFIX = /^\[\d+\/\d+\]\s*/;

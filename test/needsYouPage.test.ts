@@ -21,7 +21,6 @@ const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { askFamilies } = await import('../web/src/view/askFamilies.js');
-const { prHeadline } = await import('../web/src/view/prHeadline.js');
 const { assignedToYou, prsOnYou } = await import('../web/src/view/prsOnYou.js');
 
 type State = CockpitView['state'];
@@ -72,7 +71,7 @@ function render(v: CockpitView): string {
 const firstOpen = (): { needsAsk: string | null } => ({ needsAsk: view('needs').needsYou[0]?.id ?? null });
 
 const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
-const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs"'));
+const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs '));
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
@@ -216,11 +215,10 @@ test('a goal or pull request holding an ask opens that ask in front, and its pag
   assert.ok(html.includes('class="cn-refs"'), 'the goal’s own page is still its reference');
   const onPr = v.needsYou.find((row) => row.id.startsWith('assigned:pr:'));
   assert.ok(onPr !== undefined, 'the fixture world has an assigned pull request');
-  assert.match(
-    prsPage(render(view('prs'))),
-    /class="[^"]*cn-prcard-title[^"]*"[^>]*title="[^"]* — open its ask on Needs you"/,
-    'a pull request card on the Pull requests tab',
-  );
+  const number = Number(/pr:(\d+)/.exec(onPr.id)?.[1]);
+  const modal = prsPage(render(view('prs', undefined, { prsOpen: number })));
+  assert.ok(modal.includes('role="dialog"'), 'the pull request opens in the modal on its own tab');
+  assert.ok(modal.split('role="dialog"')[1]?.includes('cn-ny-ask'), 'and draws its ask with the ask’s own controls');
 });
 
 test('a goal opened from Needs you is a page, drawn in its place like from any tab', () => {
@@ -262,44 +260,68 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   );
 });
 
-test('a pull request card leads with its first reason', () => {
+test('each pull request waiting on the operator is one line, under the section of what they do with it', () => {
   const v = view('prs');
   const html = prsPage(render(v));
-  assert.ok(html.includes('cn-prcard-lead cn-ink-red">Your review<'), 'the fixture PR assigned to the operator');
-  assert.ok(html.includes('cn-prcard-lead cn-ink-blue">Comments<'));
-});
-
-test('the pull requests assigned to you and your own are two boxes', () => {
-  const v = view('prs');
-  const html = prsPage(render(v));
-  const assigned = html.indexOf('Assigned to you');
-  const own = html.indexOf('Your pull requests');
-  assert.ok(assigned > 0 && own > assigned, 'the two boxes are not drawn, assigned first');
+  const sectionOf = (n: number): string => {
+    const at = html.indexOf(`>PR ${String(n)}<`);
+    const heads = [...html.slice(0, at).matchAll(/<h3 class="cn-prs-head">([^<]*)/g)];
+    return (heads[heads.length - 1]?.[1] ?? '').trim();
+  };
   for (const { pr } of prsOnYou(v.state.world.pullRequests)) {
-    const at = html.indexOf(`>${prHeadline(pr.title)}</button>`);
-    if (at < 0) continue;
-    assert.equal(at < own, assignedToYou(pr), `#${pr.number} is in the wrong box`);
+    const expected = assignedToYou(pr) ? 'Review for someone' : undefined;
+    if (expected !== undefined) assert.equal(sectionOf(pr.number), expected, `#${pr.number}`);
   }
+  const comments = v.state.world.pullRequests.find((pr) => pr.unresolvedComments.length > 0 && !assignedToYou(pr));
+  assert.ok(comments, 'the fixtures carry a pull request with an open thread');
+  assert.ok(['Your call', 'Answer comments'].includes(sectionOf(comments.number)));
+  const order = ['Your call', 'Answer comments', 'Say what it does', 'Needs a reviewer', 'Review for someone']
+    .map((t) => html.indexOf(`<h3 class="cn-prs-head">${t} `))
+    .filter((at) => at >= 0);
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+    'the sections are not in the page’s order',
+  );
 });
 
-test('the pull requests are grouped under their goal and a stack drawn as one block, as on the overview', () => {
+test('a row opens its pull request in a modal over the page, kept in the address, and steps through the rows', () => {
+  assert.equal(readPlace('?tab=prs&popen=413').prsOpen, 413);
+  assert.equal(placeQuery({ ...readPlace('?tab=prs'), prsOpen: 411 }).includes('popen=411'), true);
+  const v = view('prs');
+  const closed = prsPage(render(v));
+  assert.ok(!closed.includes('role="dialog"'), 'nothing opens until a row is picked');
+  const first = prsOnYou(v.state.world.pullRequests)[0]?.pr;
+  assert.ok(first);
+  const open = prsPage(render(view('prs', undefined, { prsOpen: first.number })));
+  assert.match(open, /role="dialog" aria-label="Pull request \d+ of \d+"/);
+  assert.match(
+    prsPage(render(view('prs', undefined, { prsOpen: 99999 }))),
+    /aria-label="Pull request 1 of/,
+    'a pull request no longer waiting gives way to the first',
+  );
+});
+
+test('a stack with asks on two of its pull requests is one block, top first, and its modal draws the stack beside the ask', () => {
   const v = view('prs', (s) => {
     for (const pr of s.world.pullRequests) {
       if (pr.branch.startsWith('issue/390/')) pr.attention = { ...pr.attention, status: 'you' };
     }
   });
-  const prs = prsPage(render(v)).split('Your pull requests')[1] ?? '';
-  const goal = goalIssue(v.state, 'issue:390');
-  assert.ok(goal, 'the fixtures must carry goal #390');
-  const head = prs.indexOf(`<span class="cn-group-t">${goal.title}</span>`);
-  assert.ok(head >= 0, 'no heading names goal #390');
+  const html = prsPage(render(v));
+  const block = html.indexOf('Stacks waiting on you');
+  assert.ok(block >= 0, 'no stack block is drawn');
   const payment = v.state.world.pullRequests.find((pr) => pr.branch === 'issue/390/payment');
   const refunds = v.state.world.pullRequests.find((pr) => pr.branch === 'issue/390/refunds');
   assert.ok(payment && refunds, 'the fixtures must carry a two-PR stack on #390');
-  const bottom = prs.indexOf(prHeadline(payment.title));
-  const top = prs.indexOf(prHeadline(refunds.title));
-  assert.ok(head < top && top < bottom, 'the stack is not drawn top first under its goal');
-  assert.ok(prs.slice(head, top).includes('cn-prstack'), 'the stack is not drawn as one block');
+  const top = html.indexOf(`>PR ${String(refunds.number)}<`, block);
+  const bottom = html.indexOf(`>PR ${String(payment.number)}<`, block);
+  assert.ok(top > block && top < bottom, 'the stack is not drawn top first');
+  const body = html.slice(html.indexOf('cn-prs-sec'));
+  assert.equal(body.split(`>PR ${String(payment.number)}<`).length - 1, 1, 'a stacked pull request is drawn twice');
+  const modal = prsPage(render({ ...v, prsOpen: payment.number }));
+  assert.ok(modal.includes('aria-label="The stack"'), 'the modal draws the stack');
+  assert.match(modal, /aria-label="Pull request 1 of/, 'the stack’s bottom rung is the first stop');
 });
 
 test('listening: a filled pill, and every Claude button sends', () => {
@@ -461,12 +483,12 @@ test('an opened ask draws the ask panel’s own body in place of its summary and
 test('the PRs tab ends with every open pull request not waiting on the operator', () => {
   const v = view('prs');
   const html = prsPage(render(v));
-  const rest = html.indexOf('Every other open pull request');
-  assert.ok(rest > html.indexOf('Your pull requests'), 'the box comes last');
+  const rest = html.indexOf('Moving without you');
+  assert.ok(rest > html.indexOf('cn-prs-head'), 'the section comes last');
   const waiting = new Set(prsOnYou(v.state.world.pullRequests).map((row) => row.pr.number));
   const others = v.state.world.pullRequests.filter((pr) => !waiting.has(pr.number));
   assert.ok(others.length > 0, 'the fixtures carry an open pull request not on the operator');
-  for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
+  for (const pr of others) assert.ok(html.indexOf(`>PR ${String(pr.number)}<`, rest) > rest, `#${pr.number}`);
 });
 
 test('a folded feature hides its goals, and its row carries every ask under it', () => {

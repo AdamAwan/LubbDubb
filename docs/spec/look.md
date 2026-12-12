@@ -90,7 +90,8 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   line, and the state word, readings and references drop under it at their natural width. On Needs
   you, a goal's line does the same.
 - Titles wrap instead of being cut off with an ellipsis: goal titles and stage names, card
-  row names, pull request card and stack titles, and Insights' bar names.
+  row names, the PRs tab's row titles (each row drops its marks and buttons under the title), and
+  Insights' bar names.
 - Wide tables (errors, the orchestrator's cycles, the pet catalogue) keep their columns and scroll
   sideways inside their card.
 - A card's heading and the goal page's control rows wrap, so a link such as Open in Claude Code
