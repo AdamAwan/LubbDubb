@@ -490,9 +490,25 @@ before an agent is spawned, because `child_process.spawn` fails _silently_ on a 
 async `error` event. Resolving up front turns that into one clear message at spawn time, and hands the
 runtime a path so the child does not depend on inheriting a correct `PATH`.
 
-A command with a separator in it is checked and returned as-is. A bare one is walked against `PATH`,
-each directory tried with the base name first and then each `PATHEXT` extension — Windows finds
-`claude.exe` from `claude` only that way.
+A command with a separator in it is checked and returned as-is. A bare one is walked against `PATH`.
+On POSIX each directory is tried for the name itself. On Windows it is tried for the name plus each
+`PATHEXT` extension and **never for the bare name**, unless that already carries an extension of any
+kind — Windows finds `claude.exe` from `claude` only that way, and an explicit `C:\tools\claude.exe` is
+still found under a `PATHEXT` that leaves `.EXE` out.
+
+**An extensionless file is never a Windows answer.** `X_OK` means nothing there, so any file that
+exists passes the check — and an npm global install puts a POSIX sh shim called `claude` beside
+`claude.cmd` in the same directory. Tried first, it won: the harness resolved it, `spawn` could not
+execute it, and the child failed `ENOENT` after `spawn` had returned — the asynchronous failure
+resolving up front exists to prevent.
+
+**An npm `.cmd` shim is followed to the `.exe` it launches.** Node refuses to spawn a `.cmd` or `.bat`
+without a shell, so the npm install's `claude.cmd` is no more launchable by the stream runtime than its
+sh sibling. When a resolved `.cmd`/`.bat` launches an existing `"%dp0%\….exe" %*` (or the older `"%~dp0\….exe" %*`), that exe is the
+answer (not the `IF EXIST "%dp0%\node.exe"` probe a node-script shim carries), which makes a default
+`claudeCommand` of `claude` work on an npm install with no config. A batch file naming no exe is
+returned as found: `spawn` then throws `EINVAL` synchronously, which `AgentManager`'s start-failure
+path already reports ([runtime](runtime.md#spawn)).
 
 **The env it reads is a spread copy, so both variables are looked up case-insensitively on Windows.**
 Every caller hands it `{...process.env, ...spec.env}`, which is an ordinary object — `process.env`'s

@@ -522,6 +522,30 @@ flavour has to be enumerated, which is the point: the next writer to do this wil
 
 Tests: `test/streamLineNoise.test.ts`.
 
+### A launch that fails after `spawn` returns
+
+**A child that fails after `spawn` returns fails its agent, never the server.** `child_process.spawn`
+reports some launch failures — `ENOENT` on a file it could not execute — as an `error` event on the
+child, after it has returned. Unlistened, `EventEmitter` throws that event, and one agent's bad launch
+took down the whole harness with every other agent in it. `StreamJsonSession` listens for it and turns
+it into the ordinary failure path: `Failed to launch <command>: <reason>` goes on the transcript as
+output, then an exit with code 1. An `error` arriving once the session has already ended — a failed
+signal on a child that exited — is ignored, and the session announces **one** `exit` however many
+the child reports, so a real `exit` after a launch error cannot announce a second.
+
+**A write to a child that has gone is a transcript line, never a throw.** The initial message is
+written the moment `start()` returns, so a child that dies before reading its stdin fails that write
+`EPIPE` — an `error` on `child.stdin` that, unlistened, is the same server-wide crash. The session puts
+`Could not write to <command>: <reason>` on the transcript and leaves the outcome to the child's exit,
+which carries the real code. `HeadlessTurns` listens for both events and settles its turn `failed`.
+
+**A launch failure on a resumable runtime is retried like a crash.** It is the ordinary `failed`
+path, so [auto-resume](#auto-resume-on-a-mid-run-crash) relaunches it up to `agentResumeAttempts`
+times before the agent settles `failed`; a binary missing outright never gets that far, because
+[resolving the command](#resolving-the-command) refuses it synchronously.
+
+Tests: `test/streamJsonSession.test.ts`, `test/agentSpawnFailure.test.ts`.
+
 ### A `result` is the end of a turn, not of the session
 
 Turn end is where done-vs-waiting-vs-stopped is decided, so which `result` counts as one matters. `pendingTurns`
