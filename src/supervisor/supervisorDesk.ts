@@ -2,7 +2,7 @@ import { isEnvironment } from './environment.js';
 import { renderEnvironmentWakeMessage } from './environmentTools.js';
 import { randomUUID } from 'node:crypto';
 import type { ErrorRecorder } from '../errorLog.js';
-import type { Supervisor, SupervisorEvent } from '../types.js';
+import type { Supervisor, SupervisorEvent, WorldSnapshot } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SlotReading } from '../worktree/slots.js';
 import type { SupervisorDeps } from './deps.js';
@@ -29,7 +29,7 @@ import { forwardUnhandled } from './module/questions.js';
 import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { catchStranded, unsignedPlanId } from './stranded.js';
-import { UnseenGoals } from './unseenGoals.js';
+import { isIssueGoal, UnseenGoals } from './unseenGoals.js';
 
 // → docs/spec/supervisor.md#the-wake
 
@@ -104,12 +104,14 @@ export class SupervisorDesk {
   run(): void {
     if (!this.on) return;
     try {
-      this.retireClosed();
+      const world = this.d.deps.store.world.getWorldBaseline();
+      this.retireClosed(world);
       if (this.paused()) return;
+      const listed = world === null ? null : new Set(world.issues.map((i) => i.number));
       for (const goal of this.d.deps.store.supervisor.goalsWithUndeliveredEvents()) {
         if (this.waking.size >= this.d.deps.config.supervisor.maxWakes) return;
         if (this.fleetSpent()) return;
-        this.tryWake(goal);
+        this.tryWake(goal, listed);
       }
     } catch (err) {
       this.record('The supervisor desk could not start its wakes.', err);
@@ -133,25 +135,23 @@ export class SupervisorDesk {
     return false;
   }
 
-  private retireClosed(): void {
+  private retireClosed(world: WorldSnapshot | null): void {
     const live = this.d.deps.store.supervisor
       .list()
       .filter((s) => s.status === 'idle' && !isReserved(s.goal) && !this.waking.has(s.goal));
     for (const s of live) if (isModuleKey(s.goal)) retireModuleIfEmpty(this.d.deps, s.goal);
     const goals = live.filter((s) => !isModuleKey(s.goal));
-    if (goals.length === 0) return;
-    const world = this.d.deps.store.world.getWorldBaseline();
-    if (world === null) return;
+    if (goals.length === 0 || world === null) return;
     for (const s of goals) retireIfDone(this.d.deps, world, s.goal);
   }
 
-  private tryWake(goal: number): void {
+  private tryWake(goal: number, listed: ReadonlySet<number> | null): void {
     const { store, now } = this.d.deps;
     const supervisor = store.supervisor.get(goal);
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
     if (!supervisorOn(this.d.deps, goal)) return;
     if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
-    if (this.unseen.holds(goal)) return;
+    if (this.unseen.holds(goal, listed)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
     if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
       this.holdForBudget(goal);
@@ -522,10 +522,6 @@ export class SupervisorDesk {
       detail: err instanceof Error ? (err.stack ?? err.message) : String(err),
     });
   }
-}
-
-function isIssueGoal(deps: SupervisorDeps, goal: number): boolean {
-  return !isReserved(goal) && !isModuleKey(goal) && !isFeature(deps, goal);
 }
 
 function briefNote(note: string): string {

@@ -285,7 +285,7 @@ function unnamed(area: string, tests: readonly ReportTest[]): string {
 function silentRow(instrument: 'script' | 'agent', checkId: string, tests: readonly ReportTest[]): string {
   const elsewhere =
     tests.length === 0 ? '' : ` The report holds ${count(tests.length, 'other test')}, none of them its.`;
-  const who = instrument === 'script' ? `the one-off script for \`${checkId}\`` : `the browser steps of \`${checkId}\``;
+  const who = ranUnder(instrument, checkId);
   const same =
     instrument === 'script'
       ? 'a script that fell over before it asserted and one that asserted and passed look identical from here'
@@ -305,9 +305,8 @@ function ranUnder(instrument: FoldInput['instrument'], area: string): string {
 
 /** The agent's own reason a row could not be carried out, or null where no test of it says `blocked`. */
 function reportedBlocked(mine: readonly ReportTest[], ran: string): string | null {
-  const blocked = mine.filter((test) => test.status === 'blocked');
-  if (blocked.length === 0) return null;
-  const reasons = [...new Set(blocked.map((t) => t.note).filter((n): n is string => n !== null))];
+  if (!mine.some((test) => test.status === 'blocked')) return null;
+  const reasons = notesOf(mine, 'blocked');
   const notes = reasons.length === 0 ? 'it gave no reason' : reasons.join('; ');
   return `${ran} reported it could not be carried out — ${notes}. Nothing was learned about this row, so it goes back to be run.`;
 }
@@ -317,8 +316,12 @@ function retried(retries: number): string {
   return retries === 0 ? '' : `, after ${count(retries, 'retry', 'retries')}`;
 }
 
+function notesOf(mine: readonly ReportTest[], status: ReportTest['status']): string[] {
+  return [...new Set(mine.flatMap((t) => (t.status === status && t.note !== null ? [t.note] : [])))];
+}
+
 function skips(mine: readonly ReportTest[]): string {
-  const notes = [...new Set(mine.filter((t) => t.status === 'skipped' && t.note !== null).map((t) => t.note))];
+  const notes = notesOf(mine, 'skipped');
   return notes.length === 0 ? '' : ` — ${notes.join('; ')}`;
 }
 

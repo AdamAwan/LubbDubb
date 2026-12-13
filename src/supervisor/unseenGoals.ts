@@ -1,7 +1,13 @@
 import type { SupervisorDeps } from './deps.js';
-import { isIssueKey, isReserved } from './fleet.js';
+import { isReserved } from './fleet.js';
+import { isFeature } from './feature/features.js';
+import { isModuleKey } from './module/moduleKey.js';
 
 // → docs/spec/supervisor.md#the-wake
+
+export function isIssueGoal(deps: Pick<SupervisorDeps, 'store'>, goal: number): boolean {
+  return !isReserved(goal) && !isModuleKey(goal) && !isFeature(deps, goal);
+}
 
 /** Holds the wake of a goal whose issue the world baseline does not list, with one `refused` row until it wakes. */
 export class UnseenGoals {
@@ -9,17 +15,14 @@ export class UnseenGoals {
 
   constructor(private readonly deps: Pick<SupervisorDeps, 'store' | 'feed'>) {}
 
-  holds(goal: number): boolean {
-    const { store, feed } = this.deps;
-    if (!isIssueKey(goal) || isReserved(goal) || store.features.isFeature(goal)) return false;
-    const world = store.world.getWorldBaseline();
-    if (world === null || world.issues.some((i) => i.number === goal)) {
+  holds(goal: number, listed: ReadonlySet<number> | null): boolean {
+    if (listed === null || listed.has(goal) || !isIssueGoal(this.deps, goal)) {
       this.held.delete(goal);
       return false;
     }
     if (this.held.has(goal)) return true;
     this.held.add(goal);
-    feed.append({
+    this.deps.feed.append({
       goal,
       wakeId: null,
       kind: 'refused',
