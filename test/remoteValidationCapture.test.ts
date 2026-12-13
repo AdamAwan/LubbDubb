@@ -277,6 +277,22 @@ test('the same check reported skipped with a screen is still captured', async ()
   close(b);
 });
 
+test('a screenshot-only check the agent reports blocked stays blocked, and its screen is not posted', async () => {
+  const b = bench();
+  await settle(b, {
+    selector: CHECK.id,
+    status: 'blocked',
+    note: 'the page never loaded',
+    capture: 'confirmation.png',
+  });
+  const reading = b.system.store.remoteValidation.listRemoteReadings().find((r) => r.rowId === ROW);
+  assert.equal(reading?.outcome, 'blocked', 'no instrument folded it, and it is still the agent’s blocked');
+  assert.match(reading?.detail ?? '', /the page never loaded/);
+  await b.system.remoteValidation.run();
+  assert.equal(b.comments.length, 0, 'a screen from a run that could not be carried out asks nobody to judge it');
+  close(b);
+});
+
 // ---------------------------------------------------------------- and onto the ticket, exactly once
 
 test('a captured screen is posted to the goal’s ticket once, and never a second time on a re-read', async () => {

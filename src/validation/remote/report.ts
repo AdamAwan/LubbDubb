@@ -303,6 +303,14 @@ function ranUnder(instrument: FoldInput['instrument'], area: string): string {
   return `\`${area}\``;
 }
 
+/** A `screenshot`-only check the agent reported `blocked`: no instrument folded it, so its own rows say so here. */
+export function foldScreenBlocked(checkId: string, report: RunReport): RowOutcome | null {
+  const mine = (report.tests ?? []).filter((test) => test.selector === checkId);
+  const detail = reportedBlocked(mine, ranUnder('agent', checkId));
+  if (detail === null) return null;
+  return { outcome: 'blocked', reportedBlocked: true, detail, executed: 0, retries: 0, durationMs: null };
+}
+
 /** The agent's own reason a row could not be carried out, or null where no test of it says `blocked`. */
 function reportedBlocked(mine: readonly ReportTest[], ran: string): string | null {
   if (!mine.some((test) => test.status === 'blocked')) return null;
@@ -343,7 +351,7 @@ function captureFault(name: string): string | null {
 }
 
 /** A screen the run handed back for one check, or why there is nothing to look at. */
-type FoldedCapture = { ok: true; capture: string } | { ok: false; detail: string };
+export type FoldedCapture = { ok: true; capture: string } | { ok: false; detail: string };
 
 /**
  * The screen a `screenshot` step handed back, out of the report and out of nothing else — the same

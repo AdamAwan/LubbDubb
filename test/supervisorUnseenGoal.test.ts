@@ -66,3 +66,23 @@ test('a goal born before the world snapshot lists its issue waits, queued, until
   assert.match(brain.turns[0]!.message, /Run sources proof on real Claude/);
   assert.deepEqual(system.store.supervisor.undeliveredEvents(GOAL), []);
 });
+
+test('a snapshot taken after the goal was born and still not listing it does not hold it', async () => {
+  const brain = new ScriptedBrain(async (_input, call) => {
+    await call('hold', { reason: 'reading the ticket' });
+  });
+  const system = buildSystem(loadConfig({ dbPath: ':memory:' }), {
+    worktrees: new FakeWorktreeManager(),
+    supervisorBrain: brain,
+  });
+  system.supervisor.events.enqueue({
+    goal: GOAL,
+    kind: 'operator_answered',
+    summary: 'note: an item the world will never list',
+    dedupeKey: 'instruction:2',
+  });
+  system.store.world.setWorldBaseline(world([issue(5)], new Date(Date.now() + 60_000).toISOString()));
+  await wake(system);
+
+  assert.equal(brain.turns.length, 1, 'a fresh world that leaves it out is no reason to wait for good');
+});

@@ -9,14 +9,24 @@ export function isIssueGoal(deps: Pick<SupervisorDeps, 'store'>, goal: number): 
   return !isReserved(goal) && !isModuleKey(goal) && !isFeature(deps, goal);
 }
 
-/** Holds the wake of a goal whose issue the world baseline does not list, with one `refused` row until it wakes. */
+/** The issues a world baseline lists, and when it was taken. */
+export interface ListedIssues {
+  takenAt: number;
+  issues: ReadonlySet<number>;
+}
+
+/**
+ * Holds the wake of a goal whose issue a baseline taken before the goal's birth does not list, with one
+ * `refused` row until it wakes.
+ */
 export class UnseenGoals {
   private readonly held = new Set<number>();
 
   constructor(private readonly deps: Pick<SupervisorDeps, 'store' | 'feed'>) {}
 
-  holds(goal: number, listed: ReadonlySet<number> | null): boolean {
-    if (listed === null || listed.has(goal) || !isIssueGoal(this.deps, goal)) {
+  holds(goal: number, bornAt: string, listed: ListedIssues | null): boolean {
+    const seen = listed === null || listed.issues.has(goal) || listed.takenAt >= Date.parse(bornAt);
+    if (seen || !isIssueGoal(this.deps, goal)) {
       this.held.delete(goal);
       return false;
     }

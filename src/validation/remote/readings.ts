@@ -12,7 +12,15 @@ import { demandsProof } from '../report.js';
 import { validationGoalDir } from '../resources.js';
 import { handsBackAScreen, stepArea, stepDriven, stepScript } from '../steps.js';
 import { remoteValidationRunDir } from './origin.js';
-import { foldCapture, foldRowOutcome, parseRunReport, type RowOutcome, type RunReport } from './report.js';
+import {
+  foldCapture,
+  foldRowOutcome,
+  foldScreenBlocked,
+  parseRunReport,
+  type FoldedCapture,
+  type RowOutcome,
+  type RunReport,
+} from './report.js';
 import { atCommand } from '../../environments/readingExtensions.js';
 import { noteFailedReading } from '../sendBack.js';
 
@@ -268,7 +276,8 @@ export class RemoteReadingDesk {
     };
     const found = foldCapture(check.id, report);
     const kept = found.ok ? await this.keepCapture(run, check.id, found.capture) : found;
-    if (asserted?.reportedBlocked === true) return stillBlocked(asserted, kept);
+    const blocked = asserted === null ? foldScreenBlocked(check.id, report) : asserted;
+    if (blocked?.reportedBlocked === true) return stillBlocked(blocked, kept);
     if (!kept.ok) return noScreen(base, asserted, kept.detail);
     const waiting = `A screen was handed back for somebody to look at: \`${kept.capture}\`.`;
     if (asserted?.outcome === 'failed')
@@ -306,11 +315,7 @@ export class RemoteReadingDesk {
    * A copy that fails is not swallowed: it comes back as the row's own `blocked` reason, which is
    * where an operator reads it, rather than into the error log where nothing connects it to a check.
    */
-  private async keepCapture(
-    run: RemoteRun,
-    checkId: string,
-    name: string,
-  ): Promise<{ ok: true; capture: string } | { ok: false; detail: string }> {
+  private async keepCapture(run: RemoteRun, checkId: string, name: string): Promise<FoldedCapture> {
     const from = join(this.artefactsDir(run), name);
     const capture = `capture-${slug(checkId)}-${slug(run.id)}${slug(extname(name))}`;
     try {
@@ -550,8 +555,8 @@ function slug(raw: string): string {
 }
 
 /** A row the agent reported `blocked` keeps that outcome, and any screen it handed back rides beside it. */
-function stillBlocked(asserted: RowOutcome, kept: { ok: true; capture: string } | { ok: false }): RowOutcome {
-  if (!kept.ok) return asserted;
+function stillBlocked(asserted: RowOutcome, kept: FoldedCapture): RowOutcome {
+  if (!kept.ok) return { ...asserted, detail: joined(asserted.detail, kept.detail) };
   return {
     ...asserted,
     capture: kept.capture,

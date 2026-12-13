@@ -1724,7 +1724,9 @@ Four rules decide what such a row comes back as, and each is one this design alr
   back is the whole of what the step is for, so a `passed` there would be green about something else.
 - **A row the agent reported `blocked` stays `blocked`.** The agent said it could not carry the
   check out, so there is nothing for a person to judge: the screen, if one came back, is still kept on
-  the reading and named in the detail, and the outcome is unchanged. A blocked row writes nothing on
+  the reading and named in the detail (or why it was refused), and the outcome is unchanged; it is
+  never posted to the ticket as a screen waiting to be judged. This holds for a check whose only step
+  is a `screenshot` too, which no instrument folds. A blocked row writes nothing on
   the check, so it stays `unrun` and can be claimed again. Only the explicit word does this — a screen
   row reported `skipped` with a `capture`, as the screens brief asks, is still `captured`.
 - **Otherwise the row is `captured`** — never `passed`. `RemoteRowOutcome` has that value beside
