@@ -11,7 +11,7 @@ import type { RemoteRowOutcome } from '../../types.js';
 interface ReportTest {
   /** The area this test belongs to. It is compared against the area a check's `suite` step names and nothing else. */
   selector: string;
-  status: 'passed' | 'failed' | 'skipped';
+  status: 'passed' | 'failed' | 'blocked' | 'skipped';
   retries: number;
   durationMs: number | null;
   /** What the runner said about a test that did not run — a failed dependency, most of all. */
@@ -46,6 +46,8 @@ export interface RowOutcome {
    * `screenshot` step did not produce, which is almost all of them.
    */
   capture?: string;
+  /** The agent said in so many words that it could not carry this row out, so no screen makes it `captured`. */
+  reportedBlocked?: true;
 }
 
 /**
@@ -58,6 +60,7 @@ function statusOf(raw: string): ReportTest['status'] {
   if (word === 'passed' || word === 'pass' || word === 'ok' || word === 'expected') return 'passed';
   if (word === 'failed' || word === 'fail' || word === 'unexpected' || word === 'timedout' || word === 'error')
     return 'failed';
+  if (word === 'blocked') return 'blocked';
   return 'skipped';
 }
 
@@ -151,7 +154,7 @@ interface FoldInput {
  * invocation carries many rows and one code, so anything inferred from it is guaranteed to be wrong
  * for some row.
  *
- * The order the four arms are tried in is load-bearing:
+ * The order the arms are tried in is load-bearing:
  *
  * - a report nobody could read learns nothing, so every row through it is `blocked`;
  * - a selector the report names **no test** under is `blocked` and never `passed` — with generated
@@ -163,18 +166,15 @@ interface FoldInput {
  * - a test that genuinely **failed** is a failure, and it is a failure whatever else the row did.
  *   A narrowed run is a run that verified less than it claimed; it is not a reason to withhold a
  *   red the deployed product actually earned;
+ * - a test the agent reported **`blocked`** is `blocked` with the agent's own notes, so the row goes
+ *   back to be run rather than reading as a skip;
  * - and only then the narrowing case: fewer tests ran than the pre-flight matched — a focus marker,
  *   a filter, or the tests a failed auth-setup project was holding up. That is `blocked`, **never
  *   `failed`**, and only the report distinguishes it.
  */
 export function foldRowOutcome(input: FoldInput): RowOutcome {
   const { environment, area, matched, report, instrument } = input;
-  const ran =
-    instrument === 'script'
-      ? `the one-off script for \`${area}\``
-      : instrument === 'agent'
-        ? `the browser steps of \`${area}\``
-        : `\`${area}\``;
+  const ran = ranUnder(instrument, area);
   if (report.tests === null)
     return {
       outcome: 'blocked',
@@ -187,7 +187,7 @@ export function foldRowOutcome(input: FoldInput): RowOutcome {
     };
 
   const mine = report.tests.filter((test) => test.selector === area);
-  const executed = mine.filter((test) => test.status !== 'skipped').length;
+  const executed = mine.filter((test) => test.status === 'passed' || test.status === 'failed').length;
   const retries = mine.reduce((sum, test) => sum + test.retries, 0);
   const durationMs = mine.some((test) => test.durationMs !== null)
     ? mine.reduce((sum, test) => sum + (test.durationMs ?? 0), 0)
@@ -210,6 +210,9 @@ export function foldRowOutcome(input: FoldInput): RowOutcome {
         `did not pass${retried(retries)}.`,
       ...measured,
     };
+
+  const blocked = reportedBlocked(mine, ran);
+  if (blocked !== null) return { outcome: 'blocked', reportedBlocked: true, detail: blocked, ...measured };
 
   if (matched !== null && executed < matched)
     return {
@@ -282,7 +285,7 @@ function unnamed(area: string, tests: readonly ReportTest[]): string {
 function silentRow(instrument: 'script' | 'agent', checkId: string, tests: readonly ReportTest[]): string {
   const elsewhere =
     tests.length === 0 ? '' : ` The report holds ${count(tests.length, 'other test')}, none of them its.`;
-  const who = instrument === 'script' ? `the one-off script for \`${checkId}\`` : `the browser steps of \`${checkId}\``;
+  const who = ranUnder(instrument, checkId);
   const same =
     instrument === 'script'
       ? 'a script that fell over before it asserted and one that asserted and passed look identical from here'
@@ -294,13 +297,39 @@ function silentRow(instrument: 'script' | 'agent', checkId: string, tests: reado
   );
 }
 
+function ranUnder(instrument: FoldInput['instrument'], area: string): string {
+  if (instrument === 'script') return `the one-off script for \`${area}\``;
+  if (instrument === 'agent') return `the browser steps of \`${area}\``;
+  return `\`${area}\``;
+}
+
+/** A `screenshot`-only check the agent reported `blocked`: no instrument folded it, so its own rows say so here. */
+export function foldScreenBlocked(checkId: string, report: RunReport): RowOutcome | null {
+  const mine = (report.tests ?? []).filter((test) => test.selector === checkId);
+  const detail = reportedBlocked(mine, ranUnder('agent', checkId));
+  if (detail === null) return null;
+  return { outcome: 'blocked', reportedBlocked: true, detail, executed: 0, retries: 0, durationMs: null };
+}
+
+/** The agent's own reason a row could not be carried out, or null where no test of it says `blocked`. */
+function reportedBlocked(mine: readonly ReportTest[], ran: string): string | null {
+  if (!mine.some((test) => test.status === 'blocked')) return null;
+  const reasons = notesOf(mine, 'blocked');
+  const notes = reasons.length === 0 ? 'it gave no reason' : reasons.join('; ');
+  return `${ran} reported it could not be carried out — ${notes}. Nothing was learned about this row, so it goes back to be run.`;
+}
+
 /** A retried pass **is a pass**, and the row records that it was retried. Retry policy is the project's. */
 function retried(retries: number): string {
   return retries === 0 ? '' : `, after ${count(retries, 'retry', 'retries')}`;
 }
 
+function notesOf(mine: readonly ReportTest[], status: ReportTest['status']): string[] {
+  return [...new Set(mine.flatMap((t) => (t.status === status && t.note !== null ? [t.note] : [])))];
+}
+
 function skips(mine: readonly ReportTest[]): string {
-  const notes = [...new Set(mine.filter((t) => t.status === 'skipped' && t.note !== null).map((t) => t.note))];
+  const notes = notesOf(mine, 'skipped');
   return notes.length === 0 ? '' : ` — ${notes.join('; ')}`;
 }
 
@@ -322,7 +351,7 @@ function captureFault(name: string): string | null {
 }
 
 /** A screen the run handed back for one check, or why there is nothing to look at. */
-type FoldedCapture = { ok: true; capture: string } | { ok: false; detail: string };
+export type FoldedCapture = { ok: true; capture: string } | { ok: false; detail: string };
 
 /**
  * The screen a `screenshot` step handed back, out of the report and out of nothing else — the same

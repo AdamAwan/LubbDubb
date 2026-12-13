@@ -12,7 +12,15 @@ import { demandsProof } from '../report.js';
 import { validationGoalDir } from '../resources.js';
 import { handsBackAScreen, stepArea, stepDriven, stepScript } from '../steps.js';
 import { remoteValidationRunDir } from './origin.js';
-import { foldCapture, foldRowOutcome, parseRunReport, type RowOutcome, type RunReport } from './report.js';
+import {
+  foldCapture,
+  foldRowOutcome,
+  foldScreenBlocked,
+  parseRunReport,
+  type FoldedCapture,
+  type RowOutcome,
+  type RunReport,
+} from './report.js';
 import { atCommand } from '../../environments/readingExtensions.js';
 import { noteFailedReading } from '../sendBack.js';
 
@@ -247,6 +255,8 @@ export class RemoteReadingDesk {
    *   screen back is the whole of what a `screenshot` step is for, so a run that came back without
    *   one has not carried the check out — and a `passed` here would be green about something else,
    *   which is the thing this reading exists to refuse.
+   * - **A row the agent reported `blocked` stays `blocked`**, with any screen it handed back beside it:
+   *   the agent said it could not carry the check out, so there is nothing for a person to judge.
    * - **Otherwise the row is `captured`**, never `passed`: nobody has looked yet, and a result is
    *   declared and never derived. → docs/spec/validation.md#states
    */
@@ -266,10 +276,9 @@ export class RemoteReadingDesk {
     };
     const found = foldCapture(check.id, report);
     const kept = found.ok ? await this.keepCapture(run, check.id, found.capture) : found;
-    if (!kept.ok) {
-      if (asserted?.outcome === 'failed') return { ...asserted, detail: joined(asserted.detail, kept.detail) };
-      return { ...base, outcome: 'blocked', detail: joined(asserted?.detail ?? null, kept.detail) };
-    }
+    const blocked = asserted === null ? foldScreenBlocked(check.id, report) : asserted;
+    if (blocked?.reportedBlocked === true) return stillBlocked(blocked, kept);
+    if (!kept.ok) return noScreen(base, asserted, kept.detail);
     const waiting = `A screen was handed back for somebody to look at: \`${kept.capture}\`.`;
     if (asserted?.outcome === 'failed')
       return { ...asserted, capture: kept.capture, detail: joined(asserted.detail, waiting) };
@@ -306,11 +315,7 @@ export class RemoteReadingDesk {
    * A copy that fails is not swallowed: it comes back as the row's own `blocked` reason, which is
    * where an operator reads it, rather than into the error log where nothing connects it to a check.
    */
-  private async keepCapture(
-    run: RemoteRun,
-    checkId: string,
-    name: string,
-  ): Promise<{ ok: true; capture: string } | { ok: false; detail: string }> {
+  private async keepCapture(run: RemoteRun, checkId: string, name: string): Promise<FoldedCapture> {
     const from = join(this.artefactsDir(run), name);
     const capture = `capture-${slug(checkId)}-${slug(run.id)}${slug(extname(name))}`;
     try {
@@ -547,4 +552,20 @@ function short(sha: string | null): string {
 /** A name the harness wrote, made safe for a directory it also holds resources in. */
 function slug(raw: string): string {
   return raw.replace(/[^A-Za-z0-9._-]+/g, '-');
+}
+
+/** A row the agent reported `blocked` keeps that outcome, and any screen it handed back rides beside it. */
+function stillBlocked(asserted: RowOutcome, kept: FoldedCapture): RowOutcome {
+  if (!kept.ok) return { ...asserted, detail: joined(asserted.detail, kept.detail) };
+  return {
+    ...asserted,
+    capture: kept.capture,
+    detail: joined(asserted.detail, `A screen was handed back: \`${kept.capture}\`.`),
+  };
+}
+
+/** A screen that never arrived: a red the product earned stays red, and anything else is `blocked`. */
+function noScreen(base: RowOutcome, asserted: RowOutcome | null, detail: string): RowOutcome {
+  if (asserted?.outcome === 'failed') return { ...asserted, detail: joined(asserted.detail, detail) };
+  return { ...base, outcome: 'blocked', detail: joined(asserted?.detail ?? null, detail) };
 }

@@ -58,6 +58,7 @@ principle is a rule rather than a preference.
 - **The harness never generates or infers a tenant identifier.** A missing tenant is `blocked` naming the command or variable; an invented one is reaped within the hour and presents as mysterious mass failure. → [§](#tenants) · `test/remoteValidationTenants.test.ts`
 - **A reseed that launched marks its tenant `halfSeeded` on the tenant's own row until a reseed finishes, and that is a qualifier on every reading, never a block or a fourth outcome.** Only a successful reseed stamps its age, so without it the gate draws the last good age beside a half-wiped tenant and its red rows read as the code's fault; read off the per-environment preparation row instead, the next press clears it with nothing repaired. → [§](#a-reseed-that-did-not-finish) · `test/remoteValidationTenants.test.ts`
 - **The runner's report is the only source of row outcomes; the exit code is never read, and a selector matching no test is `blocked`, never `passed`.** One invocation carries many rows and one exit code. → [§](#the-report-is-the-only-source-of-row-outcomes) · `test/remoteValidationReadings.test.ts`
+- **A row the agent reports `blocked` stays `blocked`, with its note in the detail; a screen on it is kept and never makes it `captured`.** Read as a skip, it came back `captured` with its reason lost, and the check could not be claimed again. → [§](#a-screen-from-the-sheets-own-run) · `test/remoteValidationCapture.test.ts`
 - **If the deployed sha moved during a run, a failure is `blocked` and a pass is still a pass, with both commits recorded.** A run against a changing build cannot support a claim the product is broken. → [§](#the-environment-moved-asymmetry) · `test/remoteValidationReadings.test.ts`
 - **A run writes on a check only where it is `unrun` or carries this instrument's own reading, and a `blocked` row writes nothing.** Overwriting a person's or another instrument's reading is the harness deciding it knows better. → [§](#what-a-spec-reading-is-worth) · `test/remoteValidationReadings.test.ts`
 - **A failed row is never a shortfall, an issue verdict, a `WorldEvent` or a `watch_readings` row.** A shortfall or a world event un-parks the delivered goal and hands its work back to the fleet. → [§](#what-a-finding-does-and-what-it-must-never-do) · `test/remoteValidationReadings.test.ts`
@@ -1035,6 +1036,11 @@ to be wrong for some row. From the report, and from nothing else:
   the contract asks for them explicitly, below, and where they are missing the zero-match arm names a
   failure under another selector rather than a renamed area, because that is the only evidence of a
   dependency the harness has. The harness cannot know a suite's dependency graph and does not try to.
+- a test the agent reports **`blocked`** — it could not carry the row out: the page never loaded,
+  the tenant held nothing to act on — is `blocked`, with the de-duplicated `note`s of its blocked
+  tests as the reason, or _it gave no reason_ where there are none. It counts as nothing executed,
+  and it is tried directly after the failed arm, so a genuine red still wins and the agent's own
+  words win over the narrowing arm's.
 - a row carrying a **`capture`** hands a screen back rather than asserting: it is `captured`, and a
   check that asked for one and got none is `blocked`.
   → [A screen from the sheet's own run](#a-screen-from-the-sheets-own-run)
@@ -1047,7 +1053,8 @@ to be wrong for some row. From the report, and from nothing else:
 `validate.state.run`'s arrangement one subsystem over, and for the governing principle's reason. It
 is a JSON list of the tests that ran, or an object carrying one under `tests`; each entry names its
 `selector` — the area, compared against the one the check's `suite` step names and nothing else — and its `status`,
-and may carry `retries`, `durationMs` and a `note`.
+and may carry `retries`, `durationMs` and a `note`. The statuses are `passed`, `failed`, `blocked`
+and `skipped`; `executed` counts only `passed` and `failed`, and a `blocked` row's `note` says why.
 
 **Every requested selector appears in it, including the ones nothing ran under.** A selector whose
 tests never ran because a dependency failed must appear as a `skipped` row whose `note` names the
@@ -1065,7 +1072,8 @@ The shape is appended to the run's prompt in `briefing`, so the agent knows whic
 **The order the arms are tried in is load-bearing**, and it is `foldRowOutcome`'s own doc comment:
 a report nobody could read blocks every row through it; a selector the report names **no test**
 under is `blocked`; a test that genuinely **failed** is a failure whatever else the row did — a
-narrowed run is not a reason to withhold a red the deployed product actually earned; and only then
+narrowed run is not a reason to withhold a red the deployed product actually earned; a test the
+agent reported **`blocked`** is `blocked` in its own words; and only then
 the narrowing case, `blocked` and never `failed`. A row whose `matched` is zero or absent is
 `blocked` too, because a row whose selector matched nothing is never a pass — and **absent** now
 means _the listing has not been taken for this row yet_, which blocks through the same arm it always
@@ -1708,12 +1716,19 @@ hands a screen back is recorded `agent` — the fleet took the picture — and a
 asserts keeps the assertion's own word. Reading the capture as an instrument would fold the two the
 design keeps apart, by the far door.
 
-Three rules decide what such a row comes back as, and each is one this design already holds:
+Four rules decide what such a row comes back as, and each is one this design already holds:
 
 - **A red the product earned is never withheld.** A row whose assertion failed stays `failed`, and
   the screen rides it as evidence for the failure.
 - **A screen that never arrived is `blocked`, even where the assertion passed.** Handing the screen
   back is the whole of what the step is for, so a `passed` there would be green about something else.
+- **A row the agent reported `blocked` stays `blocked`.** The agent said it could not carry the
+  check out, so there is nothing for a person to judge: the screen, if one came back, is still kept on
+  the reading and named in the detail (or why it was refused), and the outcome is unchanged; it is
+  never posted to the ticket as a screen waiting to be judged. This holds for a check whose only step
+  is a `screenshot` too, which no instrument folds. A blocked row writes nothing on
+  the check, so it stays `unrun` and can be claimed again. Only the explicit word does this — a screen
+  row reported `skipped` with a `capture`, as the screens brief asks, is still `captured`.
 - **Otherwise the row is `captured`** — never `passed`. `RemoteRowOutcome` has that value beside
   `passed`, `failed` and `blocked`; it needs no migration. It is counted apart from both on the
   Environments card's fold line: a captured row is neither a red somebody must act on nor a row

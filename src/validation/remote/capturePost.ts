@@ -41,7 +41,7 @@ export function postableCaptures(input: {
   const titles = new Map(input.rows.map((row) => [`${row.goalRef} ${row.environment} ${row.rowId}`, row.title]));
   const out: PostableCapture[] = [];
   for (const reading of input.readings) {
-    if (reading.capture === null || reading.runId === null) continue;
+    if (reading.capture === null || reading.runId === null || reading.outcome === 'blocked') continue;
     if (already.has(`${reading.runId} ${reading.rowId}`)) continue;
     already.add(`${reading.runId} ${reading.rowId}`);
     out.push({

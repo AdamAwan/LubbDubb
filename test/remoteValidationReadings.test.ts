@@ -405,6 +405,22 @@ test('tests skipped because a dependency failed are blocked, never failed', asyn
   }
 });
 
+test('a row the agent reported blocked with no note is blocked, and says it gave no reason', async () => {
+  const b = bench();
+  try {
+    const runId = seed(b, [{ check: CHECK, area: AREA, matched: 1 }]);
+    await settle(b, runId, report(b, [{ selector: AREA, status: 'blocked' }]));
+
+    const read = reading(b, CHECK.id);
+    assert.equal(read.outcome, 'blocked', 'an explicit blocked is never read as a skip');
+    assert.equal(read.executed, 0, 'a blocked row ran nothing');
+    assert.match(read.detail ?? '', /it gave no reason/);
+    assert.equal(b.sys.store.validation.listValidationChecks('issue:12')[0]?.state, 'unrun');
+  } finally {
+    b.close();
+  }
+});
+
 test('a report that omits the tests a failed dependency held names that failure, not a renamed area', async () => {
   // A runner mapping its own report one-to-one drops the projects it never reached rather than
   // reporting them skipped, so this arrives at the zero-match arm rather than the narrowing one.
