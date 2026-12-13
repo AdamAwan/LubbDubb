@@ -29,6 +29,7 @@ import { forwardUnhandled } from './module/questions.js';
 import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { catchStranded, unsignedPlanId } from './stranded.js';
+import { UnseenGoals } from './unseenGoals.js';
 
 // → docs/spec/supervisor.md#the-wake
 
@@ -69,7 +70,11 @@ export class SupervisorDesk {
   private timer: NodeJS.Timeout | null = null;
   private stopped = false;
 
-  constructor(private readonly d: DeskDeps) {}
+  private readonly unseen: UnseenGoals;
+
+  constructor(private readonly d: DeskDeps) {
+    this.unseen = new UnseenGoals(d.deps);
+  }
 
   private get on(): boolean {
     return !this.stopped && this.d.deps.store.open;
@@ -146,6 +151,7 @@ export class SupervisorDesk {
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
     if (!supervisorOn(this.d.deps, goal)) return;
     if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
+    if (this.unseen.holds(goal)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
     if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
       this.holdForBudget(goal);

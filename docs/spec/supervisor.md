@@ -27,6 +27,7 @@ news about its goal, and costs nothing while asleep.
 - **The goal a supervisor acts on comes from its channel token, never from an argument** so one goal's supervisor cannot act on another's. → [§](#tools) · `test/supervisorWake.test.ts`
 - **A supervisor never edits files, and runs a script or a query only through its tools**, every run recorded ([source-reads](source-reads.md)); it reads and it chooses. → [§](#the-turn) · `test/supervisorRunner.test.ts`
 - **An event held for the next wake causes no wake**; it is claimed with the events of the next one. → [§](#events) · `test/standingReads.test.ts`
+- **No goal's supervisor wakes for an issue the world snapshot does not list** (once there is one); its events stay queued until a snapshot does. → [§](#the-wake) · `test/supervisorUnseenGoal.test.ts`
 - **Wakes are budgeted per goal and per fleet**, and a goal over either budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
 - **An open goal's supervisor never sleeps with nothing to wake it**: a clean wake that leaves none gets a safety-net timer, and a second in a row raises a card. → [§](#stranded) · `test/supervisorWake.test.ts`
 - **Nothing on a cycle's path waits for a wake**; a turn runs beside the cycle that started it, so a ten-minute turn never stalls the fleet. → [§](#the-wake) · `test/supervisorWake.test.ts`
@@ -167,6 +168,17 @@ outcome `unlaunched` rather than `failed`, and its `error` row names which of th
 underlying message for a launch config that could not be written. Each channel (`SupervisorChannel`
 and the workers' `McpBridgeServer`) makes its config folder again before every launch config it
 writes, so a folder removed under a running harness costs no wake.
+
+**A goal waits for the world.** A goal's supervisor reads its goal from the world baseline (the
+wake message, `goal_read`), but its birth needs no snapshot: an operator's note on an issue the
+harness has not yet seen creates it at once. So a goal whose issue the world baseline does not list
+does not wake; its events stay queued, one `refused` feed row says _wake held: #N is not in the
+world snapshot yet_, and no further one until it wakes. The first desk run after a snapshot that
+lists the issue wakes it. A snapshot that stops refreshing, as when the fleet is held by
+[orphaned runs](runtime.md#the-hold), therefore holds a new goal rather than waking it on a world
+that cannot answer what its ticket asks. A store with no baseline at all holds nothing: the
+baseline is persisted, so that is only a fresh store before its first world fetch. The fleet's, an
+environment's, a feature's and a module's supervisors are not held: none of them is a goal's issue.
 
 A wake runs beside the cycle that started it and is never awaited by it, and nothing a turn does can
 fail a cycle. On boot, a supervisor a crash left `waking` is set `idle` and every claimed but
