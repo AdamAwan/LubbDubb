@@ -25,7 +25,7 @@ and watch a product lives in that product's own repository.
 - **The concurrency cap and the pause flag are read by reference every cycle.** A snapshot taken at boot would ignore a runtime change until restart. → [§](#standing-invariants) · `test/runtimeControl.test.ts`
 - **Nothing side-effectful leaves the machine on the harness's own authority; the only standing authorities are a clicked stack landing and `sendPrRepliesWithoutApproval`.** Every other outbound act is a proposal put to the operator. → [§](#standing-invariants) · `test/outboundAuthority.test.ts`
 - **The dispatcher's output is validated against `ActionSchema` at the boundary, and anything that does not match is rejected and audited, never executed.** → [§](#standing-invariants) · _no test_
-- **At boot, orphaned agents are parked for an operator's verdict and every pulse is held until each is decided.** Nothing new is queued in front of work that was already in flight, and nothing is resumed or discarded on the harness's own say-so. → [§](#boot-sequence) · `test/crashRecovery.test.ts`
+- **At boot, orphaned agents are parked for an operator's verdict and every pulse is held until each is decided.** Nothing new is queued in front of work that was already in flight, and nothing is resumed or discarded on the harness's own say-so, except the agents a self-update interrupted, which come back by themselves. → [§](#boot-sequence) · `test/crashRecovery.test.ts`
 
 ## The problem v2 answers
 
@@ -109,7 +109,7 @@ action are written to the `decisions` table, so an idle cycle is as explainable 
 
 | Component           | Module                           | Responsibility                                                          |
 | ------------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| Composition root    | `src/system/system.ts`           | Wires every module through its interface; the only place they meet      |
+| Composition root    | `src/system/system*.ts`          | Wires every module through its interface; the only place they meet      |
 | Entry point         | `src/server/main.ts`             | Loads config, boots, parks orphaned agents, serves, shuts down cleanly  |
 | Config              | `src/config/config.ts`           | Defaults, file overrides, env overrides, path resolution                |
 | Store               | `src/store/store.ts`             | The only module that touches SQLite                                     |
@@ -177,7 +177,8 @@ owns it.
    `ActionSchema` is rejected and audited, never executed.
 4. **At most one code agent works a given branch.** Enforced by the origin gate, and — where origin
    does not determine branch — by an explicit branch gate.
-5. **At most one agent works a given origin.** `Store.findActiveTaskByOrigin` gates every dispatch.
+5. **At most one agent works a given origin.** `store.tasks.findActiveTaskByOrigin` (and, for a
+   standing job, `store.jobs.findStandingJobByOrigin`) gates every dispatch.
 6. **The concurrency cap and the pause flag are read by reference every cycle.** Runtime changes take
    effect on the next cycle without a restart.
 7. **Nothing side-effectful leaves the machine on the harness's own authority.** Every outbound act
@@ -199,29 +200,38 @@ owns it.
 
 ### Boot sequence
 
-`src/server/main.ts` performs exactly this order:
+`src/server/main.ts` performs this order:
 
 1. `loadDeploymentConfig()` — the entry point's loader, the one that reads `lubbdubb.config.json` and
    the env overrides ([configuration](configuration.md#two-loaders)).
    On the default `dbPath` with no v2 database yet, `adoptV1Database` then copies v1's file over and
    the config is started paused ([configuration](configuration.md#carried-over-on-first-boot)).
-2. `buildSystem(config)` — wires everything; opens the database and applies the schema + migrations.
-   On a carry-over boot, the upgrade intent copied from v1 is cleared before `restorePause`.
-3. `system.mcp.listen()`. A false return is a supported outcome: agents then run on the sentinels
-   alone.
+2. Load the project's extensions and resolve its project skills, then `buildSystem(config, …)` —
+   wires everything; opens the database and applies the schema + migrations.
+3. `system.mcp.listen()`, then the desktop channel and the supervisor channel. A false return from
+   the MCP server is a supported outcome: agents then run on the sentinels alone.
 4. `system.recovery.detect()` — parks every agent orphaned by the previous run for an operator's
    restore / requeue / remove verdict. It resumes nothing and discards nothing, and while any verdict
    is outstanding the harness holds every pulse, so nothing new is queued in front of work that was
    already in flight. See [runtime](runtime.md#crash-recovery).
 5. `buildApp(system)` and `app.listen({ port: config.port, host: config.host })` — loopback
-   (`127.0.0.1`) unless the operator overrode it ([http-api](http-api.md#authentication)).
-6. `harness.start()` (the heartbeat) and one immediate `harness.runCycle('boot')`.
-7. On a carry-over boot, `finishV1Carry` renames v1's file to a dated backup, which the pulse's
+   (`127.0.0.1`) unless the operator overrode it ([http-api](http-api.md#authentication)). The watchers
+   on both config files start, and the shutdown handlers are registered.
+6. On a carry-over boot, the upgrade intent copied from v1 is cleared; then `restorePause`.
+7. `settleRecovery`: after a self-update handoff, `settleUpgrade` restores the agents the upgrade
+   interrupted, the one resume the harness makes without a verdict, because the operator's upgrade
+   is what stopped them ([runtime](runtime.md#auto-restore-after-an-upgrade)); any other orphan stays
+   parked. The local run is resumed if it was told to come back, and the local queue's watchers start.
+8. `harness.start()` (the heartbeat) and one immediate `harness.runCycle('boot')`.
+9. On a carry-over boot, `finishV1Carry` renames v1's file to a dated backup, which the pulse's
    `v1BackupRetention` desk deletes a week later.
 
-Shutdown on `SIGINT`/`SIGTERM`: stop the heartbeat, `agents.interruptAll()` (interrupt, not kill, so
-the next boot can offer those agents for restore), close the MCP server, close the HTTP server, close
-the store, exit 0.
+Shutdown on `SIGINT`, `SIGTERM`, `SIGHUP` or `SIGBREAK`: stop the desks and the config watchers,
+`agents.interruptAll()` (interrupt, not kill, so the next boot can offer those agents for restore),
+stop the local run and the local queue's watchers, close the MCP server, the desktop and supervisor
+channels and the HTTP server, wait up to 10 s for the cycle in flight, close the store, and exit — 0,
+or `UPGRADE_EXIT_CODE` when an upgrade handoff is what shut it down
+([self-update](self-update.md#where-the-shutdown-handlers-are-registered)).
 
 ## The specification
 

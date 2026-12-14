@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stop hook: once per diff, names each owning spec the branch left unchanged, or asks to mark new spec text that is not built yet; always asks for a spec summary to the user.
+# Stop hook: once per diff, names each owning spec the branch left unchanged and each spec mention of code it removed, or asks to mark new spec text that is not built yet; always asks for a spec summary to the user.
 input=$(cat)
 case "$input" in *'"stop_hook_active":true'*|*'"stop_hook_active": true'*) exit 0 ;; esac
 command -v node >/dev/null 2>&1 || exit 0
@@ -18,6 +18,13 @@ spec=$(printf '%s\n' "$files" | grep -E '^docs/spec/')
 reason=$(printf '%s\n' "$files" | node --import tsx scripts/specMap.ts owners 2>/dev/null)
 if [ -z "$reason" ] && [ -z "$code" ] && [ -n "$spec" ] && ! git diff "$base" -- docs/spec | grep -E '^\+' | grep -qiE 'not (yet )?built'; then
   reason="This branch adds to docs/spec/ with no code change. If what it describes is not in the code yet, put a > **Not yet built:** marker at the top of the section (docs/README.md). If it only corrects the spec to match the code, say so in one line and stop."
+fi
+refs=$(node --import tsx scripts/specRefs.ts --base "$base" 2>/dev/null)
+if [ -n "$refs" ]; then
+  stale="These specs still name code this branch removed:
+$refs
+Update each mention, or say why it stays."
+  reason=$(printf '%s\n\n%s' "$reason" "$stale" | sed '/./,$!d')
 fi
 summary="tell the user, in a line or two, which specs this branch updated and what changed in each, or why none needed to."
 if [ -n "$reason" ]; then reason="$reason

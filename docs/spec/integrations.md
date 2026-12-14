@@ -19,7 +19,7 @@ providers selected in config. Swapping a provider is a config change, not a code
 - **Every provider the registry can build has an entry in `VIEWER_SCOPED`** — a provider without one defaults to unfiltered and silently drops that fleet's output from the pool. → [§](#what-a-snapshot-is-scoped-to) · `test/poolThroughputSection.test.ts`
 - **The closed-PR sweep mark moves only forward, only after a read the provider answered, and never shortens the window** — a mark ahead of a failed read puts every close it missed out of reach for good. → [§](#the-closed-pull-request-read) · `test/closedPrs.test.ts`
 - **A provider snapshot failure serves the last slice a successful read produced, marked `stale`; with no successful read yet it rejects** rather than presenting an empty world in which every PR looks closed. → [§](#snapshot-failures) · `test/githubIntegration.test.ts`
-- **A routed outbound act with no capable integration throws, except `updatePrBranch`, `linkWorkItem` and `requeueCiCheck`, which answer `ok: false`** because each has another way to get done or nothing to do. → [§](#compositeconnector) · `test/integrations.test.ts`
+- **A routed outbound act with no capable integration throws, except `updatePrBranch`, `linkWorkItem`, `requeueCiCheck` and `claimBotPr`, which answer `ok: false`** because each has another way to get done or nothing to do. → [§](#compositeconnector) · `test/integrations.test.ts`
 - **Every piece of outbound prose is signed in `CompositeConnector.signed`, and no act is** — signing at the seam covers surfaces added later, and the sign-off is unconditional, not a config key. → [§](#signing-what-the-harness-says) · `test/signOff.test.ts`
 - **Bodies are written in Markdown and converted to HTML only at the composite's door, with markup arriving in a body escaped as content** — converting elsewhere posts a wall of punctuation, and passing markup through opens agent prose to injection. → [§](#markdown-or-html) · `test/markdownToHtml.test.ts`
 - **A ticket search by key that fails throws; a provider never answers "nothing found" for a search it could not make.** → [§](#finding-a-ticket-by-a-search-key) · `test/githubIntegration.test.ts`
@@ -278,7 +278,7 @@ that is precisely why it is its own capability rather than a widening of `snapsh
 _the world the harness acts on_, and that is open items by definition — a rule that could see a closed
 one would eventually act on it. This reads history for [the ticket mirror](store.md#the-ticket-mirror),
 and it is narrowed **exactly as each provider's own open listing is**: `workItemTag` and
-`workItemAssignedTo` on Azure, nothing on GitHub. The mirror therefore always holds the population the
+`assignedTo` on Azure, nothing on GitHub. The mirror therefore always holds the population the
 harness works, never a wider one — and on GitHub, where there is no issue-side assignee filter
 ([the `github` provider](#the-github-provider)), "the assignment filter" is the whole repository, which
 is the honest answer rather than a second, quieter filter invented for this feature.
@@ -425,7 +425,7 @@ Implements both seams:
 - **Reads** — fans `snapshot()` out across integrations (in parallel) and merges the slices,
   stamping `takenAt` from an injectable clock.
 - **Outbound** — routes each action to the **first** integration that can handle it, by type guard.
-  No handler throws a clear message naming the missing capability — with **three deliberate
+  No handler throws a clear message naming the missing capability — with **four deliberate
   exceptions**.
   `updatePrBranch` answers `{ok: false}` instead: it is the outbound act with a second way to get
   done (the code agent the rule falls back to), so a provider without the endpoint is a configuration
@@ -439,6 +439,8 @@ Implements both seams:
   dispatches a code agent for the gate when the write is unavailable, so a provider without the operation — GitHub, which has no expired-policy state to
   begin with — is a configuration rather than a fault.
   → [execution](execution.md#requeue_ci_check--the-expired-build-without-an-agent)
+  `claimBotPr` is the fourth: it is not on `ActionSink`, and a deployment with no provider that can
+  claim a bot pull request has nothing to claim. → [bot-prs](bot-prs.md)
 - **`resolveRefUrl(ref)`** — the first `RefResolvable`, or `null`.
 - **`listTicketHistory(since)`** — the first `TicketHistoryCapable`, or `[]`. The **second** routed
   read that answers rather than throwing, for `readCiFailureEvidence`'s reason: the mirror it fills is
@@ -631,16 +633,18 @@ file that imports octokit. Tests inject a scripted fake `GitHubApi` — **no net
 
 The field-mapping logic is exported as **pure functions** and tested directly:
 
-| Function                                    | Does                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `aggregateCiStatus(checkRuns, status)`      | Folds check runs and the combined status into one `CiStatus`.                                     |
-| `computeApproved(reviews)`                  | Folds reviews into a single approval flag.                                                        |
-| `buildUnresolvedComments(comments, viewer)` | Threads review comments and marks the ones the viewer has **replied** to as handled.              |
-| `normalizeMergeState(state)`                | GitHub `mergeable_state` → `MergeableState`; `draft` → `blocked`, as Azure reads `isDraft`.       |
-| `mapClosedPull(p)`                          | A closed PR in domain shape.                                                                      |
-| `linkedPrFromTimeline(events)`              | The last PR in this repository to cross-reference an issue. No open/merged filter — hence sticky. |
-| `viewerAddedLabels(events, viewer, labels)` | Labels the viewer added, from `labeled`/`unlabeled` timeline events.                              |
-| `githubRefUrl(owner, repo, ref)`            | Canonical web URL for a ref, or null.                                                             |
+| Function                                            | Does                                                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `aggregateCiStatus(checkRuns, status)`              | Folds check runs and the combined status into one `CiStatus`.                                                  |
+| `computeApproved(reviews)`                          | Folds reviews into a single approval flag.                                                                     |
+| `buildReviewThreads(comments, threads, ourReplies)` | Threads review comments; resolution from the GraphQL threads, `answered`/`ours` from the fleet's sent replies. |
+| `mapClosedPull(p)`                                  | A closed PR in domain shape.                                                                                   |
+| `linkedPrFromTimeline(events)`                      | The last PR in this repository to cross-reference an issue. No open/merged filter — hence sticky.              |
+| `viewerAddedLabels(events, viewer, labels)`         | Labels the viewer added, from `labeled`/`unlabeled` timeline events.                                           |
+| `githubRefUrl(owner, repo, ref)`                    | Canonical web URL for a ref, or null.                                                                          |
+
+`normalizeMergeState` (GitHub `mergeable_state` → `MergeableState`; `draft` → `blocked`, as Azure reads
+`isDraft`) is private to `sourceControl.ts` and tested through the snapshot.
 
 Behaviour worth knowing:
 
@@ -725,7 +729,7 @@ only code that touches the network _and_ resolves auth, and scripted fakes in te
 (`test/azureDevOpsIntegration.test.ts`).
 
 Pure mapping functions: `aggregatePolicyCiStatus`, `computeApproved` (reviewer votes),
-`normalizeMergeState` (`mergeStatus` + `isDraft`), `mergeableFromStatus`, `buildUnresolvedComments`
+`normalizeMergeState` (`mergeStatus` + `isDraft`), `mergeableFromStatus`, `buildReviewThreads`
 (thread → comment folding), `stripRef`, `mergeStrategyFor`, `mapClosedPull`, `parseTags`,
 `viewerAddedTags`, `normalizeState`, `buildOpenWorkItemQuery`.
 
@@ -797,7 +801,7 @@ Behaviour worth knowing:
   → [execution](execution.md#requeue_ci_check--the-expired-build-without-an-agent)
 - **Resolving a thread is a PATCH on the thread with `status: 'fixed'`**, not a write on a comment:
   Azure's resolution verdict lives on the thread, and `fixed` is one of the four statuses the resolved
-  arm of `buildUnresolvedComments` already reads — so a thread the harness resolves settles on the
+  arm of `buildReviewThreads` already reads — so a thread the harness resolves settles on the
   next poll exactly as one a reviewer closed themselves. `commentId` carries the **thread** id here,
   as it does for a reply.
 - **Merging is Azure "complete PR"**, which needs the head commit. The provider caches each PR's
@@ -1097,8 +1101,8 @@ can. Four things do that, and they are read in this order.
 
 - **The per-entity fan-out is skipped entirely when nothing moved.** ETags make an unchanged
   response free against the _rate limit_; they do not make it free of a round trip, and at a
-  thirty-second heartbeat the six-per-PR fan-out is latency the pulse cannot absorb. So the hydrated
-  `PullRequest` / `Issue` is cached by entity number beside a **change token** read off the list
+  thirty-second heartbeat the six-per-PR fan-out is latency the pulse cannot absorb. So each entity's
+  hydration is cached by entity number beside a **change token** read off the list
   payload (`hydrationCache.ts`), and a snapshot that finds the token unmoved reuses it and issues no
   request for that entity. A quiet pulse collapses to the two list reads.
 
