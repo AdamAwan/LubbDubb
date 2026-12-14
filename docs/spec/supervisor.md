@@ -208,7 +208,9 @@ one the harness raised about it (`not_waking`, `stranded`, `shelved`), which ask
 behalf, so a desk's card is never taken for the supervisor's own ask. An `ask_operator` or
 `open_conversation` the previous wake had refused, and did not make good later in that wake, is
 listed as _Not asked_ with the refusal: a refused ask raised nothing, and the next wake says so
-whatever the notes from the last one claim (`refusedAsks`, `src/supervisor/wakeCards.ts`).
+whatever the notes from the last one claim (`refusedAsks`, `src/supervisor/wakeCards.ts`). A reserved
+supervisor's rows have no goal, so for the fleet's and the environment's it reads them through their
+wakes ([feed](feed.md#streaming)).
 
 **The worktree slots, read as the wake starts.** Where the goal's menu offers a move or a pick is
 waiting, the message carries a _Worktree slots_ section, read from the pool as the wake begins

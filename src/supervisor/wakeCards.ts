@@ -1,3 +1,4 @@
+import { isReserved } from './fleet.js';
 import { supervisorMark } from '../escalation/context.js';
 import type { SupervisorDeps } from './deps.js';
 
@@ -22,7 +23,7 @@ export function refusedAsks(deps: Pick<SupervisorDeps, 'store'>, goal: number, w
   const last = store.listWakes(goal, 2).find((w) => w.wakeId !== wakeId);
   if (last === undefined) return [];
   const rows = store
-    .listFeed({ limit: FEED_SCANNED, goal })
+    .listFeed({ limit: FEED_SCANNED, goal, reserved: isReserved(goal) })
     .filter((r) => r.wakeId === last.wakeId)
     .reverse();
   return rows

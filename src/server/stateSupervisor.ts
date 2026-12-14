@@ -1,7 +1,7 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { FeatureQuestion, GoalEvidence, ModuleQuestion, Supervisor, SupervisorSession } from '../types.js';
-import { FLEET_GOAL, isIssueKey } from '../supervisor/fleet.js';
+import { FLEET_GOAL, isIssueKey, isReserved } from '../supervisor/fleet.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { QUESTION_WAIT_MS } from '../supervisor/feature/features.js';
 import { mediaKind } from '../validation/media.js';
@@ -52,7 +52,7 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
     pendingPicks: store.supervisor.countPendingPicks(supervisor.goal),
     wakesThisHour: store.supervisor.countWakesSince(supervisor.goal, hourAgo()),
     queuedEvents: store.supervisor.countUndeliveredEvents(supervisor.goal),
-    lastWord: store.supervisor.lastWord(supervisor.goal),
+    lastWord: store.supervisor.lastWord(supervisor.goal, isReserved(supervisor.goal)),
   };
 }
 

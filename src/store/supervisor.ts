@@ -28,8 +28,8 @@ import {
   wakeFrom,
   proofPlanFrom,
   evidenceFrom,
-  LAST_WORD_QUERY,
-  WAKE_COSTS_SQL,
+  LAST_WORD_SQL,
+  RESERVED_ROWS_SQL,
   type SupervisorRow,
   type EventRow,
   type PickRow,
@@ -39,7 +39,7 @@ import {
   type ProofPlanRow,
   type EvidenceRow,
 } from './rows/supervisor.js';
-import type { AgentUsage, CostDelta } from '../types.js';
+import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -167,8 +167,11 @@ export class SupervisorStore {
   }
 
   /** A wake is dated at its start, and counts once it ends. → docs/spec/observability.md#two-tables-of-deltas-added-in-one-place */
-  listWakeCostsSince(sinceIso: string): CostDelta[] {
-    return this.ctx.prep(WAKE_COSTS_SQL).all(sinceIso) as CostDelta[];
+  sumWakeCostSince(sinceIso: string): number {
+    const row = this.ctx
+      .prep(`SELECT COALESCE(SUM(cost_usd), 0) AS total FROM supervisor_wakes WHERE started_at >= ?`)
+      .get(sinceIso) as { total: number };
+    return row.total;
   }
 
   endWake(wakeId: string, outcome: SupervisorWakeOutcome, usage: Omit<AgentUsage, 'numTurns'> | null): void {
@@ -419,20 +422,12 @@ export class SupervisorStore {
     return feedFrom(row);
   }
 
-  /** Newest first. */
-  listFeed(query: { limit: number; goal?: number; before?: number }): FeedRow[] {
-    const rows = this.ctx
-      .prep(
-        `SELECT * FROM supervisor_feed WHERE (? IS NULL OR goal = ?) AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT ?`,
-      )
-      .all(
-        query.goal ?? null,
-        query.goal ?? null,
-        query.before ?? null,
-        query.before ?? null,
-        query.limit,
-      ) as FeedDbRow[];
-    return rows.map(feedFrom);
+  /** Newest first. A reserved supervisor's rows have no goal, so `reserved` finds them through its wakes. → docs/spec/feed.md#streaming */
+  listFeed(query: { limit: number; goal?: number; before?: number; reserved?: boolean }): FeedRow[] {
+    const { goal = null, before = null, limit } = query;
+    const [where, ...goals] = query.reserved ? [RESERVED_ROWS_SQL, goal] : ['(? IS NULL OR goal = ?)', goal, goal];
+    const sql = `SELECT * FROM supervisor_feed WHERE ${where} AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT ?`;
+    return (this.ctx.prep(sql).all(...goals, before, before, limit) as FeedDbRow[]).map(feedFrom);
   }
 
   /** Oldest first: rows of these kinds written at or after `iso`, at most `limit` of the newest. → docs/spec/standup.md#what-it-is-shown */
@@ -446,8 +441,13 @@ export class SupervisorStore {
   }
 
   /** The newest row in which the goal's supervisor chose, asked, decided or was refused. → docs/spec/feed.md#streaming */
-  lastWord(goal: number): FeedRow | null {
-    const row = this.ctx.prep(LAST_WORD_QUERY).get(goal, goal) as FeedDbRow | undefined;
+  lastWord(goal: number, reserved = false): FeedRow | null {
+    const row = this.ctx
+      .prep(
+        `SELECT * FROM supervisor_feed WHERE ${reserved ? RESERVED_ROWS_SQL : 'goal = ?'} AND kind IN (${LAST_WORD_SQL})
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .get(goal) as FeedDbRow | undefined;
     return row ? feedFrom(row) : null;
   }
 

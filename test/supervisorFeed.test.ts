@@ -9,6 +9,7 @@ import { ErrorLog } from '../src/errorLog.js';
 import { Store } from '../src/store/store.js';
 import { DAY_MS } from '../src/primitives.js';
 import { buildSystem, type System } from './support/system.js';
+import { refusedAsks } from '../src/supervisor/wakeCards.js';
 import type { SupervisorFeedPage, SupervisorGoalPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
@@ -228,5 +229,17 @@ test("the fleet's line carries its last word, though its rows are written with n
   assert.equal(section.feed.find((r) => r.text === 'held the fleet')?.goal, null, 'a reserved row has no goal');
   assert.equal(section.fleet?.lastWord?.text, 'held the fleet');
   assert.equal(store.supervisor.lastWord(7)?.text, 'goal 7', 'an issue goal still reads its own rows');
+  store.close();
+});
+
+test("the fleet's next wake hears the asks its last wake had refused", () => {
+  const system = build();
+  const { store, supervisor } = system;
+  store.supervisor.ensure(0);
+  store.supervisor.startWake(0, 'fleet-1');
+  supervisor.feed.append({ goal: 0, wakeId: 'fleet-1', kind: 'refused', text: 'ask_operator: over budget' });
+  store.supervisor.startWake(0, 'fleet-2');
+
+  assert.deepEqual(refusedAsks(system, 0, 'fleet-2'), ['ask_operator: over budget']);
   store.close();
 });

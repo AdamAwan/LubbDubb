@@ -79,8 +79,10 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   per-goal, fleet, feature and module wakes an hour, the turns a session, and the fleet's wakes in
   the last hour; and the 20 soonest pending timers.
   A reserved supervisor's rows have no goal, so its last word is found through its wake: the newest
-  last-word row with no goal whose wake is one of that supervisor's (`supervisor_wakes.goal`). A
-  goalless row with no wake — a budget that held every goal — is nobody's last word. A client that
+  last-word row with no goal whose wake is one of that supervisor's (`supervisor_wakes.goal`;
+  `listFeed`'s and `lastWord`'s `reserved`, which the caller sets from `isReserved`). A goalless row
+  with no wake — a budget that held every goal — is nobody's last word. An issue goal's rows carry
+  their goal, so its reads never take that path. A client that
   connects late reads the section and then follows the events.
 - A line changes when a wake starts or ends, a move or a decision is made, or an event is enqueued.
   The hub dirties the `supervisor` section on a `woke`, `action`, `decided`, `error` or `slept` row
