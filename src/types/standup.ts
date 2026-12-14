@@ -1,6 +1,6 @@
 // → docs/spec/standup.md#the-record
 
-export type StandupStatus = 'running' | 'ok' | 'failed' | 'limited';
+export type StandupStatus = 'running' | 'ok' | 'failed' | 'unauthenticated' | 'limited';
 
 /** What started it: the daily time, or the operator asking for one now. */
 export type StandupCause = 'scheduled' | 'asked';

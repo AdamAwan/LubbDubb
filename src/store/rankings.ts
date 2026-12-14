@@ -68,7 +68,9 @@ export class RankingStore {
   }
 
   countStartedSince(iso: string): number {
-    const row = this.ctx.prep(`SELECT COUNT(*) AS n FROM priority_rankings WHERE started_at >= ?`).get(iso) as {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM priority_rankings WHERE started_at >= ? AND status <> 'unauthenticated'`)
+      .get(iso) as {
       n: number;
     };
     return row.n;

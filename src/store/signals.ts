@@ -173,7 +173,9 @@ export class SignalStore {
   }
 
   countStartedSince(iso: string): number {
-    const row = this.ctx.prep(`SELECT COUNT(*) AS n FROM signal_refreshes WHERE started_at >= ?`).get(iso) as {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM signal_refreshes WHERE started_at >= ? AND status <> 'unauthenticated'`)
+      .get(iso) as {
       n: number;
     };
     return row.n;

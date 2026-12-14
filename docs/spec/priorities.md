@@ -63,8 +63,9 @@ an Up next list. It starts a turn when all of these hold:
   answer may leave out what it does not care about. A ranking that already covers the queue is
   reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
   made while LubbDubb was down waits for the refresh.
-- Fewer than `priorities.wakesPerHour` turns started in the last hour, whatever woke it.
-- Wakes are not paused on a usage limit.
+- Fewer than `priorities.wakesPerHour` turns started in the last hour, whatever woke it, leaving
+  out those refused at sign-in.
+- Wakes are not paused on a usage limit, and not held on a refused Claude login ([supervisor](supervisor.md#a-login-that-has-expired)).
 
 The turn runs beside the cycle and is never awaited by it. When it ends, a local cycle is requested
 so the new order is used at once.
@@ -201,7 +202,7 @@ from here: the project's judgement, read on the same signals as the order of wor
 ## The record
 
 Table `priority_rankings` (`src/store/rankings.ts`, reached as `store.rankings`): an id, when it started and ended, its status
-(`running`, `ok`, `failed`, `limited`), the summary or why it failed, how many items it was shown,
+(`running`, `ok`, `failed`, `unauthenticated`, `limited`; an `unauthenticated` one is left out of the hourly budget, [supervisor](supervisor.md#a-login-that-has-expired)), the summary or why it failed, how many items it was shown,
 and its cost. Table `priority_ranking_entries`: the ranking, the origin, its rank and its reason.
 Table `priority_ranking_asks`: the ranking, each ask it was shown, and its urgent reason or null.
 Rows older than `supervisor.feedRetentionDays` are removed on the feed's window, except the current

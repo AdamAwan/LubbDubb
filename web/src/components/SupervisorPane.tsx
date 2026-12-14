@@ -265,6 +265,7 @@ function WakeFacts({ wake }: { wake: SupervisorWake }): JSX.Element {
 
 function WakeOutcomeTag({ outcome }: { outcome: SupervisorWake['outcome'] }): JSX.Element | null {
   if (outcome === 'limited') return <Tag tone="amber">usage limit</Tag>;
+  if (outcome === 'unauthenticated') return <Tag tone="amber">login refused</Tag>;
   if (outcome !== 'failed' && outcome !== 'unlaunched') return null;
   return (
     <Tag tone="red" fill>

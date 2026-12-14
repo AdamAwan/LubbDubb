@@ -106,7 +106,7 @@ export class InboxSortDesk {
       this.d.files.save({ ...current, status: 'new' });
       return;
     }
-    if (outcome.kind === 'failed') return fail(outcome.why);
+    if (outcome.kind !== 'ok') return fail(outcome.why);
     const parsed = parseSort(outcome.text ?? '', shown);
     if (!parsed.ok) return fail(parsed.why);
     this.d.files.save({ ...current, status: 'sorted', failure: null, items: parsed.items });

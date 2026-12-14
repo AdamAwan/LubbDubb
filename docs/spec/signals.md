@@ -74,7 +74,7 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 all of these hold:
 
 - `signals.enabled` is on and no signals turn is running.
-- Refreshes are not paused on a usage limit.
+- Refreshes are not paused on a usage limit, and not held on a refused Claude login ([supervisor](supervisor.md#a-login-that-has-expired)).
 - **A summary is out of date**: some stored signal is past its fresh-until time, or none is stored
   and no refresh has succeeded in the last day. The day stops a project whose skill names no signal
   (or that has no skill) from waking a turn every cycle to learn that again.
@@ -99,7 +99,7 @@ The turn runs beside the cycle and is never awaited by it.
 `202 { id }`, whatever the summaries' freshness, whether a consumer needs them soon, the hourly
 budget or `signals.enabled` — the operator asked. Its wake message says the operator asked for
 every signal, and asks for the fresh ones too. It is refused with `409` and why while a signals turn
-runs, while refreshes are paused on a usage limit, or where there is no brain. The turn it starts
+runs, while refreshes are paused on a usage limit, while the Claude login is refused ([supervisor](supervisor.md#a-login-that-has-expired)), or where there is no brain. The turn it starts
 counts against `signals.wakesPerHour` for the turns the desk starts itself.
 
 ## What it is shown
@@ -210,7 +210,7 @@ a signal no refresh has returned for `signals.dropAfterDays` days is removed, so
 taken out of the skill does not linger.
 
 Table `signal_refreshes`: an id, when it started and ended, its status (`running`, `ok`, `failed`,
-`limited`), the summary or why it failed, and its cost. Rows older than
+`unauthenticated`, `limited`; an `unauthenticated` one is left out of the hourly budget, [supervisor](supervisor.md#a-login-that-has-expired)), the summary or why it failed, and its cost. Rows older than
 `supervisor.feedRetentionDays` are removed on the feed's window, except one still `running`. On
 boot, a refresh a restart left `running` is marked `failed`.
 

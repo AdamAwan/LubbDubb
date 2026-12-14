@@ -23,7 +23,7 @@ export interface OwnerCase {
   writtenAt: string;
 }
 
-export type SupervisorWakeOutcome = 'ok' | 'failed' | 'unlaunched' | 'limited';
+export type SupervisorWakeOutcome = 'ok' | 'failed' | 'unlaunched' | 'unauthenticated' | 'limited';
 
 /** One wake: when it ran, in which session, how it ended and what it cost. → docs/spec/supervisor.md#the-turn */
 export interface SupervisorWake {

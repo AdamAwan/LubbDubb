@@ -7,6 +7,7 @@ import { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import { ClaudePrioritiesBrain } from '../priorities/runner.js';
 import { liveFeatureOf } from '../supervisor/feature/features.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import type { LoginPort } from '../supervisor/loginGate.js';
 import { liveModuleOf, moduleFor } from '../supervisor/module/modules.js';
 import type { Store } from '../store/store.js';
 import type { AgentRuntime, BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
@@ -19,7 +20,7 @@ export function buildPriorities(
   opts: Pick<BuildOptions, 'prioritiesBrain'>,
   base: Pick<Foundation, 'store' | 'errors' | 'runtimeControl'>,
   wiring: {
-    supervisor: { feed: SupervisorFeed };
+    supervisor: { feed: SupervisorFeed; login: LoginPort };
     harness: Harness;
     pulse: { localCycles: { request(): void } };
     channels: { prompts: PromptTemplates };
@@ -33,6 +34,7 @@ export function buildPriorities(
   const desk = new PrioritiesDesk({
     store,
     feed: wiring.supervisor.feed,
+    login: wiring.supervisor.login,
     errors,
     brain,
     policy: () => config.priorities,
@@ -51,6 +53,7 @@ export function buildPriorities(
   });
   desk.start();
   wiring.harness.on('cycle:end', () => desk.run());
+  wiring.supervisor.login.on('retry', () => desk.run());
   return desk;
 }
 

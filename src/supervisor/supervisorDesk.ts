@@ -2,6 +2,7 @@ import { isEnvironment } from './environment.js';
 import { renderEnvironmentWakeMessage } from './environmentTools.js';
 import { randomUUID } from 'node:crypto';
 import type { ErrorRecorder } from '../errorLog.js';
+import type { LoginGate } from './loginGate.js';
 import type { Supervisor, SupervisorEvent, WorldSnapshot } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SlotReading } from '../worktree/slots.js';
@@ -30,6 +31,7 @@ import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { catchStranded, unsignedPlanId } from './stranded.js';
 import { isIssueGoal, UnseenGoals, type ListedIssues } from './unseenGoals.js';
+import { WakeBudget } from './wakeBudget.js';
 
 // → docs/spec/supervisor.md#the-wake
 
@@ -45,6 +47,7 @@ interface DeskDeps {
   deps: SupervisorDeps;
   brain: SupervisorBrain;
   errors: ErrorRecorder;
+  login: LoginGate;
   newId?: () => string;
 }
 
@@ -63,17 +66,17 @@ interface Wake {
 export class SupervisorDesk {
   private readonly waking = new Set<number>();
   private readonly inflight = new Set<Promise<void>>();
-  private readonly budgetHeld = new Set<number>();
   private readonly retryAt = new Map<number, number>();
-  private fleetHeld = false;
   private pausedUntil: number | null = null;
   private timer: NodeJS.Timeout | null = null;
   private stopped = false;
 
   private readonly unseen: UnseenGoals;
+  private readonly budget: WakeBudget;
 
   constructor(private readonly d: DeskDeps) {
     this.unseen = new UnseenGoals(d.deps);
+    this.budget = new WakeBudget(d.deps);
   }
 
   private get on(): boolean {
@@ -83,12 +86,14 @@ export class SupervisorDesk {
   start(): void {
     this.recover();
     this.d.deps.events.on('enqueued', () => this.schedule());
+    this.d.login.on('retry', () => this.schedule());
   }
 
   stop(): void {
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.d.login.stop();
     this.d.brain.stop?.();
   }
 
@@ -113,7 +118,7 @@ export class SupervisorDesk {
           : { takenAt: Date.parse(world.takenAt), issues: new Set(world.issues.map((i) => i.number)) };
       for (const goal of this.d.deps.store.supervisor.goalsWithUndeliveredEvents()) {
         if (this.waking.size >= this.d.deps.config.supervisor.maxWakes) return;
-        if (this.fleetSpent()) return;
+        if (this.budget.fleetSpent()) return;
         this.tryWake(goal, listed);
       }
     } catch (err) {
@@ -155,56 +160,19 @@ export class SupervisorDesk {
     if (!supervisorOn(this.d.deps, goal)) return;
     if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
     if (this.unseen.holds(goal, supervisor.createdAt, listed)) return;
-    const since = new Date(now().getTime() - HOUR_MS).toISOString();
-    if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
-      this.holdForBudget(goal);
+    if (this.budget.goalSpent(goal)) return;
+    if (!this.d.login.mayLaunch()) return;
+    const wake = this.begin(supervisor);
+    if (wake === null) {
+      this.d.login.released();
       return;
     }
-    const wake = this.begin(supervisor);
-    if (wake === null) return;
     const running = this.turn(wake).finally(() => {
       this.waking.delete(goal);
       this.inflight.delete(running);
       if (wake.again) this.run();
     });
     this.inflight.add(running);
-  }
-
-  private perHour(goal: number): number {
-    const { supervisor } = this.d.deps.config;
-    if (isModuleKey(goal)) return supervisor.moduleWakesPerHour;
-    return isFeature(this.d.deps, goal) ? supervisor.featureWakesPerHour : supervisor.wakesPerHour;
-  }
-
-  private fleetSpent(): boolean {
-    const { store, config, now, feed } = this.d.deps;
-    const perHour = config.supervisor.fleetWakesPerHour;
-    const since = new Date(now().getTime() - HOUR_MS).toISOString();
-    if (store.supervisor.countWakesSince(null, since) < perHour) {
-      this.fleetHeld = false;
-      return false;
-    }
-    if (!this.fleetHeld)
-      feed.append({
-        goal: null,
-        wakeId: null,
-        kind: 'refused',
-        text: `wakes held: the fleet has had its ${perHour} supervisor wakes this hour; every goal's events wait in the queue`,
-      });
-    this.fleetHeld = true;
-    return true;
-  }
-
-  private holdForBudget(goal: number): void {
-    if (this.budgetHeld.has(goal)) return;
-    this.budgetHeld.add(goal);
-    const perHour = this.perHour(goal);
-    this.d.deps.feed.append({
-      goal,
-      wakeId: null,
-      kind: 'refused',
-      text: `wake held: ${supervisorName(goal)} has had its ${perHour} wakes this hour; its events wait in the queue`,
-    });
   }
 
   private begin(supervisor: Supervisor): Wake | null {
@@ -227,7 +195,7 @@ export class SupervisorDesk {
     try {
       store.supervisor.startWake(goal, wakeId, sessionId);
       if (fresh) store.supervisor.setSession(goal, sessionId);
-      this.budgetHeld.delete(goal);
+      this.budget.woke(goal);
       this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });
       picksBefore = new Set(store.supervisor.pendingPicks(goal).map((p) => p.id));
     } catch (err) {
@@ -431,11 +399,12 @@ export class SupervisorDesk {
 
   private finish(wake: Wake, outcome: TurnOutcome): void {
     const store = this.d.deps.store.supervisor;
-    store.endWake(
-      wake.wakeId,
-      outcome.kind === 'failed' && outcome.unlaunched === true ? 'unlaunched' : outcome.kind,
-      outcome.usage,
-    );
+    const unlaunched = outcome.kind === 'failed' && outcome.unlaunched === true;
+    store.endWake(wake.wakeId, unlaunched ? 'unlaunched' : outcome.kind, outcome.usage);
+    if (this.d.login.settle(outcome)) {
+      this.unauthenticated(wake);
+      return;
+    }
     if (outcome.kind !== 'failed') this.retryAt.delete(wake.goal);
     if (outcome.kind === 'ok') this.succeeded(wake);
     else if (outcome.kind === 'limited') this.limited(wake, outcome.resetsAt);
@@ -485,6 +454,12 @@ export class SupervisorDesk {
       kind: 'error',
       text: `usage limit reached: every supervisor's wakes are paused until ${new Date(this.pausedUntil).toISOString()}`,
     });
+  }
+
+  private unauthenticated(wake: Wake): void {
+    const { store } = this.d.deps;
+    store.supervisor.releaseEvents(wake.wakeId);
+    store.supervisor.setStatus(wake.goal, 'idle');
   }
 
   private abandon(goal: number, wakeId: string): void {

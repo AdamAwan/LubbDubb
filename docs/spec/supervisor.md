@@ -29,6 +29,7 @@ news about its goal, and costs nothing while asleep.
 - **An event held for the next wake causes no wake**; it is claimed with the events of the next one. → [§](#events) · `test/standingReads.test.ts`
 - **No goal's supervisor wakes for an issue a world snapshot taken before the goal's birth does not list**; its events stay queued until a snapshot lists it or is taken after the goal was born. → [§](#the-wake) · `test/supervisorUnseenGoal.test.ts`
 - **Wakes are budgeted per goal and per fleet**, and a goal over either budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
+- **A login that is refused raises one ask and holds every model turn, never one retry per goal**, and spends no budget, so turns resume as soon as it works. → [§](#a-login-that-has-expired) · `test/loginExpired.test.ts`
 - **An open goal's supervisor never sleeps with nothing to wake it**: a clean wake that leaves none gets a safety-net timer, and a second in a row raises a card. → [§](#stranded) · `test/supervisorWake.test.ts`
 - **Nothing on a cycle's path waits for a wake**; a turn runs beside the cycle that started it, so a ten-minute turn never stalls the fleet. → [§](#the-wake) · `test/supervisorWake.test.ts`
 
@@ -247,7 +248,15 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
   seconds. There is no sentinel and no nudge. A turn still running after ten minutes is failed, its
   process subtree reaped before the child is signalled.
-- A `result` that is an error fails the turn, as does an exit before any `result`.
+- A `result` that is an error fails the turn, as does an exit before any `result`. Its reason is the
+  result's text, prefixed with its subtype only where the subtype is not `success` (an error result
+  says `success` as its subtype, which would read as the opposite of what happened).
+- A turn whose error `result` says the Claude login was refused (`src/agents/headlessTurn.ts`:
+  _Failed to authenticate_, an `authentication_error`, an expired OAuth token, an invitation to
+  `claude auth login` or `/login`) ends `unauthenticated` rather than `failed`
+  ([a login that has expired](#a-login-that-has-expired)). So does an exit with no `result` whose
+  stderr invites `claude auth login` or `/login`; stderr also carries what MCP servers and tools
+  print, so a bare _failed to authenticate_ there is not taken for the login.
 - It writes no task row and no agent row, holds no slot and is not a live agent. Its cost and tokens,
   read from the `result` as a worker's are, are recorded on its `supervisor_wakes` row with how it
   ended — its input, of which the tokens read from and written to the prompt cache are kept apart,
@@ -258,7 +267,7 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
 
 `SupervisorBrain` (`src/supervisor/brain.ts`) is the seam: `runTurn({ goal, wakeId, message,
 sessionId, resume, tools }) → Promise<TurnOutcome>`, where the outcome is `ok`, `failed` with why
-(and `unlaunched` when no turn was started), or
+(and `unlaunched` when no turn was started), `unauthenticated` with why, or
 `limited` with the reset when known, each with its usage. The real brain is the process above, and
 reaches the tools through the channel; `tools` are the same tools built for the wake, which a test's
 scripted brain (`test/support/scriptedBrain.ts`, injected as the `supervisorBrain` build option)
@@ -375,11 +384,11 @@ and the evidence for it, not a transcript. They never copy the goal's ticket or 
 - A goal gets `supervisor.wakesPerHour` wakes in any hour (a feature's supervisor
   `supervisor.featureWakesPerHour`, [feature-supervisor](feature-supervisor.md); a module's
   `supervisor.moduleWakesPerHour`, [module-supervisor](module-supervisor.md)), counted from `supervisor_wakes`,
-  leaving out `unlaunched` wakes, which spent no tokens: a fault that stops every launch must not
+  leaving out `unlaunched` and `unauthenticated` wakes, which spent no tokens: a fault that stops every launch must not
   silence the goal for an hour after it is fixed. Past that
   its events queue and one `refused` feed row says so, and no further one until it wakes again.
 - The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together,
-  `unlaunched` ones left out.
+  `unlaunched` and `unauthenticated` ones left out.
   Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal
   says so, with no further one until the count falls back under the budget. It is what keeps a first
   boot on many watched tickets from spending a model turn on each at once.
@@ -390,3 +399,46 @@ and the evidence for it, not a transcript. They never copy the goal's ticket or 
   `operator_answered` event, since nothing was answered.
 - Events enqueued within two seconds of each other wake once.
 - A usage limit pauses every goal's wakes ([the turn](#the-turn)).
+- A refused login holds every goal's wakes ([a login that has expired](#a-login-that-has-expired)).
+
+## A login that has expired
+
+The Claude login every model turn runs on can expire or be revoked. Then every turn launches and is
+refused before any model work is done, so retrying per goal only multiplies one fault: with eleven
+goals backing off separately, sixty refusals once filled the fleet's hourly budget, and the fleet
+stayed silent for an hour after the operator had signed in again. A refused login is therefore one
+fault of the fleet, handled once, by `LoginGate` (`src/supervisor/loginGate.ts`), which the
+supervisor desk, the priorities, signals and standup turns all share.
+
+- A turn that ends `unauthenticated` releases its events and marks its supervisor `idle`, as a usage
+  limit does. It is not a failed wake: it counts toward no back-off and no _not waking_ card, and it
+  is left out of every hourly budget, the supervisors' (per goal and fleet), the priorities' and the
+  signals'. A scheduled standup refused at sign-in does not count as the day's standup.
+- The first refusal holds every model turn: no supervisor wakes, and no priorities, signals or
+  standup turn starts (the operator's _refresh now_ and _write now_ are refused with the reason).
+  The turns already running when it arrived end as they will, so the fault costs at most one round of
+  concurrent turns.
+  The inbox's turns and a source read's question turn are not held: they treat a refused login
+  as a failed turn, as before, and neither hold nor open the gate. Workers are not held either.
+- It raises one card, _The Claude login has expired_ (an `answer_question` escalation whose context
+  is `{ supervisor: { goal: 0, kind: 'login_expired' } }`), saying what the refusal said and how to
+  sign in again (`claude auth login`, or `claude setup-token` with `CLAUDE_CODE_OAUTH_TOKEN`), and one
+  `error` feed row with no goal. No second card is raised while it is open. Answering or dismissing
+  it sends no supervisor an event.
+- While held, one probe turn may launch every five minutes, and at once when the operator answers or
+  dismisses the card: whichever desk next has a turn to run takes it. A probe refused again keeps the
+  hold (and raises the card again if it was answered). The first turn that is not refused (it ends
+  `ok`, `failed` after launching, or `limited`) opens the gate: the card is settled
+  (`settleResolved`), one `decided` feed row says so, and every desk runs again with no restart and
+  no wait for an hourly window.
+- Every desk the gate holds runs again when it lets a probe through (on its timer or the operator's
+  answer), so the probe does not wait for a cycle or for a goal with queued events.
+- A turn that never launched (`unlaunched`, or a brain that threw before a turn ran) neither opens
+  the gate nor spends its probe: the next desk may try at once.
+- The hold lives in memory, so a restart rebuilds it from the card: a gate that finds an open
+  `login_expired` card starts held and lets its first probe through at once, so the card is settled
+  by the first turn that works after the restart.
+- The cockpit tags a wake that ended `unauthenticated` _login refused_, and a refresh or standup
+  that did says it was refused at sign-in.
+- The fix is always to sign in again. Never set `ANTHROPIC_API_KEY` to get past it
+  ([configuration](configuration.md#secrets)): that moves the whole fleet onto API billing.

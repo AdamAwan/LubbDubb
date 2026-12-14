@@ -149,8 +149,7 @@ export class ReadQuestions {
     if (brain === null) return { answer: 'unknown', why: 'no reading turn can run here', quotes: [] };
     const outcome = await brain.ask(questionMessage(question, rows));
     if (outcome.kind === 'limited') return { answer: 'unknown', why: 'the reading turn hit a usage limit', quotes: [] };
-    if (outcome.kind === 'failed')
-      return { answer: 'unknown', why: `the reading turn failed: ${outcome.why}`, quotes: [] };
+    if (outcome.kind !== 'ok') return { answer: 'unknown', why: `the reading turn failed: ${outcome.why}`, quotes: [] };
     return parseAnswer(outcome.text) ?? { answer: 'unknown', why: 'the reading turn gave no answer', quotes: [] };
   }
 
