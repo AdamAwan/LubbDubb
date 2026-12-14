@@ -35,13 +35,19 @@ export function repairPartRefGoals(db: Database.Database): void {
 export class EnvironmentStore {
   constructor(private readonly ctx: StoreContext) {}
 
-  recordGoalLanding(input: { prNumber: number; goalRef: string; sha: string; mergedAt: string | null }): void {
+  recordGoalLanding(input: {
+    prNumber: number;
+    goalRef: string;
+    sha: string;
+    mergedAt: string | null;
+    onIntegration?: boolean | null;
+  }): void {
     this.ctx
       .prep(
-        `INSERT OR IGNORE INTO goal_landings (pr_number, goal_ref, sha, recorded_at, merged_at)
-         VALUES (@prNumber, @goalRef, @sha, @recordedAt, @mergedAt)`,
+        `INSERT OR IGNORE INTO goal_landings (pr_number, goal_ref, sha, recorded_at, merged_at, on_integration)
+         VALUES (@prNumber, @goalRef, @sha, @recordedAt, @mergedAt, @onIntegration)`,
       )
-      .run({ ...input, recordedAt: this.ctx.now() });
+      .run({ ...input, recordedAt: this.ctx.now(), onIntegration: yesNoOrNull(input.onIntegration ?? null) });
   }
 
   listGoalLandings(): GoalLanding[] {
@@ -81,7 +87,7 @@ export class EnvironmentStore {
         goalRef: input.goalRef,
         sha: input.sha,
         recordedAt: this.ctx.now(),
-        onIntegration: input.onIntegration === null ? null : yesNo(input.onIntegration),
+        onIntegration: yesNoOrNull(input.onIntegration),
         mergedAt: input.mergedAt,
       });
   }
@@ -407,4 +413,8 @@ function deployOf(r: DeployRow): EnvironmentDeploy {
 
 function yesNo(value: boolean): 'yes' | 'no' {
   return value ? 'yes' : 'no';
+}
+
+function yesNoOrNull(value: boolean | null): 'yes' | 'no' | null {
+  return value === null ? null : yesNo(value);
 }

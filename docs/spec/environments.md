@@ -47,6 +47,7 @@ at a moment somebody chooses, whether the product still works with this change i
 - **The attribution walk stops on a bare `issue:<n>`, never on the `issue:` prefix.** A prefix test files a part's merge under the part, and the goal gets no environment row and no gate ever opens. → [§](#recording-a-landing) · `test/environments.test.ts`
 - **A reach verdict is three-valued, and `unknown` never folds into `absent`.** A failed probe, a missing binary and an unfetched commit are not news about deployment, and `absent` is counted and acted on. → [§](#the-three-verdicts) · `test/environments.test.ts`
 - **A stacked pull request's squash onto a topic branch is not a landing.** Counted, it is a permanent `absent` that holds the goal `partial` and every gate its arrival opens, for ever. → [§](#what-counts-as-a-landing) · `test/environments.test.ts`
+- **A merge onto a branch no pull request heads is a landing recorded at `on_integration = no`, never skipped.** Skipped, the graph still counts it as unattributed, and a cherry-pick onto a release branch holds its goal `partial` for ever. → [§](#what-counts-as-a-landing) · `test/environments.test.ts`
 - **Only `on_integration = yes` is terminal; a `no` is provisional and re-asked every pulse.** Between a merge and the next fetch the clone says a confident no, and a terminal `no` holds the goal's gates for good. → [§](#what-counts-as-a-landing) · `test/landingPlacement.test.ts`
 - **With no environment naming a gate, `openedGoals` returns null, never an empty set.** An empty set withholds every bench row on every deployment and looks exactly like the feature working. → [§](#opens) · `test/environments.test.ts`
 - **An arrival is announced only if the harness watched it happen, and is stamped either way.** Drop either half and a rename, a new environment or a new build comments on every ticket that ever shipped. → [§](#announcing-an-arrival) · `test/environments.test.ts`
@@ -103,8 +104,9 @@ same silence in the same direction, on exactly the goals big enough to have been
 prefix test once wrote are repaired once at boot ([store](store.md)).
 
 A merged pull request whose provider reported no merge commit produces **no landing at all**, rather
-than a row pointing at nothing. Nor does one that merged somewhere other than the integration branch
-— → [What counts as a landing](#what-counts-as-a-landing).
+than a row pointing at nothing. Nor does a stacked one that merged onto another pull request's
+branch; one that merged onto any other branch is recorded placed off the integration branch —
+→ [What counts as a landing](#what-counts-as-a-landing).
 
 ## The probe
 
@@ -251,9 +253,10 @@ arrival opens — the validation checks, the close-out — is held with nothing 
 
 Two cuts, because neither is enough alone:
 
-- **`baseBranch`.** `unrecordedLandings` skips a merged pull request whose `baseBranch` is defined
-  and is not `defaultBranch`; `unattributedMerges` skips a graph node with a `baseRef`, which the
-  work graph fills with `pr:<n>` for exactly this shape. That is the cheap cut and it needs no
+- **`baseBranch`.** `unrecordedLandings` skips a merged pull request whose `baseBranch` is defined,
+  is not `defaultBranch`, and is **stacked** — `carrierOf`, the test `carriedLandings` uses, finds the pull request that heads
+  its base or the `pr:<n>` `baseRef` on its graph node; `unattributedMerges` skips a graph node with a `baseRef`, which
+  the work graph fills with `pr:<n>` for exactly this shape. That is the cheap cut and it needs no
   clone, but it answers only about pull requests the harness saw while they were open.
 - **The clone.** `baseBranch` is absent on a pull request first seen after it merged, and a stacked
   node whose base was never observed has no `baseRef` either. So the desk reconciles: for every
@@ -261,6 +264,18 @@ Two cuts, because neither is enough alone:
   the [three-valued](#the-three-verdicts) answer as it is read everywhere else — `true` is on the
   integration branch, `null` is the clone unable to say and is asked again next pulse, and `false`
   is a commit the clone holds that the integration branch does not reach: it never landed on its own.
+
+**A merge onto a branch no pull request heads is recorded, placed `no`.** A fix cherry-picked onto a
+release branch is a second merged pull request for the same goal, its base neither the integration
+branch nor any pull request's branch. Skipped like a stacked squash, it would have no landing row —
+but its graph node has no `baseRef` either, so `unattributedMerges` would count it into `total` and
+the goal would read `partial` (`1 of 2`) in every environment for good, with the reconcile never
+seeing it to drop it. So `unrecordedLandings` writes it at `on_integration = no` from the start: out
+of `total`, never probed, and on the goal's rows as `unplaced` — a merge not on the integration
+branch rather than work owed. It is re-asked with every other `no` inside the per-pulse cap, after
+the unasked rows; `carriedLandings` finds no carrier for it, since no pull request heads its base.
+Not hiding it from the count by carrying the base branch on the node is deliberate: a denominator
+that quietly shrank is a number nobody can account for.
 
 **Only `yes` is terminal; `no` is provisional and is re-asked until it answers `yes`.** The
 integration ref the reconciler reads is `origin/<defaultBranch>` in a clone that
@@ -1146,7 +1161,8 @@ Stated so a later change does not discover them as bugs:
   a path filter is what would let the harness work that out for itself.
 - **An environment that deploys from a branch the integration branch does not reach.** A cherry-picked
   release branch has a different commit for the same change, and ancestry answers `absent` about it
-  forever.
+  forever. The cherry-pick's own pull request is recorded off the integration branch
+  ([above](#what-counts-as-a-landing)), so it does not inflate `total`, but nor is it probed for.
 
 ## Persistence
 
