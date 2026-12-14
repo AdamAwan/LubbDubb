@@ -10,27 +10,34 @@ import { parentFeature } from '../supervisor/feature/featureOf.js';
 /** The feature a goal was last placed under: undefined where never asked, null where it has none. */
 type PlacedFeature = (goal: number) => number | null | undefined;
 
-const goalNumber = (ref: string | null): number | null => (ref === null ? null : issueOriginNumber('root', ref));
-
-function featureOfGoal(inputs: AskInputs, goal: number | null, placed: PlacedFeature): number | null {
-  if (goal === null) return null;
-  const held = placed(goal);
-  if (held !== undefined) return held;
-  const issue = goalIssue(inputs, `issue:${goal}`);
-  return issue === undefined ? null : parentFeature(issue);
+function featureRecord(inputs: AskInputs, feature: number | null) {
+  if (feature === null) return null;
+  const issue = goalIssue(inputs, `issue:${feature}`);
+  return {
+    number: feature,
+    title: issue?.title ?? null,
+    url: (issue && issueAddress(inputs, issue)) ?? null,
+  };
 }
 
 /** The feature the ask's goal belongs to, and the other standing asks on that goal or that feature. */
 export function askAround(inputs: AskInputs, row: AskRow, queue: readonly AskRow[], placed: PlacedFeature) {
-  const goal = goalNumber(row.goalRef);
-  const feature = featureOfGoal(inputs, goal, placed);
-  const featureIssue = feature === null ? undefined : goalIssue(inputs, `issue:${feature}`);
+  const known = new Map<string, number | null>();
+  const featureOf = (ref: string): number | null => {
+    const had = known.get(ref);
+    if (had !== undefined) return had;
+    const goal = issueOriginNumber('root', ref);
+    const held = goal === null ? null : placed(goal);
+    const issue = held === undefined ? goalIssue(inputs, ref) : undefined;
+    const feature = held !== undefined ? held : issue === undefined ? null : parentFeature(issue);
+    known.set(ref, feature);
+    return feature;
+  };
+  const feature = row.goalRef === null ? null : featureOf(row.goalRef);
   const related = queue.flatMap((other) => {
-    if (other.id === row.id) return [];
-    const otherGoal = goalNumber(other.goalRef);
-    if (otherGoal === null) return [];
-    const sameGoal = otherGoal === goal;
-    if (!sameGoal && (feature === null || featureOfGoal(inputs, otherGoal, placed) !== feature)) return [];
+    if (other.id === row.id || other.goalRef === null) return [];
+    const sameGoal = other.goalRef === row.goalRef;
+    if (!sameGoal && (feature === null || featureOf(other.goalRef) !== feature)) return [];
     return [
       {
         id: other.id,
@@ -41,15 +48,5 @@ export function askAround(inputs: AskInputs, row: AskRow, queue: readonly AskRow
       },
     ];
   });
-  return {
-    feature:
-      feature === null
-        ? null
-        : {
-            number: feature,
-            title: featureIssue?.title ?? null,
-            url: featureIssue === undefined ? null : (issueAddress(inputs, featureIssue) ?? null),
-          },
-    related,
-  };
+  return { feature: featureRecord(inputs, feature), related };
 }
