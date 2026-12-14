@@ -12,6 +12,7 @@ interface LandingToRecord {
   goalRef: string;
   sha: string;
   mergedAt: string | null;
+  onIntegration: boolean | null;
 }
 
 interface LandingSweepInput {
@@ -23,14 +24,17 @@ interface LandingSweepInput {
 
 export function unrecordedLandings(input: LandingSweepInput): LandingToRecord[] {
   const goals = prGoalIndex(input.nodes);
+  const { carrierOf } = stackOf(input, pullsByNumber(input.world));
   const out: LandingToRecord[] = [];
   for (const pr of mergedPulls(input.world)) {
     if (input.landed.has(pr.number)) continue;
     if (pr.mergeCommitSha === undefined || pr.mergeCommitSha === '') continue;
-    if (pr.baseBranch !== undefined && pr.baseBranch !== input.integrationBranch) continue;
+    const offIntegration = pr.baseBranch !== undefined && pr.baseBranch !== input.integrationBranch;
+    if (offIntegration && carrierOf(pr.number) !== null) continue;
     const goalRef = goals.get(pr.number) ?? issueRefFor(pr, input.world);
     if (goalRef === null) continue;
-    out.push({ prNumber: pr.number, goalRef, sha: pr.mergeCommitSha, mergedAt: pr.closedAt ?? null });
+    const onIntegration = offIntegration ? false : null;
+    out.push({ prNumber: pr.number, goalRef, sha: pr.mergeCommitSha, mergedAt: pr.closedAt ?? null, onIntegration });
   }
   return out;
 }
@@ -42,16 +46,12 @@ interface CarrySweepInput {
   integrationBranch: string;
 }
 
-interface CarriedLanding extends LandingToRecord {
-  onIntegration: boolean | null;
-}
-
-export function carriedLandings(input: CarrySweepInput): CarriedLanding[] {
+export function carriedLandings(input: CarrySweepInput): LandingToRecord[] {
   const goals = prGoalIndex(input.nodes);
   const landings = new Map(input.landings.map((l) => [l.prNumber, l]));
   const pulls = pullsByNumber(input.world);
   const stack = stackOf(input, pulls);
-  const out: CarriedLanding[] = [];
+  const out: LandingToRecord[] = [];
   for (const number of stack.merged) {
     const own = landings.get(number);
     if (own !== undefined && own.onIntegration !== false) continue;
@@ -80,7 +80,7 @@ function pullsByNumber(world: WorldSnapshot): Map<number, PullRequest> {
 }
 
 function stackOf(
-  input: CarrySweepInput,
+  input: Pick<CarrySweepInput, 'nodes' | 'integrationBranch'>,
   pulls: ReadonlyMap<number, PullRequest>,
 ): { merged: Set<number>; carrierOf: (number: number) => number | null } {
   const byBranch = new Map<string, PullRequest>();

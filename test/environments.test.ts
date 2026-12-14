@@ -111,7 +111,7 @@ test('a merged pull request is attributed to its goal through the work graph', (
     integrationBranch: 'main',
     landed: new Set(),
   });
-  assert.deepEqual(found, [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null }]);
+  assert.deepEqual(found, [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null }]);
 });
 
 test('a merge already recorded is not swept up again', () => {
@@ -154,7 +154,7 @@ test('a merge the graph has not folded yet falls back to the world’s own issue
     integrationBranch: 'main',
     landed: new Set(),
   });
-  assert.deepEqual(found, [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null }]);
+  assert.deepEqual(found, [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null }]);
 });
 
 test('a merged pull request belonging to no goal is skipped, not attributed to a guess', () => {
@@ -181,8 +181,44 @@ test('a merge onto another pull request’s branch is not a landing', () => {
   });
   assert.deepEqual(
     found,
-    [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null }],
+    [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null }],
     'a stacked squash lands on a branch that is deleted and is an ancestor of nothing',
+  );
+});
+
+test('a merge onto a branch no pull request heads is recorded, placed off the integration branch', () => {
+  const nodes = [
+    node({ ref: 'issue:12', kind: 'issue' }),
+    node({ ref: 'pr:1', kind: 'pr', parentRef: 'issue:12', status: 'merged', terminal: true }),
+    node({ ref: 'pr:2', kind: 'pr', parentRef: 'issue:12', status: 'merged', terminal: true }),
+  ];
+  const w = world({
+    closedPullRequests: [
+      mergedPr({ number: 1, baseBranch: 'main' }),
+      mergedPr({ number: 2, branch: 'issue/12/cherry-pick', baseBranch: 'release/1.x' }),
+    ],
+  });
+  assert.deepEqual(unrecordedLandings({ world: w, nodes, integrationBranch: 'main', landed: new Set() }), [
+    { prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null },
+    { prNumber: 2, goalRef: 'issue:12', sha: 'sha2', mergedAt: null, onIntegration: false },
+  ]);
+  assert.equal(
+    unattributedMerges('issue:12', nodes, new Set([1, 2])),
+    0,
+    'once recorded the cherry-pick is no longer owed, so it cannot hold the goal partial',
+  );
+  assert.deepEqual(
+    carriedLandings({
+      world: w,
+      nodes,
+      landings: [
+        landing({ prNumber: 1, sha: 'sha1', onIntegration: true }),
+        landing({ prNumber: 2, sha: 'sha2', onIntegration: false }),
+      ],
+      integrationBranch: 'main',
+    }),
+    [],
+    'a release-branch merge is not a stacked pull request looking for a carrier',
   );
 });
 
@@ -244,7 +280,7 @@ test('a merge whose provider reported no base branch is still a landing', () => 
   });
   assert.deepEqual(
     found,
-    [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null }],
+    [{ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null }],
     'the clone reconciles what it cannot',
   );
 });
@@ -272,8 +308,8 @@ test('a part’s merge is attributed to the goal, not to the part it hung off', 
     landed: new Set(),
   });
   assert.deepEqual(found, [
-    { prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null },
-    { prNumber: 2, goalRef: 'issue:12', sha: 'sha2', mergedAt: null },
+    { prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null, onIntegration: null },
+    { prNumber: 2, goalRef: 'issue:12', sha: 'sha2', mergedAt: null, onIntegration: null },
   ]);
 });
 
@@ -526,7 +562,13 @@ test('a desk-driven probe cycle reports a goal genuinely stuck behind an environ
   const store = new Store(':memory:', () => clock);
   const errors = new ErrorLog(store, () => {});
   store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'done', by: 'operator' });
-  store.environments.recordGoalLanding({ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null });
+  store.environments.recordGoalLanding({
+    prNumber: 1,
+    goalRef: 'issue:12',
+    sha: 'sha1',
+    mergedAt: null,
+    onIntegration: null,
+  });
 
   const desk = new EnvironmentDesk({
     store,
@@ -1056,6 +1098,42 @@ test('a stacked pull request rides the merge that carried it, and the goal still
     ],
     'the stacked pull request’s row says where it is, rather than pending for ever',
   );
+  assert.deepEqual(
+    system.store.environments.listGoalArrivals().map((a) => `${a.goalRef} ${a.environment}`),
+    ['issue:7 staging'],
+  );
+});
+
+test('a goal whose fix is cherry-picked onto a release branch still arrives', async () => {
+  const { prober, git } = twoEnvironments(true, false);
+  const system = build(TWO_ENVS, prober, git);
+  system.connector.inject({ kind: 'new_issue', number: 7, title: 'the goal' });
+  system.connector.inject({ kind: 'new_pr', number: 7, title: 'PR 7', branch: 'issue/7', baseBranch: 'main' });
+  system.connector.inject({
+    kind: 'new_pr',
+    number: 9,
+    title: 'PR 9',
+    branch: 'issue/7/release',
+    baseBranch: 'release/1.x',
+  });
+
+  await system.harness.runCycle();
+  system.connector.inject({ kind: 'pr_closed', prNumber: 7, merged: true });
+  system.connector.inject({ kind: 'pr_closed', prNumber: 9, merged: true });
+  await system.harness.runCycle();
+
+  assert.deepEqual(
+    system.store.environments.listGoalLandings().map((l) => [l.prNumber, l.onIntegration]),
+    [
+      [7, null],
+      [9, false],
+    ],
+  );
+  const goal = buildStateSnapshot(system).environmentReach.find((g) => g.goalRef === 'issue:7');
+  const staging = goal?.environments.find((e) => e.environment === 'staging');
+  assert.equal(staging?.total, 1, 'the cherry-pick is not work still owed');
+  assert.equal(staging?.status, 'reached');
+  assert.equal(goal?.landings.find((l) => l.prNumber === 9)?.unplaced, true, 'it is accounted for, not hidden');
   assert.deepEqual(
     system.store.environments.listGoalArrivals().map((a) => `${a.goalRef} ${a.environment}`),
     ['issue:7 staging'],
@@ -1611,7 +1689,13 @@ test('the rows a part ref was already filed under are repaired on the next boot'
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-partref-'));
   const path = join(dir, 'landings.db');
   const before = new Store(path);
-  before.environments.recordGoalLanding({ prNumber: 1, goalRef: 'issue:12:part:api', sha: 'sha1', mergedAt: null });
+  before.environments.recordGoalLanding({
+    prNumber: 1,
+    goalRef: 'issue:12:part:api',
+    sha: 'sha1',
+    mergedAt: null,
+    onIntegration: null,
+  });
   before.environments.recordGoalLanding({ prNumber: 2, goalRef: 'issue:12:part:ui', sha: 'sha2', mergedAt: null });
   before.environments.recordGoalLanding({ prNumber: 3, goalRef: 'issue:99', sha: 'sha3', mergedAt: null });
   before.environments.recordGoalArrival({
