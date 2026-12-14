@@ -110,7 +110,7 @@ plan is progressing.
 }
 ```
 
-The plan is resolved with `originIssueNumber` for `open_pr`'s reason above: the roll-up is for the
+The plan is resolved with `issueSubtreeNumber` (`src/issueOrigins.ts`) for `open_pr`'s reason above: the roll-up is for the
 agents working a plan's parts, and the planner that wrote it is the one caller that needs it least.
 
 ### `plan_submit`
@@ -689,7 +689,7 @@ Arguments `{summary, type?, scope?, body?}` — and **nothing that names work**.
   the operator's account.
 - **Base selection reuses `partBase`.** Two answers to "what does this part stack on" is the drift
   class the branch gate and the reconciler already avoid by sharing one.
-- **The plan behind the origin is found with `originIssueNumber`, never `planOriginIssue`.** The part
+- **The plan behind the origin is found with `issueSubtreeNumber` (`src/issueOrigins.ts`), never `planOriginIssue`.** The part
   arm is the only one that needs the plan and a part origin is the only shape `planOriginIssue`
   refuses — it is named after the _planner's_ ref, and confines plan ingestion to it. Reached for
   here it would resolve every part agent's plan to `null`, and every one would open its pull request by
@@ -1544,7 +1544,7 @@ A config row is answered in the cockpit, and comes back as one, with the link.
 ##### What answers the ask in front
 
 Every reply carries `answerWith`, and it is derived from **one table total over `AskKind`**
-(`ANSWER_WITH`, `src/mcp/askAnswers.ts`), the way `KIND_URGENCY` is: a new kind fails the typecheck
+(`ANSWER_WITH`, `src/mcp/askAnswers.ts`), the way `CARDS` is (`src/asks/cards/index.ts`, one card kind per `AskKind`): a new kind fails the typecheck
 until somebody places it, rather than reaching the loop with no answer and a session guessing at the
 nearest tool that takes the call. It is the [table above](#every-ask-in-needs-you-and-what-answers-it-here)
 made executable, and has three shapes:

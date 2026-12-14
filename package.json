@@ -15,6 +15,7 @@
     "spec:map": "node --import tsx scripts/specMap.ts map",
     "spec:owners": "node --import tsx scripts/specMap.ts owners",
     "spec:report": "node --import tsx scripts/specMap.ts report",
+    "spec:refs": "node --import tsx scripts/specRefs.ts",
     "build": "node --import tsx scripts/tsc.ts -p tsconfig.json",
     "dev": "node --import tsx --watch src/server/main.ts",
     "start": "npm run web:build && node --import tsx src/server/main.ts",

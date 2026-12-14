@@ -194,6 +194,11 @@ test('updatePrBranch answers ok:false — never throws — when no provider can 
   store.close();
 });
 
+test('claimBotPr answers ok:false — never throws — when no provider can claim a bot pull request', async () => {
+  const connector = new CompositeConnector([], FIXED);
+  assert.deepEqual(await connector.claimBotPr(1), { ok: false });
+});
+
 test('setPrLabel routes to the sourceControl provider and tags the PR', async () => {
   const { store, connector } = build();
   connector.inject({ kind: 'new_pr', number: 7, title: 'X', branch: 'b' });

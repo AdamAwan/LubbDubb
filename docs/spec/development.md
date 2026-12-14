@@ -2,7 +2,7 @@
 summary: 'How a change is made, specified and checked: the one gate, the guards, the test seams, the scripts and the demo'
 area: core
 owns:
-  - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke}.ts
+  - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,specRefs,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke}.ts
   - scripts/video/**
   - .claude/hooks/{spec-reminder,mission-guard,mission-start,review-reminder,session-start}.sh
   - .claude/settings.json
@@ -25,6 +25,7 @@ keeps them honest, the one gate every change passes, the test seam, and the scri
 - **Every spec owns at least one path, and its title names a thing rather than a change.** → [§](#what-holds-the-documentation-honest) · `test/specMap.test.ts`
 - **A spec list that mirrors code — the tool tables, the supervisor's event kinds, the feed's row kinds, the top bar's tabs, the config reference's keys and defaults — names exactly what the code has.** → [§](#what-holds-the-documentation-honest) · `test/specMirrors.test.ts`
 - **The owner check names every spec that owns a changed path and was itself left unchanged, in one question; the Stop hook and the CI report both go through it.** → [§](#what-holds-the-documentation-honest) · `test/specMap.test.ts`
+- **The reference check names each code name a change removed that a spec named before the change and still names; a mention the change itself wrote is not one.** → [§](#what-holds-the-documentation-honest) · `test/specRefs.test.ts`
 - **The Stop hook asks once per diff, and the CI report never fails the build** — a check that cannot be satisfied teaches empty spec edits. → [§](#what-holds-the-documentation-honest) · _no test_
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included; `CLAUDE.md` stays under 400 lines and the root lists each directory note.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
@@ -211,12 +212,28 @@ in `.github/workflows/ci.yml` pipes the pull request's diff (`base...head`, from
 checkout) through `npm run spec:owners -- --markdown` into the job summary. It reports and never
 fails the build; it fails once the map has settled and false alarms are rare.
 
+**The owner check cannot see a stale mention in a spec that does not own the change.** A rename in
+one subsystem leaves its old name in every other spec that quoted it, and a change that touched no
+spec leaves its own. `npm run spec:refs -- --base <commit>` (`scripts/specRefs.ts`) lists each
+backticked code-shaped name (camelCase, PascalCase of two words or more, `UPPER_SNAKE`) a spec
+named before the change and still names, which a removed line of the change's code diff held and no
+file `git ls-files` lists (untracked ones included) outside `docs/` and every `*.md` holds now. Two things keep it quiet: only names the
+change **removed** are reported, so a spec's standing mention of something gone long ago — a
+"Removed" section, an external API's field — never is; and a mention the change itself wrote is
+skipped, because writing "`X` was removed" is the fix, not the drift. The Stop hook adds what it
+finds to its question, and the `Spec references (report only)` step of the same CI job writes it,
+with `--markdown`, into the job summary. Paths are not its business: a backticked path that does not
+exist already fails `test/docsReferences.test.ts`. It is blind to a single-word name (`Store`,
+`owners`), to a name a comment or string still spells, and to a mention whose paragraph the same change
+moved into another spec (it reads as one the change wrote); without `--base` it lists every name the
+specs give that no code holds, deliberate ones included — the place an audit starts.
+
 ### The recurring audit
 
 > **Not yet built:** nothing runs it yet.
 
-A recurring audit reads the specs whose owned code changed since its last run against that code, as
-a safety net for what the hook, the CI report and the mirror tests miss.
+A recurring audit reads the specs whose owned code changed since its last run against that code
+(`npm run spec:refs` without `--base` is its cheapest first pass), as a safety net for what the hook, the CI report and the mirror tests miss.
 
 ### Guards
 
