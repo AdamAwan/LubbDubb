@@ -111,7 +111,7 @@ page. There is no pool scope: the pool's digest is published and mirrored, and n
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` on opening the records'
-fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
+fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `reject` on its _Dismiss_, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
 (`src/usage/events.ts`).
 
 What the page draws, as built:
@@ -127,7 +127,8 @@ What the page draws, as built:
   beside, and the cost on the right (agent time with `agent time`, `parked` or `at risk`, and the
   money, or the note where there is no money, in smaller type under it). **What we can do**: each
   supervisor's line (its why, signed with the filer's name and reference), then the actions as
-  buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
+  buttons, the first the primary one, each with the goal it acts on as a ref beside it, then
+  _Dismiss_ ([acting on a finding](#acting-on-a-finding)), and _filed by
   LubbDubb_ at the end of the row, after _acted …_ where it was acted on. A finding with no line of
   LubbDubb's (a supervisor's own look) has its lines as the issue. With no finding it reads
   _Nothing to change this week._
@@ -703,10 +704,16 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
   cockpit then opens the page, or scrolls to the section, itself.
 - _Raise on LubbDubb_ only records; the cockpit then opens what would be sent
   ([raising it on LubbDubb](#raising-it-on-lubbdubb)).
+- _Dismiss_, offered on every finding beside its own actions, records the act as `dismiss` and
+  nothing else: no goal steered or filed, and no [before and after](#after-you-act). A finding whose
+  latest act is a dismissal less than four weeks old is left off the page and every read of its
+  findings — the trip desk, `finding_write` — so it wakes no supervisor and cannot be acted on (409).
+  Four weeks on, a finding that still holds is drawn again. It is how the overseer clears a finding
+  that is not worth acting on, so the list holds only what is.
 
-Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
+Every act, a dismissal included, is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
 finding carried then, the action's id and when. A finding drawn again carries its latest act as
-`acted`, which the page shows. Every act also opens a [before and after](#after-you-act).
+`acted`, which the page shows. Every act but a dismissal also opens a [before and after](#after-you-act).
 
 ### Ranking
 

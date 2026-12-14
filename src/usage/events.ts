@@ -49,7 +49,7 @@ export const VERBS_BY_SUBJECT = {
   job: ['view', 'expand', 'create', 'edit', 'stop', 'close'],
   retro: ['view', 'close'],
   scratchpad: ['view', 'edit', 'close'],
-  insights: ['view', 'expand', 'create', 'accept', 'send', 'close'],
+  insights: ['view', 'expand', 'create', 'accept', 'reject', 'send', 'close'],
   'watch-tab': ['view', 'filter'],
   'local-tab': ['view'],
   config: [
@@ -229,6 +229,7 @@ const EVENT_SOURCE = {
   'watch-tab.filter': 'ui',
   'insights.expand': 'ui',
   'insights.accept': 'record',
+  'insights.reject': 'record',
   'insights.close': 'ui',
   'insights.send': 'ui',
   'config.view': 'ui',

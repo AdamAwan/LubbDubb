@@ -17,13 +17,14 @@ type Finding = Page['findings'][number];
 type FindingAction = Finding['actions'][number];
 
 /** What pressing a finding's action does in the cockpit, once the server has recorded it. */
-export type FindingActHandler = (finding: Finding, action: FindingAction) => Promise<string | null>;
+export type FindingActHandler = (finding: Finding, action: FindingAction | 'dismiss') => Promise<string | null>;
 
 /** Records the act, reads the page again and goes where the action leads; `onLabels` is where a labels action goes. */
 export function findingAct(actions: CockpitActions, reload: () => void, onLabels: () => void): FindingActHandler {
   return async (finding, action) => {
-    const done = await api.actOnFinding(finding.subject, action.id);
+    const done = await api.actOnFinding(finding.subject, action === 'dismiss' ? 'dismiss' : action.id);
     reload();
+    if (action === 'dismiss') return null;
     if (action.kind === 'needs_you') actions.openTab('needs');
     if (action.kind === 'setup') actions.openConfig({ configTab: action.configTab ?? 'values' });
     if (action.kind === 'proof' && action.goal !== null) actions.openGoalPane(`issue:${action.goal}`, 'validate');
@@ -97,6 +98,32 @@ function FindingActionButton({
       )}
       {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
       {upstream && <UpstreamSuggestionModal subject={finding.subject} onClose={() => setUpstream(false)} />}
+    </span>
+  );
+}
+
+function DismissButton({ finding, onAct }: { finding: Finding; onAct: FindingActHandler }): JSX.Element {
+  const [state, setState] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const press = (): void => {
+    setState({ busy: true, said: null });
+    onAct(finding, 'dismiss').then(
+      () => setState({ busy: false, said: null }),
+      (err: unknown) => setState({ busy: false, said: err instanceof Error ? err.message : String(err) }),
+    );
+  };
+  return (
+    <span className="cn-ins-act">
+      <Button
+        size="small"
+        ghost
+        usage={{ counted: 'insights.reject' }}
+        disabled={state.busy}
+        title="Hide it for four weeks; if it still holds then, it comes back"
+        onClick={press}
+      >
+        Dismiss
+      </Button>
+      {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
     </span>
   );
 }
@@ -184,6 +211,7 @@ export function FindingView({
           {finding.actions.map((action, i) => (
             <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
           ))}
+          <DismissButton finding={finding} onAct={onAct} />
           <span className="cn-ins-by">
             {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by{' '}
             {[...new Set(['LubbDubb', ...finding.lines.flatMap((l) => (l.filer === null ? [] : [l.filer.name]))])].join(

@@ -8,7 +8,7 @@ import { moduleKey } from '../supervisor/module/moduleKey.js';
 import type { TicketFiler } from '../tickets/filing.js';
 import type { Finding, FindingAct, FindingAction } from '../types.js';
 import { CHECK_MS } from './beforeAfter.js';
-import { WINDOW_MS } from './insightsPage.js';
+import { DISMISS_ACTION, WINDOW_MS } from './insightsPage.js';
 import { readCheckBefore } from './readInsights.js';
 
 // → docs/spec/insights.md#acting-on-a-finding
@@ -38,6 +38,15 @@ export async function actOnFinding(
 ): Promise<FindingActOutcome> {
   const finding = findings.find((f) => f.subject === subject);
   if (finding === undefined) return { ok: false, status: 409, error: 'that finding no longer holds' };
+  if (actionId === DISMISS_ACTION) {
+    const act = deps.store.findings.recordAct({
+      subject,
+      checks: finding.lines.map((l) => l.check),
+      sentence: sentenceOf(finding),
+      action: DISMISS_ACTION,
+    });
+    return { ok: true, act, ticketRef: null, steered: false };
+  }
   const action = finding.actions.find((a) => a.id === actionId);
   if (action === undefined) return { ok: false, status: 400, error: `the finding offers no action "${actionId}"` };
 

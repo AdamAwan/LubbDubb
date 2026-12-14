@@ -54,6 +54,8 @@ import { aimedThreads, buildTriageAim } from './triageAim.js';
 // → docs/spec/insights.md
 
 export const WINDOW_MS = 7 * 24 * 3_600_000;
+export const DISMISS_ACTION = 'dismiss';
+const DISMISS_MS = 4 * WINDOW_MS;
 
 export interface SupervisorTurn {
   kind: SupervisorLevel | 'ranking' | 'standup' | 'signals';
@@ -296,7 +298,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
   const findings = returned(
     judged(input, counted.findings, { window, before, stretches, firstSendBack: kinds.firstSendBack }),
     input.checks,
-  );
+  ).filter((f) => !dismissed(input.acted(f.subject), now));
   return {
     window: span(window),
     before: span(before),
@@ -359,6 +361,11 @@ function layersOf(
     window,
     before,
   );
+}
+
+/** A finding the operator dismissed stays off the page for four weeks; still tripping then, it is back. */
+function dismissed(acted: FindingActed | null, now: number): boolean {
+  return acted !== null && acted.action === DISMISS_ACTION && now - Date.parse(acted.at) < DISMISS_MS;
 }
 
 /** A finding whose last check came back says so. */
