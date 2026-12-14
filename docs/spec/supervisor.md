@@ -260,7 +260,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
 - It writes no task row and no agent row, holds no slot and is not a live agent. Its cost and tokens,
   read from the `result` as a worker's are, are recorded on its `supervisor_wakes` row with how it
   ended — its input, of which the tokens read from and written to the prompt cache are kept apart,
-  and its output.
+  and its output. That cost is in the deployment's spend: the Usage chip's windows and the pets'
+  beats add it ([observability](observability.md#two-tables-of-deltas-added-in-one-place)).
 - A rejected `rate_limit_event` makes the turn `limited`: every supervisor's wakes pause until the
   reset it names (an hour when it names none), the events are released, and one `error` feed row
   says so. It is not counted as a failed wake.

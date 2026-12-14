@@ -58,7 +58,7 @@ once the assessor says `delivered`. → [When the check set is written](#when-th
 - **Only an automatic validation may report `skipped`.** A person who pressed the button asked for the run. → [§](#nothing-to-see) · `test/localValidationAuto.test.ts`
 - **The automatic press never takes an environment it did not start, and presses each goal commit once.** It acts only when nothing is live or the live run is the settled run of its own last press, and skips a goal whose latest row is on the commit it would run — whatever that row's status, so a run the operator called off stays called off. → [§](#the-automatic-press) · `test/localValidationAuto.test.ts`
 - **The swap and refresh consents are given before the runner is called, with the route's 409 as the backstop.** Once `start` is reached the previous environment is already coming down. → [§](#the-press) · `test/localValidation.test.ts`
-- **`tasks.mcp_servers` has a real `TASK_COLUMNS` entry, and a launch's servers are read off the task row rather than re-derived at spawn.** Without it every resumed validation comes back without its browser. → [§](#what-a-local-row-stores) · _no test_
+- **`tasks.mcp_servers` is in the `tasks` table's `CREATE TABLE`, and a launch's servers are read off the task row rather than re-derived at spawn.** Without it every resumed validation comes back without its browser. → [§](#what-a-local-row-stores) · _no test_
 - **The screenshot route refuses a name that is a path before the join, and re-confines the join after.** The directory comes from the stored row and the name from the request. → [§](#local-validation-in-the-cockpit) · `test/localValidation.test.ts`
 
 ## What it is not
@@ -661,13 +661,21 @@ so a check cannot render "passed — the test environment is rebuilt on Thursday
 recorded on the row rather than appended to a table for `note_progress`'s reason — the audit trail
 already exists in the record beside it, and exactly one current reading is what anything asks for.
 
-**One exception:** a `passed` result posted by an operator through `POST .../result` may carry no
-note. A person clicking through their own checklist is watching the check happen, so a note would
-only repeat what the checklist already says; a `failed` result still requires one, since it is the
-only account anyone has of what went wrong. A noteless pass still writes `resultBy: 'operator'` —
+**One exception:** a result posted by an operator through `POST .../result`, `passed` or `failed`,
+may carry no note, and so may a waive. A reading is one press. The note was once compulsory on a
+`failed`, on the argument that a bare result means nothing in a month; but a field nobody fills is
+not a record, it is a toll, and in practice the reasons went untyped or unread. What makes a reading
+safe is that it is _reversible_: the row says who recorded it, and `reset` puts it back. A note stays
+accepted, because an agent and the desktop channel both still write one worth having. Only a
+deferral still requires its reason, since a wait nobody named is one nobody can end. A noteless
+reading still writes `resultBy: 'operator'` —
 that attribution is passed explicitly by the route rather than derived from whether a note was
 given, so it is not confused with a `reset`, the one transition that means "nothing to attribute" and
 is the only caller that still writes `note: null` on purpose.
+
+**Every `failed` reading is also a send-back.** `noteFailedReading` (`src/validation/sendBack.ts`) records
+one from each place a reading lands — the result route, the desktop channel, `validation_report` and a
+remote reading — so Insights can count the work that came back ([insights](insights.md#send-backs)).
 
 **A result is declared, never derived** — by whoever declares it. A dispatched agent is held to the
 same rule and told so in as many words, because it is the caller most able to break it: it can see a
@@ -2360,9 +2368,11 @@ backfilled ([the recording](#the-recording)). `requested_by` defaults to `operat
 already there is set to `''`, or the first boot after the upgrade would file a bug for every
 integration-branch failure ever recorded.
 
-`tasks.mcp_servers` is a column on an **existing** table and therefore has a real `TASK_COLUMNS`
-entry. Without it an older database would read it as absent and every resumed validation would come
-back without its browser.
+`tasks.mcp_servers` is in the `tasks` table's `CREATE TABLE` (`src/store/schema/tasks.ts`). An older
+database gets it from the one-time rebuild that kept a task's brief apart from its row
+(`TASK_REBUILDS`, `src/store/tasks.ts`), which copies every column the two tables share into a table
+that already has it. Without it an older database would read it as absent and every resumed
+validation would come back without its browser.
 
 ### Local validation tests
 
@@ -2489,16 +2499,16 @@ be no way out that costs nothing to say.
 ([http-api](http-api.md)). Every handler is wrapped in `checked(schemas, handler)`; a refusal is a
 returned value, never a throw.
 
-| Route                                                   | Does                                                                               |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POST /api/issues/:number/validation/:checkId/result`   | `{result: passed｜failed, note?}`. `note` required only when `result` is `failed`. |
-| `POST /api/issues/:number/validation/:checkId/defer`    | `{reason, until?}`.                                                                |
-| `POST /api/issues/:number/validation/:checkId/waive`    | `{reason}`.                                                                        |
-| `POST /api/issues/:number/validation/:checkId/reset`    | Back to `unrun`; the undo for all three.                                           |
-| `POST /api/issues/:number/validation/:checkId/handover` | `{to: fleet｜human}` — the only writer of `actor`.                                 |
+| Route                                                   | Does                                               |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| `POST /api/issues/:number/validation/:checkId/result`   | `{result: passed｜failed, note?}`.                 |
+| `POST /api/issues/:number/validation/:checkId/defer`    | `{reason, until?}`.                                |
+| `POST /api/issues/:number/validation/:checkId/waive`    | `{reason?}`.                                       |
+| `POST /api/issues/:number/validation/:checkId/reset`    | Back to `unrun`; the undo for all three.           |
+| `POST /api/issues/:number/validation/:checkId/handover` | `{to: fleet｜human}` — the only writer of `actor`. |
 
-The required account is called `note` on `result` and `reason` on `defer` and `waive`, and each
-route's 400 says the name **its own** body takes. The 400 body joins the schema's messages and drops
+The account is called `note` on `result` and `reason` on `defer` and `waive` — required only on
+`defer` — and each route's 400 says the name **its own** body takes. The 400 body joins the schema's messages and drops
 their field paths ([http-api](http-api.md#request-validation)), so the message is the caller's only
 statement of which field is wrong — and zod strips the unknown key, so a refusal naming the wrong one
 asks for a field that is then discarded, refused again, forever.
@@ -2529,12 +2539,14 @@ delegated to under the same method names ([store](store.md#shape)).
 - **`validation_checks`** — `origin_ref`, `id`, `letter`, `seq`, `title`, `check_do`, `check_expect`,
   `proof`, `uses`, `covers`, `fleet_candidate`, `candidate_why`, `actor`, `handback_note`, `claimed_by`,
   `claimed_at`, `state`, `result_note`, `result_by`,
-  `result_at`, `defer_until`, `superseded_reason`, `created_at`, `updated_at`. `check_do` rather than
+  `result_at`, `defer_until`, `superseded_reason`, `created_at`, `updated_at`, `revision`,
+  `amended_at`, `amend_note`, `steps`, `capture`, `rationale`. `check_do` rather than
   `do` because DO is a SQLite keyword; `check_expect` follows it so the pair reads as a pair.
   `revision` is JSON — the wording an amendment replaced and the reading it withdrew, kept as one
   record because it is read as one.
 - **`validation_resources`** — `origin_ref`, `name`, `kind`, `note`, `provided`, `human_task_id`.
-- **`validation_plans`** — `origin_ref`, `hint`, `note`, `empty_reason`, `authored_at`, `updated_at`.
+- **`validation_plans`** — `origin_ref`, `hint`, `note`, `empty_reason`, `authored_at`, `released_at`,
+  `updated_at`.
   The goal's validation plan in both halves: the plan document writes `hint`, the validation planner
   writes the rest. `authored_at` null is _the check set has not been written yet_, which is what
   sheet assembly and rule `validation-plan` both read — never a check count, because an empty set is

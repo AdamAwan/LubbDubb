@@ -15,11 +15,7 @@ const requiredNote = (field: string, what: string): z.ZodType<string, unknown> =
 
 const CheckParams = IssueNumberParams.extend({ checkId: z.string().min(1, 'checkId is required') });
 
-/* A reading is one press. The note was compulsory on a `failed` and offered on a `passed`, on the
-   argument that a bare result means nothing in a month — but a field nobody fills is not a record,
-   it is a toll, and in practice the reasons went untyped or unread. What makes a reading safe is
-   that it is *reversible*: the row says who recorded it and `Undo` puts it back. A note stays
-   accepted, because an agent and the desktop channel both still write one worth having. */
+// → docs/spec/validation.md#states
 const ResultBody = z.object({
   result: z.enum(['passed', 'failed'], { error: 'result must be "passed" or "failed"' }),
   note: optionalText('note'),

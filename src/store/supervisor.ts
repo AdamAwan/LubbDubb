@@ -28,7 +28,8 @@ import {
   wakeFrom,
   proofPlanFrom,
   evidenceFrom,
-  LAST_WORD_SQL,
+  LAST_WORD_QUERY,
+  WAKE_COSTS_SQL,
   type SupervisorRow,
   type EventRow,
   type PickRow,
@@ -38,7 +39,7 @@ import {
   type ProofPlanRow,
   type EvidenceRow,
 } from './rows/supervisor.js';
-import type { AgentUsage } from '../types.js';
+import type { AgentUsage, CostDelta } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -163,6 +164,11 @@ export class SupervisorStore {
       .prep(`INSERT INTO supervisor_wakes (wake_id, goal, started_at, session_id) VALUES (?, ?, ?, ?)`)
       .run(wakeId, goal, at, sessionId);
     this.ctx.prep(`UPDATE supervisors SET last_wake_at = ? WHERE goal = ?`).run(at, goal);
+  }
+
+  /** A wake is dated at its start, and counts once it ends. → docs/spec/observability.md#two-tables-of-deltas-added-in-one-place */
+  listWakeCostsSince(sinceIso: string): CostDelta[] {
+    return this.ctx.prep(WAKE_COSTS_SQL).all(sinceIso) as CostDelta[];
   }
 
   endWake(wakeId: string, outcome: SupervisorWakeOutcome, usage: Omit<AgentUsage, 'numTurns'> | null): void {
@@ -439,14 +445,9 @@ export class SupervisorStore {
     return rows.reverse().map(feedFrom);
   }
 
-  /** The newest row in which the goal's supervisor chose, asked, decided or was refused. */
+  /** The newest row in which the goal's supervisor chose, asked, decided or was refused. → docs/spec/feed.md#streaming */
   lastWord(goal: number): FeedRow | null {
-    const row = this.ctx
-      .prep(
-        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_SQL})
-         ORDER BY id DESC LIMIT 1`,
-      )
-      .get(goal) as FeedDbRow | undefined;
+    const row = this.ctx.prep(LAST_WORD_QUERY).get(goal, goal) as FeedDbRow | undefined;
     return row ? feedFrom(row) : null;
   }
 

@@ -143,3 +143,33 @@ test('stream mode: result usage lands on the agent row and in the snapshot windo
   assert.equal(snap.usage.rateLimits, null, 'no agent reported a window on this run');
   system.store.close();
 });
+
+test("a supervisor wake's spend is in the usage windows, dated at its start", () => {
+  let at = '2026-07-22T10:00:00.000Z';
+  const store = new Store(':memory:', () => at);
+  store.supervisor.startWake(12, 'w-old');
+  store.supervisor.endWake('w-old', 'ok', {
+    costUsd: 9,
+    inputTokens: 1,
+    outputTokens: 1,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+  });
+  at = '2026-07-22T20:00:00.000Z';
+  store.supervisor.startWake(0, 'w-fleet');
+  assert.equal(store.sumUsageCostSince('2026-07-22T19:00:00.000Z'), 0, 'a wake still running has cost nothing yet');
+  store.supervisor.endWake('w-fleet', 'ok', {
+    costUsd: 0.4,
+    inputTokens: 1,
+    outputTokens: 1,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+  });
+
+  assert.equal(store.sumUsageCostSince('2026-07-22T19:00:00.000Z'), 0.4);
+  assert.equal(store.sumUsageCostSince('2026-07-22T00:00:00.000Z'), 9.4);
+  assert.deepEqual(store.listCostDeltasSince('2026-07-22T19:00:00.000Z'), [
+    { costUsd: 0.4, at: '2026-07-22T20:00:00.000Z' },
+  ]);
+  store.close();
+});

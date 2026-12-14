@@ -220,3 +220,13 @@ export function evidenceFrom(r: EvidenceRow): GoalEvidence {
 /** The rows in which a supervisor speaks for itself: what the cockpit shows as its last word. */
 export const LAST_WORD_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided', 'refused', 'error'];
 export const LAST_WORD_SQL = LAST_WORD_KINDS.map((k) => `'${k}'`).join(', ');
+
+export const LAST_WORD_QUERY = `SELECT * FROM (
+  SELECT * FROM (SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_SQL}) ORDER BY id DESC LIMIT 1)
+  UNION ALL
+  SELECT * FROM (SELECT f.* FROM supervisor_feed f JOIN supervisor_wakes w ON w.wake_id = f.wake_id
+                 WHERE f.goal IS NULL AND w.goal = ? AND f.kind IN (${LAST_WORD_SQL}) ORDER BY f.id DESC LIMIT 1)
+) ORDER BY id DESC LIMIT 1`;
+
+export const WAKE_COSTS_SQL = `SELECT cost_usd AS costUsd, started_at AS at FROM supervisor_wakes
+  WHERE started_at >= ? AND cost_usd IS NOT NULL ORDER BY started_at`;

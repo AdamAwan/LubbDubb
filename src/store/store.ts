@@ -435,12 +435,17 @@ export class Store {
   }
 
   sumUsageCostSince(sinceIso: string): number {
-    return this.agents.sumUsageCostSince(sinceIso) + this.localRuns.sumLocalRunCostSince(sinceIso);
+    return (
+      this.agents.sumUsageCostSince(sinceIso) +
+      this.localRuns.sumLocalRunCostSince(sinceIso) +
+      this.supervisor.listWakeCostsSince(sinceIso).reduce((sum, w) => sum + w.costUsd, 0)
+    );
   }
   listCostDeltasSince(sinceIso: string): CostDelta[] {
     return [
       ...this.agents.listUsageEventsSince(sinceIso).map((e) => ({ costUsd: e.costUsd, at: e.at })),
       ...this.localRuns.listLocalRunCostDeltasSince(sinceIso),
+      ...this.supervisor.listWakeCostsSince(sinceIso),
     ].sort((a, b) => a.at.localeCompare(b.at));
   }
 }

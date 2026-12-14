@@ -25,7 +25,7 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers nine tabs** — Home, Needs you, PRs, Orchestrator, Tickets, Watch, Local, Sources, Insights — whatever the deployment has switched on ([inbox](inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's top bar offers seven tabs** — Home, Needs you, PRs, Watch, Sources, Local, Insights — whatever the deployment has switched on; Orchestrator is a row of the bar's menu and Tickets opens from its address ([inbox](inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -73,8 +73,14 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   `src/wire/supervisor.ts`): the newest 200 rows, newest first; one line per
   supervisor that is not retired — its goal, status, last wake, turns overall and in its session,
   failed wakes in a row, next timer, pending picks, wakes in the last hour, undelivered events and
-  its last word (the newest `action`, `asked`, `decided`, `refused` or `error` row); the wake budget
-  with the fleet's wakes in the last hour; and the 20 soonest pending timers. A client that
+  its last word (the newest `action`, `asked`, `decided`, `refused` or `error` row), and whether a
+  module has its goal (`noModule`, [module-supervisor](module-supervisor.md)); the fleet's line, the
+  feature and module supervisors' lines and the placed goals beside them; the wake budget — the
+  per-goal, fleet, feature and module wakes an hour, the turns a session, and the fleet's wakes in
+  the last hour; and the 20 soonest pending timers.
+  A reserved supervisor's rows have no goal, so its last word is found through its wake: the newest
+  last-word row with no goal whose wake is one of that supervisor's (`supervisor_wakes.goal`). A
+  goalless row with no wake — a budget that held every goal — is nobody's last word. A client that
   connects late reads the section and then follows the events.
 - A line changes when a wake starts or ends, a move or a decision is made, or an event is enqueued.
   The hub dirties the `supervisor` section on a `woke`, `action`, `decided`, `error` or `slept` row
@@ -86,7 +92,8 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   pending picks and timers, its newest proof plan, its evidence, its newest 100 rows, its notes and
   its newest 50 wakes (`SupervisorWake`: when, in which session, how it ended, its cost and tokens,
   cache reads and writes apart) and every session it has run (`SupervisorSession`, newest first, the
-  one in use first). The goal page's pane reads it.
+  one in use first), and the previews of its open pull requests ([previews](previews.md#in-the-cockpit)).
+  The goal page's pane reads it.
 - `GET /api/supervisor/goal/:goal/transcript?session=<id>` answers [the transcript](#the-transcript).
   The routes are in `src/server/routes/supervisor.ts`.
 

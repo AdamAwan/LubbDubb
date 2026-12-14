@@ -214,3 +214,19 @@ test('buildSystem hands the retention desk supervisor.feedRetentionDays', () => 
   assert.equal(system.retention.sweepFeed(), 0, 'a row written now is inside the thirty days');
   system.store.close();
 });
+
+test("the fleet's line carries its last word, though its rows are written with no goal", () => {
+  const system = build();
+  const { store, supervisor } = system;
+  store.supervisor.ensure(0);
+  store.supervisor.startWake(0, 'fleet-wake');
+  supervisor.feed.append({ goal: 0, wakeId: 'fleet-wake', kind: 'decided', text: 'held the fleet' });
+  supervisor.feed.append({ goal: null, wakeId: 'standup-1', kind: 'decided', text: 'not the fleet' });
+  supervisor.feed.append({ goal: 7, wakeId: 'w7', kind: 'decided', text: 'goal 7' });
+
+  const { supervisor: section } = buildStateSnapshot(system);
+  assert.equal(section.feed.find((r) => r.text === 'held the fleet')?.goal, null, 'a reserved row has no goal');
+  assert.equal(section.fleet?.lastWord?.text, 'held the fleet');
+  assert.equal(store.supervisor.lastWord(7)?.text, 'goal 7', 'an issue goal still reads its own rows');
+  store.close();
+});
