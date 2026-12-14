@@ -146,6 +146,27 @@ test('findings sit under the vitals, ranked, each with its cost, its actions and
   assert.match(html, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
 });
 
+test("a finding reads as the issue, then what we can do, with a supervisor's view under the second", () => {
+  const html = draw((page) => {
+    page.findings = [page.findings[0]!];
+    page.findings[0]!.lines.push({
+      check: page.findings[0]!.lines[0]!.check,
+      filedBy: 'fleet',
+      filer: { name: 'the fleet supervisor', goal: null },
+      sentence: 'Hold the lowest rank until the reset.',
+      detail: null,
+      goals: [],
+    });
+  });
+  const issue = html.indexOf('The issue');
+  const fix = html.indexOf('What we can do');
+  assert.ok(issue > 0 && fix > issue, 'the issue comes first');
+  assert.ok(
+    html.indexOf('The weekly allowance runs out') > issue && html.indexOf('The weekly allowance runs out') < fix,
+  );
+  assert.ok(html.indexOf('Hold the lowest rank until the reset.') > fix, "the supervisor's view is part of the remedy");
+});
+
 test('a week with nothing to change says so in one line', () => {
   const html = draw((page) => {
     page.findings = [];

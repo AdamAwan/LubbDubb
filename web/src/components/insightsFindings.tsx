@@ -5,6 +5,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
 import { agentTime, money } from './insightsText.js';
+import { Label } from './label.js';
 import { Ref } from './refs.js';
 import { UpstreamSuggestionModal } from './UpstreamSuggestionModal.js';
 import { relTime } from './util.js';
@@ -16,13 +17,14 @@ type Finding = Page['findings'][number];
 type FindingAction = Finding['actions'][number];
 
 /** What pressing a finding's action does in the cockpit, once the server has recorded it. */
-export type FindingActHandler = (finding: Finding, action: FindingAction) => Promise<string | null>;
+export type FindingActHandler = (finding: Finding, action: FindingAction | 'dismiss') => Promise<string | null>;
 
 /** Records the act, reads the page again and goes where the action leads; `onLabels` is where a labels action goes. */
 export function findingAct(actions: CockpitActions, reload: () => void, onLabels: () => void): FindingActHandler {
   return async (finding, action) => {
-    const done = await api.actOnFinding(finding.subject, action.id);
+    const done = await api.actOnFinding(finding.subject, action === 'dismiss' ? 'dismiss' : action.id);
     reload();
+    if (action === 'dismiss') return null;
     if (action.kind === 'needs_you') actions.openTab('needs');
     if (action.kind === 'setup') actions.openConfig({ configTab: action.configTab ?? 'values' });
     if (action.kind === 'proof' && action.goal !== null) actions.openGoalPane(`issue:${action.goal}`, 'validate');
@@ -100,6 +102,77 @@ function FindingActionButton({
   );
 }
 
+function DismissButton({ finding, onAct }: { finding: Finding; onAct: FindingActHandler }): JSX.Element {
+  const [state, setState] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const press = (): void => {
+    setState({ busy: true, said: null });
+    onAct(finding, 'dismiss').then(
+      () => setState({ busy: false, said: null }),
+      (err: unknown) => setState({ busy: false, said: err instanceof Error ? err.message : String(err) }),
+    );
+  };
+  return (
+    <span className="cn-ins-act">
+      <Button
+        size="small"
+        ghost
+        usage={{ counted: 'insights.reject' }}
+        disabled={state.busy}
+        title="Hide it for four weeks; if it still holds then, it comes back"
+        onClick={press}
+      >
+        Dismiss
+      </Button>
+      {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
+    </span>
+  );
+}
+
+function FindingLineView({
+  line,
+  goal,
+  part,
+}: {
+  line: Finding['lines'][number];
+  goal: number | null;
+  part: 'issue' | 'fix';
+}): JSX.Element {
+  return (
+    <div className="cn-ins-finding-line">
+      <div className={part === 'issue' ? 'cn-ins-what' : 'cn-ins-advice'}>
+        {goal !== null && (
+          <>
+            <Ref to={`issue:${goal}`} />{' '}
+          </>
+        )}
+        {line.sentence}
+      </div>
+      {line.filer !== null && (
+        <div className="cn-ins-why">
+          — {line.filer.name}
+          {line.filer.goal !== null && (
+            <span className="cn-refs">
+              <Ref to={`issue:${line.filer.goal}`} />
+            </span>
+          )}
+        </div>
+      )}
+      {(line.detail !== null || line.goals.length > 0) && (
+        <div className="cn-ins-why">
+          {line.detail}
+          {line.goals.length > 0 && (
+            <span className="cn-refs">
+              {line.goals.map((g) => (
+                <Ref key={g} to={`issue:${g}`} />
+              ))}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FindingView({
   finding,
   now,
@@ -109,55 +182,43 @@ export function FindingView({
   now: number;
   onAct: FindingActHandler;
 }): JSX.Element {
+  const counted = finding.lines.filter((l) => l.filedBy === 'lubbdubb');
+  const judged = finding.lines.filter((l) => l.filedBy !== 'lubbdubb');
+  const [issue, advice] = counted.length > 0 ? [counted, judged] : [judged, []];
   return (
     <div className="cn-ins-finding">
-      <div>
-        {finding.lines.map((line, i) => (
-          <div key={`${line.check}-${i}`} className="cn-ins-finding-line">
-            <div className="cn-ins-what">
-              {i === 0 && finding.goal !== null && (
-                <>
-                  <Ref to={`issue:${finding.goal}`} />{' '}
-                </>
-              )}
-              {line.sentence}
-            </div>
-            {line.filer !== null && (
-              <div className="cn-ins-why">
-                filed by {line.filer.name}
-                {line.filer.goal !== null && (
-                  <span className="cn-refs">
-                    <Ref to={`issue:${line.filer.goal}`} />
-                  </span>
-                )}
-              </div>
-            )}
-            {(line.detail !== null || line.goals.length > 0) && (
-              <div className="cn-ins-why">
-                {line.detail}
-                {line.goals.length > 0 && (
-                  <span className="cn-refs">
-                    {line.goals.map((goal) => (
-                      <Ref key={goal} to={`issue:${goal}`} />
-                    ))}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+      <div className="cn-ins-part">
+        <div className="cn-ins-part-h">
+          <Label face="console" dense>
+            The issue
+          </Label>
+        </div>
+        {issue.map((line, i) => (
+          <FindingLineView key={`${line.check}-${i}`} line={line} goal={i === 0 ? finding.goal : null} part="issue" />
         ))}
       </div>
       <FindingCostView cost={finding.cost} />
-      <div className="cn-ins-acts">
-        {finding.actions.map((action, i) => (
-          <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
+      <div className="cn-ins-part cn-ins-fix">
+        <div className="cn-ins-part-h">
+          <Label face="console" dense>
+            What we can do
+          </Label>
+        </div>
+        {advice.map((line, i) => (
+          <FindingLineView key={`${line.check}-${i}`} line={line} goal={null} part="fix" />
         ))}
-        <span className="cn-ins-by">
-          {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by{' '}
-          {[...new Set(['LubbDubb', ...finding.lines.flatMap((l) => (l.filer === null ? [] : [l.filer.name]))])].join(
-            ' · ',
-          )}
-        </span>
+        <div className="hdr cn-ins-acts">
+          {finding.actions.map((action, i) => (
+            <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
+          ))}
+          <DismissButton finding={finding} onAct={onAct} />
+          <span className="cn-ins-by">
+            {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by{' '}
+            {[...new Set(['LubbDubb', ...finding.lines.flatMap((l) => (l.filer === null ? [] : [l.filer.name]))])].join(
+              ' · ',
+            )}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -124,6 +124,34 @@ test('a tripped count is a finding on /api/insights, raises no Needs-you card, a
   const after = await read();
   assert.equal(after.findings[0]?.acted?.action, open.id, 'the act is drawn on the finding');
 
+  const checks = store.findings.latestChecks().length;
+  const dismissed = await app.inject({
+    method: 'POST',
+    url: '/api/insights/findings/act',
+    payload: { subject: SUBJECT, action: 'dismiss' },
+  });
+  assert.equal(dismissed.statusCode, 200, dismissed.body);
+  assert.equal(filed.length, 1, 'dismissing files nothing');
+  assert.equal(store.findings.latestChecks().length, checks, 'and opens no before and after');
+  assert.deepEqual((await read()).findings, [], 'a dismissed finding is off the page');
+  const again = await app.inject({
+    method: 'POST',
+    url: '/api/insights/findings/act',
+    payload: { subject: SUBJECT, action: 'dismiss' },
+  });
+  assert.equal(again.statusCode, 409, 'and cannot be acted on while it is hidden');
+  const { ctx } = store.findings as unknown as {
+    ctx: { db: { prepare: (sql: string) => { run: (...a: unknown[]) => void } } };
+  };
+  ctx.db
+    .prepare(`UPDATE findings SET acted_at = ? WHERE action = 'dismiss'`)
+    .run(new Date(now - 5 * WEEK).toISOString());
+  assert.deepEqual(
+    (await read()).findings.map((f) => f.subject),
+    [SUBJECT],
+    'four weeks on, a finding that still holds is back',
+  );
+
   await system.harness.idle();
   await app.close();
   store.close();

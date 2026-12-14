@@ -17,7 +17,12 @@ const QUESTION_WORDS: Record<LabelQuestion, string> = {
   source: 'source',
 };
 
-/** The same gap label on three questions that reached the operator in the window; `other` is never one thing. */
+const KEPT_IN_NOTES = new Set(['ticket', 'nowhere']);
+
+/**
+ * The same gap label on three questions that reached the operator in the window, most of which should
+ * have come from a source the fleet cannot read yet; `other` is never one thing.
+ */
 export function gapRepeats(input: FindingsInput): Detected {
   const gaps = input.labelUses.filter((u) => u.question === 'gap');
   if (gaps.length === 0) return { counted: false, found: [] };
@@ -27,11 +32,10 @@ export function gapRepeats(input: FindingsInput): Detected {
   const found: Draft[] = [];
   for (const [label, uses] of [...byLabel].sort(([a], [b]) => a.localeCompare(b))) {
     if (uses.length < GAP_REPEATS) continue;
-    const goals = [...new Set(uses.flatMap((u) => (u.goal === null ? [] : [u.goal])))].sort((a, b) => a - b);
     const source = topSource(input.labelUses, uses);
-    const sentence =
-      `${uses.length} questions reached you this week for want of the same thing: ${label}.` +
-      (source === null ? '' : ` Most should have come from: ${source}.`);
+    if (source === null || KEPT_IN_NOTES.has(source)) continue;
+    const goals = [...new Set(uses.flatMap((u) => (u.goal === null ? [] : [u.goal])))].sort((a, b) => a - b);
+    const sentence = `${uses.length} questions reached you this week for want of the same thing: ${label}. Most should have come from: ${source}.`;
     found.push({
       subject: `gap:${label}`,
       goal: null,
@@ -48,18 +52,15 @@ export function gapRepeats(input: FindingsInput): Detected {
       ],
       cost: { agentMs: 0, costUsd: null, kind: 'agent', note: `${uses.length} questions` },
       actions: [
-        action('open_goal', 'Add it to the ticket template', {
+        action('open_goal', `Open a goal to connect the ${source}`, {
           ticket: {
-            title: `Ask for the ${label} when a ticket is filed`,
+            title: `Let the fleet read the ${source}`,
             body: [
               sentence,
               '',
               ...uses.map((u) => `- ${u.goal === null ? '' : `#${u.goal}: `}${u.line}`),
               '',
-              `Add what these questions were missing (${label}) to the ticket template, so a ticket carries it before ` +
-                (source === null
-                  ? 'the fleet starts, or connect the source it should come from.'
-                  : `the fleet starts, or connect the source it should come from: ${source}.`),
+              `Connect the ${source} as a source the fleet can read, so these answers are found there rather than asked for.`,
               '',
               'Filed from Insights by LubbDubb.',
             ].join('\n'),

@@ -9515,12 +9515,17 @@ span.cn-gl-dot {
   color: var(--cn-fg-dim);
   font-size: 12px;
 }
-.cn-ins-acts {
+.cn-ins-part-h {
+  margin-bottom: 4px;
+}
+.cn-ins-fix {
   grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+}
+.cn-ins-advice {
+  font-size: 13px;
+}
+.cn-ins-fix .cn-ins-finding-line {
+  margin-bottom: 8px;
 }
 .cn-ins-act {
   display: inline-flex;

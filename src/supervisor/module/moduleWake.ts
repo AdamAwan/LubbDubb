@@ -1,6 +1,7 @@
 import type { ModuleQuestion, SupervisorEvent, SupervisorTimer } from '../../types.js';
 import { sourceChangedLines, sourceLines } from '../feature/featureWake.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
+import { keepToldLines } from '../keepTold.js';
 import { DOC_MAX, type ModuleDoc } from './modules.js';
 
 // → docs/spec/module-supervisor.md#the-wake
@@ -91,6 +92,7 @@ export function renderModuleWakeMessage(input: ModuleWakeInput): string {
     '',
     ...eventLines(input.events),
     '',
+    ...keepToldLines(input.events, 'module'),
     ...sourceChangedLines(input.events, input.sources !== null, 'module'),
     ...(input.counts ?? []),
     '## Questions put to you',

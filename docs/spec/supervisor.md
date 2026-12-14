@@ -381,6 +381,24 @@ The notes are the supervisor's own memory of the goal, at most 4,000 characters,
 and the evidence for it, not a transcript. They never copy the goal's ticket or its feature's
 ([feature-supervisor](feature-supervisor.md#the-record-and-the-notes)): the tracker is the record.
 
+### Keeping what the operator said
+
+What the operator says to a supervisor — a card answered, a question passed on and answered, a verdict
+with a note, a note on the goal — is a decision nobody wrote down yet, and it must outlive the turn that
+heard it. So a goal's, a feature's or a module's wake that carries an `operator_answered` event with
+words in it (a `response`, `text` or `note`) is appended **Keep what the operator told you**
+(`keepToldLines`, `src/supervisor/keepTold.ts`): write what it settles into the notes with
+`notes_write` — what was asked, the answer, and that it is the operator's word — leaving out only what
+the notes or the ticket already say. A feature is also told to suggest onto a story's ticket, with
+`suggest_change`, what belongs there (an acceptance criterion, a requirement, a decision); a module,
+into its document with `suggest_doc_change`. The notes hold it until that change is accepted
+([feature-supervisor](feature-supervisor.md#the-record-and-the-notes)), so nothing reaches the
+tracker without the operator.
+
+A dismissal carries no words and is not appended, nor is the outcome of a story change, which is
+already on the ticket. It is appended to the message, never a template placeholder, so a prompt
+override cannot drop it. It is told, not enforced: a turn that skips it keeps nothing, as it always could.
+
 ## Budget
 
 - `supervisor.maxWakes` turns run at once across the fleet. More wait.

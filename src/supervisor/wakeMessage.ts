@@ -9,6 +9,7 @@ import type {
 } from '../types.js';
 import type { Decline } from './declines.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
+import { keepToldLines } from './keepTold.js';
 import type { SlotReading } from '../worktree/slots.js';
 
 // → docs/spec/supervisor.md#the-wake
@@ -300,6 +301,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     ...eventLines(input.events),
     '',
+    ...keepToldLines(input.events, 'goal'),
     '## Moves on offer (menu_pick takes the key in backticks)',
     '',
     ...menuLines(input.menu),

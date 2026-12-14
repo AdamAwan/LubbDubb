@@ -177,6 +177,9 @@ document's path (the feature reads it with its reading tools when it needs to) a
 notes (`renderFeatureWakeMessage`), on every wake of a feature in a live module. `feature_read`
 returns the same. Through the feature's own notes, what matters reaches its goals.
 
+What the operator answers the module is kept in these notes until its document carries it
+([supervisor](supervisor.md#keeping-what-the-operator-said)).
+
 When `notes_write` changes them, every live feature in the module is enqueued a `module_note`
 (`notifyFeatures`). A write that leaves them as they were wakes no one. `notify_feature` is a
 `module_note` for one feature.

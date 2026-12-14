@@ -68,6 +68,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
   'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
   'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
+  'insights.reject': { label: 'Dismissed a finding', blurb: 'A finding was hidden for four weeks' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },
   'config.edit': { label: 'Changed configuration', blurb: 'A key the harness reads was written' },
   'upgrade.view': { label: 'Opened the build', blurb: 'The harness’s own build was reached' },

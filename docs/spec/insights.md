@@ -111,7 +111,7 @@ page. There is no pool scope: the pool's digest is published and mirrored, and n
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` on opening the records'
-fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
+fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `reject` on its _Dismiss_, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
 (`src/usage/events.ts`).
 
 What the page draws, as built:
@@ -121,12 +121,16 @@ What the page draws, as built:
   (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
   _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
   vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
-- **Findings** are one card, a row each in ranked order (`FindingsSection`): each line's sentence in
-  bold with the finding's goal as a `<Ref>` before the first, its detail under it with any goals it
-  names as refs beside, the cost on the right (agent time with `agent time`, `parked` or `at risk`,
-  and the money, or the note where there is no money, in smaller type under it), then the actions as
-  buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
-  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. With no finding it reads
+- **Findings** are one card, a row each in ranked order (`FindingsSection`), each in two parts so it
+  reads as a problem and its remedy. **The issue**: LubbDubb's lines, each sentence in bold with the
+  finding's goal as a `<Ref>` before the first, its detail under it with any goals it names as refs
+  beside, and the cost on the right (agent time with `agent time`, `parked` or `at risk`, and the
+  money, or the note where there is no money, in smaller type under it). **What we can do**: each
+  supervisor's line (its why, signed with the filer's name and reference), then the actions as
+  buttons, the first the primary one, each with the goal it acts on as a ref beside it, then
+  _Dismiss_ ([acting on a finding](#acting-on-a-finding)), and _filed by
+  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. A finding with no line of
+  LubbDubb's (a supervisor's own look) has its lines as the issue. With no finding it reads
   _Nothing to change this week._
 - **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
   (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
@@ -544,7 +548,7 @@ and a finding is a suggestion, not an ask.
 | Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                                     | Answer them (Needs you)                                                               |
 | A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                                    | Put the higher one first; pause it; split it                                          |
 | Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.                                 | Open a goal to clean up that code; add it to the module's document                    |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                                                 | Add it to the ticket template                                                         |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window, most from a source other than the ticket.                       | Open a goal to connect the source                                                     |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                                            | Hold the lowest rank; a cheaper model (setup)                                         |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal.                     | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                                      | Open a goal for a lint rule                                                           |
@@ -595,10 +599,15 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
 - **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
   cost is the goal's agent time since that send-back, in the window.
 - **The same gap** is three or more gap uses of one label in the window, `other` never counted as
-  one thing; subject `gap:<label>`. It costs no agent time and notes the questions, so it ranks with
-  the tool finding. Its action opens a goal to put what was missing on the ticket template (or
-  connect its source), naming each question's goal and line. _Connect the source_ has no control of
-  its own, so it is said in that goal's body rather than offered.
+  one thing; subject `gap:<label>`. It trips only where the [source](#where-it-should-have-come-from)
+  most used beside those gaps is one the fleet could be given — a meeting, a customer call, a chat —
+  and not `ticket`, `nowhere` or none. Labels are broad (`requirement`, `decision`), so three answers
+  under one label are usually three different things nobody could have known until a goal asked: no
+  ticket template would have carried them. Those are kept where they were answered, in the
+  supervisor's notes and suggested onto the ticket ([supervisor](supervisor.md#keeping-what-the-operator-said)),
+  not filed as a finding. It costs no agent time and notes the questions, so it ranks with the tool
+  finding. Its action, _Open a goal to connect the <source>_, files a goal to make that source
+  readable by the fleet, naming each question's goal and line.
 - **`other` used too much** is, per question, at least three uses in the window with `other` over a
   third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
   scrolls the page to [labels to decide](#the-page).
@@ -695,10 +704,16 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
   cockpit then opens the page, or scrolls to the section, itself.
 - _Raise on LubbDubb_ only records; the cockpit then opens what would be sent
   ([raising it on LubbDubb](#raising-it-on-lubbdubb)).
+- _Dismiss_, offered on every finding beside its own actions, records the act as `dismiss` and
+  nothing else: no goal steered or filed, and no [before and after](#after-you-act). A finding whose
+  latest act is a dismissal less than four weeks old is left off the page and every read of its
+  findings — the trip desk, `finding_write` — so it wakes no supervisor and cannot be acted on (409).
+  Four weeks on, a finding that still holds is drawn again. It is how the overseer clears a finding
+  that is not worth acting on, so the list holds only what is.
 
-Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
+Every act, a dismissal included, is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
 finding carried then, the action's id and when. A finding drawn again carries its latest act as
-`acted`, which the page shows. Every act also opens a [before and after](#after-you-act).
+`acted`, which the page shows. Every act but a dismissal also opens a [before and after](#after-you-act).
 
 ### Ranking
 
@@ -948,8 +963,8 @@ better ticket.
   `goal_instruct`, `label_gap`. A forward with no judgement records no source.
 - `reply_to_review`'s `kind` takes the same optional `source` inside it (`checkSource`); recording a
   kind again with no source drops the old one.
-- [The same gap](#findings)'s line names the most used source among its gap uses, where any has
-  one, and its goal's body says that source; _Connect the source_ still has no control.
+- [The same gap](#findings)'s line names the most used source among its gap uses, and trips only
+  where that source is one the fleet could be given.
 - The records' _Labels_ table shows the source as its own row, on the gap's subject.
 
 ### Send-back reasons

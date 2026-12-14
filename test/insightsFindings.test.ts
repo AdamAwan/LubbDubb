@@ -390,36 +390,44 @@ function use(question: LabelQuestion, label: string, n: number, goal: number | n
   };
 }
 
-test('three gaps with the same label trip, and the action files a goal to put it on the ticket template', () => {
+test('three gaps with the same label trip where most should have come from a source the fleet cannot read, and the action files a goal to connect it', () => {
+  const source = (n: number, label: string): LabelUse => ({ ...use('source', label, n), subject: `gap:${n}` });
   const two = [use('gap', 'customer', 1), use('gap', 'customer', 2), use('gap', 'other', 3), use('gap', 'other', 4)];
-  assert.deepEqual(gapRepeats(input({ labelUses: two })), { counted: true, found: [] }, '`other` is never one thing');
+  const sources = [source(1, 'meeting'), source(2, 'meeting'), source(5, 'ticket')];
+  assert.deepEqual(
+    gapRepeats(input({ labelUses: [...two, ...sources] })),
+    { counted: true, found: [] },
+    '`other` is never one thing',
+  );
   const { found } = gapRepeats(
-    input({ labelUses: [...two, use('gap', 'customer', 5), use('send_back', 'misread', 6)] }),
+    input({ labelUses: [...two, use('gap', 'customer', 5), use('send_back', 'misread', 6), ...sources] }),
   );
   assert.equal(found.length, 1);
   assert.equal(found[0]!.subject, 'gap:customer');
-  assert.equal(found[0]!.lines[0]!.sentence, '3 questions reached you this week for want of the same thing: customer.');
-  assert.deepEqual(found[0]!.lines[0]!.goals, [11, 12, 15]);
-  const [act] = found[0]!.actions;
-  assert.equal(act!.kind, 'open_goal');
-  assert.match(act!.ticket!.title, /customer/);
-  assert.match(act!.ticket!.body, /- #11: line 1/);
-  assert.equal(gapRepeats(input()).counted, false, 'no gap, nothing counted');
-});
-
-test('nothing-missing is never a gap, and the repeat names the source most of its gaps should have come from', () => {
-  const missing = [1, 2, 3].map((n) => use('gap', 'nothing-missing', n));
-  assert.deepEqual(gapRepeats(input({ labelUses: missing })).found, [], 'a declined plan with nothing missing');
-  const gaps = [4, 5, 6].map((n) => use('gap', 'customer', n));
-  const source = (n: number, label: string): LabelUse => ({ ...use('source', label, n), subject: `gap:${n}` });
-  const { found } = gapRepeats(
-    input({ labelUses: [...gaps, source(4, 'meeting'), source(5, 'meeting'), source(6, 'ticket')] }),
-  );
   assert.equal(
     found[0]!.lines[0]!.sentence,
     '3 questions reached you this week for want of the same thing: customer. Most should have come from: meeting.',
   );
-  assert.match(found[0]!.actions[0]!.ticket!.body, /connect the source it should come from: meeting\./);
+  assert.deepEqual(found[0]!.lines[0]!.goals, [11, 12, 15]);
+  const [act] = found[0]!.actions;
+  assert.equal(act!.kind, 'open_goal');
+  assert.equal(act!.label, 'Open a goal to connect the meeting');
+  assert.match(act!.ticket!.body, /- #11: line 1/);
+  assert.equal(gapRepeats(input()).counted, false, 'no gap, nothing counted');
+});
+
+test('a repeat whose answers belong on the ticket, nowhere, or no source at all is no finding: the notes keep them', () => {
+  const missing = [1, 2, 3].map((n) => use('gap', 'nothing-missing', n));
+  assert.deepEqual(gapRepeats(input({ labelUses: missing })).found, [], 'a declined plan with nothing missing');
+  const gaps = [4, 5, 6].map((n) => use('gap', 'requirement', n));
+  const source = (n: number, label: string): LabelUse => ({ ...use('source', label, n), subject: `gap:${n}` });
+  assert.deepEqual(gapRepeats(input({ labelUses: gaps })).found, [], 'no source named');
+  for (const kept of ['ticket', 'nowhere'])
+    assert.deepEqual(
+      gapRepeats(input({ labelUses: [...gaps, source(4, kept), source(5, kept), source(6, 'meeting')] })).found,
+      [],
+      kept,
+    );
 });
 
 test('`other` over a third of a question’s labels trips, and sends the overseer to the labels to decide', () => {
