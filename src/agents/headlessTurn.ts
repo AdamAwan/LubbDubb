@@ -23,7 +23,13 @@ export const DISALLOWED_TOOLS = ['Bash', 'Edit', 'Write', 'NotebookEdit'];
 export type TurnOutcome =
   | { kind: 'ok'; usage: AgentUsage | null; text?: string }
   | { kind: 'failed'; why: string; usage: AgentUsage | null; unlaunched?: true }
-  | { kind: 'limited'; resetsAt: string | null; usage: AgentUsage | null };
+  | { kind: 'limited'; resetsAt: string | null; usage: AgentUsage | null }
+  | { kind: 'unauthenticated'; why: string; usage: AgentUsage | null };
+
+// → docs/spec/supervisor.md#a-login-that-has-expired
+const LOGIN_REFUSED =
+  /failed to authenticate|authentication_error|oauth token has expired|claude auth login|run \/login/i;
+const LOGIN_REFUSED_STDERR = /claude auth login|run \/login/i;
 
 export interface HeadlessTurnDeps {
   command: string;
@@ -135,12 +141,16 @@ class OneTurn {
   private onResult(ev: StreamEvent): void {
     if (this.ended !== null) return;
     this.usage = resultUsage(ev);
-    const failed = (ev as { is_error?: unknown }).is_error === true || (ev.subtype ?? 'success') !== 'success';
+    const isError = (ev as { is_error?: unknown }).is_error === true;
+    const failed = isError || (ev.subtype ?? 'success') !== 'success';
+    const why = failed ? resultText(ev, isError) : '';
     this.ended = this.limit
       ? { kind: 'limited', resetsAt: this.limit.resetsAt, usage: this.usage }
-      : failed
-        ? { kind: 'failed', why: resultText(ev), usage: this.usage }
-        : { kind: 'ok', usage: this.usage, text: typeof ev.result === 'string' ? ev.result : '' };
+      : !failed
+        ? { kind: 'ok', usage: this.usage, text: typeof ev.result === 'string' ? ev.result : '' }
+        : LOGIN_REFUSED.test(why)
+          ? { kind: 'unauthenticated', why, usage: this.usage }
+          : { kind: 'failed', why, usage: this.usage };
     this.closeInput();
     this.arm(this.limits.exitGraceMs, () => {
       this.terminate(this.child);
@@ -158,11 +168,8 @@ class OneTurn {
       return;
     }
     const said = this.stderr.trim();
-    this.settle({
-      kind: 'failed',
-      why: `the process exited (code ${code ?? 'none'}) before the turn ended${said ? `: ${said}` : ''}`,
-      usage: this.usage,
-    });
+    const why = `the process exited (code ${code ?? 'none'}) before the turn ended${said ? `: ${said}` : ''}`;
+    this.settle({ kind: LOGIN_REFUSED_STDERR.test(said) ? 'unauthenticated' : 'failed', why, usage: this.usage });
   }
 
   private giveUp(why: string): void {
@@ -180,8 +187,9 @@ class OneTurn {
   }
 }
 
-function resultText(ev: StreamEvent): string {
-  const text = typeof ev.result === 'string' ? ev.result.trim() : '';
+function resultText(ev: StreamEvent, isError: boolean): string {
+  const text = typeof ev.result === 'string' ? ev.result.trim().slice(0, 500) : '';
   const subtype = ev.subtype ?? 'error';
-  return text ? `${subtype}: ${text.slice(0, 500)}` : `the turn ended with ${subtype}`;
+  if (!text) return `the turn ended with ${subtype}`;
+  return isError && subtype === 'success' ? text : `${subtype}: ${text}`;
 }

@@ -1,6 +1,6 @@
 // → docs/spec/priorities.md
 
-export type RankingStatus = 'running' | 'ok' | 'failed' | 'limited';
+export type RankingStatus = 'running' | 'ok' | 'failed' | 'unauthenticated' | 'limited';
 
 export interface RankingEntry {
   origin: string;

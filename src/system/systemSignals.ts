@@ -7,6 +7,7 @@ import { ClaudeSignalsBrain } from '../signals/runner.js';
 import { SignalsDesk } from '../signals/signalsDesk.js';
 import type { SupervisorEvents } from '../supervisor/events.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import type { LoginPort } from '../supervisor/loginGate.js';
 import { anyBossLive, liveOwners, tellSourceChanged } from '../supervisor/sourceChanged.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
@@ -18,7 +19,7 @@ export function buildSignals(
   opts: Pick<BuildOptions, 'signalsBrain'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: {
-    supervisor: { feed: SupervisorFeed; events: SupervisorEvents };
+    supervisor: { feed: SupervisorFeed; events: SupervisorEvents; login: LoginPort };
     harness: Harness;
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
@@ -30,6 +31,7 @@ export function buildSignals(
   const desk = new SignalsDesk({
     store,
     feed: wiring.supervisor.feed,
+    login: wiring.supervisor.login,
     errors: base.errors,
     brain,
     policy: () => config.signals,
@@ -48,6 +50,7 @@ export function buildSignals(
   });
   desk.start();
   wiring.harness.on('cycle:end', () => desk.run());
+  wiring.supervisor.login.on('retry', () => desk.run());
   return desk;
 }
 

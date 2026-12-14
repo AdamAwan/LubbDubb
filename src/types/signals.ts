@@ -1,6 +1,6 @@
 // → docs/spec/signals.md
 
-export type SignalRefreshStatus = 'running' | 'ok' | 'failed' | 'limited';
+export type SignalRefreshStatus = 'running' | 'ok' | 'failed' | 'unauthenticated' | 'limited';
 
 /** One part of a signal, naming the feature or module it concerns, or neither where it concerns everyone. */
 export interface SignalEntry {

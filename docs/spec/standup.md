@@ -41,8 +41,9 @@ all of these hold:
 - Today is a day it is written: any day, or Monday to Friday while `standup.weekdaysOnly` is on.
 - The local time is at or past `standup.time` (`HH:MM`, the machine's own time zone).
 - No scheduled standup has started since today's `standup.time`, however it ended. A failed one is
-  not retried that day; the operator can ask for one.
-- Standup turns are not paused on a usage limit.
+  not retried that day; the operator can ask for one. One refused at sign-in does not count: the
+  day's update is written once the login works.
+- Standup turns are not paused on a usage limit, and not held on a refused Claude login ([supervisor](supervisor.md#a-login-that-has-expired)).
 
 A LubbDubb that was not running at the time writes the day's update at its first cycle after it. The
 turn runs beside the cycle and is never awaited by it.
@@ -50,7 +51,7 @@ turn runs beside the cycle and is never awaited by it.
 ## Asking for one now
 
 `POST /api/standups` starts a turn at once and answers `202 { id }`. It is refused with `409` while
-a standup turn is running, while turns are paused on a usage limit, or where no standup turn can be
+a standup turn is running, while turns are paused on a usage limit or held on a refused login, or where no standup turn can be
 launched (a test runner, or a faked transport, with no brain injected).
 
 ## What it is shown
@@ -104,7 +105,7 @@ and cut to 20,000 characters. An empty answer fails the update.
 ## The record
 
 Table `standups` (`src/store/standups.ts`, reached as `store.standups`): an id, when it started and
-ended, its status (`running`, `ok`, `failed`, `limited`), its cause (`scheduled` or `asked`), the
+ended, its status (`running`, `ok`, `failed`, `unauthenticated`, `limited`; an `unauthenticated` scheduled one is not the day's standup, [supervisor](supervisor.md#a-login-that-has-expired)), its cause (`scheduled` or `asked`), the
 start of the span it covers, the update's text, why it failed, and its cost. Rows older than
 `supervisor.feedRetentionDays` are removed on the feed's window, except the newest good update, which
 the next one's span starts from. On boot, a standup a restart left `running` is marked `failed`.

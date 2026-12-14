@@ -239,7 +239,7 @@ export class TeamsScanDesk {
       this.save({ failure: 'paused for a usage limit' });
       return;
     }
-    const parsed = outcome.kind === 'failed' ? { ok: false as const, why: outcome.why } : parseScan(outcome.text ?? '');
+    const parsed = outcome.kind !== 'ok' ? { ok: false as const, why: outcome.why } : parseScan(outcome.text ?? '');
     if (!parsed.ok) {
       this.save({ failure: parsed.why });
       this.d.errors.record({ source: 'cycle', message: `A Teams scan failed: ${parsed.why}`, detail: null });

@@ -163,7 +163,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
 - **A card** — any escalation whose context carries the `supervisor` mark: `card`,
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
   dismissed. A `not_waking` card the desk settles itself once wakes recover
-  ([supervisor](supervisor.md#budget)) sends nothing. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
+  ([supervisor](supervisor.md#budget)) sends nothing. The `login_expired` card ([supervisor](supervisor.md#a-login-that-has-expired)) sends nothing
+  however it ends: answering it lets the login gate try a turn again, and no supervisor owns it. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
   A card a feature supervisor passed on carries `feature` in its context, and that feature is
   told too ([feature-supervisor](feature-supervisor.md#questions)); one a module supervisor passed on carries

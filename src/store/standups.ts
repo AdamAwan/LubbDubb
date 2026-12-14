@@ -47,10 +47,14 @@ export class StandupStore {
     return row === undefined ? null : standupFrom(row);
   }
 
-  /** Whether a scheduled standup started at or after `iso`, however it ended. */
+  /** Whether a scheduled standup started at or after `iso`, however it ended, unless its login was refused. */
   scheduledSince(iso: string): boolean {
     return (
-      this.ctx.prep(`SELECT 1 FROM standups WHERE cause='scheduled' AND started_at >= ? LIMIT 1`).get(iso) !== undefined
+      this.ctx
+        .prep(
+          `SELECT 1 FROM standups WHERE cause='scheduled' AND started_at >= ? AND status <> 'unauthenticated' LIMIT 1`,
+        )
+        .get(iso) !== undefined
     );
   }
 

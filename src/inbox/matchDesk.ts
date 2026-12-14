@@ -92,7 +92,7 @@ export class InboxMatchDesk {
       return;
     }
     const parsed =
-      outcome.kind === 'failed'
+      outcome.kind !== 'ok'
         ? ({ ok: false, why: outcome.why } as const)
         : parseMatch(outcome.text ?? '', new Set(shown));
     this.d.files.saveJudgement(goal.number, {

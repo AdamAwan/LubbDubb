@@ -5,6 +5,7 @@ import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import type { LoginPort } from '../supervisor/loginGate.js';
 import type { FeedKind, PriorityRanking, RankingStatus } from '../types.js';
 import type { PrioritiesBrain } from './brain.js';
 import { parseRanking } from './answer.js';
@@ -26,6 +27,8 @@ interface PrioritiesDeskDeps {
   owners: (goal: number) => readonly QueueOwner[];
   slots: () => { cap: number; free: number };
   requestCycle: () => void;
+  /** Holds the turn while the Claude login is refused. → docs/spec/supervisor.md#a-login-that-has-expired */
+  login: LoginPort;
   now?: () => Date;
   newId?: () => string;
 }
@@ -111,6 +114,7 @@ export class PrioritiesDesk {
       return;
     }
     this.budgetHeld = false;
+    if (!this.d.login.mayLaunch()) return;
     this.wake(queue, current, why);
   }
 
@@ -190,7 +194,12 @@ export class PrioritiesDesk {
     const shownAsks = new Set(queue.asks.map((ask) => ask.id));
     this.running = Promise.resolve()
       .then(() => this.d.brain.rank({ rankingId: id, message }))
-      .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
+      .catch((err: unknown): TurnOutcome => ({
+        kind: 'failed',
+        why: (err as Error).message,
+        usage: null,
+        unlaunched: true,
+      }))
       .then((outcome) =>
         this.guarded('Recording the priorities ranking', () => this.record(id, outcome, shown, shownAsks)),
       )
@@ -205,6 +214,11 @@ export class PrioritiesDesk {
       this.d.store.rankings.endRanking(id, { status, summary, costUsd });
       this.post('error', id, text);
     };
+    this.d.login.settle(outcome);
+    if (outcome.kind === 'unauthenticated') {
+      this.d.store.rankings.endRanking(id, { status: 'unauthenticated', summary: outcome.why, costUsd });
+      return;
+    }
     if (outcome.kind === 'limited') {
       const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
       this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);

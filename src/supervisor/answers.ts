@@ -1,3 +1,4 @@
+import { isLoginCard } from './loginGate.js';
 import { oneLine } from '../asks/lines.js';
 import { supervisorMark } from '../escalation/context.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
@@ -149,9 +150,13 @@ function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): v
 export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
   escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
     if (routing === 'resolved_out_of_band' && supervisorMark(escalation.context)?.kind === 'not_waking') return;
+    if (isLoginCard(escalation)) return;
     escalationSettled(store, events, escalation, 'answered');
   });
-  escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
+  escalations.on('dismissed', (escalation: Escalation) => {
+    if (isLoginCard(escalation)) return;
+    escalationSettled(store, events, escalation, 'dismissed');
+  });
   onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
 }

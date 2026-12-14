@@ -26,6 +26,7 @@ import { supervisorGoalView } from '../supervisor/goalView.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
+import { LoginGate } from '../supervisor/loginGate.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
 import { StandingReadDesk } from '../supervisor/standingReads.js';
 import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
@@ -57,6 +58,8 @@ export interface SupervisorParts {
   events: SupervisorEvents;
   deps: SupervisorDeps;
   desk: SupervisorDesk;
+  /** Holds every model turn while the Claude login is refused. → docs/spec/supervisor.md#a-login-that-has-expired */
+  login: LoginGate;
   featureOf: FeatureOf;
   /** Places goals under their features and passes on questions left too long. → docs/spec/feature-supervisor.md */
   features: FeatureDesk;
@@ -168,7 +171,8 @@ export function buildSupervisor(
   });
   const brain =
     opts.supervisorBrain ?? realBrain(config, store, wiring, channel, supervisorSpawner(opts, wiring.runtime));
-  const desk = new SupervisorDesk({ deps, brain, errors });
+  const login = new LoginGate({ deps, errors });
+  const desk = new SupervisorDesk({ deps, brain, errors, login });
   desk.start();
 
   const transcripts = opts.supervisorTranscripts ?? new ClaudeSessionTranscripts(config.repoRoot, errors);
@@ -184,7 +188,7 @@ export function buildSupervisor(
   const fleetLook = new FleetLook({ deps, upstream: wiring.bench.upstream, errors });
   deps.questions.recover();
 
-  const parts = { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts };
+  const parts = { feed, events, deps, desk, login, features, modules, trips, checks, featureOf, channel, transcripts };
   return { ...parts, standingReads, fleetLook };
 }
 

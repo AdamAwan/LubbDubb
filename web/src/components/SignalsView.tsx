@@ -58,7 +58,11 @@ function LastRefresh({ refresh, now }: { refresh: Refresh; now: number }): JSX.E
   return (
     <p className="ib-problem">
       The last refresh, {relTime(refresh.startedAt, now)},{' '}
-      {refresh.status === 'limited' ? 'hit a usage limit' : 'failed'}
+      {refresh.status === 'limited'
+        ? 'hit a usage limit'
+        : refresh.status === 'unauthenticated'
+          ? 'was refused at sign-in'
+          : 'failed'}
       {cost}: {refresh.summary ?? 'no reason was given'}. The summaries below stand.
     </p>
   );

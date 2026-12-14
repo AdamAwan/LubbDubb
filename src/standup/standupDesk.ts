@@ -5,6 +5,7 @@ import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import { LOGIN_HELD_WHY, type LoginPort } from '../supervisor/loginGate.js';
 import type { FeedKind, StandupCause } from '../types.js';
 import { parseStandup } from './answer.js';
 import type { StandupBrain } from './brain.js';
@@ -25,6 +26,8 @@ interface StandupDeskDeps {
   brain: StandupBrain;
   policy: () => StandupPolicy;
   upcoming: () => readonly QueueItem[] | null;
+  /** Holds the turn while the Claude login is refused. → docs/spec/supervisor.md#a-login-that-has-expired */
+  login: LoginPort;
   now?: () => Date;
   newId?: () => string;
 }
@@ -66,8 +69,13 @@ export class StandupDesk {
       if (due === null || now < due) return;
       const dueIso = due.toISOString();
       if (this.handledDue === dueIso) return;
+      if (this.d.store.standups.scheduledSince(dueIso)) {
+        this.handledDue = dueIso;
+        return;
+      }
+      if (!this.d.login.mayLaunch()) return;
       this.handledDue = dueIso;
-      if (!this.d.store.standups.scheduledSince(dueIso)) this.wake('scheduled');
+      this.wake('scheduled');
     } catch (err) {
       this.d.errors.record({
         source: 'cycle',
@@ -86,6 +94,7 @@ export class StandupDesk {
         ok: false,
         why: `Standup turns are paused on a usage limit until ${new Date(this.pausedUntil).toISOString()}.`,
       };
+    if (!this.d.login.mayLaunch()) return { ok: false, why: `Standup turns are held: ${LOGIN_HELD_WHY}.` };
     try {
       return { ok: true, id: this.wake('asked') };
     } catch (err) {
@@ -139,7 +148,12 @@ export class StandupDesk {
     this.post('woke', id, cause === 'asked' ? 'writing an update, as asked.' : 'writing the daily update.');
     this.running = Promise.resolve()
       .then(() => this.d.brain.write({ standupId: id, message }))
-      .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
+      .catch((err: unknown): TurnOutcome => ({
+        kind: 'failed',
+        why: (err as Error).message,
+        usage: null,
+        unlaunched: true,
+      }))
       .then((outcome) => this.record(id, outcome))
       .catch((err: unknown) => {
         this.d.errors.record({
@@ -158,6 +172,12 @@ export class StandupDesk {
     if (this.stopped || !this.d.store.open) return;
     const costUsd = outcome.usage?.costUsd ?? null;
     const { standups } = this.d.store;
+    this.d.login.settle(outcome);
+    if (outcome.kind === 'unauthenticated') {
+      standups.endStandup(id, { status: 'unauthenticated', why: outcome.why, costUsd });
+      this.handledDue = null;
+      return;
+    }
     if (outcome.kind === 'limited') {
       const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
       this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);

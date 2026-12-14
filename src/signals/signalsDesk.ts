@@ -4,6 +4,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { ChangedEntry } from '../store/signals.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import { LOGIN_HELD_WHY, type LoginPort } from '../supervisor/loginGate.js';
 import type { FeedKind, SignalRefreshStatus } from '../types.js';
 import { parseSignals } from './answer.js';
 import type { SignalsBrain } from './brain.js';
@@ -27,6 +28,8 @@ interface SignalsDeskDeps {
   entriesChanged: (refreshId: string, changed: readonly ChangedEntry[]) => number;
   /** The live features and modules an entry can be scoped to. */
   owners: () => SignalOwners;
+  /** Holds the turn while the Claude login is refused. → docs/spec/supervisor.md#a-login-that-has-expired */
+  login: LoginPort;
   now?: () => Date;
   newId?: () => string;
 }
@@ -70,6 +73,7 @@ export class SignalsDesk {
         ok: false,
         why: `Signals refreshes are paused on a usage limit until ${new Date(this.pausedUntil).toISOString()}.`,
       };
+    if (!this.d.login.mayLaunch()) return { ok: false, why: `Signals refreshes are held: ${LOGIN_HELD_WHY}.` };
     try {
       return {
         ok: true,
@@ -121,6 +125,7 @@ export class SignalsDesk {
       return;
     }
     this.budgetHeld = false;
+    if (!this.d.login.mayLaunch()) return;
     this.wake(`${stale}, and ${needed}`, now);
   }
 
@@ -151,7 +156,12 @@ export class SignalsDesk {
     this.post('woke', id, `refreshing, because ${why}.`);
     this.running = Promise.resolve()
       .then(() => this.d.brain.refresh({ refreshId: id, message }))
-      .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
+      .catch((err: unknown): TurnOutcome => ({
+        kind: 'failed',
+        why: (err as Error).message,
+        usage: null,
+        unlaunched: true,
+      }))
       .then((outcome) => this.guarded('Recording the signals refresh', () => this.record(id, outcome)))
       .finally(() => {
         this.running = null;
@@ -159,17 +169,26 @@ export class SignalsDesk {
     return id;
   }
 
+  private pauseUntil(resetsAt: string | null): string {
+    const reset = resetsAt === null ? NaN : Date.parse(resetsAt);
+    this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);
+    return new Date(this.pausedUntil).toISOString();
+  }
+
   private record(id: string, outcome: TurnOutcome): void {
+    this.d.login.settle(outcome);
     const costUsd = outcome.usage?.costUsd ?? null;
     const { signals } = this.d.store;
     const fail = (status: Exclude<SignalRefreshStatus, 'running' | 'ok'>, summary: string, text: string): void => {
       signals.endRefresh(id, { status, summary, costUsd });
       this.post('error', id, text);
     };
+    if (outcome.kind === 'unauthenticated') {
+      signals.endRefresh(id, { status: 'unauthenticated', summary: outcome.why, costUsd });
+      return;
+    }
     if (outcome.kind === 'limited') {
-      const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
-      this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);
-      const why = `hit a usage limit; refreshes pause until ${new Date(this.pausedUntil).toISOString()}`;
+      const why = `hit a usage limit; refreshes pause until ${this.pauseUntil(outcome.resetsAt)}`;
       fail('limited', why, `the signals turn ${why}.`);
       return;
     }

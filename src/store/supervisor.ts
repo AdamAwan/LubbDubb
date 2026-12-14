@@ -226,7 +226,7 @@ export class SupervisorStore {
 
   /** Wakes that never launched a turn are not counted. */
   countWakesSince(goal: number | null, sinceIso: string): number {
-    const launched = `(outcome IS NULL OR outcome != 'unlaunched')`;
+    const launched = `(outcome IS NULL OR outcome NOT IN ('unlaunched', 'unauthenticated'))`;
     const row = (
       goal === null
         ? this.ctx
