@@ -62,6 +62,7 @@ button.
 - **Sending by itself is off by default, and needs every CI check passing.** Both `listen.autoSend*` keys default to false; a pull request with any check failing, pending, unread or withheld — advisory ones included — is never sent. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **A pull request is sent by itself at most once per reason while it is open**, and never for what already qualified on the first pass after sending was turned on. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **Which pull requests wait on the operator is `prOnYouReasons`, one pure function the server and the page share.** A pull request waits on the operator when any one of its reasons holds, and a reason is read off fields the server already decided — never re-derived in the browser. The PRs tab, the pruning of `sent` and `pr_read`'s `onYou` all read its keys. → [§](#pull-requests) · `test/prsOnYou.test.ts`
+- **An item the chat is on can be taken back, and only on purpose.** **Send again** on its mark posts it with `again: true`, which clears `on` and queues it for a new chat; a plain send of it stays a duplicate. → [§](#the-claude-button) · `test/listener.test.ts`
 - **An item the chat already holds is never offered again.** While the chat is on an item or has it queued (`heldByChat`), every Claude button for it — the Needs you and PRs buttons and every `DesktopLink` — is a mark, **Claude is on this** or **Queued for your Claude chat**, whatever the listener's state, so a second press cannot open a duplicate chat. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
 - **The page reads `listener.state`; it never guesses.** `listening`, `busy` and `off` are the server's, off whether a wait is open. → [§](#is-a-chat-listening) · `test/needsYouPage.test.ts`
 - **A wait is bounded.** `ask_wait` returns by itself after `LISTEN_WAIT_MS` (10 minutes) with nothing, and the skill calls it again; a held call never outlives that bound. → [§](#the-wait) · `test/listener.test.ts`
@@ -583,8 +584,14 @@ On every ask and every pull request card. What it does depends on the [listener]
 Whatever the listener's state, an item the chat is on, or has queued, draws no button: it draws a
 mark in its place — **Claude is on this**, or **Queued for your Claude chat** — so the item is not
 sent twice and, with no chat listening, a press does not open a second chat for it. `heldByChat`
-(`src/listen/sameItem.ts`) is the test: `on`, or in `queue`; `HeldMark` (`web/src/components/listenRoute.tsx`) draws it,
-for this button and every [other](#every-claude-button). An item only in `sent` (the chat has
+(`src/listen/sameItem.ts`) is the test: `on`, or in `queue`; `HeldMark` (`web/src/components/DesktopLink.tsx`) draws it,
+for this button and every [other](#every-claude-button).
+
+A chat closed while it works an item leaves the listener `busy` on it until the next wait. So the
+**Claude is on this** mark carries **Not there? Send again ↗**: a deep link to a new chat on
+`/lubbdubb:listen` that first posts the item with `again: true`. `Listener.send(item, again)` then
+lets go of the item it was on — the listener reads `off`, not `busy` — and queues it, so the new
+chat's first wait takes it. A queued item offers no such link: it has not reached any chat yet. An item only in `sent` (the chat has
 moved off it, or the harness restarted) keeps its button, since sending it again then is not a
 duplicate ([the listen loop across a restart](#the-listen-loop-across-a-restart)).
 

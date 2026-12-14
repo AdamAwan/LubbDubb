@@ -552,3 +552,17 @@ test('a restart keeps the queue and the sent list: what was sent and not taken i
     after.store.close();
   }
 });
+
+test('sending again takes the item back from a chat closed mid-item and queues it for a new chat', async () => {
+  const listener = new Listener(new FakeListenClock());
+  const working = listener.wait();
+  listener.send(PR);
+  await working;
+  assert.deepEqual(listener.send(PR), { sent: false }, 'a plain send of the worked item is a duplicate');
+  assert.deepEqual(listener.send(PR, true), { sent: true });
+  const view = listener.view(NOBODY);
+  assert.equal(view.state, 'off', 'the closed chat no longer reads busy');
+  assert.equal(view.on, null);
+  assert.deepEqual(view.queue, [PR]);
+  assert.deepEqual(await listener.wait(), { item: PR }, 'the new chat takes it first');
+});

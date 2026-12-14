@@ -5,7 +5,8 @@ import { CONTROL_CLASS, useInControlRow } from './controls.js';
 import { Icon } from './icons.js';
 import { flashClass, useAsyncAction } from './AsyncButton.js';
 import { classes } from './classes.js';
-import { HeldMark, useListenRoute } from './listenRoute.js';
+import { useListenRoute } from './listenRoute.js';
+import type { ListenItem } from '../types.js';
 import { heldByChat } from '../view/needsYouPage.js';
 
 // → docs/spec/cockpit.md, docs/spec/needs-you.md#every-claude-button
@@ -59,7 +60,7 @@ export function DesktopLink(props: DesktopLinkProps): JSX.Element {
   }
   const item = { kind: 'prompt', prompt, title: promptTitle(label, prompt) } as const;
   const held = heldByChat(route.listener, item);
-  if (held !== null) return <HeldMark held={held} />;
+  if (held !== null) return <HeldMark held={held} item={item} folder={folder} />;
   const send = (): Promise<unknown> => route.send(item).then(() => onOpen?.());
   if (route.listener.state === 'off') {
     const title = `Opens a listening Claude chat, which takes "${prompt.trim()}" first, ${explain}`;
@@ -120,4 +121,37 @@ function promptTitle(label: string, prompt: string): string {
   const line = prompt.trim().split('\n')[0] ?? '';
   const words = label === 'Open in Claude Code' ? line : `${label} · ${line}`;
   return words.length > 120 ? `${words.slice(0, 119)}…` : words;
+}
+
+/**
+ * Drawn in place of a Claude button whose item the chat is on or has queued, so it is not sent twice.
+ * On the item being worked it offers **Send again**, for a chat closed mid-item.
+ */
+export function HeldMark({
+  held,
+  item,
+  folder,
+}: {
+  held: 'on' | 'queued';
+  item: ListenItem;
+  folder: string | undefined;
+}): JSX.Element {
+  const route = useListenRoute();
+  return (
+    <span className="cn-ny-held" title="Your Claude chat already has this — no need to send it again">
+      <Icon name="chat" />
+      {held === 'on' ? 'Claude is on this' : 'Queued for your Claude chat'}
+      {held === 'on' && route !== null && folder && (
+        <BareLink
+          usage="listen.open"
+          className="cn-ny-held-again"
+          href={desktopDeepLink(folder, listenPrompt())}
+          title="If the chat working this was closed, open a new listening chat and hand it this again"
+          onClick={() => void route.send(item, true)}
+        >
+          Not there? Send again ↗
+        </BareLink>
+      )}
+    </span>
+  );
 }

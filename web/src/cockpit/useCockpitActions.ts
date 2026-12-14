@@ -41,7 +41,7 @@ export function useCockpitActions(
       ...placeActions(go),
       ...configFixActions(undoable.current, setAppliedFixes),
       fetchWorkSubtree: (ref) => api.getWorkSubtree(ref),
-      listenSend: (item) => then(api.listenSend(item)),
+      listenSend: (item, again) => then(api.listenSend(item, again)),
     };
   }, [refresh, requery, go]);
   return { actions, appliedFixes };

@@ -6890,6 +6890,10 @@ button.cn-grow {
   color: var(--cn-violet);
   white-space: nowrap;
 }
+.cn-ny-held-again {
+  color: var(--cn-fg-faint);
+  text-decoration: underline;
+}
 
 /* ---------- The fleet panel ----------
    → docs/spec/needs-you.md#the-fleet-panel */

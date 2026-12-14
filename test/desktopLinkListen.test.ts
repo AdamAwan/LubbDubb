@@ -68,3 +68,19 @@ test('a Claude button whose prompt the chat has queued is a mark, so a second pr
     assert.ok(!html.includes('claude://'), state);
   }
 });
+
+test('a Claude button whose prompt the chat is on offers Send again, which opens a new listening chat', () => {
+  const on: ListenItem = { kind: 'prompt', prompt: LINK.prompt, title: 'Plan it · /lubbdubb:plan 395' };
+  const html = decode(
+    renderToStaticMarkup(
+      createElement(ListenRouteProvider, {
+        listener: { state: 'busy', on, queue: [], sent: [] },
+        send: () => Promise.resolve(),
+        children: createElement(DesktopLink, LINK),
+      }),
+    ),
+  );
+  assert.ok(html.includes('Claude is on this'));
+  assert.ok(html.includes('Not there? Send again ↗'));
+  assert.match(html, /q=%2Flubbdubb%3Alisten/);
+});

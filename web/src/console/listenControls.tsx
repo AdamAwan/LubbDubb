@@ -8,8 +8,7 @@ import { heldByChat, sameItem } from '../view/needsYouPage.js';
 import { listenPrompt } from '../cockpit/desktopLink.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { BareButton, Button } from '../components/button.js';
-import { DesktopLink } from '../components/DesktopLink.js';
-import { HeldMark } from '../components/listenRoute.js';
+import { DesktopLink, HeldMark } from '../components/DesktopLink.js';
 import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
 import { relTime } from '../components/util.js';
@@ -39,9 +38,9 @@ export function ClaudeButton({
   fullSize?: boolean;
 }): JSX.Element | null {
   const { listener, config } = view.state;
-  const held = heldByChat(listener, item);
-  if (held !== null) return <HeldMark held={held} />;
   const folder = config.desktopFolder;
+  const held = heldByChat(listener, item);
+  if (held !== null) return <HeldMark held={held} item={item} folder={folder} />;
   if (listener.state === 'off') {
     if (!folder) return null;
     return (
