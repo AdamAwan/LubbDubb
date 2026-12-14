@@ -54,7 +54,7 @@ export function App() {
       openPr={(prNumber) => status.actions.selectPr(prNumber)}
       hasPr={(prNumber) => hasPrPage(state, prNumber)}
     >
-      <ListenRouteProvider state={state.listener.state} send={status.actions.listenSend}>
+      <ListenRouteProvider listener={state.listener} send={status.actions.listenSend}>
         <ConsoleRoot view={status.view} actions={status.actions} />
         {openAgent && <OpenAgent agent={openAgent} view={status.view} actions={status.actions} />}
         {status.view.viewingRetro && (

@@ -259,5 +259,5 @@ export interface CockpitActions {
   fetchWorkSubtree(ref: string): Promise<{ nodes: WorkNodeView[] }>;
 
   /** Called from the Needs you page and nowhere else. → docs/spec/needs-you.md#scope */
-  listenSend(item: ListenItem): Promise<void>;
+  listenSend(item: ListenItem, again?: boolean): Promise<void>;
 }

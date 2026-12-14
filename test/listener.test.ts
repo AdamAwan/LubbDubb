@@ -68,10 +68,10 @@ test('a queued item is handed to the next wait at once, in the order sent', asyn
   const listener = new Listener(new FakeListenClock());
   listener.send(ASK);
   listener.send(PR);
-  assert.equal(listener.view(NOBODY).queued, 2);
+  assert.equal(listener.view(NOBODY).queue.length, 2);
   assert.deepEqual(await listener.wait(), { item: ASK });
   assert.deepEqual(await listener.wait(), { item: PR });
-  assert.equal(listener.view(NOBODY).queued, 0);
+  assert.equal(listener.view(NOBODY).queue.length, 0);
 });
 
 test('one waiter at a time: a new wait answers the older with superseded', async () => {
@@ -105,7 +105,7 @@ test('state: listening while a wait is open and for the grace after an empty one
   assert.equal(busy.state, 'busy');
   assert.deepEqual(busy.on, PR);
   listener.send(ASK);
-  assert.equal(listener.view(NOBODY).queued, 1, 'a send while busy queues behind the item');
+  assert.equal(listener.view(NOBODY).queue.length, 1, 'a send while busy queues behind the item');
   clock.advance(LISTEN_GRACE_MS * 10);
   assert.equal(listener.view(NOBODY).state, 'busy', 'busy holds until the chat waits again');
 
@@ -174,10 +174,10 @@ test('sending an item already queued or already on the chat is a no-op', async (
   const listener = new Listener(new FakeListenClock());
   listener.send(PR);
   assert.deepEqual(listener.send({ kind: 'pr', number: 212 }), { sent: false });
-  assert.equal(listener.view(NOBODY).queued, 1);
+  assert.equal(listener.view(NOBODY).queue.length, 1);
   await listener.wait();
   assert.deepEqual(listener.send(PR), { sent: false }, 'it is the item the chat is on');
-  assert.equal(listener.view(NOBODY).queued, 0);
+  assert.equal(listener.view(NOBODY).queue.length, 0);
   assert.deepEqual(listener.send(ASK), { sent: true });
 });
 
@@ -311,7 +311,7 @@ test('POST /api/listen/send queues for ask_wait, refuses a malformed item, and t
   const d = await desktop(sys);
   try {
     sys.store.world.setWorldBaseline({ takenAt: NOW, pullRequests: [pr(212, { body: '' })], issues: [] });
-    assert.deepEqual(buildStateSnapshot(sys).listener, { state: 'off', on: null, queued: 0, sent: [] });
+    assert.deepEqual(buildStateSnapshot(sys).listener, { state: 'off', on: null, queue: [], sent: [] });
 
     const bad = await app.inject({ method: 'POST', url: '/api/listen/send', payload: { item: { kind: 'pr' } } });
     assert.equal(bad.statusCode, 400);
@@ -321,7 +321,7 @@ test('POST /api/listen/send queues for ask_wait, refuses a malformed item, and t
     assert.deepEqual(sent.json(), { ok: true, sent: true });
     const again = await app.inject({ method: 'POST', url: '/api/listen/send', payload: { item: PR } });
     assert.deepEqual(again.json(), { ok: true, sent: false }, 'already queued');
-    assert.equal(buildStateSnapshot(sys).listener.queued, 1);
+    assert.equal(buildStateSnapshot(sys).listener.queue.length, 1);
 
     const waited = await d.call('ask_wait');
     assert.equal(waited.isError, false, waited.text);
@@ -393,7 +393,7 @@ test('?sections=listener answers the listener alone, without the asks', async ()
     const res = await app.inject({ method: 'GET', url: '/api/state?sections=listener' });
     assert.equal(res.statusCode, 200);
     const body = res.json();
-    assert.equal(body.listener.queued, 1);
+    assert.equal(body.listener.queue.length, 1);
     assert.equal(body.asks, undefined);
   } finally {
     await app.close();
@@ -540,7 +540,7 @@ test('a restart keeps the queue and the sent list: what was sent and not taken i
     const view = after.listener.view(stands(['a1'], [212]));
     assert.equal(view.state, 'off', 'no chat is waiting until the loop calls again');
     assert.equal(view.on, null, 'the item the chat was on is not restored: the next wait would clear it anyway');
-    assert.equal(view.queued, 1);
+    assert.equal(view.queue.length, 1);
     assert.deepEqual(
       view.sent.map((s) => s.item),
       [PR],
@@ -551,4 +551,18 @@ test('a restart keeps the queue and the sent list: what was sent and not taken i
   } finally {
     after.store.close();
   }
+});
+
+test('sending again takes the item back from a chat closed mid-item and queues it for a new chat', async () => {
+  const listener = new Listener(new FakeListenClock());
+  const working = listener.wait();
+  listener.send(PR);
+  await working;
+  assert.deepEqual(listener.send(PR), { sent: false }, 'a plain send of the worked item is a duplicate');
+  assert.deepEqual(listener.send(PR, true), { sent: true });
+  const view = listener.view(NOBODY);
+  assert.equal(view.state, 'off', 'the closed chat no longer reads busy');
+  assert.equal(view.on, null);
+  assert.deepEqual(view.queue, [PR]);
+  assert.deepEqual(await listener.wait(), { item: PR }, 'the new chat takes it first');
 });

@@ -15,11 +15,12 @@ const SendBody = z.object({
       title: z.string().trim().min(1).max(200),
     }),
   ]),
+  again: z.boolean().optional(),
 });
 
 export function register(app: FastifyInstance, { system }: RouteContext): void {
   app.post(
     '/api/listen/send',
-    checked({ body: SendBody }, ({ body }) => ({ ok: true, ...system.listener.send(body.item) })),
+    checked({ body: SendBody }, ({ body }) => ({ ok: true, ...system.listener.send(body.item, body.again === true) })),
   );
 }

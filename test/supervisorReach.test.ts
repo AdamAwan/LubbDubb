@@ -225,7 +225,7 @@ test('open_conversation with no chat listening raises a card instead, and says s
   const card = system.store.escalations.getEscalation(r.json.card);
   assert.deepEqual(card?.context.supervisor, { goal: GOAL, kind: 'conversation_fallback' });
   assert.match(card?.prompt ?? '', /^The release test failed twice\.\n\n.*wanted to talk this through/);
-  assert.equal(system.listener.view(() => true).queued, 0, 'nothing was sent');
+  assert.equal(system.listener.view(() => true).queue.length, 0, 'nothing was sent');
   assert.equal(feedTexts(system, 'asked').length, 1);
 });
 
@@ -331,7 +331,7 @@ test('the page cannot send a goal item', async () => {
       payload: { item: { kind: 'goal', goal: 12, why: 'w', skill: 's', title: 't' } },
     });
     assert.equal(res.statusCode, 400);
-    assert.equal(system.listener.view(() => true).queued, 0);
+    assert.equal(system.listener.view(() => true).queue.length, 0);
   } finally {
     await app.close();
   }

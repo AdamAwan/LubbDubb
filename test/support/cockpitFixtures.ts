@@ -4937,7 +4937,7 @@ export function buildFixtureState(): AppState {
     listener: {
       state: 'busy',
       on: { kind: 'pr', number: 413 },
-      queued: 1,
+      queue: [{ kind: 'pr', number: 426 }],
       sent: [
         { item: { kind: 'pr', number: 413 }, sentAt: ago(3) },
         { item: { kind: 'pr', number: 412 }, sentAt: ago(10) },

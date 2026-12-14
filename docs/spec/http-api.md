@@ -354,8 +354,10 @@ the count of open rows, which the rail draws.
 
 Hands one item to the Claude chat running `/lubbdubb:listen` ([needs-you](needs-you.md#the-wait)). The body
 is `{ item: ListenItem }` — `{ kind: 'ask', id }` or `{ kind: 'pr', number }` — and anything else is a
-**400**. Answers `{ ok: true, sent }`: `sent: false` when the item is already queued or already the one
-the chat is on, which changes nothing. The item goes straight to an open `ask_wait`, or queues for the
+**400**. An optional `again: true` first lets go of the item if it is the one the chat is on — for a
+chat closed mid-item ([needs-you](needs-you.md#the-claude-button)) — so it queues afresh. Answers
+`{ ok: true, sent }`: `sent: false` when the item is already queued or, without `again`, already the
+one the chat is on, which changes nothing. The item goes straight to an open `ask_wait`, or queues for the
 next one. The listener broadcasts `dirty` for its own `listener` section, which the snapshot reads. Its one
 caller is the Needs you page.
 

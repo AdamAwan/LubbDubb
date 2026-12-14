@@ -6882,6 +6882,19 @@ button.cn-grow {
   background: var(--cn-violet-fill);
 }
 
+.cn-ny-held {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--cn-violet);
+  white-space: nowrap;
+}
+.cn-ny-held-again {
+  color: var(--cn-fg-faint);
+  text-decoration: underline;
+}
+
 /* ---------- The fleet panel ----------
    → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ny-fleet-sum {

@@ -209,7 +209,7 @@ test('a review asked of the operator reaches ask_wait after a cycle, with the op
     });
     endCycle(sys);
     assert.equal(
-      sys.listener.view(() => true).queued,
+      sys.listener.view(() => true).queue.length,
       1,
       'no world read yet learns nothing; #40 was there when it first read one',
     );

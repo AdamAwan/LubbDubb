@@ -127,7 +127,7 @@ test('a parked item offered as related to a goal neither holds it nor asks anyth
     plannerPrompt(system, 1);
     assert.notEqual(system.harness.upcoming?.items.find((i) => i.origin === planOrigin(1))?.status, 'questions');
     assert.deepEqual(system.store.escalations.listOpenEscalations(), [], 'no ask is raised for it');
-    assert.equal(system.listener.view(() => true).queued, 0, 'and nothing is sent to a chat');
+    assert.equal(system.listener.view(() => true).queue.length, 0, 'and nothing is sent to a chat');
   } finally {
     await app.close();
     system.store.close();

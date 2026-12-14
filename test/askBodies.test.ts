@@ -107,7 +107,7 @@ test('a validate ask offers a conversation in place of Done and Decline', () => 
 test('both conversations on a self-settling ask go through the listen loop', () => {
   /* → docs/spec/needs-you.md#the-claude-button */
   const off = buildFixtureState();
-  off.listener = { state: 'off', on: null, queued: 0, sent: [] };
+  off.listener = { state: 'off', on: null, queue: [], sent: [] };
   for (const [kind, label] of [
     ['validate', 'Stuck? Talk it through'],
     ['close_out', 'Not ready? Talk it through'],

@@ -21,14 +21,14 @@ const LINK = {
   explain: 'to talk through the plan.',
 } as const;
 
-function render(state: ListenerView['state'] | null, direct = false): string {
+function render(state: ListenerView['state'] | null, direct = false, queue: ListenItem[] = []): string {
   const link = createElement(DesktopLink, { ...LINK, direct });
   const sent: ListenItem[] = [];
   const tree =
     state === null
       ? link
       : createElement(ListenRouteProvider, {
-          state,
+          listener: { state, on: null, queue, sent: [] },
           send: (item: ListenItem) => {
             sent.push(item);
             return Promise.resolve();
@@ -58,4 +58,29 @@ test('a direct link, or one drawn outside the shell, opens a chat on its own pro
   for (const html of [render('listening', true), render(null)]) {
     assert.match(html, /q=%2Flubbdubb%3Aplan/);
   }
+});
+
+test('a Claude button whose prompt the chat has queued is a mark, so a second press opens no second chat', () => {
+  const queued: ListenItem = { kind: 'prompt', prompt: LINK.prompt, title: 'Plan it · /lubbdubb:plan 395' };
+  for (const state of ['off', 'listening'] as const) {
+    const html = render(state, false, [queued]);
+    assert.ok(html.includes('Queued for your Claude chat'), state);
+    assert.ok(!html.includes('claude://'), state);
+  }
+});
+
+test('a Claude button whose prompt the chat is on offers Send again, which opens a new listening chat', () => {
+  const on: ListenItem = { kind: 'prompt', prompt: LINK.prompt, title: 'Plan it · /lubbdubb:plan 395' };
+  const html = decode(
+    renderToStaticMarkup(
+      createElement(ListenRouteProvider, {
+        listener: { state: 'busy', on, queue: [], sent: [] },
+        send: () => Promise.resolve(),
+        children: createElement(DesktopLink, LINK),
+      }),
+    ),
+  );
+  assert.ok(html.includes('Claude is on this'));
+  assert.ok(html.includes('Not there? Send again ↗'));
+  assert.match(html, /q=%2Flubbdubb%3Alisten/);
 });
