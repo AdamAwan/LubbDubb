@@ -4,11 +4,12 @@ import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ListenItem, ListenerView } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { sameItem } from '../view/needsYouPage.js';
+import { heldByChat, sameItem } from '../view/needsYouPage.js';
 import { listenPrompt } from '../cockpit/desktopLink.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { BareButton, Button } from '../components/button.js';
 import { DesktopLink } from '../components/DesktopLink.js';
+import { HeldMark } from '../components/listenRoute.js';
 import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
 import { relTime } from '../components/util.js';
@@ -38,6 +39,8 @@ export function ClaudeButton({
   fullSize?: boolean;
 }): JSX.Element | null {
   const { listener, config } = view.state;
+  const held = heldByChat(listener, item);
+  if (held !== null) return <HeldMark held={held} />;
   const folder = config.desktopFolder;
   if (listener.state === 'off') {
     if (!folder) return null;
@@ -113,7 +116,7 @@ export function ListenerStatus({
           ) : (
             <>
               Claude is on <OnItem item={listener.on} asks={asks} />
-              {listener.queued > 0 && <> · {listener.queued} queued</>}
+              {listener.queue.length > 0 && <> · {listener.queue.length} queued</>}
             </>
           )}
         </span>

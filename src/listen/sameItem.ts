@@ -21,6 +21,12 @@ export function inChat(listener: ListenerView, item: ListenItem): boolean {
   return listener.sent.some((entry) => sameItem(entry.item, item));
 }
 
+/** Whether the chat is on this item now or has it queued: a second send would only be a duplicate. */
+export function heldByChat(listener: Pick<ListenerView, 'on' | 'queue'>, item: ListenItem): 'on' | 'queued' | null {
+  if (listener.on !== null && sameItem(listener.on, item)) return 'on';
+  return listener.queue.some((q) => sameItem(q, item)) ? 'queued' : null;
+}
+
 /** Whether anything of a goal's — an ask or a pull request — is in the listening chat. */
 export function goalInChat(
   listener: ListenerView,

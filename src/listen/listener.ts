@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { sameItem } from './sameItem.js';
+import { heldByChat, sameItem } from './sameItem.js';
 import type { ListenItem, ListenerState, ListenerView } from '../types.js';
 
 // → docs/spec/needs-you.md#the-wait
@@ -127,8 +127,7 @@ export class Listener extends EventEmitter {
   }
 
   send(item: ListenItem): { sent: boolean } {
-    if (this.working !== null && sameItem(this.working, item)) return { sent: false };
-    if (this.queue.some((q) => sameItem(q.item, item))) return { sent: false };
+    if (heldByChat({ on: this.working, queue: this.queue.map((q) => q.item) }, item) !== null) return { sent: false };
     const entry = { item, sentAt: this.clock.now() };
     const waiter = this.waiter;
     if (waiter === null) this.queue.push(entry);
@@ -152,7 +151,7 @@ export class Listener extends EventEmitter {
     return {
       state: this.state(),
       on: this.working,
-      queued: this.queue.length,
+      queue: this.queue.map((q) => q.item),
       sent: this.sent.map((s) => ({ item: s.item, sentAt: new Date(s.sentAt).toISOString() })),
     };
   }

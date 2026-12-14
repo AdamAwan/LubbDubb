@@ -55,13 +55,14 @@ button.
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
-- **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
+- **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`; one whose prompt the chat is on or has queued is the held mark instead. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
 - **Whether a chat is listening is a line under the wordmark on every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-mark) · `test/needsYouPage.test.ts`
 - **An ask opens with the same body the ask panel draws.** The opened card renders `needBody`, never a second copy of an ask's actions, so the card and the panel cannot disagree about how an ask is closed. → [§](#the-ask-card) · `test/needsYouPage.test.ts`
 - **Only the cockpit's Claude buttons and the harness's own sending send to the listening chat.** `listenSend` is called only from `listenControls.tsx`, and the shell hands it to every `DesktopLink`; the one server-side sender is `AutoSend`. → [§](#scope) · `test/needsYouPage.test.ts`
 - **Sending by itself is off by default, and needs every CI check passing.** Both `listen.autoSend*` keys default to false; a pull request with any check failing, pending, unread or withheld — advisory ones included — is never sent. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **A pull request is sent by itself at most once per reason while it is open**, and never for what already qualified on the first pass after sending was turned on. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **Which pull requests wait on the operator is `prOnYouReasons`, one pure function the server and the page share.** A pull request waits on the operator when any one of its reasons holds, and a reason is read off fields the server already decided — never re-derived in the browser. The PRs tab, the pruning of `sent` and `pr_read`'s `onYou` all read its keys. → [§](#pull-requests) · `test/prsOnYou.test.ts`
+- **An item the chat already holds is never offered again.** While the chat is on an item or has it queued (`heldByChat`), every Claude button for it — the Needs you and PRs buttons and every `DesktopLink` — is a mark, **Claude is on this** or **Queued for your Claude chat**, whatever the listener's state, so a second press cannot open a duplicate chat. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
 - **The page reads `listener.state`; it never guesses.** `listening`, `busy` and `off` are the server's, off whether a wait is open. → [§](#is-a-chat-listening) · `test/needsYouPage.test.ts`
 - **A wait is bounded.** `ask_wait` returns by itself after `LISTEN_WAIT_MS` (10 minutes) with nothing, and the skill calls it again; a held call never outlives that bound. → [§](#the-wait) · `test/listener.test.ts`
 - **The listener tells the cockpit only when what it shows has changed**, and that is its own `listener` section — never a rebuild of the ask queue. → [§](#the-wait) · `test/listener.test.ts`
@@ -579,6 +580,14 @@ On every ask and every pull request card. What it does depends on the [listener]
 | `busy`      | `Talk it through`   | the same; the item queues behind the one the chat is on                                           |
 | `off`       | `Talk it through ↗` | sends the item the same way and opens a new chat on `/lubbdubb:listen`, whose first wait takes it |
 
+Whatever the listener's state, an item the chat is on, or has queued, draws no button: it draws a
+mark in its place — **Claude is on this**, or **Queued for your Claude chat** — so the item is not
+sent twice and, with no chat listening, a press does not open a second chat for it. `heldByChat`
+(`src/listen/sameItem.ts`) is the test: `on`, or in `queue`; `HeldMark` (`web/src/components/listenRoute.tsx`) draws it,
+for this button and every [other](#every-claude-button). An item only in `sent` (the chat has
+moved off it, or the harness restarted) keeps its button, since sending it again then is not a
+duplicate ([the listen loop across a restart](#the-listen-loop-across-a-restart)).
+
 One way to talk anything through, so what was sent shows its strip and the chat stays open for the
 next one. An item in `listener.sent` draws a strip under its card — **In your Claude chat**, with when
 it was sent — until it no longer stands (the ask settled, the pull request no longer waiting).
@@ -612,8 +621,12 @@ rest) goes through it too, reading the listener's state from `ListenRouteProvide
 Whatever the button did besides open the chat (an inbox item marked ticketed, a watch outcome marked
 discussed) runs once the send is accepted.
 
+- **The chat on its prompt or holding it queued**: the held mark of [the Claude button](#the-claude-button)
+  in place of the button, so a second press neither sends again nor, with no chat listening, opens a
+  second chat. `ListenRouteProvider` carries the whole `listener` for this.
+
 `ask_wait` hands a prompt item back with the prompt as its `skill` line, trimmed. Two sends of the same
-prompt while one is queued or on the chat are one. A prompt stands in the sent list for the day.
+prompt while one is queued or on the chat are one — `Listener.send` asks the same `heldByChat`. A prompt stands in the sent list for the day.
 
 Three links open a chat on their own prompt (`direct`): **Start listen loop** and the Claude button
 with no chat listening, which are how the loop is started, and **Set it up with Claude Code** on the
@@ -627,8 +640,10 @@ of its own:
 
 - **`listening`** — an `ask_wait` call is open, or one returned less than `LISTEN_GRACE_MS` (60
   seconds) ago. The grace covers the gap between one bounded wait and the next.
+- **`queue`** — on every state, the items sent and not yet handed to the chat, in the order it will
+  take them; the status counts them and the [Claude button](#the-claude-button) reads them.
 - **`busy`** — the chat was handed an item and has not called `ask_wait` since. `on` names the item;
-  `queued` counts what is waiting behind it.
+  `queue` holds what is waiting behind it.
 - **`off`** — neither. A closed chat, a sleeping laptop and a restarted harness all land here.
 
 The status draws on the Needs you and PRs headings: a filled pill **Claude is listening**; **Claude is

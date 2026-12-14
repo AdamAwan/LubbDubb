@@ -5,7 +5,8 @@ import { CONTROL_CLASS, useInControlRow } from './controls.js';
 import { Icon } from './icons.js';
 import { flashClass, useAsyncAction } from './AsyncButton.js';
 import { classes } from './classes.js';
-import { useListenRoute } from './listenRoute.js';
+import { HeldMark, useListenRoute } from './listenRoute.js';
+import { heldByChat } from '../view/needsYouPage.js';
 
 // → docs/spec/cockpit.md, docs/spec/needs-you.md#every-claude-button
 
@@ -56,13 +57,15 @@ export function DesktopLink(props: DesktopLinkProps): JSX.Element {
     const title = `Opens your own Claude Code with "${prompt.trim()}" ${ready}, ${explain}`;
     return <OpenLink {...drawn} href={desktopDeepLink(folder, prompt)} title={title} act={onOpen} />;
   }
-  const send = (): Promise<unknown> =>
-    route.send({ kind: 'prompt', prompt, title: promptTitle(label, prompt) }).then(() => onOpen?.());
-  if (route.state === 'off') {
+  const item = { kind: 'prompt', prompt, title: promptTitle(label, prompt) } as const;
+  const held = heldByChat(route.listener, item);
+  if (held !== null) return <HeldMark held={held} />;
+  const send = (): Promise<unknown> => route.send(item).then(() => onOpen?.());
+  if (route.listener.state === 'off') {
     const title = `Opens a listening Claude chat, which takes "${prompt.trim()}" first, ${explain}`;
     return <OpenLink {...drawn} href={desktopDeepLink(folder, listenPrompt())} title={title} act={send} />;
   }
-  const behind = route.state === 'busy' ? ', behind the one it is on' : '';
+  const behind = route.listener.state === 'busy' ? ', behind the one it is on' : '';
   const title = `Sends "${prompt.trim()}" to your listening Claude chat${behind}, ${explain}`;
   return <SendButton {...drawn} title={title} act={send} />;
 }

@@ -326,7 +326,7 @@ test('a stack with asks on two of its pull requests is one block, top first, and
 
 test('listening: a filled pill, and every Claude button sends', () => {
   const html = page(
-    render(view('needs', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] }), firstOpen())),
+    render(view('needs', (s) => (s.listener = { state: 'listening', on: null, queue: [], sent: [] }), firstOpen())),
   );
   assert.ok(html.includes('cn-ny-on">Claude is listening'));
   assert.ok(html.includes('Talk it through'));
@@ -340,7 +340,12 @@ test('busy: the pill names what the chat is on and what is queued', () => {
       view(
         'needs',
         (s) => {
-          s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 1, sent: [] };
+          s.listener = {
+            state: 'busy',
+            on: { kind: 'pr', number: 412 },
+            queue: [{ kind: 'pr', number: 413 }],
+            sent: [],
+          };
         },
         firstOpen(),
       ),
@@ -351,7 +356,7 @@ test('busy: the pill names what the chat is on and what is queued', () => {
 });
 
 test('off: a dashed pill, a deep link to start the loop, Copy, and a listen link on every row', () => {
-  const v = view('needs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }), firstOpen());
+  const v = view('needs', (s) => (s.listener = { state: 'off', on: null, queue: [], sent: [] }), firstOpen());
   const html = page(render(v));
   assert.ok(html.includes('cn-ny-off">No Claude chat listening'));
   assert.ok(html.includes('Start listen loop ↗'));
@@ -360,7 +365,7 @@ test('off: a dashed pill, a deep link to start the loop, Copy, and a listen link
   assert.ok(html.includes('Talk it through ↗'));
   assert.ok(!html.includes('Open in Claude'));
   assert.ok(!html.includes('lubbdubb%3Anext'));
-  const prs = prsPage(render(view('prs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }))));
+  const prs = prsPage(render(view('prs', (s) => (s.listener = { state: 'off', on: null, queue: [], sent: [] }))));
   assert.ok(prs.includes('Talk it through ↗'));
   assert.ok(!prs.includes('lubbdubb%3Apr'));
 });
@@ -370,7 +375,7 @@ test('off with no desktop folder: no deep links drawn, Copy still offered', () =
     render(
       view('needs', (s) => {
         s.config.desktopFolder = '';
-        s.listener = { state: 'off', on: null, queued: 0, sent: [] };
+        s.listener = { state: 'off', on: null, queue: [], sent: [] };
       }),
     ),
   );
@@ -380,31 +385,43 @@ test('off with no desktop folder: no deep links drawn, Copy still offered', () =
 });
 
 test('the top bar says under its name whether a Claude chat is listening, on every tab', () => {
-  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
+  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queue: [], sent: [] })));
   assert.ok(on.includes('cn-listen-mark cn-listen-mark-listening'));
   assert.ok(on.includes('Claude listening'));
   assert.ok(on.includes('cn-ident cn-ident-listening'), 'the logo glows while a chat listens');
   const busy = render(
-    view('feed', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 2, sent: [] })),
+    view(
+      'feed',
+      (s) =>
+        (s.listener = {
+          state: 'busy',
+          on: { kind: 'pr', number: 412 },
+          queue: [
+            { kind: 'pr', number: 413 },
+            { kind: 'pr', number: 426 },
+          ],
+          sent: [],
+        }),
+    ),
   );
   assert.ok(busy.includes('Claude working'));
   const ident = /<span class="cn-ident-text">([\s\S]*?)<\/div>/.exec(busy)?.[1] ?? '';
   assert.ok(ident.includes('Claude working') && !ident.includes('412'), 'the line says a chat is working, not on what');
-  const off = render(view('tickets', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
+  const off = render(view('tickets', (s) => (s.listener = { state: 'off', on: null, queue: [], sent: [] })));
   assert.ok(off.includes('Claude off'));
   assert.ok(off.includes('cn-ident cn-ident-off'), 'and no glow while none does');
 });
 
 test('the listen band stands under the bar only while nobody listens and something waits', () => {
   const band = 'no Claude chat is listening.';
-  const off = render(view('home', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
+  const off = render(view('home', (s) => (s.listener = { state: 'off', on: null, queue: [], sent: [] })));
   assert.ok(off.includes('listen-band'));
   assert.match(off, /\d+ asks?( and \d+ pull requests?)? waiting, and no Claude chat is listening\./);
   assert.ok(off.includes('Snooze today'));
-  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
+  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queue: [], sent: [] })));
   assert.ok(!on.includes(band));
   const busy = render(
-    view('home', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 0, sent: [] })),
+    view('home', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queue: [], sent: [] })),
   );
   assert.ok(!busy.includes(band));
 });
@@ -414,10 +431,27 @@ test('a sent item draws the strip under its card', () => {
   const pr: ListenItem = { kind: 'pr', number: 412 };
   const html = prsPage(
     render(
-      view('prs', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [{ item: pr, sentAt }] })),
+      view('prs', (s) => (s.listener = { state: 'listening', on: null, queue: [], sent: [{ item: pr, sentAt }] })),
     ),
   );
   assert.ok(html.includes('In your Claude chat · sent 2m ago'));
+});
+
+test('an item the chat is on or has queued shows a mark, not a second Talk it through', () => {
+  const on: ListenItem = { kind: 'pr', number: 412 };
+  const queued: ListenItem = { kind: 'pr', number: 413 };
+  for (const state of ['busy', 'off'] as const) {
+    const html = prsPage(
+      render(
+        view(
+          'prs',
+          (s) => (s.listener = { state, on, queue: [queued], sent: [{ item: on, sentAt: new Date().toISOString() }] }),
+        ),
+      ),
+    );
+    assert.ok(html.includes('Claude is on this'), state);
+    assert.ok(html.includes('Queued for your Claude chat'), state);
+  }
 });
 
 test('only the listen controls call listenSend, and the shell hands it to every DesktopLink', () => {

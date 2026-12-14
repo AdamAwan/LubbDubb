@@ -140,7 +140,7 @@ export { liveParts, PART_GROUP, type PartGroup } from './plans/partGroup.js';
 export { projectName, upgradeHeadline } from './asks/updateAsks.js';
 export { isProposed } from './validation/watchProposed.js';
 export { prOnYouReasons, type PrOnYouReason } from './listen/prsOnYou.js';
-export { goalInChat, inChat, sameItem } from './listen/sameItem.js';
+export { goalInChat, heldByChat, inChat, sameItem } from './listen/sameItem.js';
 export type { CiPolicyDescription, CiRuleDescription, PolicyKindDescription } from './ci/describeCiPolicy.js';
 export type { QueueItem } from './dispatcher/dispatcher.js';
 export type { PromptTemplateDescription } from './dispatcher/promptTemplates.js';

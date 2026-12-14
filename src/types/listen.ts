@@ -20,8 +20,8 @@ export interface ListenerView {
   state: ListenerState;
   /** The item the chat is working inline while `busy`; null otherwise. */
   on: ListenItem | null;
-  /** Items sent and not yet handed to the chat. */
-  queued: number;
+  /** Items sent and not yet handed to the chat, in the order the chat will take them. */
+  queue: ListenItem[];
   /** Items handed to the chat that still stand, newest first, each with when it was sent. */
   sent: { item: ListenItem; sentAt: string }[];
 }
