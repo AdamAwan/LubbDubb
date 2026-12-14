@@ -65,7 +65,7 @@ function LabelDecideControls({ label, onDecide }: { label: LabelAsk; onDecide: L
   const suggested = suggestedFold(label);
   const elsewhere = label.folds.filter((f) => f !== suggested);
   return (
-    <div className="cn-ins-acts">
+    <div className="hdr cn-ins-acts">
       {label.ask === 'provisional' && (
         <Button
           tone="primary"

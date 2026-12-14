@@ -121,12 +121,15 @@ What the page draws, as built:
   (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
   _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
   vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
-- **Findings** are one card, a row each in ranked order (`FindingsSection`): each line's sentence in
-  bold with the finding's goal as a `<Ref>` before the first, its detail under it with any goals it
-  names as refs beside, the cost on the right (agent time with `agent time`, `parked` or `at risk`,
-  and the money, or the note where there is no money, in smaller type under it), then the actions as
+- **Findings** are one card, a row each in ranked order (`FindingsSection`), each in two parts so it
+  reads as a problem and its remedy. **The issue**: LubbDubb's lines, each sentence in bold with the
+  finding's goal as a `<Ref>` before the first, its detail under it with any goals it names as refs
+  beside, and the cost on the right (agent time with `agent time`, `parked` or `at risk`, and the
+  money, or the note where there is no money, in smaller type under it). **What we can do**: each
+  supervisor's line (its why, signed with the filer's name and reference), then the actions as
   buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
-  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. With no finding it reads
+  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. A finding with no line of
+  LubbDubb's (a supervisor's own look) has its lines as the issue. With no finding it reads
   _Nothing to change this week._
 - **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
   (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
