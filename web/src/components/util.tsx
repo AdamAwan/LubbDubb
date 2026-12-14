@@ -177,11 +177,12 @@ export function partOriginOf(issueNumber: number | null, slug: string): string {
   return issueNumber === null ? '' : `issue:${issueNumber}:part:${slug}`;
 }
 
-/* How long a pull request has been waiting on its reviewer, in the one shape
-   every surface says it in. → docs/spec/cockpit.md */
+/* How long a pull request or an ask has been waiting, in the one shape every
+   surface says it in. → docs/spec/cockpit.md */
 export function waitedFor(sinceIso: string, now: number): string {
   const hours = Math.floor(Math.max(0, now - Date.parse(sinceIso)) / 3_600_000);
-  return hours >= 24 ? `${Math.floor(hours / 24)}d` : `${hours}h`;
+  if (hours >= 24) return `${Math.floor(hours / 24)}d`;
+  return hours >= 1 ? `${hours}h` : age(sinceIso, now);
 }
 
 export async function copyText(text: string): Promise<void> {

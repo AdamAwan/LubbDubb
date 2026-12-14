@@ -6,6 +6,7 @@ import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
 import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
+import { waitedFor } from '../components/util.js';
 
 // → docs/spec/needs-you.md
 
@@ -83,6 +84,32 @@ export function Peek({ row }: { row: NeedRow }): JSX.Element {
   );
 }
 
+/** How long an ask has waited, on its rail row and in its modal's header. */
+export function Waited({ at, now, className }: { at: string; now: number; className?: string }): JSX.Element | null {
+  if (at === '') return null;
+  return (
+    <time className={className} dateTime={at} title="How long it has waited for you">
+      {waitedFor(at, now)}
+    </time>
+  );
+}
+
+function ShutRail({ count, onShut }: { count: number; onShut: (shut: boolean) => void }): JSX.Element {
+  return (
+    <aside className="cn-card cn-ny-rail cn-ny-rail-shut" aria-label="Every ask, in order">
+      <BareButton
+        usage="escalation.expand"
+        className="cn-ny-rail-toggle"
+        title="Show the asks"
+        onClick={() => onShut(false)}
+      >
+        <Icon name="prev" />
+        <b>{count}</b>
+      </BareButton>
+    </aside>
+  );
+}
+
 interface RailProps {
   rows: readonly RailRow[];
   order: ReadonlyMap<string, number>;
@@ -92,25 +119,22 @@ interface RailProps {
   onPick: (row: NeedRow) => void;
   shut: boolean;
   onShut: (shut: boolean) => void;
+  now: number;
 }
 
-export function AskRail({ rows, order, selected, hovered, onHover, onPick, shut, onShut }: RailProps): JSX.Element {
+export function AskRail({
+  rows,
+  order,
+  selected,
+  hovered,
+  onHover,
+  onPick,
+  shut,
+  onShut,
+  now,
+}: RailProps): JSX.Element {
   const [peek, setPeek] = useState<{ row: NeedRow; top: number; right: number } | null>(null);
-  if (shut) {
-    return (
-      <aside className="cn-card cn-ny-rail cn-ny-rail-shut" aria-label="Every ask, in order">
-        <BareButton
-          usage="escalation.expand"
-          className="cn-ny-rail-toggle"
-          title="Show the asks"
-          onClick={() => onShut(false)}
-        >
-          <Icon name="prev" />
-          <b>{order.size}</b>
-        </BareButton>
-      </aside>
-    );
-  }
+  if (shut) return <ShutRail count={order.size} onShut={onShut} />;
   const enter = (row: NeedRow, e: MouseEvent<HTMLButtonElement>): void => {
     const box = e.currentTarget.getBoundingClientRect();
     setPeek({ row, top: box.top, right: window.innerWidth - box.left + 8 });
@@ -159,6 +183,7 @@ export function AskRail({ rows, order, selected, hovered, onHover, onPick, shut,
             <i className="cn-gl-num">{order.get(row.id)}</i>
             <b>{row.summary ?? row.title}</b>
             <em>{KIND_LABEL[row.kind]}</em>
+            <Waited at={row.raisedAt} now={now} className="cn-ny-rail-age" />
           </BareButton>
         </div>
       ))}

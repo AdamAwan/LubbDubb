@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
-import { AskRail, railRows, useRailShut } from './askRail.js';
+import { AskRail, Waited, railRows, useRailShut } from './askRail.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
@@ -145,6 +145,15 @@ function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen:
     : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
 }
 
+function WaitingHead({ at, now }: { at: string; now: number }): JSX.Element | null {
+  if (at === '') return null;
+  return (
+    <span className="cn-ny-modal-age">
+      waiting <Waited at={at} now={now} />
+    </span>
+  );
+}
+
 function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
   if (row?.priority === undefined) return null;
   return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
@@ -203,10 +212,18 @@ function Signals({
           hovered={hovered}
           onHover={setHovered}
           onPick={pick}
+          now={view.now}
         />
       </div>
       {row !== undefined && (
-        <StepModal number={order.get(row.id) ?? 0} total={asks.length} noun="ask" step={step} onClose={close}>
+        <StepModal
+          number={order.get(row.id) ?? 0}
+          total={asks.length}
+          noun="ask"
+          step={step}
+          onClose={close}
+          head={<WaitingHead at={row.raisedAt} now={view.now} />}
+        >
           <WhyFirst row={row} />
           <FocusedAsk
             row={row}
