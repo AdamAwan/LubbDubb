@@ -1612,6 +1612,25 @@ back the inputs beside the rows (`askSnapshot`, `src/server/stateSnapshot.ts`). 
 instead, the card would be a second derivation free to disagree with the first — missing, say, a goal
 that has left the world for the retained runs.
 
+##### Around the ask
+
+Beside `card`, every ask `ask_next` hands back carries `around` (`src/mcp/askAround.ts`), so a
+conversation about one ask knows what it sits in — the feature, and the asks next to it. An ask
+talked through on its own is the operator re-explaining the feature, or answering one ask in a way
+that undoes another waiting beside it: a gap the harness already holds the answer to.
+
+- **`feature`** — the feature the ask's goal belongs to: its `number`, `title` and `url` (null where
+  the world does not hold the ticket). Read off the harness's placement (`feature_goals`,
+  [feature-supervisor](feature-supervisor.md#which-feature)); a goal never yet placed falls back to
+  its tracker parent where that is a Feature (`parentFeature`). Null for an ask on no goal or a goal
+  under no feature.
+- **`related`** — every other standing ask on the same goal (`on: 'goal'`) or on another goal under
+  the same feature (`on: 'feature'`), each with its `id`, kind label, `title` and `goalRef`, in queue
+  order. An ask on no goal has none.
+
+The `next` skill names the feature on the card's goal line, says the related asks in one line, and
+reads the feature's record with `feature_read` only where the decision turns on it.
+
 ##### The operator decides, and Claude's view is labelled
 
 The skill puts each ask to the operator as a short card — [`card`](#the-card), drawn — and may then give its own view. **It is set

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AskRow } from '../asks/askRow.js';
 import { answerWith } from './askAnswers.js';
+import { askAround } from './askAround.js';
 import { askCard } from './askCard.js';
 import type { DesktopSession, DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolSchema } from './schema.js';
@@ -59,6 +60,8 @@ const ASK_NEXT_NEXT =
   'Put this to the operator as a short plain-markdown card drawn from `card` — never a widget — with no ' +
   'position in the queue: what is asked, who is waiting, what it holds up. ' +
   'Every ticket and pull request on it is drawn as a link wherever `card` carries its url. ' +
+  'Keep `around` in mind while you talk: the feature this ask\u2019s goal belongs to, and the other standing ' +
+  'asks on the same goal or feature \u2014 name the feature on the card, and say where a related ask bears on this one. ' +
   'Read more only where it helps them decide. Any view is yours, labelled as yours — the operator decides, ' +
   'and nothing is sent until they answer or explicitly pick an option. Then call `answerWith.tool` with ' +
   'their answer, or ask_skip if they want it later. An answer refused as already settled means somebody ' +
@@ -112,6 +115,7 @@ export const askNext: DesktopToolFactory = (deps, session) => ({
       skipped: passedOver.length,
       ask: describeRow(head),
       card: askCard(inputs, head, queue, link),
+      around: askAround(inputs, head, queue, (goal) => deps.store.features.featureOf(goal)?.feature),
       ...(question === null ? {} : { question }),
       answerWith: answerWith(head, {
         link,
