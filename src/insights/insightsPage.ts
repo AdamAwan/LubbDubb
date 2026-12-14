@@ -30,6 +30,7 @@ import { buildStageTimes, type OpenedPr } from './stageTime.js';
 import { buildReviewSplit } from './reviewSplit.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
+import type { ChecksIgnored } from './flakyChecks.js';
 import { countFindings, type FindingsInput, type MissingResource } from './findings.js';
 import {
   beforeAfterLines,
@@ -61,7 +62,7 @@ export interface SupervisorTurn {
   costUsd: number | null;
 }
 
-export interface InsightsPageInput {
+export interface InsightsPageInput extends ChecksIgnored {
   now: number;
   agents: readonly Agent[];
   spans: readonly AgentSpan[];
@@ -192,6 +193,7 @@ function findingsInput(
     reviewStacks,
     labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
     checkVerdicts: input.checkVerdicts,
+    checkIgnored: input.checkIgnored,
     advice: input.advice,
     proof: basis.proof,
     aimed: basis.aimed,

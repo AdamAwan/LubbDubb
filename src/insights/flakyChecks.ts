@@ -7,6 +7,11 @@ import type { FindingsInput } from './findings.js';
 
 const FLAKY_MIN_PRS = 2;
 
+export interface ChecksIgnored {
+  /** Whether the CI policy ignores this check's failures; such a check is no flaky-check finding. */
+  checkIgnored?: (check: string) => boolean;
+}
+
 interface Flip {
   check: string;
   pr: number;
@@ -34,9 +39,11 @@ export function checkFlips(verdicts: readonly CheckVerdict[], from: number, to: 
 /** A check that went red then green with no new commit, on two pull requests in the window. */
 export function flakyCheck(input: FindingsInput): Detected {
   const { from, to } = input.window;
-  if (!input.checkVerdicts.some((v) => within(Date.parse(v.at), from, to))) return { counted: false, found: [] };
+  const ignored = input.checkIgnored ?? (() => false);
+  const verdicts = input.checkVerdicts.filter((v) => !ignored(v.check));
+  if (!verdicts.some((v) => within(Date.parse(v.at), from, to))) return { counted: false, found: [] };
   const byCheck = new Map<string, Flip[]>();
-  for (const flip of checkFlips(input.checkVerdicts, from, to))
+  for (const flip of checkFlips(verdicts, from, to))
     byCheck.set(flip.check, [...(byCheck.get(flip.check) ?? []), flip]);
   const found: Draft[] = [];
   for (const [check, flips] of [...byCheck].sort(([a], [b]) => a.localeCompare(b))) {

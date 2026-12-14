@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { failuresIgnored } from '../ci/ciPolicy.js';
 import type { Config } from '../config/config.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
@@ -49,6 +50,15 @@ const EPOCH = new Date(0).toISOString();
 const RUNWAY_LOOKBACK_MS = 3 * 24 * 3_600_000;
 const ALL = 100_000;
 const TURN_ROWS = 500;
+
+/** The CI policy's ignore verdict per check name, resolved once per read. */
+function ignoredChecks(config: Config): (check: string) => boolean {
+  const seen = new Map<string, boolean>();
+  return (check) => {
+    if (!seen.has(check)) seen.set(check, failuresIgnored(config.ci, check));
+    return seen.get(check)!;
+  };
+}
 
 /** The page as counted now; without filings, LubbDubb's count alone, as a supervisor's filing is checked against. */
 export function readInsightsPage(store: Store, config: Config, now: number, filings = true): InsightsPage {
@@ -176,6 +186,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     checkVerdicts: store.world.checkVerdictsSince(
       new Date(Math.min(now - 3 * CHECK_MS, Date.parse(trendsFrom))).toISOString(),
     ),
+    checkIgnored: ignoredChecks(config),
     prs: openedPrs(nodes),
     described: store.prDescriptions.firstDescribed(),
     arrivals: store.environments.listGoalArrivals().flatMap((a) => {

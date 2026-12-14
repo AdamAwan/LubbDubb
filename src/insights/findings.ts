@@ -21,7 +21,7 @@ import type { Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import { gapRepeats, otherOverused } from './labelFindings.js';
-import { flakyCheck } from './flakyChecks.js';
+import { flakyCheck, type ChecksIgnored } from './flakyChecks.js';
 import { adviceDeclined } from './advice.js';
 import { shippedUnchecked, type ProofFacts } from './shippedChecked.js';
 import { triageMissed, type AimedThread } from './triageAim.js';
@@ -49,7 +49,7 @@ interface Span {
   to: number;
 }
 
-export interface FindingsInput {
+export interface FindingsInput extends ChecksIgnored {
   now: number;
   window: Span;
   before: Span;
