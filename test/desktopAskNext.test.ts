@@ -500,3 +500,64 @@ test("ask_next carries a card like Focus mode's: kind, queue, the goal plan with
     await d.close();
   }
 });
+
+test('ask_next carries the feature around the ask and the other asks on its goal or feature', async () => {
+  const d = await deck();
+  try {
+    const { store } = d.system;
+    const issue = (number: number, title: string, extra: Record<string, unknown> = {}) => ({
+      id: `i${number}`,
+      number,
+      title,
+      body: '',
+      labels: [],
+      state: 'open' as const,
+      linkedPrNumber: null,
+      url: `https://github.com/o/r/issues/${number}`,
+      ...extra,
+    });
+    store.world.setWorldBaseline({
+      takenAt: NOW,
+      pullRequests: [],
+      issues: [
+        issue(5, 'Exports', { issueType: 'Feature' }),
+        issue(12, 'Ship the export', {
+          parent: { number: 5, title: 'Exports', issueType: 'Feature', workItemState: 'Active', state: 'open' },
+        }),
+        issue(13, 'Export to PDF'),
+        issue(14, 'Unrelated'),
+      ],
+    });
+    store.features.setFeatureOf(13, 5);
+    const bench = (title: string, originRef: string) =>
+      store.humanTasks.recordHumanTask({ title, detail: null, agentId: null, taskId: null, originRef }).task;
+    const here = bench('Check the export opens in Excel', 'issue:12');
+    const sameGoal = bench('Check the totals row', 'issue:12');
+    const sameFeature = bench('Check the PDF margins', 'issue:13');
+    bench('Something else', 'issue:14');
+    await tick();
+
+    const next = await d.call('ask_next', { id: here.id });
+    assert.equal(next.isError, false, next.text);
+    const around = next.json.around as { feature: unknown; related: { id: string; on: string }[] };
+    assert.deepEqual(
+      around.feature,
+      { number: 5, title: 'Exports', url: 'https://github.com/o/r/issues/5' },
+      "a goal never placed reads its tracker parent's feature",
+    );
+    assert.deepEqual(
+      around.related.map((r) => [r.id, r.on]).sort(),
+      [
+        [sameFeature.id, 'feature'],
+        [sameGoal.id, 'goal'],
+      ].sort(),
+      'the asks on its goal and on its feature, and none other',
+    );
+
+    const placed = await d.call('ask_next', { id: sameFeature.id });
+    const placedAround = placed.json.around as { feature: { number: number } | null };
+    assert.equal(placedAround.feature?.number, 5, "a placed goal reads the harness's placement");
+  } finally {
+    await d.close();
+  }
+});

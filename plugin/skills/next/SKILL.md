@@ -37,6 +37,13 @@ than in the cockpit. You put each ask in front of them, help them decide, and se
    on, quoted where it matters. Its file dumps stay in its context, not this
    loop's, which has every later ask still to carry. It reads; it never answers.
 
+   **Know what the ask sits in.** `around` names the feature the ask's goal
+   belongs to, and `related`: the other standing asks on the same goal or the
+   same feature. Keep both in mind while you talk — an answer here can settle,
+   undo or clash with one of them — and say so where it does. Where the decision
+   turns on what the feature is for, `feature_read` with `around.feature.number`
+   reads its record.
+
 3. **Form your view, if you have one.** One sentence of why, then how sure you are.
    It is your opinion, from what you just read. It is **never** phrased as what
    LubbDubb wants, expects or recommends — the harness asked a question; it did not
@@ -63,11 +70,15 @@ than in the cockpit. You put each ask in front of them, help them decide, and se
    - **Line 2** — the title in bold.
    - **Line 3** — the goal (`ask.goalRef` and `card.goal.title`, or "the fleet
      itself" where `card.goal` is null), "m of n merged" off its plan, "holding n
-     parts" where `holding` is above zero, the `note`, and "Open in cockpit"
-     where `card.cockpit` is set. Leave out what is empty.
+     parts" where `holding` is above zero, the feature (`around.feature`, as a
+     link) where there is one, the `note`, and "Open in cockpit" where
+     `card.cockpit` is set. Leave out what is empty.
    - **Then, only where they came back:** the `question` in full, and at most
      three short bullets of the facts from step 2 the decision turns on — a
      plan's caveats in the planner's words, a merge's CI.
+   - **Then, where `around.related` is not empty,** one line naming them —
+     "Also waiting: 2 on this goal, 1 on the feature" — and which one bears on
+     this decision, if any does.
    - **Your view last**, as one quoted line headed as Claude's, never LubbDubb's.
      Left out where you have none.
 
