@@ -75,8 +75,8 @@ harness; an operator who wants a well-fed one has to have _been_ using it.
 
 ### Beats are derived, never stored
 
-`beatsEarned` is `floor(totalCostUsd × beatsPerDollar)`, computed from the dated cost deltas
-(`Store.sumUsageCostSince`) at read time.
+`beatsEarned` is `floor(totalCostUsd × beatsPerDollar)`, computed from the dated spend — the agents', the local runs' and the supervisors'
+wakes' ([observability](observability.md#two-tables-of-deltas-added-in-one-place)), `Store.sumUsageCostSince` — at read time.
 `beatsSpent` is `SUM(beats)` over `pet_purchases`. The balance is the subtraction.
 
 Nothing accumulates a running total into a column, because a running total is a second copy of a

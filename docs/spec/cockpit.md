@@ -117,7 +117,7 @@ what the surface is for**, never where it was opened from:
   is a drawer and not a modal. Escape and its own close shut it. From 1280px wide the console below
   the top bar narrows by the drawer's width, and a modal open at the same time centres in what is
   left.
-- **An ask is always a modal**, from Needs you (`AskModal`) and from anywhere else (`askModal`, the
+- **An ask is always a modal**, from Needs you (`StepModal`, `web/src/console/stepModal.tsx`, which the PRs tab shares) and from anywhere else (`askModal`, the
   `{ ask }` panel): answering is doing, wherever the ask was found.
 - **A modal is never used only to read.** Something to read is a page if it has its own identity
   and a drawer if it is read beside other work.
@@ -327,8 +327,8 @@ that is the page you are already on. A back control that goes nowhere is worse t
 The **nav** is [feed](feed.md#navigation)'s list. Every button clears _both_ the goal and the pull
 request, because a nav click means "go here" and either half left standing would land somewhere else.
 
-**A destination is not the same thing as a nav slot.** Config, Pets, Features, Errors, Bot PRs and
-Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
+**A destination is not the same thing as a nav slot.** Tickets, Orchestrator (`feed`), Config, Pets,
+Features, Errors, Bot PRs and Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
 bar's list. The two are separate lists on purpose: the address bar must round-trip every destination,
 or a link somebody saved parses straight back to Home with nothing saying so, while what the nav
 costs is the most expensive space in the cockpit.
@@ -359,9 +359,10 @@ rather than a label.
 
 The tabs are a **list** (`ConsoleTab`, `web/src/cockpit/actions.ts`) rather than a hand-written pair
 of buttons over a boolean, for `ConsolePanel`'s reason: a destination that has to be remembered in two
-booleans and four call sites is a destination that arrives half-wired. `test/console.test.ts` renders
-the nav and asserts every label, so a tab added to the type and forgotten in the nav is a view
-nothing can reach — and fails.
+booleans and four call sites is a destination that arrives half-wired. The bar draws `NAV_TABS`
+(`web/src/console/TopBar.tsx`), seven of `ConsoleTab`'s fifteen; `test/console.test.ts` renders the
+nav and asserts its seven labels, and that the tabs kept off it are not drawn there. A tab added to the
+type and to neither list is not caught: it is reachable from its address alone.
 
 ## The description a reviewer reads
 
@@ -468,6 +469,7 @@ once.
 | `settings`                                               | read as `tab=config`, never written                                                                                                                                                                                                                                                       |
 | `goal`                                                   | the open goal page, as `issue:<n>`. It outranks `tab`, which it is drawn over and which the crumb's first rung names                                                                                                                                                                      |
 | `pr`                                                     | the open [pull request page](#the-pull-request-page), by number. It outranks `goal`; a value that is not a positive integer is nowhere                                                                                                                                                    |
+| `popen`                                                  | the pull request open in the PRs tab's step modal, by number → [pull-requests](pull-requests.md#the-pull-request-modal)                                                                                                                                                                   |
 | `panel`                                                  | `faults` / `launch` / `build` / `localRun` / `tenants` / `setup` / `record` / `roadmap` / `environments`                                                                                                                                                                                  |
 | `ask`                                                    | the queue row a `{ ask }` panel is showing                                                                                                                                                                                                                                                |
 | `agent`                                                  | the open drawer's agent                                                                                                                                                                                                                                                                   |
@@ -2964,8 +2966,9 @@ from.
 ## The pull request page
 
 One rung further in than the goal page: **a selected pull request outranks a selected goal, which
-outranks the nav**. It is reached from a goal's pull-request row, from the PRs tab's rack
-— whose row name is the way onto it — and from any `<Ref>` that names the pull request at all
+outranks the nav**. It is reached from a goal's pull-request row, from the PRs tab — a row's reference, or the title
+of a row with nothing waiting on the operator; a row that has something opens in the tab's step modal
+instead ([pull-requests](pull-requests.md#the-pull-request-modal)) — and from any `<Ref>` that names the pull request at all
 ([links](#links)), and the crumb at its head draws the
 whole ladder — the tab, then the goal it was reached from, then the pull request. On one no ticket
 owns, which the harness works and which therefore reaches this page too, the middle rung is simply
@@ -2975,7 +2978,7 @@ and because a `<Ref>` reaches this page from anywhere at all, the tab it hangs o
 that lists pull requests on the way in → [nesting](#nesting).
 
 **The goal rung _selects_ the goal, rather than clearing the pull request over it.** The two are the
-same move only when the place already holds the goal, and it does not always: the PRs tab's rack —
+same move only when the place already holds the goal, and it does not always: the PRs tab —
 and every `<Ref to="pr:…">` drawn away from a goal page — opens this page with
 `pr` and nothing under it. The rung is still drawn there, because the page derives what owns the
 pull request from the snapshot rather than from the place (`goalRef`, `web/src/view/prPage.ts`), so
@@ -3656,11 +3659,11 @@ fixed slot on a row somebody is already reading can go wordless — the agent ma
 set's one exception — but a row in a list an operator
 has just opened cannot, because nothing around it says what it is. The glyphs come from the shared set
 (`Icon`, `web/src/components/icons.tsx`) rather than being drawn inline here: the console has one icon
-set, and a second one for seven rows would be a second colour system for seven glyphs.
+set, and a second one for six rows would be a second colour system for six glyphs.
 
 **A row's tint is on its value and its glyph, never on the row.** Faults above zero is red, a Build at
 `behind` or `ready` is amber, Env wears the tone `environmentsReading` gives it. A filled red or amber
-box among seven list rows reads as a banner rather than as a reading, which is the opposite of what a
+box among six list rows reads as a banner rather than as a reading, which is the opposite of what a
 tone is for.
 
 **A row can also be _pending_, which is a fact and not a quantity** (`MenuEntry.pending`) — an unsaved
@@ -3689,7 +3692,7 @@ once.
 state of this build. Spend and what the fleet landed are readings an operator goes to, on
 [Insights](insights.md).
 
-Three rules hold them:
+Two rules hold them:
 
 - **A reading that opens something carries a chevron; a reading that acts does not.** The countdown
   presses to run a pulse rather than opening a panel, so it carries no chevron — a reading that opens
@@ -3704,9 +3707,10 @@ Three rules hold them:
 admits far more states than there are, and two panels in front at once is not something this layout can
 draw. The **ask** panel rides in that same value as `{ ask: <row id> }` rather than beside it, for that
 reason exactly: a second field would let an ask and the fault log both be in front, which is the state
-the type exists to rule out. A `Panel` has **three ways out** — the backdrop, the button and Escape —
-because a thing that covers the console must not have exactly one exit; `test/console.test.ts` pins
-them.
+the type exists to rule out. A panel is **a page**, not an overlay (`panelPage`,
+`web/src/console/ConsoleRootPanels.tsx`): drawn in the console's place under a crumb back to where it
+was opened, which is its way out. `test/console.test.ts` pins that it draws no backdrop and names
+itself.
 
 ### The Usage chip
 
@@ -4527,8 +4531,8 @@ imports `api.js`** — the tickets tab's arrangement exactly, asserted in `test/
 styles are in `web/src/styles.css` for the same reason, drawing `--cn-*` tokens all the same: the
 prefix boundary is by component family, [not by file](#tokens).
 
-The tab is inserted **beside Tickets** rather than appended, because the two are one backlog read at
-two altitudes and a reader moving between them should not cross another tab to do it. A goal is still
+The board is a tab that is not on the bar, like Tickets ([a destination is not a nav
+slot](#the-top-bar-and-the-panels)), because the two are one backlog read at two altitudes. A goal is still
 opened, and still acted on, on its own page: the board links down and never grows a control of its
 own.
 
@@ -5069,8 +5073,8 @@ asking for everything — rather than a `refresh(null)` of their own. The action
 snapshot once; a direct call would bypass the coalescer and fetch it twice. `scheduleRefresh` returns a
 promise that settles when the refetch covering that call has finished — the one its coalescing window
 fires, or, if a refetch was already out when it was called, the queued one after it, since the
-earlier request was sent before the write it follows. Every action awaits it: `then`, and the two
-actions that return a value (`saveWatchCheck`, `raiseIssue`). So `AsyncButton` holds its spinner
+earlier request was sent before the write it follows. Every action awaits it: `then`, and the one
+action that returns a value (`saveWatchCheck`). So `AsyncButton` holds its spinner
 until the drawn state reflects the write; settled on the POST alone, a one-shot button re-enabled on
 the stale state and a second click sent the request again. The promise settles on a failed refetch
 too — `refresh` swallows the failure — and on unmount, so no button is left pending for ever. The

@@ -220,3 +220,5 @@ export function evidenceFrom(r: EvidenceRow): GoalEvidence {
 /** The rows in which a supervisor speaks for itself: what the cockpit shows as its last word. */
 export const LAST_WORD_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided', 'refused', 'error'];
 export const LAST_WORD_SQL = LAST_WORD_KINDS.map((k) => `'${k}'`).join(', ');
+
+export const RESERVED_ROWS_SQL = `goal IS NULL AND wake_id IN (SELECT wake_id FROM supervisor_wakes WHERE goal = ?)`;

@@ -45,7 +45,7 @@ the money is still being spent — it acts on nothing and files a visible obliga
 - **A fault report keeps a word only if LubbDubb's own source contains it, keeps only stack frames inside LubbDubb's tree, and is withheld whole when any instance term survives** — an allow-list, never a deny-list, because a scrubber that removes what it recognises sends everything it does not. → [§](#reporting-a-fault-to-lubbdubb) · `test/faultReports.test.ts`
 - **Only executed dispatches count as attempts for the re-dispatch cooldown** because a deferred one never ran. → [§](#the-decision-log) · `test/dispatchCooldown.test.ts`
 - **The first cycle over a fresh store records only the baseline**, never an "everything is new" flood of world events. → [§](#the-activity-feed) · `test/worldEvents.test.ts`
-- **Spend from the two delta tables is added in one place: `sumUsageCostSince` reads both, `listUsageEventsSince` the agents' alone** — a third source added anywhere else is money the cockpit states nowhere. → [§](#two-tables-of-deltas-added-in-one-place) · `test/localRun.test.ts`
+- **Spend is added in one place: `sumUsageCostSince` reads the agents' deltas, the local runs' and the supervisors' wakes, `listUsageEventsSince` the agents' alone** — another source added anywhere else is money the cockpit states nowhere. → [§](#two-tables-of-deltas-added-in-one-place) · `test/usage.test.ts`
 - **The cache split is parts of `inputTokens`, never siblings of it, and is null on a row from before the columns** so an unmeasured run never reads as a cache miss. → [§](#the-cached-share-is-stored-not-inferred) · _no test_
 - **Per-goal spend is derived, never stored; spend reaching no goal ships as `unattributedCostUsd`, and an unmeasured goal is `null`, never `$0`** so the per-goal figures stay a partition of fleet spend. → [§](#per-goal-spend) · `test/issueSpend.test.ts`
 - **The burn watch compares a run with the median of its own rule-and-profile bucket, and a null is never a zero on any axis** — a mean raises its own threshold, and a null read as zero puts every unmeasured run infinitely over. → [§](#three-axes-because-money-alone-cannot-see-a-cheap-runaway) · `test/spendBurn.test.ts`
@@ -210,7 +210,7 @@ new" flood.
 Two sources that must not be conflated, both off the stream transport.
 
 - **Per-turn spend** — each `result` event's cumulative `total_cost_usd` / `usage` / `num_turns` is
-  recorded by `Store.recordAgentUsage`: the cumulative values onto the `agents` row (cache tokens
+  recorded by `store.agents.recordAgentUsage`: the cumulative values onto the `agents` row (cache tokens
   folded into input, **and** kept apart beside it — see below), and the cost **delta** as a
   timestamped `usage_events` row.
 - **The account's usage windows** — every stream agent's `rate_limit_event` carries them, and they
@@ -221,7 +221,7 @@ Two sources that must not be conflated, both off the stream transport.
 
 `buildUsage` in the snapshot therefore ships both: `windows.fiveHourCostUsd` and
 `windows.sevenDayCostUsd` are `Store.sumUsageCostSince` (available in every mode, because it is
-self-computed), and `rateLimits` is `Store.readRateLimits()` — the freshest reading any agent has
+self-computed), and `rateLimits` is `store.rateLimits.readRateLimits()` — the freshest reading any agent has
 reported, or `null`.
 
 **The Usage chip on the top bar draws them**, and it is the only reader either has
@@ -246,14 +246,21 @@ it: a local run id in that column would be a row that can never match, dressed a
 
 So the addition happens once, in `src/store/store.ts`:
 
-- `sumUsageCostSince` is both tables, because the question it answers — what has this deployment spent
+- `sumUsageCostSince` is every source, because the question it answers — what has this deployment spent
   in this window — has one answer. It is what the gauges draw and what the pets' beats are earned from
   ([pets](pets.md#the-two-economies)).
-- `listCostDeltasSince` is both, merged and dated, for the timeline.
-- `listUsageEventsSince` is the **agents' alone**, deliberately, for the one reader that needs to know
-  whose.
+- `listCostDeltasSince` is every source, merged and dated, for the timeline.
+- `listUsageEventsSince` is the **agents' alone**, deliberately, for the readers that need to know
+  whose: the pool digest (`src/pool/digestArm.ts`) and Insights (`src/insights/readInsights.ts`).
 
-A third source of spend is added in that method, or it is money the cockpit states nowhere while
+A supervisor's wake is the third source. It starts no agent, so its cost is on its
+`supervisor_wakes` row rather than in `usage_events`; both sums add it, dated at the wake's start and
+counted once the wake ends — the goal supervisors', the fleet's, the features' and the modules'
+alike. The priorities, standup and signals turns record a cost on their own rows too, and are **not**
+added: those rows are removed on the feed's window ([store](store.md#history-retention)), so an
+all-time sum over them — the pets' — would fall as they went.
+
+Any other source of spend is added in that method, or it is money the cockpit states nowhere while
 claiming to state all of it.
 
 ### Dollars are net of cache, tokens are gross
@@ -414,9 +421,8 @@ the task, resolved once at dispatch.
 
 **The median, never the mean.** The runaway this exists to catch is exactly the observation that
 drags a mean upwards, so a fleet that had three expensive afternoons would quietly raise its own
-threshold until nothing could trip it. `rollUpTaskTypes`' `perRunUsd` is a mean and is deliberately
-not reused here; it answers "what does this cost me", which is a different question and wants every
-run in it.
+threshold until nothing could trip it. A per-run mean answers "what does this cost me", which is a
+different question and wants every run in it, so the watch does not take one.
 
 **Three things must hold together** on each axis, because a multiple on its own fires constantly:
 
@@ -435,7 +441,7 @@ run in it.
 Each axis also has a flat ceiling — `ceilingUsd`, `ceilingSteps`, `ceilingMinutes` — which fires with
 no bucket behind it at all. This is the arm for the deployment with no history, where the first
 runaway is also the first run, and it is the reason the watch can say anything on a young fleet:
-with 37 dispatch rules crossed with profiles, most buckets never reach `minimumRuns`, so a deployment
+with 50 dispatch rules crossed with profiles, most buckets never reach `minimumRuns`, so a deployment
 relying on the baseline arm alone is a watch that never fires.
 
 **`ceilingMinutes` is the one ceiling on by default.** The others stay `null` for the reason they
@@ -545,7 +551,7 @@ for — **turns, not bytes**: an agent handed "the last three reds on `format:ch
 goes to the formatter, where an agent handed the check name alone reproduces the whole gate to find
 out what a person already found out three times.
 
-It is **evidence, never instruction**, framed as `renderKnowledgeBlock`'s block is and for its reason: a
+It is **evidence, never instruction**, framed by its own header (`src/remedies/priorRemedies.ts`) for this reason: a
 wall of assertions read as orders makes every agent worse the moment one goes stale, silently, with
 no test able to see it. Every line is attributed to its pull request, ordered newest first, and the
 header says out loud that the code in front of the agent is the authority.
