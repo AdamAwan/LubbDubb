@@ -111,6 +111,12 @@ function ruleClaims(rule: CiCheckRule, check: CiCheck): boolean {
   return [check.name, ...(check.aliases ?? [])].some((name) => matchesCheckGlob(rule.match, name));
 }
 
+/** Whether the policy resolves a failing check of this name to `ignore`; aliases are not seen here. */
+export function failuresIgnored(policy: CiPolicy, name: string): boolean {
+  const rule = policy.checks.find((r) => ruleClaims(r, { name, status: 'failing' }));
+  return rule !== undefined && (rule.onFailure ?? 'ignore') === 'ignore';
+}
+
 export function classifyCiFailures(checks: CiCheck[] | undefined, policy: CiPolicy, detailWithheld = false): CiVerdict {
   const reported = checks ?? [];
   const failing = reported.filter((c) => c.status === 'failing' && !c.advisory);

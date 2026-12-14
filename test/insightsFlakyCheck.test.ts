@@ -13,6 +13,7 @@ import type { InsightsPagePayload } from '../src/wire.js';
 import { countFindings, type FindingsInput } from '../src/insights/findings.js';
 import { recordCheckVerdicts } from '../src/insights/checkSightings.js';
 import { Store } from '../src/store/store.js';
+import { failuresIgnored, type CiPolicy } from '../src/ci/ciPolicy.js';
 import type { CheckVerdict, PullRequest, WorldSnapshot } from '../src/types.js';
 
 // → docs/spec/insights.md#flaky-checks
@@ -164,6 +165,94 @@ test('a world read records each check against its commit, and /api/insights draw
     page.findings.map((f) => [f.subject, f.lines.map((l) => l.check)]),
     [['check:e2e', ['flaky_check']]],
   );
+  await app.close();
+  system.store.close();
+});
+
+const flips = (check: string): CheckVerdict[] =>
+  [1, 2].flatMap((n) => [
+    { pr: n, check, headSha: `sha${n}`, status: 'failing' as const, at: iso(NOW - 3 * HOUR) },
+    { pr: n, check, headSha: `sha${n}`, status: 'passing' as const, at: iso(NOW - 2 * HOUR) },
+  ]);
+const withPolicy = (verdicts: CheckVerdict[], checks: CiPolicy['checks']): FindingsInput => ({
+  ...input(verdicts),
+  checkIgnored: (name) => failuresIgnored({ checks }, name),
+});
+
+test('a check the CI policy ignores is no flaky-check finding, and a window holding only its verdicts is not counted', () => {
+  const muted = countFindings(withPolicy(flips('env-health'), [{ match: 'env-health', onFailure: 'ignore' }]));
+  assert.deepEqual(muted.findings, []);
+  assert.deepEqual(muted.fine, [], 'nothing counted, nothing called fine');
+  const byDefault = countFindings(withPolicy(flips('env-health'), [{ match: 'ENV-*' }]));
+  assert.deepEqual(byDefault.findings, [], 'onFailure defaults to ignore, and the glob is case-insensitive');
+  const other = countFindings(
+    withPolicy([...flips('env-health'), ...flips('e2e')], [{ match: 'env-health', onFailure: 'ignore' }]),
+  );
+  assert.deepEqual(
+    other.findings.map((f) => f.subject),
+    ['check:e2e'],
+  );
+});
+
+test('a flaky check with no rule, a dispatch or escalate rule, or a pending-only ignore rule is still a finding', () => {
+  const policies: CiPolicy['checks'][] = [
+    [],
+    [{ match: 'env-health', onFailure: 'dispatch' }],
+    [{ match: 'env-health', onFailure: 'escalate' }],
+    [{ match: 'env-health', states: ['pending'], onFailure: 'ignore' }],
+    [
+      { match: 'env-health', onFailure: 'dispatch' },
+      { match: '*', onFailure: 'ignore' },
+    ],
+  ];
+  for (const checks of policies)
+    assert.deepEqual(
+      countFindings(withPolicy(flips('env-health'), checks)).findings.map((f) => f.subject),
+      ['check:env-health'],
+      JSON.stringify(checks),
+    );
+});
+
+test('/api/insights reads the running CI policy: ignoring a check mutes it and removing the rule brings it back', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-flaky-'));
+  const system = buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath: ':memory:',
+      repoRoot: dir,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+      maxConcurrentAgents: 0,
+    }),
+    { worktrees: new FakeWorktreeManager(), gitObserver: new FakeGitObserver(), errorMirror: () => {} },
+  );
+  const fake = new FakeWorldStore(system.store);
+  const setCheck = (status: 'passing' | 'failing'): void =>
+    fake.mutate((w) => {
+      w.pullRequests = [41, 42].map((n) => ({
+        ...pr(n, `sha${n}`, status),
+        id: `pr_${n}`,
+        ciChecks: [{ name: 'env-health', status }],
+      }));
+    });
+  const { app } = await buildApp(system);
+  const subjects = async (): Promise<string[]> =>
+    ((await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload).page.findings.map(
+      (f) => f.subject,
+    );
+
+  system.config.ci = { checks: [{ match: 'env-health', onFailure: 'ignore' }] };
+  setCheck('failing');
+  await system.harness.runCycle('manual');
+  setCheck('passing');
+  await system.harness.runCycle('manual');
+  assert.deepEqual(await subjects(), []);
+
+  system.config.ci = { checks: [] };
+  assert.deepEqual(await subjects(), ['check:env-health'], 'recorded all along, so no data was lost');
   await app.close();
   system.store.close();
 });

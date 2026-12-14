@@ -548,6 +548,10 @@ nothing about the same build going red, so the failure still falls through to th
 and an agent still fixes it — the half `states: ["failing", "pending"]` with `ignore` would destroy.
 → [pull-requests](pull-requests.md#ci-checks)
 
+**`ignore` also quiets Insights.** A check whose `failing` state resolves to `ignore` raises no
+"A check is flaky" finding, matched on the check's name alone, read live at each count
+→ [insights](insights.md#flaky-checks).
+
 The dispatch itself, its own origin, and what stops it looping are rule `pr-ci-gate`'s
 — [dispatch](dispatch.md#the-rule-book).
 

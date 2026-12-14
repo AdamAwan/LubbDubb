@@ -39,7 +39,7 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
-- **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
+- **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one; a check whose failures the CI policy ignores is no finding, read at each count and never at recording. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Spend by layer counts every dollar of the window once, by who spent it, and overhead is everything but the workers over the workers**: null, never infinite, where no worker spent. A goal's row sets only its own supervisor against its own workers. → [§](#spend-by-layer) · `test/insightsLayerSpend.test.ts`
 - **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
@@ -523,7 +523,7 @@ when there was something for it to look at:
 - **Shipped work** — a goal merged in the last fortnight.
 - **The same gap** — a gap was recorded in the window.
 - **`other` used too much** — a label of any question was recorded in the window.
-- **A flaky check** — a check's verdict was recorded in the window.
+- **A flaky check** — a verdict of a check the CI policy does not ignore was recorded in the window.
 - **Advice turned down** — a suggestion was settled or went stale in the window.
 - **Shipped and unchecked** — proof plans are written and a goal merged in the fortnight is due.
 - **Triage missed** — a bug or security thread in the fortnight was inside or outside the answers' paths.
@@ -539,21 +539,21 @@ something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervis
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
 and a finding is a suggestion, not an ask.
 
-| Finding                                        | Trips when                                                                                  | Actions                                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                   | Answer them (Needs you)                                                               |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                  | Put the higher one first; pause it; split it                                          |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.               | Open a goal to clean up that code; add it to the module's document                    |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                               | Add it to the ticket template                                                         |
-| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                          | Hold the lowest rank; a cheaper model (setup)                                         |
-| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal.   | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
-| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                    | Open a goal for a lint rule                                                           |
-| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                              | Tighten the proof plan (the goal's Validate pane)                                     |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                              | Decide the labels                                                                     |
-| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.          | Hand it to the fleet                                                                  |
-| One kind of advice keeps being turned down     | One level's suggestions of one kind: five or more settled, two in three declined or stale.  | Open a goal to find what they lack                                                    |
-| Shipped goals have nothing to show they work   | A goal merged in the last fortnight is due and has no reading since its merge.              | Open its Validate pane (up to three goals)                                            |
-| Bugs keep turning up where triage did not look | Three bug or security threads in one area in the fortnight fell outside the answers' paths. | Open a goal to point the answers at it                                                |
+| Finding                                        | Trips when                                                                                                    | Actions                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                                     | Answer them (Needs you)                                                               |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                                    | Put the higher one first; pause it; split it                                          |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.                                 | Open a goal to clean up that code; add it to the module's document                    |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                                                 | Add it to the ticket template                                                         |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                                            | Hold the lowest rank; a cheaper model (setup)                                         |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal.                     | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                                      | Open a goal for a lint rule                                                           |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                                                | Tighten the proof plan (the goal's Validate pane)                                     |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                                                | Decide the labels                                                                     |
+| A check is flaky                               | A check not ignored by `ci.checks` went red then green with no new commit on two pull requests in the window. | Hand it to the fleet                                                                  |
+| One kind of advice keeps being turned down     | One level's suggestions of one kind: five or more settled, two in three declined or stale.                    | Open a goal to find what they lack                                                    |
+| Shipped goals have nothing to show they work   | A goal merged in the last fortnight is due and has no reading since its merge.                                | Open its Validate pane (up to three goals)                                            |
+| Bugs keep turning up where triage did not look | Three bug or security threads in one area in the fortnight fell outside the answers' paths.                   | Open a goal to point the answers at it                                                |
 
 The thresholds are LubbDubb's, not config: in `src/insights/findings.ts`, and in the module of a
 detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `shippedChecked.ts`,
@@ -645,7 +645,30 @@ or the commit it ran on.
 
 A **flip** is a `passing` verdict after a `failing` one on the same pull request, check and commit,
 timed when it went green (`checkFlips`, `src/insights/flakyChecks.ts`). Red on one commit and green
-on the next is a fix, not a flip. The check is counted when any verdict was recorded in the window.
+on the next is a fix, not a flip. The check is counted when any verdict of a check the policy does
+not ignore was recorded in the window; a window holding only ignored checks' verdicts is not counted.
+
+**A check the CI policy ignores is no finding.** Some checks read something other than the pull
+request — a shared environment's health, an external service, a deployment gate — and go red and green
+on one commit because that thing changed; nothing in the repository can make them reliable. The
+operator says so once, with a [`ci.checks`](configuration.md#per-check-ci-policy-cichecks) rule whose
+`onFailure` is `ignore`, and `flakyCheck` reads the same resolution dispatch does (`failuresIgnored`,
+`src/ci/ciPolicy.ts`): the first rule claiming the check's `failing` state decides, and only `ignore`
+mutes it. `dispatch`, `escalate` and an unclaimed check are unchanged, and a rule claiming only
+`pending` says nothing about failures, so it mutes nothing.
+
+- **Filtered at reading, not at recording.** `check_verdicts` keeps every check's history, and the
+  policy is read from the running config at each count, so a live change to `ci.checks` takes effect
+  on the next read of the page in either direction, with nothing lost.
+- **By name alone.** `check_verdicts` stores a check's name, not the aliases a provider reports, so a
+  rule that matches a check only through an alias does not mute its finding. Match the name.
+- **Before and after counts every flip.** A check opened on the finding keeps measuring the check's
+  flips through `checkFlips` unfiltered: once the check is ignored the finding no longer trips, so the
+  check ends held, and its count still says how often the check flipped, rather than a zero no fix
+  earned.
+- **The checks stage still ends at an ignored check's verdict.** [Where the time goes](#where-the-time-goes)
+  times the wait for a check run to report; `ignore` says what to do about a red, not whether the run
+  is waited on, so its verdicts still end a `checks` span.
 
 ### Acting on a finding
 
