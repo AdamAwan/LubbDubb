@@ -234,7 +234,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'Show the gaps',
         status: 'started',
-        what: 'Insights finds the same thing missing three times in a week, and offers a goal to add it to the ticket template.',
+        what: 'Insights finds the same thing missing three times in a week, and where it should have come from a source the fleet cannot read, offers a goal to connect it.',
         why: 'Tells the overseer what to connect next.',
         spec: 'insights',
       },

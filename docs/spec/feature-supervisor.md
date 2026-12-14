@@ -151,6 +151,10 @@ The **notes**, at most 4,000 characters, hold only what the record does not:
 - the evidence behind its view: what it read, where, the query or read it used and the record's
   reference, so a conclusion can be reproduced ([source-reads](source-reads.md#the-record)).
 
+What the operator answers is kept here until the ticket carries it: a question's answer goes into the
+notes, and where it belongs on a story's ticket, `suggest_change` puts it there
+([supervisor](supervisor.md#keeping-what-the-operator-said)).
+
 The notes never restate the ticket. A second copy drifts: the supervisor learns something and the
 ticket lags, or someone on the team edits the ticket and the notes lag.
 

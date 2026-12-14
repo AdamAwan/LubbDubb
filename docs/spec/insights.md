@@ -547,7 +547,7 @@ and a finding is a suggestion, not an ask.
 | Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                                     | Answer them (Needs you)                                                               |
 | A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                                    | Put the higher one first; pause it; split it                                          |
 | Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.                                 | Open a goal to clean up that code; add it to the module's document                    |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                                                 | Add it to the ticket template                                                         |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window, most from a source other than the ticket.                       | Open a goal to connect the source                                                     |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                                            | Hold the lowest rank; a cheaper model (setup)                                         |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal.                     | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                                      | Open a goal for a lint rule                                                           |
@@ -598,10 +598,15 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
 - **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
   cost is the goal's agent time since that send-back, in the window.
 - **The same gap** is three or more gap uses of one label in the window, `other` never counted as
-  one thing; subject `gap:<label>`. It costs no agent time and notes the questions, so it ranks with
-  the tool finding. Its action opens a goal to put what was missing on the ticket template (or
-  connect its source), naming each question's goal and line. _Connect the source_ has no control of
-  its own, so it is said in that goal's body rather than offered.
+  one thing; subject `gap:<label>`. It trips only where the [source](#where-it-should-have-come-from)
+  most used beside those gaps is one the fleet could be given — a meeting, a customer call, a chat —
+  and not `ticket`, `nowhere` or none. Labels are broad (`requirement`, `decision`), so three answers
+  under one label are usually three different things nobody could have known until a goal asked: no
+  ticket template would have carried them. Those are kept where they were answered, in the
+  supervisor's notes and suggested onto the ticket ([supervisor](supervisor.md#keeping-what-the-operator-said)),
+  not filed as a finding. It costs no agent time and notes the questions, so it ranks with the tool
+  finding. Its action, _Open a goal to connect the <source>_, files a goal to make that source
+  readable by the fleet, naming each question's goal and line.
 - **`other` used too much** is, per question, at least three uses in the window with `other` over a
   third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
   scrolls the page to [labels to decide](#the-page).
@@ -951,8 +956,8 @@ better ticket.
   `goal_instruct`, `label_gap`. A forward with no judgement records no source.
 - `reply_to_review`'s `kind` takes the same optional `source` inside it (`checkSource`); recording a
   kind again with no source drops the old one.
-- [The same gap](#findings)'s line names the most used source among its gap uses, where any has
-  one, and its goal's body says that source; _Connect the source_ still has no control.
+- [The same gap](#findings)'s line names the most used source among its gap uses, and trips only
+  where that source is one the fleet could be given.
 - The records' _Labels_ table shows the source as its own row, on the gap's subject.
 
 ### Send-back reasons

@@ -1,5 +1,6 @@
 import type { FeatureQuestion, Issue, SupervisorEvent, SupervisorTimer } from '../../types.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
+import { keepToldLines } from '../keepTold.js';
 
 // → docs/spec/feature-supervisor.md#the-wake
 
@@ -140,6 +141,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...eventLines(input.events),
     '',
+    ...keepToldLines(input.events, 'feature'),
     ...sourceChangedLines(input.events, input.sources !== null, 'feature'),
     '## Questions put to you',
     '',
