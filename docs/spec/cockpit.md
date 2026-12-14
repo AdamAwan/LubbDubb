@@ -2721,7 +2721,9 @@ dot and the Needs you row stay, because what needs the operator has not moved.
 happen on again. Each part of a goal's plan is built from it, and the PRs tab's one-line rows draw the
 same marks from the same components: two readings of one pull request side by side is how the same PR comes to wear two sets of marks
 nobody chose, which is the rule `CiMark` is one component for, one layer down. `waitedFor` lives in
-`components/util.tsx`, because the row reaching back into `GoalPage.tsx` for it would be a cycle.
+`components/util.tsx`, because the row reaching back into `GoalPage.tsx` for it would be a cycle. It is
+the one reading of how long anything has waited — a pull request on its reviewer, an ask on the
+operator ([needs-you](needs-you.md#the-rail)): `42s`, `7m` and `3h` under a day, whole days past it.
 
 **One argument varies.** `{ goal: false }` drops the reference to the goal a pull request is
 delivering: the rack says which goal, and on that goal's own page the reference points at the page the

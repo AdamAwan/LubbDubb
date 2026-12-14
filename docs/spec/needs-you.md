@@ -387,7 +387,7 @@ none out it says `No agents out.`
 ## The rail
 
 Beside the line, a card lists every ask (`AskRail`, `web/src/console/askRail.tsx`): one row each, its
-number, headline and kind, under a heading for its goal (the goal's reference, name and station) or
+number, headline, kind and how long it has waited (`waitedFor` on its `raisedAt`, the reading pull requests use too), under a heading for its goal (the goal's reference, name and station) or
 _Not on the line_. Hovering a row shows its headline and why it is yours, and lights its stop on the
 line; hovering a stop lights its row. Pressing a row opens the ask in [the modal](#the-modal).
 
@@ -408,7 +408,8 @@ so stepping never moves it (`StepModal`, `web/src/console/stepModal.tsx`, which 
 [pull-request modal](pull-requests.md#the-pull-request-modal) is drawn in too). The line stays where it
 was underneath, with the open ask's stop and rail row marked.
 
-- Its header carries the ask's number, the count, Previous and Next, and close.
+- Its header carries the ask's number, the count, how long it has waited (`waiting 3h`, the same
+  reading as its rail row), Previous and Next, and close.
 - **Close** clears the open ask from the address; so do Esc and a press on the dimmed page.
 - Its body is [the ask card](#the-ask-card), opened, with [beside the ask](#beside-the-ask) and an
   urgent ask's _Why first_.

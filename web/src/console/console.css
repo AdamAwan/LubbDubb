@@ -10970,6 +10970,20 @@ span.cn-gl-dot {
   position: fixed;
   left: auto;
 }
+.cn-ny-rail-age,
+.cn-ny-modal-age {
+  font-family: var(--cn-mono);
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail-age {
+  flex: none;
+  font-size: var(--label-size-sm);
+}
+.cn-ny-modal-age {
+  margin-left: 8px;
+  font-size: 12px;
+}
 .cn-ny-modal-count {
   margin-left: 8px;
   font-size: 13px;
