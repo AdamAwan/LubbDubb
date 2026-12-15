@@ -1,13 +1,13 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
-import type { EnvironmentReading, GoalLanding } from '../types.js';
+import type { AppErrorSnooze, EnvironmentReading, GoalLanding } from '../types.js';
 import type { AppErrorsPayload } from '../wire.js';
 import { appErrorProject } from './key.js';
 import type { AppErrorLinker } from './linker.js';
 import { withGoals } from './onGoal.js';
 import { withTrackers } from './tracker.js';
 import { withTriage } from './triage.js';
-import { appErrorsView } from './view.js';
+import { activeSnoozes, appErrorsView } from './view.js';
 
 // → docs/spec/app-errors.md#where-it-is-computed
 
@@ -20,7 +20,12 @@ type CurrentConfig = Pick<
 const REUSE_MS = 30_000;
 
 /** The payload with every `link`, `tracker` and `triage` still null: the tracker desk's reading, which needs only keys and states. */
-export function appErrorView(store: Store, config: CurrentConfig, now: number): AppErrorsPayload {
+export function appErrorView(
+  store: Store,
+  config: CurrentConfig,
+  now: number,
+  snoozes: readonly AppErrorSnooze[] = store.appErrorTickets.listSnoozes(),
+): AppErrorsPayload {
   return appErrorsView({
     environments: config.environments,
     reads: store.appErrors.listReads(),
@@ -29,6 +34,7 @@ export function appErrorView(store: Store, config: CurrentConfig, now: number): 
     project: appErrorProject(config),
     minCount: config.appErrorMinCount,
     ignore: config.appErrorIgnore,
+    snoozes,
     now,
   });
 }
@@ -59,6 +65,8 @@ export class CurrentAppErrors {
       store.environments.listGoalLandings(),
       store.environments.listEnvironmentReach(),
       store.graph.listWorkNodes(),
+      store.appErrorTickets.listSnoozes(),
+      Date.now(),
     );
   }
 
@@ -68,14 +76,15 @@ export class CurrentAppErrors {
     const landings = store.environments.listGoalLandings();
     const readings = store.environments.listEnvironmentReach();
     const nodes = store.graph.listWorkNodes();
+    const snoozes = store.appErrorTickets.listSnoozes();
     const key = [
       ...store.appErrors.listReads().map((r) => `${r.environment}@${r.readAt}`),
-      this.basis(landings, readings, nodes),
+      this.basis(landings, readings, nodes, snoozes, now),
     ].join('\n');
     let linked = this.held?.key === key && now - this.held.builtAt < REUSE_MS ? this.held.payload : null;
     let answered = true;
     if (linked === null) {
-      linked = appErrorView(store, config, now);
+      linked = appErrorView(store, config, now, snoozes);
       answered = await linker.link(linked, { landings, readings, nodes, now });
       this.held = answered ? { key, builtAt: now, payload: linked } : null;
     }
@@ -93,6 +102,8 @@ export class CurrentAppErrors {
     landings: readonly GoalLanding[],
     readings: readonly EnvironmentReading[],
     nodes: readonly { ref: string }[],
+    snoozes: readonly AppErrorSnooze[],
+    now: number,
   ): string {
     const { store, config } = this.deps;
     return [
@@ -101,6 +112,7 @@ export class CurrentAppErrors {
       `reach ${String(readings.length)} ${readings.reduce((max, r) => (r.observedAt > max ? r.observedAt : max), '')}`,
       `nodes ${String(nodes.length)}`,
       `min ${String(config.appErrorMinCount)} ignore ${config.appErrorIgnore.join(',')}`,
+      `snoozed ${[...activeSnoozes(snoozes, now).keys()].join(',')}`,
     ].join('\n');
   }
 }

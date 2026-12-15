@@ -4,6 +4,7 @@ import type {
   AppErrorDetail,
   AppErrorDismissPayload,
   AppErrorSearchPayload,
+  AppErrorSnoozePayload,
   AppErrorsPayload,
   AppErrorTriagePressPayload,
 } from '../../wire.js';
@@ -11,6 +12,7 @@ import {
   dismissAppErrorGoal,
   fileAppErrorBug,
   reopenAppErrorTicket,
+  snoozeAppError,
   type AppErrorFilingDeps,
   type PressOutcome,
 } from '../../appErrors/filing.js';
@@ -42,6 +44,16 @@ const ErrorKey = requiredText('key is required').refine(
 const KeyBody = z.object({ key: ErrorKey });
 
 const DismissBody = z.object({ key: ErrorKey, goalRef: requiredText('goalRef is required') });
+
+const SnoozeBody = z.object({
+  key: ErrorKey,
+  days: z
+    .number({ error: 'days must be a number of days, or null to ignore for good' })
+    .int({ error: 'days must be a whole number' })
+    .min(1, { error: 'days must be at least 1' })
+    .max(365, { error: 'days must be at most 365' })
+    .nullable(),
+});
 
 export function register(app: FastifyInstance, ctx: RouteContext): void {
   const { system, hub } = ctx;
@@ -127,7 +139,30 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
     }),
   );
 
+  registerSnooze(app, ctx);
+
   registerTriage(app, ctx);
+}
+
+/** Snooze, Ignore and un-snooze. → docs/spec/app-errors.md#snooze-and-ignore */
+function registerSnooze(app: FastifyInstance, { system }: RouteContext): void {
+  const { store } = system;
+  app.post(
+    '/api/app-errors/snooze',
+    checked({ body: SnoozeBody }, ({ body }) => {
+      const snooze = snoozeAppError(store.appErrorTickets, body.key, body.days, Date.now());
+      return { ok: true, snooze } satisfies AppErrorSnoozePayload;
+    }),
+  );
+
+  app.post(
+    '/api/app-errors/unsnooze',
+    checked({ body: KeyBody }, ({ body, reply }) => {
+      if (!store.appErrorTickets.unsnooze(body.key))
+        return reply.code(404).send({ error: `${body.key} is not snoozed` });
+      return { ok: true, snooze: null } satisfies AppErrorSnoozePayload;
+    }),
+  );
 }
 
 /** The Triage press: one group into a run of its own, whatever its link or the day's cap. */

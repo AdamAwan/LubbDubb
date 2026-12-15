@@ -216,12 +216,16 @@ test('an unsaved theme edit marks the Config row and the menu button in front of
 test('the bar offers the v2 tabs, Pets as a paw beside the menu, and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  for (const label of ['Home', 'Needs you', 'PRs', 'Watch', 'Sources', 'Local', 'Insights']) {
+  for (const label of ['Home', 'Needs you', 'PRs', 'Watch', 'Errors', 'Sources', 'Local', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
   }
-  for (const label of ['Overview', 'Work', 'Orchestrator', 'Tickets', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
+  for (const label of ['Overview', 'Work', 'Orchestrator', 'Tickets', 'Pets', 'Features', 'Bot PRs']) {
     assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
   }
+  const noErrors = view();
+  noErrors.state.config.appErrors = false;
+  const bare = render(noErrors).split('</nav>')[0] ?? '';
+  assert.ok(!bare.includes('>Errors'), 'Errors is on the bar where no environment declares an errors block');
   const v = view();
   const paw = 'aria-label="Pets — the vivarium"';
   assert.equal(render(v).includes(paw), v.state.pets !== null, 'the paw is drawn exactly where pets are on');

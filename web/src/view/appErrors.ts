@@ -39,6 +39,7 @@ export interface ErrorRow {
   link: ErrorLink | null;
   tracker: ErrorTracker | null;
   triage: ErrorTriage | null;
+  snooze: AppErrorGroupView['snooze'];
 }
 
 /** The band a place names, or the first one when it names none the payload holds. */
@@ -86,6 +87,7 @@ function bandRow(bandGroup: AppErrorBandView['groups'][number], held: readonly A
     link: firstOf(lead, held, (g) => g.link),
     tracker: firstOf(lead, held, (g) => g.tracker),
     triage: lead?.triage ?? null,
+    snooze: firstOf(lead, held, (g) => g.snooze),
   };
 }
 

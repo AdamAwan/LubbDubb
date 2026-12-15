@@ -10,7 +10,7 @@ owns:
   - src/server/routes/appErrors.ts
   - src/mcp/tools/{appErrorDetail,appErrorTriage}.ts
   - src/dispatcher/rules/appErrorTriage.ts
-  - web/src/components/{AppErrorDetail,AppErrorsFilters,AppErrorsPage,AppErrorsTracker,AppErrorsTriage,ErrorProblem}.tsx
+  - web/src/components/{AppErrorDetail,AppErrorSnooze,AppErrorsFilters,AppErrorsPage,AppErrorsTracker,AppErrorsTriage,ErrorProblem}.tsx
   - web/src/components/useAppErrors.ts
   - web/src/view/appErrors.ts
 ---
@@ -43,6 +43,7 @@ baseline — rather than drawn as an error list an operator has to read in full.
 - **A failed tracker search is `unknown`, never `none`, and a press whose search fails does not file unless the operator says file anyway.** Filing over an unread lock may file a duplicate. → [§](#the-search) · `test/appErrorTracker.test.ts`
 - **A link made by a route hint alone relates a filed bug to nothing.** A relation on the tracker claims the goal caused the error; a hint is only a reason to look. → [§](#the-presses) · `test/appErrorTracker.test.ts`
 - **A triage guess relates a filed bug only when the operator confirms it (`confirmGuess`), and a "Not it" goal is related by nothing and counted by nothing.** A relation is a person's claim, never the agent's, and an operator who said no must not be asked again. → [§](#not-it) · `test/appErrorTracker.test.ts`
+- **A Snooze or an Ignore mutes the key on every environment and goal exactly as `appErrorIgnore` does, and a Snooze past its end mutes nothing.** A muted group is `steady`, so it is linked to no goal, put on none, triaged by nobody and asked about nowhere. → [§](#snooze-and-ignore) · `test/appErrorSnooze.test.ts`
 - **No reading, group, link, tracker cache or triage verdict is a `WorldEvent` or a dispatch input.** `deliveryHold` expires a delivery verdict on any world event matching the goal, un-parking delivered goals. → [§](#what-it-is-not) · _no test_
 
 ## What it is not
@@ -217,7 +218,8 @@ A fourth, `app_error_tickets`, is the [tracker lock](#the-tracker-lock)'s cache,
 owned by `AppErrorTicketStore` (`src/store/appErrorTickets.ts`) — its own module, because it is keyed
 on the key rather than on an environment and nothing about a read writes it. The same module owns
 `app_error_dismissals`, one row per `(key, goal)` an operator said ["Not it"](#not-it) to — keyed on the
-key for the same reason, kept as long as the key's ticket row. Three more —
+key for the same reason, kept as long as the key's ticket row — and `app_error_snoozes`, one row per
+key an operator [snoozed or ignored](#snooze-and-ignore), `until` null for an Ignore. Three more —
 `app_error_triage_runs`, `app_error_triages` and `app_error_detail_reads` — are
 [agent triage](#agent-triage)'s, owned by `AppErrorTriageStore` (`src/store/appErrorTriage.ts`).
 
@@ -645,6 +647,27 @@ counts — a dismissed goal is counted on nothing ([on the goal](#on-the-goal)),
 guess naming another goal may then stand. A `goalRef` that is not `issue:<n>` is a 400. It searches
 nothing and files nothing, so it is not a tracker press and needs no tracker.
 
+### Snooze and ignore
+
+An error can be real and still not this operator's: on a large team somebody else picks it up, and
+until then every goal it is linked to — rightly or not — keeps asking about it. **Snooze** (a week) and
+**Ignore** (for good) mute the key everywhere: `POST /api/app-errors/snooze` (`{key, days}`, `days` a
+whole number from 1 to 365, or null for Ignore) stores it in `app_error_snoozes`, and
+`POST /api/app-errors/unsnooze` (`{key}`) lets it back in, a 404 where nothing is held.
+
+A held snooze is read by `appErrorsView` beside `appErrorIgnore` (`activeSnoozes`,
+`src/appErrors/view.ts`) and does exactly what the config list does — the group is `ignored`, so its
+state is `steady` ([states](#states)) — and nothing more, which is the point: every reader already
+treats a muted group as having no episode. It is linked to no goal ([on the goal](#on-the-goal)),
+triaged by no run, asked about in no Needs-you card and woken on by no supervisor
+([post-merge](post-merge.md#an-error-on-the-goal)). Each group carries the snooze as `snooze`
+(`{key, until, at}`, null when none holds), so the row can say why it is quiet.
+
+A Snooze past its `until` holds nothing: the next read counts the group again, with no sweep. The row
+is kept until an un-snooze replaces or removes it. It is not a "Not it": that says one goal did not cause
+the error and leaves it on every other; this says nobody here should be asked about it. It files and
+searches nothing, so it needs no tracker.
+
 ### Why there is no Watch press
 
 A press that turned a group into a declared `signal` check with `tolerate: 0` on the fixing goal, so
@@ -945,9 +968,12 @@ was `reused`, and for Investigate the label writes that failed. The Triage press
 
 ## In the cockpit
 
-The **Errors** tab (`tab=errors`, `web/src/components/AppErrorsPage.tsx`, with its filters in `AppErrorsFilters.tsx` and tracker column in `AppErrorsTracker.tsx`). It is not in the top bar
-([feed](feed.md#navigation)); it opens by address and from a goal's problem strip, and
-`CockpitConfig.appErrors` says whether some environment declares an `errors` block. It reads
+The **Errors** tab (`tab=errors`, `web/src/components/AppErrorsPage.tsx`, with its filters in `AppErrorsFilters.tsx` and tracker column in `AppErrorsTracker.tsx`). It is in the top bar
+wherever `CockpitConfig.appErrors` says some environment declares an `errors` block
+([feed](feed.md#navigation)), and opens by address and from a goal's problem strip as well.
+Each row carries **Snooze 7d** and **Ignore**, or what holds it and **Un-snooze**
+(`web/src/components/AppErrorSnooze.tsx`, [snooze and ignore](#snooze-and-ignore)); an error put on a
+goal carries Snooze and Ignore beside Not it on its card and strip, until a bug has it. It reads
 `GET /api/app-errors` on open, every minute after and straight after a tracker press lands, through
 `useAppErrors` — `usePolled` (`web/src/hooks.ts`), the same hook the Bot PRs tab polls through. Every
 mount of it shares **one poll**, started by the first mount and stopped with the last, so the tab and

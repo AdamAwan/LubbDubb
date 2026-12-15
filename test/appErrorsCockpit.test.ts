@@ -57,6 +57,7 @@ function group(environment: string, over: Partial<AppErrorGroupView> = {}): AppE
     state: 'new',
     count: 5,
     ignored: false,
+    snooze: null,
     spike: null,
     link: null,
     tracker: null,

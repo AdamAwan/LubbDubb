@@ -588,6 +588,7 @@ function groupView(seed: ErrorSeed, now: number): AppErrorGroupView {
     state: seed.state,
     count: seed.counts.reduce((sum, n) => sum + n, 0),
     ignored: seed.ignored ?? false,
+    snooze: null,
     spike: seed.spike ?? null,
     link: seed.link ?? null,
     tracker: seed.tracker ?? null,

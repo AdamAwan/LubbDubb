@@ -24,6 +24,7 @@ import {
 import { AppErrorDetailFold } from './AppErrorDetail.js';
 import { AppErrorFilters, SortHead } from './AppErrorsFilters.js';
 import { TrackerCell } from './AppErrorsTracker.js';
+import { SnoozeControl } from './AppErrorSnooze.js';
 import { TriageNote } from './AppErrorsTriage.js';
 import { BareButton, Button } from './button.js';
 import { Collapsible } from './collapsible.js';
@@ -423,6 +424,7 @@ function ErrorTableRow({
           {multi && <span>on {row.environments.join(', ')}</span>}
           {row.url !== null && <ExtLink href={row.url}>Open in telemetry</ExtLink>}
         </span>
+        <SnoozeControl errorKey={row.key} snooze={row.snooze} onPressed={onPressed} />
         <AppErrorDetailFold row={row} />
       </td>
       <td className="ae-when">{relTime(row.firstSeen, now)}</td>

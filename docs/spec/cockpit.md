@@ -328,7 +328,7 @@ The **nav** is [feed](feed.md#navigation)'s list. Every button clears _both_ the
 request, because a nav click means "go here" and either half left standing would land somewhere else.
 
 **A destination is not the same thing as a nav slot.** Tickets, Orchestrator (`feed`), Config, Pets,
-Features, Errors, Bot PRs and Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
+Features, Bot PRs and Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
 bar's list. The two are separate lists on purpose: the address bar must round-trip every destination,
 or a link somebody saved parses straight back to Home with nothing saying so, while what the nav
 costs is the most expensive space in the cockpit.
@@ -360,8 +360,9 @@ rather than a label.
 The tabs are a **list** (`ConsoleTab`, `web/src/cockpit/actions.ts`) rather than a hand-written pair
 of buttons over a boolean, for `ConsolePanel`'s reason: a destination that has to be remembered in two
 booleans and four call sites is a destination that arrives half-wired. The bar draws `NAV_TABS`
-(`web/src/console/TopBar.tsx`), seven of `ConsoleTab`'s fifteen; `test/console.test.ts` renders the
-nav and asserts its seven labels, and that the tabs kept off it are not drawn there. A tab added to the
+(`web/src/console/TopBar.tsx`), eight of `ConsoleTab`'s fifteen, Errors among them only where some
+environment declares an `errors` block; `test/console.test.ts` renders the nav and asserts its eight
+labels, that Errors goes with the config, and that the tabs kept off it are not drawn there. A tab added to the
 type and to neither list is not caught: it is reachable from its address alone.
 
 ## The description a reviewer reads

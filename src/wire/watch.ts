@@ -37,3 +37,15 @@ export interface WatchAskView extends WatchAsk {
   /** When an unanswered closing ask settles the check `unknown`; null for a baseline. */
   closesAt: string | null;
 }
+
+/** What an operator's edit of a proof item wrote: the plan's new version, accepted. */
+export interface ProofItemEditPayload {
+  ok: true;
+  version: number;
+}
+
+/** Who takes a reading asked for now: the harness's own read of the item, or the goal's supervisor. */
+export interface ProofItemReadPayload {
+  ok: true;
+  by: 'harness' | 'supervisor';
+}
