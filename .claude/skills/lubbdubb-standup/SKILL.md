@@ -27,7 +27,8 @@ Use these headings, in this order, and leave out one with nothing under it:
 
 - Name each goal as "#<number> <short title>", and link the issue on GitHub.
 - One line per goal. No more than 12 lines in all.
-- Plain words. No harness terms: say "waiting for review", not "pick", "wake" or "menu".
+- Follow [plain words](../../../docs/plain-words.md): one term per thing, sentences of 20 words or
+  fewer, active voice, no harness terms.
 
 ## Content
 
