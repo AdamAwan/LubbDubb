@@ -16,6 +16,7 @@ import { SupervisorsSection } from './insightsSupervisors.js';
 import { LayersSection } from './insightsLayers.js';
 import { AdviceSection } from './insightsAdvice.js';
 import { TriageSection } from './insightsTriage.js';
+import { PrototypeSection } from './insightsPrototype.js';
 import { TimeSection } from './insightsTime.js';
 import { relTime } from './util.js';
 import { parts, VitalTiles } from './insightsVitals.js';
@@ -83,6 +84,7 @@ export function InsightsReading({
       <AdviceSection advice={page.advice} />
       <ReviewSplitSection split={page.reviewSplit} />
       <TriageSection triage={page.triage} />
+      <PrototypeSection prototype={page.prototype} />
       <TrendsSection trends={page.trends} />
       <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
       <RecordsSection records={page.records} />

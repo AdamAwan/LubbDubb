@@ -3,7 +3,7 @@ import { ingestPlanDocument } from '../../plans/planIngest.js';
 import { issueOrigin, planOriginIssue } from '../../plans/planning.js';
 import type { Task } from '../../types.js';
 import { z } from 'zod';
-import { PLAN_DOCUMENT_SHAPE } from '../planDocumentSchema.js';
+import { PLAN_DOCUMENT_SHAPE, PROTOTYPE_SHAPE } from '../planDocumentSchema.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
@@ -29,7 +29,7 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
     'independently reviewable parts. Work that is one pull request is one part — there is no separate ' +
     'shape for it. Validated immediately: on rejection you get the reason back and can fix and resubmit ' +
     'in this same turn. Replaces writing .lubbdubb/plan.json.',
-  inputSchema: toolSchema(z.object(PLAN_DOCUMENT_SHAPE)),
+  inputSchema: toolSchema(z.object({ ...PLAN_DOCUMENT_SHAPE, ...PROTOTYPE_SHAPE })),
   handler: async (args) => {
     const planner = plannerIssue(task);
     if (!planner.ok) return toolError(planner.error);
@@ -48,6 +48,8 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
         evidence: args.evidence ?? [],
         document: args.document,
         parts: args.parts ?? [],
+        interfaces: args.interfaces,
+        prototype: args.prototype,
         validation: args.validation,
         watch: args.watch,
         watchHint: args.watchHint,

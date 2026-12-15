@@ -36,6 +36,7 @@ schema that does not exist yet.
 - **A replan that re-declares a retired slug un-retires it.** Otherwise Reject-then-Replan releases a plan with nothing live in it, and the goal sits with nothing scheduled and nothing wedged. → [§](#a-tick-can-carry-words) · `test/planIngestion.test.ts`
 - **Declining a step for a person leaves its part `blocked`, never concluded.** Concluding it would satisfy `partSettled` and release every dependent of work nobody did. → [§](#declining-one-blocks-the-part-rather-than-concluding-it) · `test/humanTasks.test.ts`
 - **A flat `issue/<n>` branch parks every uncut code part `blocked` with one error naming the branch; human parts are outside the guard.** `issue/<n>` and `issue/<n>/<slug>` cannot coexist, so every part branch would otherwise fail to create. → [§](#the-ref-collision-guard) · `test/planReconcile.test.ts`
+- **A plan document that omits `interfaces` or `prototype` leaves the stored one as it is, and the prototype is never on `Plan`.** An amendment that never learned them must not erase what a part is building to; a diff on every plan in every snapshot would be the heaviest thing in it. → [§](#the-prototype-and-the-interfaces) · `test/planInterfaces.test.ts`
 - **An amendment writes nothing to `plans` or `plan_parts` until an operator accepts it, and a plan holds at most one pending amendment.** A plan that rewrote itself on an agent's say-so changes what running agents were dispatched against; two pending would let the older silently undo the newer. → [§](#amending-a-running-plan) · `test/planAmendment.test.ts`
 
 ## A plan is a list of parts
@@ -575,69 +576,88 @@ For an amendment:
    the document carries a validation block, which is the only condition there is. →
    [validation](validation.md)
 
-## The prototype and the shape
-
-> **Not yet built:** none of this section runs yet.
+## The prototype and the interfaces
 
 A plan says what each part does, and nothing about what the code looks like where parts meet: the
 types, the signatures, which module a thing lives in. So each part's agent designs that meeting point
 afresh, and the next part moves the methods around, adds parameters or splits them up. The churn
-shows up as longer part builds, extra review rounds and failed CI runs. The fix is to settle the shape
-once, at plan time, where changing it costs nothing.
+shows up as longer part builds, extra review rounds and failed CI runs. The fix is to settle the
+interfaces once, at plan time, where changing them costs nothing. `src/plans/interfaces.ts` is the
+module.
 
-**A shape is discovered, not guessed, so the planner finds it by writing the code.** Before it cuts
-parts, a planner whose work it expects to take more than one part builds a **prototype**: a rough,
-working version of the whole change, with no tests and no spec, on the branch `prototype/<n>`. Writing
-the bodies is what shows that a method needs another parameter. A list of signatures written up front
-would not show it. The prototype is never merged, so it is not held to `npm run check`. A stub
-skeleton merged as a first part was rejected for both reasons: it is still a guess, and knip refuses
-exports that nothing uses yet. The prototype branch is outside `issue/<n>/…` so that it can never
-collide with a part's slug ([the ref-collision guard](#the-ref-collision-guard)).
+**Interfaces are discovered, not guessed, so the planner finds them by writing the code.** Before it
+cuts parts, a planner that expects more than one part builds a **prototype**: a rough, working version
+of the whole change, with no tests and no spec, in its own checkout. Writing the bodies is what shows
+that a method needs another parameter. A list of signatures written up front would not show it.
+`prototypeNote` is **appended** to the `issue-plan` and `issue-replan` prompts, never interpolated, for
+the reason [dispatch](dispatch.md#prompt-templates) gives, and it is the one exception the planner is
+given to "do not implement anything".
 
-A plan expected to take one part skips the prototype: there is no meeting point to settle, so it would
-only add time. The instruction is `prototypeNote`, which is **appended** to the `issue-plan` and
-`issue-replan` prompts, never interpolated, for the reason [dispatch](dispatch.md#prompt-templates)
-gives.
+Two alternatives were rejected. A stub skeleton merged as a first part is still a guess, and knip
+refuses exports that nothing uses yet. A prototype **branch** would be easiest for part agents to read,
+but the planner's checkout is detached and read-only ([readOnlyNote](#rule-issue-plan--the-planner)),
+and a planner that could push is a planner that could ship. So the planner hands the prototype in as a
+diff, through `plan_submit`, and nothing is committed.
 
-**The shape is a plan field.** `shape` is optional, like the [narrative fields](#the-seven-narrative-fields),
-so a document from an overridden prompt still validates. It is a short list of the types and
-signatures the parts share, each saying where it lives, which part creates it and which parts use it.
-The planner pulls it out of the prototype. The operator sees it on the approval card, and approving
-the plan approves it.
+A plan expected to take one part skips the prototype: there is nothing for parts to meet on, so it
+would only add time.
 
-**Each part's agent reads the shape and the prototype.** `shapeNote` is appended to every part's
-prompt. It carries the shape, the prototype branch to read, and every shape change recorded so far.
-The agent builds its piece properly, with tests, using the prototype as a guide rather than as code
-to copy.
+**Two optional fields on `plan_submit`, outside `PLAN_DOCUMENT_SHAPE`.** `interfaces` is a list of what
+more than one part meets on, each with its `name`, `signature`, where it `lives`, the part it is
+`createdBy` and the parts it is `usedBy`. `prototype` is the diff, trimmed past `MAX_PROTOTYPE_CHARS`
+like `document` rather than refused. Both are optional, so a document from an overridden prompt still
+validates. An interface naming a part the plan does not declare is refused by name, in the same turn.
+Only the planner's tool takes them; `plan_correct` and `plan_amend` do not, and leave them as they are.
 
-**The shape is a starting point, not a rule, and changing it needs no approval.** An agent that finds
-a better shape changes it. A gate would make agents leave bad code alone, which costs more than
+**The interfaces live on the plan row; the prototype beside it.** `plans.interfaces` is read into
+`Plan.interfaces` and drawn on the plan sheet under the map, as "What the parts meet on"
+([cockpit](cockpit.md#what-the-parts-meet-on)), so the operator approves them with the plan. The
+prototype is **not** on `Plan`: a plan travels in every snapshot, and a diff on each would be the
+heaviest thing in it. It is a [text file](store.md#the-files) keyed by plan id, read only through
+`plan_prototype`. `setPlanInterfaces` writes both and **leaves each as it stands when a document omits
+it**, so an amendment or a replan that never mentioned them clears neither.
+
+**Each part's agent reads the interfaces and the prototype.** `interfacesNote` is appended to every
+part's prompt when the plan declares any. It lists them, marks the ones this part creates and the ones
+it uses, and names `plan_prototype`, which returns the interfaces, the prototype, and every interface
+change recorded so far. The agent builds its piece properly, with tests, using the prototype as a guide
+rather than code to copy.
+
+**The interfaces are a starting point, not a rule, and changing them needs no approval.** An agent that
+finds a better shape changes it. A gate would make agents leave bad code alone, which costs more than
 churn. What causes the churn is change made without knowing a shape existed. So a change is made
 visible, never asked for:
 
-- The agent records it with a new tool, `plan_shape_change` (what changed, and why). The record goes on
-  the plan row, beside the shape and outside the [approval gate](#the-approval-gate). `plan_correct` is
-  not reused, because it proposes an [amendment](#amending-a-running-plan), which waits for an operator:
-  an amendment changes what the parts are, and this changes only what they meet on.
+- The agent records it with `scratch_append`, topic `interfaces`, on the goal's
+  [scratchpad](tool-channel.md#forks-on-the-pad). No new tool: the pad is already where a part records
+  what its siblings will need, attributed and append-only. This is not an
+  [amendment](#amending-a-running-plan): an amendment waits for an operator and changes what the parts
+  are, and this changes only what they meet on.
 - The part's pull request carries the same line, so the reviewer sees it without asking.
-- Every later part's `shapeNote` carries it, so the next agent builds on the shape as it stands now,
-  not on the plan's first guess.
+- Every later part's `plan_prototype` returns it, so the next agent builds on the interfaces as they
+  stand now, not on the plan's first guess.
 - **Frequent changes are a gap, not misbehaviour.** A plan whose parts keep reshaping things had a
   planner that was missing something, which the [comparison](#whether-it-pays) shows.
 
-`prototype/<n>` is deleted when the plan reaches a terminal status.
-
 ### Whether it pays
 
-The prototype costs plan time to save part time. Whether it does is measured, not assumed. Plans with
-a prototype are compared with plans without one on three readings per part:
+The prototype costs plan time to save part time. Whether it does is measured, not assumed.
+`buildPrototypePays` (`src/insights/prototypePays.ts`, pure) compares plans of **more than one live
+part** with a prototype against those without one, and the insights page draws it as "Does the
+prototype pay?" ([insights](insights.md#does-the-prototype-pay)). One-part plans are left out of both
+sides, because they skip the prototype by design and would only dilute the "without" side.
 
-- **build time**: from a part's first dispatch to its pull request being ready for review
-- **review rounds**: how many times the pull request went back for changes
-- **failed CI runs**: on the part's branch
+| Reading           | Per                  | From                                                                            |
+| ----------------- | -------------------- | ------------------------------------------------------------------------------- |
+| Plan time         | plan, median         | the planner's first dispatch to the plan's `createdAt`                          |
+| Part build time   | part, median         | the part's first dispatch to its pull request first appearing in the work graph |
+| Review rounds     | part with a PR, mean | `review_changes` send-backs on its pull request                                 |
+| Failed CI checks  | part with a PR, mean | distinct (head, check) pairs that read `failing` on its pull request            |
+| Interface changes | plan, mean           | notes on the goal's pad under topic `interfaces`                                |
 
-The comparison also reports plan time and shape changes per plan, so the cost is shown beside the
-saving.
+"Ready for review" is not stored anywhere, so a pull request's first sighting stands in for it. Check
+verdicts are read over the insights page's own window, so a failure older than that is not counted on
+either side.
 
 ## Plan parts
 

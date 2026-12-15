@@ -15,6 +15,7 @@ import {
   siblingContext,
 } from '../../plans/parts.js';
 import { budgetNote } from '../../pr/prSplit.js';
+import { interfacesNote } from '../../plans/interfaces.js';
 import type { Candidate, IssueHold, RawAction, StageContext } from './context.js';
 
 // → docs/spec/dispatch.md (rule `plan-part`)
@@ -163,6 +164,7 @@ function partCandidate(
           remaining,
         }) +
         partDeclarationNote(part, atoms) +
+        interfacesNote(plan, part.slug) +
         s.discussionNote(issueNumber) +
         budgetNote(s.planning.fileBudget) +
         partOutcomeNote(part) +

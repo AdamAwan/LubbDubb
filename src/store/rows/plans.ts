@@ -16,6 +16,7 @@ import type {
   PlanStatus,
 } from '../../types.js';
 import { storedWatchHint } from '../../plans/watchHint.js';
+import { storedInterfaces } from '../../plans/interfaces.js';
 import { storedFeatureReview } from '../../plans/featureReview.js';
 import type { StoreContext } from '../context.js';
 import { RowList, heldRow, type WithRowid } from '../rowList.js';
@@ -71,6 +72,7 @@ export interface PlanRow {
   document: string | null | undefined;
   watch_hint: string | null | undefined;
   conflicts: string | null | undefined;
+  interfaces: string | null | undefined;
   feature_review: string | null | undefined;
   feature_check: string | null | undefined;
   status_comment_ref: string | null;
@@ -159,6 +161,7 @@ export function rowToPlan(r: PlanRow): Plan {
     document: r.document ?? null,
     watchHint: storedWatchHint(r.watch_hint),
     conflicts: r.conflicts ?? null,
+    interfaces: storedInterfaces(r.interfaces),
     featureReview: storedFeatureReview(r.feature_review),
     featureCheck: storedFeatureReview(r.feature_check),
     statusCommentRef: r.status_comment_ref,
@@ -403,8 +406,9 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
 /** What an upsert keeps of a plan that already exists: what other writers set on it. */
 export function carriedOver(
   existing: Plan | null,
-): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck'> {
-  if (existing === null) return { watchHint: null, conflicts: null, featureReview: null, featureCheck: null };
-  const { watchHint, conflicts, featureReview, featureCheck } = existing;
-  return { watchHint, conflicts, featureReview, featureCheck };
+): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces'> {
+  if (existing === null)
+    return { watchHint: null, conflicts: null, featureReview: null, featureCheck: null, interfaces: [] };
+  const { watchHint, conflicts, featureReview, featureCheck, interfaces } = existing;
+  return { watchHint, conflicts, featureReview, featureCheck, interfaces: interfaces ?? [] };
 }

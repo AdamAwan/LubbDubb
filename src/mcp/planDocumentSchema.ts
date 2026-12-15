@@ -319,3 +319,28 @@ export const PLAN_DOCUMENT_SHAPE = {
     )
     .optional(),
 };
+
+export const PROTOTYPE_SHAPE = {
+  interfaces: z
+    .array(
+      z.object({
+        name: z.string().describe('The type or function.'),
+        signature: z.string().describe('Its signature, as the prototype wrote it.'),
+        lives: z.string().describe('The repository path it lives in.'),
+        createdBy: z.string().describe('The slug of the part that creates it.'),
+        usedBy: z.array(z.string()).describe('The slugs of the parts that use it.').optional(),
+      }),
+    )
+    .describe(
+      'What more than one part meets on, pulled from your prototype. Each part is shown these and builds to ' +
+        'them. Omit on a plan of one part.',
+    )
+    .optional(),
+  prototype: z
+    .string()
+    .describe(
+      "Your prototype of the whole change, as a diff: the output of `git add -A -N && git diff -- . ':(exclude).lubbdubb'`. " +
+        'Part agents read it as a guide. Omit on a plan of one part.',
+    )
+    .optional(),
+};

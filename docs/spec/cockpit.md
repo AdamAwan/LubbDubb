@@ -5404,6 +5404,14 @@ from. It is the cockpit's only drawing.
   rest of the sheet ([tokens](#tokens)): a node's ground is `--panel-2` on a `--border` stroke, its
   status stripe the hue of its tone, edges and arrowheads `--border`.
 
+### What the parts meet on
+
+Under the map, the plan's `interfaces` are drawn as a list: each signature, where it lives, the part
+that makes it and the parts that use it. Under the map because the map shows how the work is cut and
+this shows what the cuts meet on, and both are read before approving. Drawn only when the plan declares
+any, so a plan without a prototype looks as it did. →
+[planning](planning.md#the-prototype-and-the-interfaces)
+
 ### The parts
 
 Each part carries its prose `scope` under the heading **what this achieves**, `size`, its

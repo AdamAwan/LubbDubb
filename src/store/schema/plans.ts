@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS plans (
   conflicts   TEXT,                   -- where the planner found the ticket at odds with what it read
   feature_review TEXT,                -- JSON {status, feature, note, at}: the feature supervisor's review of the plan
   feature_check  TEXT,                -- JSON {status, feature, note, at}: its check of the whole once complete
+  interfaces  TEXT,                   -- JSON array of {name, signature, lives, createdBy, usedBy}: what the parts meet on
   status_comment_ref TEXT,            -- provider comment id, edited in place
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL

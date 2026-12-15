@@ -7,6 +7,7 @@ import type {
   PlanAtomInput,
   Plan,
   PlanEvidence,
+  PlanInterface,
   PlanAmendment,
   PlanAmendmentAuthor,
   PlanAmendmentStatus,
@@ -40,6 +41,7 @@ import {
   type PlanRow,
 } from './rows/plans.js';
 import { keptProse, redeclaredPart } from '../plans/redeclare.js';
+import type { TextFiles } from './textFiles.js';
 
 // → docs/spec/store.md
 
@@ -59,6 +61,7 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     conflicts: 'TEXT',
     feature_review: 'TEXT',
     feature_check: 'TEXT',
+    interfaces: 'TEXT',
   },
   plan_atoms: {
     touches: 'TEXT',
@@ -86,8 +89,10 @@ export const PLAN_COLUMNS: ColumnMigrations = {
 export class PlanStore {
   private readonly plans: RowList<Plan>;
   private readonly parts: RowList<PlanPart>;
-
-  constructor(private readonly ctx: StoreContext) {
+  constructor(
+    private readonly ctx: StoreContext,
+    private readonly prototypes: TextFiles,
+  ) {
     this.plans = planList(ctx);
     this.parts = planPartList(ctx);
   }
@@ -178,10 +183,8 @@ export class PlanStore {
   }
 
   listPlanRevisions(planId: string): PlanRevision[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_revisions WHERE plan_id=? ORDER BY seq ASC`)
-      .all(planId) as PlanRevisionRow[];
-    return rows.map(rowToRevision);
+    const sql = `SELECT * FROM plan_revisions WHERE plan_id=? ORDER BY seq ASC`;
+    return (this.ctx.prep(sql).all(planId) as PlanRevisionRow[]).map(rowToRevision);
   }
 
   recordPlanCaveatAnswers(
@@ -199,17 +202,13 @@ export class PlanStore {
   }
 
   listPlanCaveatAnswers(planId: string): PlanCaveatAnswer[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_caveat_answers WHERE plan_id=? ORDER BY at ASC, id ASC`)
-      .all(planId) as PlanCaveatAnswerRow[];
-    return rows.map(rowToCaveatAnswer);
+    const sql = `SELECT * FROM plan_caveat_answers WHERE plan_id=? ORDER BY at ASC, id ASC`;
+    return (this.ctx.prep(sql).all(planId) as PlanCaveatAnswerRow[]).map(rowToCaveatAnswer);
   }
 
   listAllPlanCaveatAnswers(): PlanCaveatAnswer[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_caveat_answers ORDER BY at ASC, id ASC`)
-      .all() as PlanCaveatAnswerRow[];
-    return rows.map(rowToCaveatAnswer);
+    const sql = `SELECT * FROM plan_caveat_answers ORDER BY at ASC, id ASC`;
+    return (this.ctx.prep(sql).all() as PlanCaveatAnswerRow[]).map(rowToCaveatAnswer);
   }
 
   /** Every plan's answers on its `watch` caveat, which reach the watch author with the hint. */
@@ -252,24 +251,18 @@ export class PlanStore {
   }
 
   listPlanAmendments(planId: string): PlanAmendment[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_amendments WHERE plan_id=? ORDER BY created_at DESC`)
-      .all(planId) as PlanAmendmentRow[];
-    return rows.map(rowToAmendment);
+    const sql = `SELECT * FROM plan_amendments WHERE plan_id=? ORDER BY created_at DESC`;
+    return (this.ctx.prep(sql).all(planId) as PlanAmendmentRow[]).map(rowToAmendment);
   }
 
   listAllPlanAmendments(): PlanAmendment[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_amendments ORDER BY plan_id ASC, created_at DESC`)
-      .all() as PlanAmendmentRow[];
-    return rows.map(rowToAmendment);
+    const sql = `SELECT * FROM plan_amendments ORDER BY plan_id ASC, created_at DESC`;
+    return (this.ctx.prep(sql).all() as PlanAmendmentRow[]).map(rowToAmendment);
   }
 
   listPendingPlanAmendments(): PlanAmendment[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_amendments WHERE status='pending' ORDER BY created_at ASC`)
-      .all() as PlanAmendmentRow[];
-    return rows.map(rowToAmendment);
+    const sql = `SELECT * FROM plan_amendments WHERE status='pending' ORDER BY created_at ASC`;
+    return (this.ctx.prep(sql).all() as PlanAmendmentRow[]).map(rowToAmendment);
   }
 
   settlePlanAmendment(
@@ -341,10 +334,8 @@ export class PlanStore {
   }
 
   listPlanParts(planId: string): PlanPart[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_parts WHERE plan_id=? ORDER BY seq ASC, slug ASC`)
-      .all(planId) as PlanPartRow[];
-    return rows.map(rowToPlanPart);
+    const sql = `SELECT * FROM plan_parts WHERE plan_id=? ORDER BY seq ASC, slug ASC`;
+    return (this.ctx.prep(sql).all(planId) as PlanPartRow[]).map(rowToPlanPart);
   }
 
   upsertPlanAtoms(planId: string, atoms: PlanAtomInput[]): PlanAtom[] {
@@ -376,10 +367,8 @@ export class PlanStore {
   }
 
   listPlanAtoms(planId: string): PlanAtom[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM plan_atoms WHERE plan_id=? ORDER BY seq ASC`)
-      .all(planId) as PlanAtomRow[];
-    return rows.map(rowToPlanAtom);
+    const sql = `SELECT * FROM plan_atoms WHERE plan_id=? ORDER BY seq ASC`;
+    return (this.ctx.prep(sql).all(planId) as PlanAtomRow[]).map(rowToPlanAtom);
   }
 
   listAllPlanAtoms(): PlanAtom[] {
@@ -493,6 +482,21 @@ export class PlanStore {
   setPlanWatchHint(id: string, hint: WatchHint): void {
     this.ctx.prep(`UPDATE plans SET watch_hint=? WHERE id=?`).run(JSON.stringify(hint), id);
     this.plans.changed(id);
+  }
+
+  /** Each is left as it stands when absent; the prototype is a text file, so it never rides on `Plan`. */
+  setPlanInterfaces(id: string, input: { interfaces?: PlanInterface[]; prototype?: string }): void {
+    if (input.interfaces)
+      this.ctx.prep(`UPDATE plans SET interfaces=? WHERE id=?`).run(JSON.stringify(input.interfaces), id);
+    if (input.prototype !== undefined) this.prototypes.write(id, input.prototype);
+  }
+
+  getPlanPrototype(id: string): string | null {
+    return this.prototypes.read(id);
+  }
+
+  prototypedPlanIds(): Set<string> {
+    return new Set(this.prototypes.ids());
   }
 
   setPlanConflicts(id: string, conflicts: string | null): void {
