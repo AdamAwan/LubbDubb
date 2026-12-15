@@ -24,7 +24,8 @@ interface LandingSweepInput {
 
 export function unrecordedLandings(input: LandingSweepInput): LandingToRecord[] {
   const goals = prGoalIndex(input.nodes);
-  const { carrierOf } = stackOf(input, pullsByNumber(input.world));
+  const pulls = pullsByNumber(input.world);
+  const { carrierOf } = stackOf(input, pulls);
   const out: LandingToRecord[] = [];
   for (const pr of mergedPulls(input.world)) {
     if (input.landed.has(pr.number)) continue;
@@ -80,7 +81,7 @@ function pullsByNumber(world: WorldSnapshot): Map<number, PullRequest> {
 }
 
 function stackOf(
-  input: Pick<CarrySweepInput, 'nodes' | 'integrationBranch'>,
+  input: Pick<CarrySweepInput, 'world' | 'nodes' | 'integrationBranch'>,
   pulls: ReadonlyMap<number, PullRequest>,
 ): { merged: Set<number>; carrierOf: (number: number) => number | null } {
   const byBranch = new Map<string, PullRequest>();
@@ -99,11 +100,18 @@ function stackOf(
     const base = node.baseRef === null ? null : prNumberOf(node.baseRef);
     if (base !== null) graphBase.set(number, base);
   }
+  const goals = prGoalIndex(input.nodes);
+  const goalWork = (number: number): boolean => {
+    if (goals.has(number)) return true;
+    const pr = pulls.get(number);
+    return pr !== undefined && issueRefFor(pr, input.world) !== null;
+  };
   const carrierOf = (number: number): number | null => {
     const base = pulls.get(number)?.baseBranch;
     if (base === input.integrationBranch) return null;
     const viaWorld = base === undefined ? undefined : byBranch.get(base)?.number;
-    return viaWorld ?? graphBase.get(number) ?? null;
+    const carrier = viaWorld ?? graphBase.get(number) ?? null;
+    return carrier !== null && goalWork(carrier) ? carrier : null;
   };
   return { merged, carrierOf };
 }
@@ -129,19 +137,22 @@ function mergedAfter(pr: PullRequest | undefined, carrier: PullRequest | undefin
 }
 
 export function unattributedMerges(goalRef: string, nodes: WorkNode[], landed: ReadonlySet<number>): number {
-  return unattributedMergesByGoal(nodes, landed).get(goalRef) ?? 0;
+  return unattributedMergesByGoal(nodes, landed).get(goalRef)?.length ?? 0;
 }
 
-/** Every goal's {@link unattributedMerges}, read off one walk of the graph. */
-export function unattributedMergesByGoal(nodes: WorkNode[], landed: ReadonlySet<number>): Map<string, number> {
+/** Every goal's {@link unattributedMerges}, by pull request number, read off one walk of the graph. */
+export function unattributedMergesByGoal(nodes: WorkNode[], landed: ReadonlySet<number>): Map<string, number[]> {
   const goals = prGoalIndex(nodes);
-  const out = new Map<string, number>();
+  const out = new Map<string, number[]>();
   for (const node of nodes) {
     if (node.kind !== 'pr' || node.status !== 'merged' || node.baseRef !== null) continue;
     const number = prNumberOf(node.ref);
     if (number === null || landed.has(number)) continue;
     const goal = goals.get(number);
-    if (goal !== undefined) out.set(goal, (out.get(goal) ?? 0) + 1);
+    if (goal === undefined) continue;
+    const held = out.get(goal);
+    if (held === undefined) out.set(goal, [number]);
+    else held.push(number);
   }
   return out;
 }

@@ -415,6 +415,16 @@ test('the matrix gives a row to every part, and to every merge no part claims', 
   assert.equal(parts.length, page.parts.length, 'every part is drawn, including ones nobody has written');
 });
 
+test('a merge counted as owed but not yet a landing still gets a row, read pending', () => {
+  const state = buildFixtureState();
+  const page = buildGoalPage(state, 'issue:390', [])!;
+  const matrix = buildGoalReachMatrix({ ...page, unattributed: [512] });
+  const row = matrix.rows.find((r) => r.prNumber === 512);
+  assert.ok(row, 'every merge in `total` is named on the page');
+  assert.equal(row.kind, 'unattributed');
+  assert.deepEqual(row.cells, ['pending', 'pending']);
+});
+
 test('a part with no landing reads pending, which is not the same as absent', () => {
   const state = buildFixtureState();
   const matrix = buildGoalReachMatrix(buildGoalPage(state, 'issue:390', [])!);

@@ -134,6 +134,8 @@ interface GoalReach {
   /** The declared groups' roll-ups over those rows. Empty where no environment declares a group. */
   groups: GoalGroupReach[];
   landings: GoalLandingReach[];
+  /** The merges counted into `total` that are no landing yet, by pull request number. */
+  unattributed: number[];
 }
 
 export function allGoalReach(input: {
@@ -160,7 +162,8 @@ export function allGoalReach(input: {
   }
   const out: GoalReach[] = [];
   for (const goalRef of goalRefs) {
-    const unattributed = unattributedByGoal.get(goalRef) ?? 0;
+    const unattributedPrs = unattributedByGoal.get(goalRef) ?? [];
+    const unattributed = unattributedPrs.length;
     const mine = landingsByGoal.get(goalRef) ?? [];
     if (unattributed === 0 && mine.length === 0 && input.held?.has(goalRef) !== true) continue;
     const outstanding = owed.get(goalRef) ?? 0;
@@ -170,6 +173,7 @@ export function allGoalReach(input: {
       environments,
       groups: groupReach(input.environments, environments),
       landings: landingReach(mine, verdicts),
+      unattributed: unattributedPrs,
     });
   }
   return out;

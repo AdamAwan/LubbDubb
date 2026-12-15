@@ -6,6 +6,7 @@ import { buildGoalPage } from '../view/goalPage.js';
 import type { GoalPageView } from '../view/goalPage.js';
 import { goalIssue } from '../view/goalRefs.js';
 import { HumanTaskActions } from '../components/HumanTaskActions.js';
+import type { AnswerWords } from '../components/HumanTaskActions.js';
 import { renderMarkdown } from '../components/markdown.js';
 import { ClaudeButton } from './listenControls.js';
 
@@ -45,11 +46,13 @@ export function TaskAnswers({
   view,
   actions,
   extra,
+  words,
 }: {
   task: HumanTask;
   view: CockpitView;
   actions: CockpitActions;
   extra?: ReactNode;
+  words?: AnswerWords;
 }): JSX.Element {
   return (
     <HumanTaskActions
@@ -61,6 +64,7 @@ export function TaskAnswers({
       onCloseTicket={closeTicketFor(task, view) ? (id, note) => actions.closeHumanTaskTicket(id, note) : null}
       tracker={view.state.config.trackerName}
       extra={extra}
+      {...(words === undefined ? {} : { words })}
     />
   );
 }
@@ -91,6 +95,44 @@ export function TalkAnswers({
       onCloseTicket={closeTicketFor(task, view) ? (id, note) => actions.closeHumanTaskTicket(id, note) : null}
       tracker={view.state.config.trackerName}
       extra={<ClaudeButton item={{ kind: 'ask', id: task.id }} view={view} actions={actions} label={label} fullSize />}
+    />
+  );
+}
+
+const VERDICT_WORDS: AnswerWords = {
+  done: {
+    label: 'Sign off',
+    actTitle: 'The verdict stands — record it as signed off',
+    askTitle: 'The verdict stands — and this one asks what you are doing about what is outstanding',
+  },
+  decline: {
+    label: 'Send back',
+    title: 'The verdict does not stand — send it back to the supervisor',
+    placeholder: 'What is wrong with it? The supervisor is given this verbatim.',
+  },
+};
+
+/**
+ * The answers to a supervisor's proposed verdict: nothing settles one but the operator, so it is
+ * signed off or sent back, with a conversation beside them.
+ * → docs/spec/cockpit.md#a-verdict-is-signed-off-or-sent-back
+ */
+export function VerdictAnswers({
+  task,
+  view,
+  actions,
+}: {
+  task: HumanTask;
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element {
+  return (
+    <TaskAnswers
+      task={task}
+      view={view}
+      actions={actions}
+      words={VERDICT_WORDS}
+      extra={<ClaudeButton item={{ kind: 'ask', id: task.id }} view={view} actions={actions} fullSize />}
     />
   );
 }
