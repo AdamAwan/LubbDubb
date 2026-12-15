@@ -1186,6 +1186,26 @@ caveats. A second door to any of them here would be a second copy of the rules t
 **A null summary is passed through as null**, and the skill says so rather than composing one: an
 account the session wrote itself, presented beside the harness's record, reads as the summariser's.
 
+### The feature chat
+
+`/lubbdubb:feature <n> chat` is the same skill held open as **the feature's one chat**: the session the
+listen loop sends everything on that feature's work to ([needs-you](needs-you.md#the-feature-chat)).
+It reads the feature once with `feature_read`, then works each item that arrives — the first in its
+prompt, the rest as messages from the listen chat — by running the item's `skill` line in this
+session, and goes back to waiting for the operator. It decides nothing, as every listen-loop thread.
+
+**What is decided is written as it is decided, never held in the chat.** The chat's memory helps the
+operator; no agent can read it, and a summary of it is lost when the context is compacted. So each
+decision is left at once with `goal_instruct` on the goal it is about, which reaches the goal's
+supervisor and, from there, the feature's ([feature-supervisor](feature-supervisor.md#decisions-travel-up));
+one about the feature as a whole, on the feature's own number, which reaches the feature supervisor
+directly. A gap the operator closed passes `gap`.
+
+The skill holds a `Stop` hook in its frontmatter (`plugin/skills/feature/SKILL.md`), so it runs only
+while the skill is: a prompt hook that reads the turn and blocks its end when the operator settled
+something this turn and no `goal_instruct` recorded it, saying what to write. It is the arrangement
+behind the rule above rather than the chat's account of having kept it.
+
 ### Remote validation from the desktop
 
 A check against a deployed environment's tenant is **the harness's to run, never the session's**.

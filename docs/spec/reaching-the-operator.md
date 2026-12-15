@@ -196,7 +196,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
 - **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
   answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
   subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed: "<prompt, shortened>"`; the
-  payload carries the escalation's type and the response. Without it a supervisor that picked a
+  payload carries the escalation's type, the response and, where that origin is one of the goal's
+  parts, its slug as `part`. Without it a supervisor that picked a
   plan's approval would not hear that the plan was approved until the menu changed.
 - **A verdict** — an operator task of kind `outcome` settled through `settleHumanTask`
   (`src/humanTaskSettle.ts`, heard through `onHumanTaskSettled`) — is `verdict signed off: <note>` or
@@ -205,3 +206,7 @@ of these into an `operator_answered` event for the goal. Like every source it on
   ([post-merge](post-merge.md)).
 - **A shelved worker's question** is the worker's own card, handed to the supervisor as kind `shelved`.
   Its summary says the resume is queued, or that the work is released ([shelving](shelving.md#shelving)).
+
+Each of these that carries the operator's words, on a goal under a live feature supervisor, is also
+sent up to that feature as `goal_decision`, and no further
+([feature-supervisor](feature-supervisor.md#decisions-travel-up)).
