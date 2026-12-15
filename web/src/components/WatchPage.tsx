@@ -188,9 +188,9 @@ function ShareButton({ summary }: { summary: () => string }): JSX.Element {
 type ShareGroup = 'problem' | 'proven' | 'watching';
 
 const SHARE_GROUPS: { group: ShareGroup; heading: string; tally: string }[] = [
-  { group: 'problem', heading: 'Problems', tally: 'with problems' },
-  { group: 'proven', heading: 'Shown to work', tally: 'shown to work' },
-  { group: 'watching', heading: 'Still being watched', tally: 'being watched' },
+  { group: 'problem', heading: '❌ Problems', tally: 'with problems' },
+  { group: 'proven', heading: '✅ Shown to work', tally: 'shown to work' },
+  { group: 'watching', heading: '👀 Still being watched', tally: 'being watched' },
 ];
 
 function shareGroupOf(row: Row): ShareGroup | null {

@@ -347,8 +347,8 @@ the page is `web/src/components/WatchPage.tsx`).
   failing a reading), _shown to work_ and _still being watched_, one line each (where it arrived,
   day of the watch, checks passing, each failing check). It is news for the team, not the
   operator's to-do list, so it leaves out what has not arrived and any sign-off wording. It reads
-  like the standup update so the two do not differ side by side: Markdown, bold headings, one line
-  per goal named `#<number> <title>` and linked to the tracker, copied as text the same way
+  like the standup update so the two do not differ side by side: Markdown, bold headings led by an emoji
+  that says what the group is, one line per goal named `#<number> <title>` and linked to the tracker, copied as text the same way
   (`watchSummary`). It sends nothing itself; the person chooses where it goes.
 
 ## Beside the proof plan
