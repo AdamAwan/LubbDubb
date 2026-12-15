@@ -3,9 +3,15 @@ import { featureRecords } from '../featureSummaries/featureRecord.js';
 import type { Store } from '../store/store.js';
 import { configuredRemoteRunBriefs } from '../validation/remote/briefing.js';
 import type { Fleet } from './systemFleet.js';
+import type { BundledPlaywright } from '../validation/local/policy.js';
 import { standingMoves } from '../featureSummaries/featureSummary.js';
 
-export function harnessReads(config: Config, store: Store, featureBoard: Fleet['featureBoard']) {
+export function harnessReads(
+  config: Config,
+  store: Store,
+  featureBoard: Fleet['featureBoard'],
+  browserBundle?: () => BundledPlaywright | string,
+) {
   let lastStanding = new Map<number, { key: string; lines: string[] }>();
   return {
     featureStandings: (): { number: number; title: string; key: string; lines: string[] }[] => {
@@ -21,7 +27,7 @@ export function harnessReads(config: Config, store: Store, featureBoard: Fleet['
     },
     // Computed here rather than in the rule: `src/validation/remote/` is a lens as far as the
     // dispatcher is concerned, so what reaches it is a run row and a rendered string.
-    remoteRuns: () => configuredRemoteRunBriefs(config, store),
+    remoteRuns: () => configuredRemoteRunBriefs(config, store, browserBundle),
   };
 }
 

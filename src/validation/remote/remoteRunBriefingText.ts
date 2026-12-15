@@ -45,7 +45,8 @@ function browserSection(input: BriefingInput): string[] {
     return [
       '## There is no browser',
       '',
-      'This deployment has configured none, so you cannot open a page yourself. The project’s own runner ' +
+      `${input.browserRefused == null ? 'This deployment has configured none, so you' : `${input.browserRefused} So you`} cannot open a page yourself. ` +
+        'The project’s own runner ' +
         'brings its own — that is a separate program and this is about **you** — so invoke what is declared ' +
         'below as usual, and report `blocked` for anything that needed a screen of your own. Do not describe ' +
         'a page you did not see.',
@@ -158,6 +159,8 @@ interface BriefingInput {
   drives: readonly RunDrive[];
   /** The MCP server the agent's browser is on, or null where the deployment configured none. */
   browserKey: string | null;
+  /** Why the configured browser cannot start, where it cannot; `browserKey` is then null. */
+  browserRefused?: string | null;
   titles: readonly string[];
   reportDir: string;
   artefactDir: string;

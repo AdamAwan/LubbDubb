@@ -35,6 +35,8 @@ interface RemoteRunDeps {
   /** Where a `tenantEnv`'s value is read from. Injected so a test never reads the machine's own. */
   env?: TenantEnvironment;
   operatorTenants?: OperatorTenants;
+  /** Why the configured browser cannot start, read live; non-null settles the agent's rows `blocked`. */
+  browserRefusal?: () => string | null;
 }
 
 /** A refusal is a returned value, never a throw — the route turns `code` into its status. */
@@ -122,13 +124,43 @@ export class RemoteRunDesk extends EventEmitter {
     // names neither, and one the agent drives itself at the browser names none of the three — a press
     // counting selectors alone would settle that run on the spot with its whole browser half still
     // owed, which is a press that quietly did less than it said.
-    const owed = owedToAgent(store, environment, goalRef, confirmed);
+    const owed = this.owedWithBrowser(environment, goalRef, confirmed);
     if (owed > 0) return { ok: true, run, abandoned: null, read, owed };
 
     const endedSha = await this.deployedSha(environment);
     store.remoteValidation.attributeRemoteReadings(run.id, endedSha);
     const ended = store.remoteValidation.endRemoteRun(run.id, { status: 'ended', endedSha });
     return { ok: true, run: ended ?? run, abandoned: null, read, owed: 0 };
+  }
+
+  private owedWithBrowser(
+    environment: EnvironmentConfig,
+    goalRef: string,
+    confirmed: readonly RemoteSheetRow[],
+  ): number {
+    const { store } = this.deps;
+    const owed = owedToAgent(store, environment, goalRef, confirmed);
+    const refused = owed > 0 ? (this.deps.browserRefusal?.() ?? null) : null;
+    if (refused === null) return owed;
+    const needing = confirmed.filter(
+      (row) =>
+        runnableScreens(store, environment, goalRef, [row]).length +
+          runnableDrives(store, environment, goalRef, [row]).length >
+        0,
+    );
+    if (needing.length === 0) return owed;
+    for (const row of needing)
+      store.remoteValidation.blockRemoteSheetRow(goalRef, environment.name, row.rowId, refused);
+    this.deps.errors?.record({
+      source: 'cycle',
+      message: `${String(needing.length)} row(s) of the validation sheet for ${goalRef} on ${environment.name} were blocked rather than dispatched: ${refused}`,
+    });
+    return owedToAgent(
+      store,
+      environment,
+      goalRef,
+      confirmed.filter((row) => !needing.includes(row)),
+    );
   }
 
   private pressable(

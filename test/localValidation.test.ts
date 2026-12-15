@@ -197,6 +197,7 @@ test('the browser server is given this validation’s own directories', () => {
     outputDir: '/srv/validation/issue-12/local/lv1',
     profileDir: '/srv/validation/.browser-profile',
   });
+  assert.ok(!('refused' in filled));
   assert.ok(filled.args.includes('/srv/validation/issue-12/local/lv1'));
   assert.ok(filled.args.includes('/srv/validation/.browser-profile'));
   assert.ok(![filled.command, ...filled.args].some((a) => a.includes('{')), 'no token is left standing');

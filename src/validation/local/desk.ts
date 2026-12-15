@@ -36,6 +36,8 @@ interface LocalValidationDeskDeps {
   store: Store;
   validationRoot: string;
   errors: ErrorRecorder;
+  /** Why the configured browser cannot start, read live; non-null settles a pending row `blocked`. */
+  browserRefusal?: () => string | null;
 }
 
 export class LocalValidationDesk extends EventEmitter {
@@ -71,8 +73,9 @@ export class LocalValidationDesk extends EventEmitter {
         message: `Could not create the screenshot directory for a local validation of ${input.originRef}: ${(err as Error).message}`,
       });
     }
+    const refused = this.refuseWithoutBrowser(row);
     this.emit('changed');
-    return row;
+    return refused ?? row;
   }
 
   open(originRef: string): LocalValidation | null {
@@ -165,6 +168,10 @@ export class LocalValidationDesk extends EventEmitter {
           if (this.deps.store.localValidations.abandonLocalValidation(row.id, stale) !== null) this.emit('changed');
           continue;
         }
+        if (this.refuseWithoutBrowser(row) !== null) {
+          this.emit('changed');
+          continue;
+        }
         if (undispatched(row)) {
           if (
             this.deps.store.localValidations.abandonLocalValidation(
@@ -192,6 +199,28 @@ export class LocalValidationDesk extends EventEmitter {
         message: `The local validation sweep failed: ${(err as Error).message}`,
       });
     }
+  }
+
+  private refuseWithoutBrowser(row: LocalValidation): LocalValidation | null {
+    if (row.status !== 'pending') return null;
+    const refused = this.deps.browserRefusal?.() ?? null;
+    if (refused === null) return null;
+    const written = this.deps.store.localValidations.recordLocalValidationReport(row.id, {
+      status: 'blocked',
+      summary: refused,
+      findings: [],
+      visited: [],
+      setup: [],
+      screenshots: [],
+      note: refused,
+      recordingStatus: null,
+    });
+    if (written === null) return null;
+    this.deps.errors.record({
+      source: 'cycle',
+      message: `The local validation of ${row.originRef} was not dispatched: ${refused}`,
+    });
+    return written;
   }
 
   private media(row: LocalValidation): string[] | null {

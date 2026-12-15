@@ -1,6 +1,6 @@
 import { issueOriginNumber } from '../../issueOrigins.js';
 import type { EnvironmentConfig } from '../../environments/policy.js';
-import { substituteBrowserArgs } from '../local/policy.js';
+import { type BundledPlaywright, substituteBrowserArgs } from '../local/policy.js';
 import type { Config } from '../../config/config.js';
 import type { Store } from '../../store/store.js';
 import type { ExtraMcpServer, RemoteRun, RemoteRunBrief, RemoteSheetRow } from '../../types.js';
@@ -26,14 +26,18 @@ interface BriefInput {
    * needed one comes back `blocked`.
    */
   browser?: ExtraMcpServer | null;
+  /** What the bundled browser server resolves to; the real one unless a test injects it. */
+  bundle?: () => BundledPlaywright | string;
   now?: () => number;
 }
 
 export function configuredRemoteRunBriefs(
   config: Pick<Config, 'environments' | 'validationRoot' | 'localValidation' | 'remoteValidation'>,
   store: Store,
+  bundle?: () => BundledPlaywright | string,
 ): RemoteRunBrief[] {
   return remoteRunBriefs({
+    bundle,
     store,
     environments: config.environments,
     validationRoot: config.validationRoot,
@@ -82,7 +86,7 @@ function runBrief(input: BriefInput, run: RemoteRun, rows: readonly RemoteSheetR
   const drives = drivesOf(store, run.goalRef, confirmed);
   const origin = remoteValidationOrigin(issueNumber, run.id);
   const runDir = remoteValidationRunDir(input.validationRoot, run.goalRef, run.id);
-  const browserServer = browserServerFor(input, run, runDir);
+  const { server: browserServer, refused } = browserServerFor(input, run, runDir);
   // The run's own key, not a fresh resolve: the variable can be changed or unset while a run is
   // pending, and a brief naming a tenant the run is not locked on points the agent at another
   // tenant. '' is the absence. → docs/spec/remote-validation.md#the-brief-names-the-runs-own-tenant
@@ -112,6 +116,7 @@ function runBrief(input: BriefInput, run: RemoteRun, rows: readonly RemoteSheetR
       screens,
       drives,
       browserKey: browserServer?.key ?? null,
+      browserRefused: refused,
       titles: confirmed.map((row) => row.title),
       reportDir: `${runDir}/report`,
       artefactDir: `${runDir}/artefacts`,
@@ -129,13 +134,21 @@ function instructionOf(environment: EnvironmentConfig): string | null {
 // The run's own artefact directory is what the browser writes into, so a screen it took is
 // already where the report names it by file name alone; the profile is the environment's, and
 // persists. → docs/spec/remote-validation.md#the-browser-the-run-drives
-function browserServerFor(input: BriefInput, run: RemoteRun, runDir: string): ExtraMcpServer | null {
-  return input.browser === undefined || input.browser === null
-    ? null
-    : substituteBrowserArgs(input.browser, {
-        outputDir: `${runDir}/artefacts`,
-        profileDir: remoteValidationProfileDir(input.validationRoot, run.environment),
-      });
+function browserServerFor(
+  input: BriefInput,
+  run: RemoteRun,
+  runDir: string,
+): { server: ExtraMcpServer | null; refused: string | null } {
+  if (input.browser === undefined || input.browser === null) return { server: null, refused: null };
+  const launched = substituteBrowserArgs(
+    input.browser,
+    {
+      outputDir: `${runDir}/artefacts`,
+      profileDir: remoteValidationProfileDir(input.validationRoot, run.environment),
+    },
+    input.bundle,
+  );
+  return 'refused' in launched ? { server: null, refused: launched.refused } : { server: launched, refused: null };
 }
 
 /**

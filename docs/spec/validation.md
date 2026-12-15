@@ -2088,6 +2088,22 @@ in the goal.
 perfectly well; the prompt says there is no browser and the agent reports `blocked` for any step that
 needs a screen rather than describing one it did not see.
 
+**A block that uses the bundled server, where the bundle does not resolve, never reaches an agent.**
+`substituteBrowserArgs` (`src/validation/local/policy.ts`) never returns a server whose `command` or
+`args` still carry `{playwrightMcp}`: for a block that uses the bundle (`usesBundledServer`) it answers
+`{ refused }` instead, with the same message the boot preflight records (`brokenBundle`: "The browser
+cannot start: the bundled @playwright/mcp is not usable — _reason_. Run `npm ci`."). A half-filled
+server would launch as `node {playwrightMcp}`, exit at once with `MODULE_NOT_FOUND`, and reach the
+agent as `CONNECTION_CLOSED` — a `blocked` that names neither the cause nor the fix, on every
+validation, while the one boot error sat unread. So the refusal is **settled at dispatch** rather than
+reported by an agent: `LocalValidationDesk` settles the row `blocked` with that message as its note
+when it is requested, and again on its sweep for any row still `pending` (the block is read live, so
+one configured after the press counts), recording an error each time; and rule `local-validation`
+proposes nothing for a row whose browser is refused. No agent is spent, and the fix is on the row the
+operator is looking at. A repaired install is picked up by the next press without a restart, because
+`bundledPlaywright()` keeps only a success. A block that names its own package is never refused for
+the bundle — it does not use it.
+
 #### The recording
 
 The run is **recorded as a video**, because the operator judges it by watching it: a video of the
@@ -2142,8 +2158,8 @@ explain a missing video, because the harness reads that for itself:
   - **The bundled package cannot be read** (no `bin`), recorder or not: the error names `npm ci`.
     `bundledPlaywright()` never throws — it answers the failure as a message and keeps only a success, so
     dispatch picks up a repaired install without a restart (the recorded error stays until the next boot
-    or browser change) — and `substituteBrowserArgs` then leaves `{playwrightMcp}` as written, so the browser fails to connect and
-    the run reports `blocked`, where a throw at dispatch would abort the whole pass.
+    or browser change). Dispatch itself refuses the run with the same message rather than launching a
+    browser that cannot start ([the browser](#the-browser)), where a throw at dispatch would abort the whole pass.
   - **A recorder is offered and the bundled Playwright names no ffmpeg build**: the browser still
     launches; only the recording is lost, and the error says so.
   - **A recorder is offered and `ffmpeg-<revision>` is missing** from the Playwright cache (a non-empty
