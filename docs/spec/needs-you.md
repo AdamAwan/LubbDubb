@@ -480,7 +480,8 @@ the kind's default:
   (additive columns on `human_tasks`). An operator filing a task through the routes is not asked
   for them.
 - `ask_operator` already required a `reason`; it is now the card's **Why you** as well as the feed's
-  line, and it takes an optional `blocking`.
+  line, and it takes an optional `blocking`, and a `recommend_why` that is required with `recommend`
+  ([reaching-the-operator](reaching-the-operator.md#a-card)).
 
 Each line is one line of at most 200 characters (`frameLineError`, `src/mcp/humanTasks.ts`), which
 every tool refuses the same way — `ask_operator` included, naming its field `reason`, whether the
