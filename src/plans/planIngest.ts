@@ -45,6 +45,7 @@ export function ingestPlanDocument(
   const upserted = store.plans.upsertPlan({ originRef, title, status, ...narrative });
   const hint = watchHintOf(doc.watchHint);
   if (hint) store.plans.setPlanWatchHint(upserted.id, hint);
+  store.plans.setPlanInterfaces(upserted.id, { interfaces: doc.interfaces, prototype: doc.prototype });
   const plan = recordConflicts(store, upserted, doc, status);
   store.plans.recordPlanRevision(plan.id, { narrative, parts: declared });
   for (const part of retire) store.plans.updatePlanPart(part.id, { status: 'retired' });

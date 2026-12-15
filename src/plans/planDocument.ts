@@ -3,6 +3,7 @@ import { ValidationSchema } from '../validation/checkDocument.js';
 import { WatchSchema } from '../validation/watchDocument.js';
 import { StateSchema } from '../validation/stateDocument.js';
 import { WATCH_HINT_MISSING, WatchHintSchema } from './watchHint.js';
+import { InterfaceSchema, MAX_INTERFACES, MAX_PROTOTYPE_CHARS } from './interfaces.js';
 import type { PlanAtomInput, PlanNarrative, PlanPartInput } from '../types.js';
 
 // → docs/spec/planning.md
@@ -89,6 +90,12 @@ const PlanDocumentSchema = z
       .optional(),
     atoms: z.array(AtomSchema).default([]),
     parts: z.array(PartSchema).default([]),
+    interfaces: z.array(InterfaceSchema).max(MAX_INTERFACES).optional(),
+    prototype: z
+      .string()
+      .min(1)
+      .transform((s) => (s.length > MAX_PROTOTYPE_CHARS ? s.slice(0, MAX_PROTOTYPE_CHARS) : s))
+      .optional(),
     validation: ValidationSchema.optional(),
     watch: WatchSchema.optional(),
     watchHint: WatchHintSchema.optional(),
@@ -132,7 +139,25 @@ const PlanDocumentSchema = z
       });
     }
     refineAtoms(doc, ctx);
+    refineInterfaces(doc.interfaces ?? [], slugs, ctx);
   });
+
+function refineInterfaces(
+  interfaces: readonly { name: string; createdBy: string; usedBy: string[] }[],
+  parts: ReadonlySet<string>,
+  ctx: z.RefinementCtx,
+): void {
+  for (const entry of interfaces) {
+    for (const slug of [entry.createdBy, ...entry.usedBy]) {
+      if (!parts.has(slug))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['interfaces'],
+          message: `interface "${entry.name}" names unknown part "${slug}"`,
+        });
+    }
+  }
+}
 
 function refineAtoms(doc: { atoms: AtomInput[]; parts: { slug: string; atoms: string[] }[] }, ctx: z.RefinementCtx) {
   const refuse = (message: string, path: 'atoms' | 'parts' = 'atoms'): void => {

@@ -34,6 +34,7 @@ import { descriptionReview } from './tools/descriptionReview.js';
 import { prAnswers } from './tools/prAnswers.js';
 import { scratchAppend } from './tools/scratchAppend.js';
 import { scratchRead } from './tools/scratchRead.js';
+import { planPrototype } from './tools/planPrototype.js';
 import { discussionAdd } from './tools/discussionAdd.js';
 import { validationAmend } from './tools/validationAmend.js';
 import { validationPlan } from './tools/validationPlan.js';
@@ -69,6 +70,7 @@ const TOOLS: Record<McpToolName, ToolFactory> = {
   report_investigation: reportInvestigation,
   scratch_append: scratchAppend,
   scratch_read: scratchRead,
+  plan_prototype: planPrototype,
   discussion_add: discussionAdd,
   retro_submit: retroSubmit,
   feature_summary: featureSummary,

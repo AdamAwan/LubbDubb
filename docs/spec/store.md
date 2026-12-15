@@ -402,7 +402,7 @@ start, not which section alone is slow.
 ## The files
 
 `src/store/textFiles.ts` keeps one gzip file per id in a folder named after the database:
-`.lubbdubb/lubbdubb-v2.sqlite-files/transcripts/` and `…/task-prompts/`, beside the `-wal` and `-shm`
+`.lubbdubb/lubbdubb-v2.sqlite-files/transcripts/`, `…/task-prompts/` and `…/plan-prototypes/`, beside the `-wal` and `-shm`
 files. A back-up of the store copies that folder with the database. An id that is not a plain file
 name (letters, digits, `_`, `-`) is written base64url-encoded behind a `~`, so no id can name a path
 outside the folder.
@@ -1310,6 +1310,12 @@ have cost that discipline its meaning.
 `upsertPlan`, `getPlan`, `getPlanByOrigin`, `listPlans`, `setPlanStatus`, `setPlanStatusComment`, `rollUpPlanStatus(planId)`, `upsertPlanParts(planId, parts)`
 (merges on slug, **never deletes**), `listPlanParts(planId)`, `listAllPlanParts`, `updatePlanPart`,
 `markPartDispatched(id, taskId, branch)`.
+
+`setPlanInterfaces(id, {interfaces, prototype})`, `getPlanPrototype(id)` and `prototypedPlanIds()` hold
+the planner's prototype. `interfaces` is a JSON column on `plans`, read onto `Plan`; `prototype` is a
+diff, kept as a [text file](#the-files) under `plan-prototypes/` keyed by plan id rather than a column,
+so it never rides on `Plan` in a snapshot and the plan row stays small. `setPlanInterfaces` leaves
+either alone when its field is absent. → [planning](planning.md#the-prototype-and-the-interfaces)
 
 `upsertPlanAtoms(planId, atoms)`, `listPlanAtoms(planId)` (ordered `seq ASC`, over
 `idx_plan_atoms_plan`) and `listAllPlanAtoms()` are the atom side. A reader that wants one plan's

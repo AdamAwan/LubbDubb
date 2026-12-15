@@ -1,3 +1,4 @@
+import { buildPrototypePays, type PrototypePaysInput } from './prototypePays.js';
 import type { ReviewAreaRule } from '../config/config.js';
 import { areasForPath } from '../review/areas.js';
 import { authorKind } from '../review/authors.js';
@@ -88,6 +89,8 @@ export interface InsightsPageInput extends ChecksIgnored {
   checkVerdicts: readonly CheckVerdict[];
   /** Every pull request the work graph has seen, with when it was first seen. */
   prs: readonly OpenedPr[];
+  /** Every plan and part, which plans had a prototype, and the interface changes on each pad. */
+  prototype: Pick<PrototypePaysInput, 'plans' | 'parts' | 'prototyped' | 'interfaceChanges'>;
   /** When each part's first description was written. */
   described: ReadonlyMap<string, number>;
   /** Each goal's arrivals in an environment. */
@@ -334,6 +337,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     ),
     advice: buildAdviceSplit(input.advice, window, before),
     triage: buildTriageAim(basis.aimed, now),
+    prototype: buildPrototypePays({ ...input, ...input.prototype }),
     trends,
     reviewSplit: buildReviewSplit(input),
     fine: counted.fine,

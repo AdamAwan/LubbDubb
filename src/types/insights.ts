@@ -174,6 +174,27 @@ export interface AdviceSplit {
 }
 
 /** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/insights.md#did-review-triage-point-the-right-way */
+/** One side of the prototype comparison: multi-part plans with a prototype, or without one. */
+export interface PrototypeGroup {
+  plans: number;
+  parts: number;
+  /** Median, from the planner's first dispatch to the plan arriving. */
+  planMs: number | null;
+  /** Median, from a part's first dispatch to its pull request being opened. */
+  buildMs: number | null;
+  /** Mean per part with a pull request: reviews that asked for changes. */
+  reviewRounds: number | null;
+  /** Mean per part with a pull request: distinct checks that failed on a head. */
+  failedCi: number | null;
+  /** Mean per plan: interface changes the parts recorded. */
+  interfaceChanges: number | null;
+}
+
+export interface PrototypePays {
+  with: PrototypeGroup;
+  without: PrototypeGroup;
+}
+
 export interface TriageAim {
   window: WindowSpan;
   /** Inside a path the answers named. */
@@ -343,6 +364,7 @@ export interface InsightsPage {
   supervisors: SupervisorSpend[];
   advice: AdviceSplit;
   triage: TriageAim;
+  prototype: PrototypePays;
   trends: Trends;
   reviewSplit: ReviewSplit;
   fine: FineCheck[];

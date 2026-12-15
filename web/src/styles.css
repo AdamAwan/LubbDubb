@@ -3469,6 +3469,14 @@ select:disabled {
   font-size: 12px;
   margin-bottom: 8px;
 }
+.pm-interfaces ul {
+  margin: 2px 0 10px;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.pm-interface-parts {
+  color: var(--muted);
+}
 /* The map. An SVG element takes none of the document's colours: with no rule for
    these classes every `<rect>` filled and every `<path>` closed in the UA default
    black, which drew the decomposition as three black slabs with its lettering

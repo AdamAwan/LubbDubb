@@ -243,6 +243,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
 interface StoreFiles {
   transcripts: TextFiles;
   prompts: TextFiles;
+  prototypes: TextFiles;
 }
 
 function openContext(
@@ -251,7 +252,11 @@ function openContext(
   reads: ReadObserver | undefined,
 ): { ctx: StoreContext; files: StoreFiles } {
   const root = textFilesRoot(dbPath);
-  const files = { transcripts: openTextFiles(root, 'transcripts'), prompts: openTextFiles(root, 'task-prompts') };
+  const files = {
+    transcripts: openTextFiles(root, 'transcripts'),
+    prompts: openTextFiles(root, 'task-prompts'),
+    prototypes: openTextFiles(root, 'plan-prototypes'),
+  };
   const db = openDatabase(dbPath);
   migrate(db, clock, files);
   if (dbPath !== ':memory:' && db.pragma('auto_vacuum', { simple: true }) !== AUTO_VACUUM_INCREMENTAL)
@@ -368,7 +373,7 @@ export class Store {
     this.lessons = new LessonStore(ctx);
     this.surfaceReach = new SurfaceReachStore(ctx);
     this.humanTasks = new HumanTaskStore(ctx);
-    this.plans = new PlanStore(ctx);
+    this.plans = new PlanStore(ctx, files.prototypes);
     this.validation = new ValidationStore(ctx);
     this.verdicts = new IssueVerdictStore(ctx);
     this.instructions = new InstructionStore(ctx);

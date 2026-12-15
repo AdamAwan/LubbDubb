@@ -140,6 +140,7 @@ function PlanSheet(
                 uppercase is a sentence nobody reads. */}
           {shapeNote !== null && <div className="pm-shape">Split this way because: {shapeNote}</div>}
           <PlanMap parts={live} queued={queued} originOf={originOf} selected={focused} onSelect={focusPart} />
+          <InterfacesList plan={plan} />
         </JumpSection>
       )}
 
@@ -160,6 +161,28 @@ function PlanSheet(
         )}
       </JumpSection>
     </>
+  );
+}
+
+function InterfacesList({ plan }: { plan: Plan }) {
+  const interfaces = plan.interfaces ?? [];
+  if (interfaces.length === 0) return null;
+  return (
+    <div className="pm-interfaces">
+      <span className="pm-section-label">What the parts meet on</span>
+      <ul>
+        {interfaces.map((i) => (
+          <li key={`${i.lives}:${i.name}`}>
+            <code>{i.signature}</code> in <code>{i.lives}</code>
+            <span className="pm-interface-parts">
+              {' '}
+              made by {i.createdBy}
+              {i.usedBy.length > 0 ? `, used by ${i.usedBy.join(', ')}` : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

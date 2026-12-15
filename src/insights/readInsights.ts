@@ -1,3 +1,4 @@
+import { INTERFACES_TOPIC } from '../plans/interfaces.js';
 import { existsSync } from 'node:fs';
 import { failuresIgnored } from '../ci/ciPolicy.js';
 import type { Config } from '../config/config.js';
@@ -188,6 +189,12 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     ),
     checkIgnored: ignoredChecks(config),
     prs: openedPrs(nodes),
+    prototype: {
+      plans: store.plans.listPlans(),
+      parts: store.plans.listAllPlanParts(),
+      prototyped: store.plans.prototypedPlanIds(),
+      interfaceChanges: store.scratch.countTopicByPad(INTERFACES_TOPIC),
+    },
     described: store.prDescriptions.firstDescribed(),
     arrivals: store.environments.listGoalArrivals().flatMap((a) => {
       const goal = issueSubtreeNumber(a.goalRef);

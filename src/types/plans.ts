@@ -33,6 +33,8 @@ export interface Plan {
   featureReview: FeatureReview | null;
   /** The feature supervisor's check of the whole once the plan completes. → docs/spec/feature-supervisor.md#the-whole */
   featureCheck: FeatureReview | null;
+  /** What the parts meet on, pulled from the planner's prototype. → docs/spec/planning.md#the-prototype-and-the-interfaces */
+  interfaces?: PlanInterface[];
   statusCommentRef: string | null;
   createdAt: string;
   updatedAt: string;
@@ -150,6 +152,14 @@ export interface PlanPart {
 }
 
 export type PlanPartBlocker = 'collision' | 'declined';
+
+export interface PlanInterface {
+  name: string;
+  signature: string;
+  lives: string;
+  createdBy: string;
+  usedBy: string[];
+}
 
 export interface PlanAtomRejection {
   route: string;

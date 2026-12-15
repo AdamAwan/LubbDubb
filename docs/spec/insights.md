@@ -509,6 +509,16 @@ Drawn as the share inside with a bar split inside and outside, the fortnight bef
 count under it, and beside it a bar per area for the ones outside. It raises the
 [triage finding](#findings).
 
+## Does the prototype pay?
+
+Plans of more than one part, with a planner's prototype and without one, side by side on plan time,
+part build time, review rounds, failed CI checks and interface changes (`buildPrototypePays`,
+`src/insights/prototypePays.ts`, shipped as `InsightsPage.prototype`; drawn by
+`web/src/components/insightsPrototype.tsx` as a three-column table, and not at all until either side has
+a plan). What each reading counts, and why one-part plans are on neither side, is
+[planning](planning.md#whether-it-pays)'s. It raises no finding: it is a reading for the person
+deciding whether the prototype is worth its plan time.
+
 ### Checked and fine
 
 `fine` lists each scripted [finding](#findings)'s check that was counted over the window and did not

@@ -2,6 +2,7 @@ import { supersededReason } from '../admission.js';
 import { conflictsNote } from '../../plans/featureReview.js';
 import { budgetNote } from '../../pr/prSplit.js';
 import { atomNote } from '../../plans/atoms.js';
+import { prototypeNote } from '../../plans/interfaces.js';
 import { PLAN_FILE } from '../../plans/planDocument.js';
 import { issueOrigin, planBranch, planOrigin } from '../../plans/planning.js';
 import { currentPlanSummary } from '../../plans/parts.js';
@@ -90,6 +91,7 @@ export function issuePlan(s: StageContext): void {
           s.discussionNote(issue.number) +
           budgetNote(s.planning.fileBudget) +
           atomNote() +
+          prototypeNote() +
           relatedWorkNote(issue, s.pickup.containerTypes, s.parentCandidates, s.pickup.parentedTypes) +
           investigationNote(investigationStanding(s.investigations, issue.number)) +
           conflictsNote() +

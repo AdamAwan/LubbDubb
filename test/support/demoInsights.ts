@@ -413,6 +413,26 @@ export function demoInsightsPage(now: number): InsightsPage {
         { label: 'web', count: 1 },
       ],
     },
+    prototype: {
+      with: {
+        plans: 4,
+        parts: 11,
+        planMs: 38 * 60_000,
+        buildMs: 52 * 60_000,
+        reviewRounds: 0.6,
+        failedCi: 0.8,
+        interfaceChanges: 1.5,
+      },
+      without: {
+        plans: 9,
+        parts: 26,
+        planMs: 14 * 60_000,
+        buildMs: 81 * 60_000,
+        reviewRounds: 1.4,
+        failedCi: 2.1,
+        interfaceChanges: 0,
+      },
+    },
     reviewSplit: {
       window: { from: iso(now - 2 * WEEK), to: iso(now) },
       pickyKinds: ['naming', 'style', 'docs'],

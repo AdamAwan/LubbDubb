@@ -47,6 +47,14 @@ export class ScratchStore {
     return rows.map(rowToScratchEntry);
   }
 
+  /** How many notes each pad holds under `topic`. */
+  countTopicByPad(topic: string): Map<string, number> {
+    const rows = this.ctx
+      .prep(`SELECT pad_ref, COUNT(*) AS n FROM scratch_entries WHERE topic=? GROUP BY pad_ref`)
+      .all(topic) as { pad_ref: string; n: number }[];
+    return new Map(rows.map((r) => [r.pad_ref, r.n]));
+  }
+
   listScratchPadSummaries(): ScratchPadSummary[] {
     const rows = this.ctx
       .prep(
