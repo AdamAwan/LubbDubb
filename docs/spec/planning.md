@@ -575,6 +575,70 @@ For an amendment:
    the document carries a validation block, which is the only condition there is. →
    [validation](validation.md)
 
+## The prototype and the shape
+
+> **Not yet built:** none of this section runs yet.
+
+A plan says what each part does, and nothing about what the code looks like where parts meet: the
+types, the signatures, which module a thing lives in. So each part's agent designs that meeting point
+afresh, and the next part moves the methods around, adds parameters or splits them up. The churn
+shows up as longer part builds, extra review rounds and failed CI runs. The fix is to settle the shape
+once, at plan time, where changing it costs nothing.
+
+**A shape is discovered, not guessed, so the planner finds it by writing the code.** Before it cuts
+parts, a planner whose work it expects to take more than one part builds a **prototype**: a rough,
+working version of the whole change, with no tests and no spec, on the branch `prototype/<n>`. Writing
+the bodies is what shows that a method needs another parameter. A list of signatures written up front
+would not show it. The prototype is never merged, so it is not held to `npm run check`. A stub
+skeleton merged as a first part was rejected for both reasons: it is still a guess, and knip refuses
+exports that nothing uses yet. The prototype branch is outside `issue/<n>/…` so that it can never
+collide with a part's slug ([the ref-collision guard](#the-ref-collision-guard)).
+
+A plan expected to take one part skips the prototype: there is no meeting point to settle, so it would
+only add time. The instruction is `prototypeNote`, which is **appended** to the `issue-plan` and
+`issue-replan` prompts, never interpolated, for the reason [dispatch](dispatch.md#prompt-templates)
+gives.
+
+**The shape is a plan field.** `shape` is optional, like the [narrative fields](#the-seven-narrative-fields),
+so a document from an overridden prompt still validates. It is a short list of the types and
+signatures the parts share, each saying where it lives, which part creates it and which parts use it.
+The planner pulls it out of the prototype. The operator sees it on the approval card, and approving
+the plan approves it.
+
+**Each part's agent reads the shape and the prototype.** `shapeNote` is appended to every part's
+prompt. It carries the shape, the prototype branch to read, and every shape change recorded so far.
+The agent builds its piece properly, with tests, using the prototype as a guide rather than as code
+to copy.
+
+**The shape is a starting point, not a rule, and changing it needs no approval.** An agent that finds
+a better shape changes it. A gate would make agents leave bad code alone, which costs more than
+churn. What causes the churn is change made without knowing a shape existed. So a change is made
+visible, never asked for:
+
+- The agent records it with a new tool, `plan_shape_change` (what changed, and why). The record goes on
+  the plan row, beside the shape and outside the [approval gate](#the-approval-gate). `plan_correct` is
+  not reused, because it proposes an [amendment](#amending-a-running-plan), which waits for an operator:
+  an amendment changes what the parts are, and this changes only what they meet on.
+- The part's pull request carries the same line, so the reviewer sees it without asking.
+- Every later part's `shapeNote` carries it, so the next agent builds on the shape as it stands now,
+  not on the plan's first guess.
+- **Frequent changes are a gap, not misbehaviour.** A plan whose parts keep reshaping things had a
+  planner that was missing something, which the [comparison](#whether-it-pays) shows.
+
+`prototype/<n>` is deleted when the plan reaches a terminal status.
+
+### Whether it pays
+
+The prototype costs plan time to save part time. Whether it does is measured, not assumed. Plans with
+a prototype are compared with plans without one on three readings per part:
+
+- **build time**: from a part's first dispatch to its pull request being ready for review
+- **review rounds**: how many times the pull request went back for changes
+- **failed CI runs**: on the part's branch
+
+The comparison also reports plan time and shape changes per plan, so the cost is shown beside the
+saving.
+
 ## Plan parts
 
 `src/plans/parts.ts` — all pure.
