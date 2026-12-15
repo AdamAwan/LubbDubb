@@ -119,6 +119,9 @@ function Tile({
     <BareButton usage="home.open" className="home-tile" onClick={() => actions.openTab(tab)}>
       <span className="home-tile-label">{label}</span>
       <span className="home-tile-value">{children}</span>
+      <span className="home-tile-go" aria-hidden="true">
+        →
+      </span>
     </BareButton>
   );
 }
