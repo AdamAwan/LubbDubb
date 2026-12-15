@@ -3,7 +3,7 @@ import { oneLine } from '../../asks/lines.js';
 import { inChat } from '../../listen/sameItem.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { ListenItem } from '../../types.js';
-import { raiseCard } from '../cards.js';
+import { chaseRefusal, raiseCard } from '../cards.js';
 import { conversationSkill, goalItemStands } from '../conversation.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
@@ -29,6 +29,8 @@ export const openConversation: SupervisorToolFactory = (ctx) => ({
     const { why, skill, reason } = parsed.value;
     const { deps, caller } = ctx;
     const { goal } = caller;
+    const chase = chaseRefusal(deps, goal, [why]);
+    if (chase !== null) return refuse(ctx, 'open_conversation', chase);
     const view = deps.listener.view((item) => item.kind !== 'goal' || goalItemStands(deps.store, item.goal));
 
     if (view.state === 'off') {

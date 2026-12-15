@@ -811,3 +811,32 @@ test('a goal placed in a module with no Feature is not its module supervisor’s
     'its merge reaches no module',
   );
 });
+
+test('a feature’s ask that chases an open ask is refused before it reaches its module', async () => {
+  const { system, brain } = await placed();
+  const open = system.store.escalations.createEscalation({
+    type: 'answer_question',
+    prompt: 'Which retry window applies?',
+    context: { originRef: `issue:${FEATURE}` },
+    agentId: null,
+    taskId: null,
+  });
+  let refused: ToolCallResult | undefined;
+  scripted(brain, {
+    [FEATURE]: async (input, call) => {
+      if (refused === undefined)
+        refused = await call('ask_operator', {
+          prompt: `Please answer ${open.id}`,
+          reason: 'it blocks the feature',
+          situation: 'A question is open.',
+          expected: 'Answer it',
+        });
+      else await call('hold', { reason: 'nothing' });
+    },
+  });
+  await wakeAll(system);
+  assert.equal(refused?.isError, true);
+  assert.match(refused?.content[0]?.text ?? '', new RegExp(open.id));
+  assert.doesNotMatch(refused?.content[0]?.text ?? '', /shelve_worker/, 'a feature has no worker to shelve');
+  assert.equal(system.store.modules.recentQuestions(10).length, 0, 'nothing went up to the module');
+});
