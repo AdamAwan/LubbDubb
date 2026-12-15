@@ -59,6 +59,7 @@ import { PrAssignDesk } from '../pr/prAssignAsk.js';
 import { ScheduleDesk } from '../schedules/scheduleDesk.js';
 import { UpdateDesk } from '../selfUpdate/updateDesk.js';
 import { issueWatchGateReason } from '../dispatcher/issuePickup.js';
+import { bundleRefusal } from '../validation/local/policy.js';
 import type { BuildOptions, Foundation } from './systemFoundation.js';
 import { BotPrReader } from '../botPrs/reader.js';
 import { BotPrRiskDesk } from '../botPrs/riskDesk.js';
@@ -343,6 +344,7 @@ function buildRemoteValidationDesks(
     ),
     errors,
     operatorTenants: config.remoteValidation.tenants,
+    browserRefusal: () => bundleRefusal(config.localValidation.browser, opts.browserBundle),
   });
 
   // A tenant preparation the last process left open. The command outlives the harness, so one still

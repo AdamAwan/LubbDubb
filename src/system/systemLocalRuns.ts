@@ -14,6 +14,7 @@ import { CommandPortLister } from '../localRun/ports.js';
 import { FakePortLister } from '../localRun/fakePortLister.js';
 import { localRunChoices, type LocalRunChoices } from '../localRun/ref.js';
 import { bySlug, partBase, planIssueNumber } from '../plans/parts.js';
+import { bundleRefusal } from '../validation/local/policy.js';
 import type { BuildOptions, Foundation, AgentRuntime } from './systemFoundation.js';
 
 // → docs/spec/overview.md
@@ -83,6 +84,7 @@ export function buildLocalRuns(
     store,
     validationRoot: config.validationRoot,
     errors,
+    browserRefusal: () => bundleRefusal(config.localValidation.browser, opts.browserBundle),
   });
   localRun.on('changed', () => {
     localValidations.sweep();

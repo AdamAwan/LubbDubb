@@ -378,7 +378,7 @@ function buildHarness(
   { base, fleet, intake, envs, lessons, bench, late, supervisor }: HarnessPhases,
 ): Harness {
   const { store, connector, areaPaths, errors, runtimeControl, watchLabel } = base;
-  const reads = harnessReads(config, store, fleet.featureBoard);
+  const reads = harnessReads(config, store, fleet.featureBoard, opts.browserBundle);
   return new Harness({
     store,
     connector,

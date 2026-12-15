@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { ExtraMcpServer } from '../../types.js';
 import { recorderOffered } from '../recording.js';
-import { type BundledPlaywright, bundledPlaywright, usesBundledServer } from './policy.js';
+import { type BundledPlaywright, bundleRefusal, bundledPlaywright, usesBundledServer } from './policy.js';
 
 // → docs/spec/validation.md#the-recording
 
@@ -28,8 +28,7 @@ function playwrightCacheDir(host: Host): string | null {
 export function ffmpegPreflight(browser: ExtraMcpServer | null, host: Host): string | null {
   if (browser === null || !usesBundledServer(browser)) return null;
   const bundled = host.bundle();
-  if (typeof bundled === 'string')
-    return `The browser cannot start: the bundled @playwright/mcp is not usable — ${bundled}. Run \`npm ci\`.`;
+  if (typeof bundled === 'string') return bundleRefusal(browser, () => bundled);
   if (!recorderOffered(browser)) return null;
   const { coreCli, ffmpegRevision } = bundled;
   if (ffmpegRevision === null)

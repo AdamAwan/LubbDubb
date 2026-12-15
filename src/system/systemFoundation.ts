@@ -49,6 +49,7 @@ import type { QuestionBrain } from '../sources/questionBrain.js';
 import { WatchDryRun } from '../environments/watchDryRun.js';
 import type { WatchAsks } from '../environments/watchAsks.js';
 import type { StateReader } from '../validation/remote/stateReader.js';
+import type { BundledPlaywright } from '../validation/local/policy.js';
 import { StateQueryDesk } from '../validation/remote/stateQueries.js';
 import { RemoteReadingDesk } from '../validation/remote/readings.js';
 import { RemoteListingDesk } from '../validation/remote/listing.js';
@@ -120,6 +121,8 @@ export interface BuildOptions {
   scriptRunner?: ScriptRunner;
   questionBrain?: QuestionBrain;
   stateReader?: StateReader;
+  /** What the bundled Playwright MCP server resolves to; a test injects a broken one. */
+  browserBundle?: () => BundledPlaywright | string;
   tenants?: TenantKeeper;
   /** What `loadExtensions` read from `config.extensions`. */
   extensions?: readonly LoadedExtension[];

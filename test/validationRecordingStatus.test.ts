@@ -15,6 +15,11 @@ import type { ExtraMcpServer, Task } from '../src/types.js';
 // → docs/spec/validation.md#the-recording
 
 const browser = (args: string[]): ExtraMcpServer => ({ key: 'browser', command: 'npx', args });
+const launch = (...args: Parameters<typeof substituteBrowserArgs>): ExtraMcpServer => {
+  const launched = substituteBrowserArgs(...args);
+  if ('refused' in launched) throw new Error(launched.refused);
+  return launched;
+};
 const found = bundledPlaywright();
 if (typeof found === 'string') throw new Error(found);
 const { coreCli, ffmpegRevision: FFMPEG_REVISION, mcpCli } = found;
@@ -22,7 +27,7 @@ const { coreCli, ffmpegRevision: FFMPEG_REVISION, mcpCli } = found;
 test('the default browser is the bundled @playwright/mcp, run by this node, and offers the recorder', () => {
   const server = DEFAULT_LOCAL_VALIDATION.browser as ExtraMcpServer;
   assert.ok(!server.args.some((arg) => arg.includes('@playwright/mcp@')));
-  const launched = substituteBrowserArgs(server, { outputDir: '/out', profileDir: '/profile' });
+  const launched = launch(server, { outputDir: '/out', profileDir: '/profile' });
   assert.equal(launched.command, process.execPath);
   assert.equal(launched.args[0], mcpCli);
   assert.ok(existsSync(mcpCli), 'the entry point is installed by npm ci');
@@ -35,15 +40,12 @@ test('a project names the bundled server by token, beside its own flags', () => 
     ...browser(['{playwrightMcp}', '--timeout-navigation', '15000', '--caps', 'devtools']),
     command: '{node}',
   };
-  const launched = substituteBrowserArgs(own, { outputDir: '/out', profileDir: '/profile' });
+  const launched = launch(own, { outputDir: '/out', profileDir: '/profile' });
   assert.equal(launched.command, process.execPath);
-  const inCommand = substituteBrowserArgs(
-    { ...own, command: '{outputDir}/run' },
-    { outputDir: '/o', profileDir: '/p' },
-  );
+  const inCommand = launch({ ...own, command: '{outputDir}/run' }, { outputDir: '/o', profileDir: '/p' });
   assert.equal(inCommand.command, '/o/run', 'tokens are filled in command too');
   assert.deepEqual(launched.args, [mcpCli, '--timeout-navigation', '15000', '--caps', 'devtools']);
-  const unknown = substituteBrowserArgs(browser(['{toString}', '{nope}']), { outputDir: '/o', profileDir: '/p' });
+  const unknown = launch(browser(['{toString}', '{nope}']), { outputDir: '/o', profileDir: '/p' });
   assert.deepEqual(unknown.args, ['{toString}', '{nope}'], 'only the browser tokens are substituted');
 });
 
@@ -107,14 +109,22 @@ test('the preflight is quiet where ffmpeg is there, or where it cannot know the 
   assert.equal(ffmpegPreflight(DEFAULT_LOCAL_VALIDATION.browser, inNodeModules), null);
 });
 
-test('a broken bundle is one message naming npm ci, recorder or not, and leaves the token unfilled', () => {
+test('a broken bundle is one message naming npm ci, recorder or not, and is refused rather than launched', () => {
   const broken = () => 'No playwright-mcp bin in /x/package.json';
   for (const args of [['{playwrightMcp}'], ['{playwrightMcp}', '--caps', 'devtools']]) {
     const message = ffmpegPreflight(browser(args), host([], broken));
     assert.ok(message?.includes('npm ci') && message.includes('No playwright-mcp bin'));
   }
-  const launched = substituteBrowserArgs(browser(['{playwrightMcp}']), { outputDir: '/o', profileDir: '/p' }, broken);
-  assert.deepEqual(launched.args, ['{playwrightMcp}'], 'never a throw at dispatch');
+  for (const server of [
+    browser(['{playwrightMcp}']),
+    { ...browser(['--caps', 'devtools']), command: '{playwrightMcp}' },
+  ]) {
+    const launched = substituteBrowserArgs(server, { outputDir: '/o', profileDir: '/p' }, broken);
+    assert.ok('refused' in launched, 'never a server with the token still standing, and never a throw');
+    assert.equal(launched.refused, ffmpegPreflight(server, host([], broken)));
+  }
+  const own = substituteBrowserArgs(browser(['@playwright/mcp@0.0.1']), { outputDir: '/o', profileDir: '/p' }, broken);
+  assert.deepEqual(own, browser(['@playwright/mcp@0.0.1']), 'a server that names no bundle is never refused for one');
 });
 
 test('a bundle with no ffmpeg entry still launches, and only a recorder hears about it', () => {
@@ -124,7 +134,7 @@ test('a bundle with no ffmpeg entry still launches, and only a recorder hears ab
     ffmpegPreflight(browser(['{playwrightMcp}', '--caps', 'devtools']), host([], noFfmpeg)) ?? '',
     /no ffmpeg build/,
   );
-  const launched = substituteBrowserArgs(browser(['{playwrightMcp}']), { outputDir: '/o', profileDir: '/p' }, noFfmpeg);
+  const launched = launch(browser(['{playwrightMcp}']), { outputDir: '/o', profileDir: '/p' }, noFfmpeg);
   assert.deepEqual(launched.args, [mcpCli]);
 });
 

@@ -34,6 +34,7 @@ export function localValidation(s: StageContext): void {
 
     const outputDir = localValidationOutputDir(s.validationRoot, row.originRef, row.id);
     const browser = browserFor(s, outputDir);
+    if (browser === null) continue;
 
     const title = `Validate #${String(issueNumber)} locally`;
     const reason = `${row.requestedBy === 'auto' ? 'The harness asked' : 'The operator asked'} for #${String(issueNumber)} to be validated against the local environment, which is running ${row.ref}.`;
@@ -61,11 +62,11 @@ export function localValidation(s: StageContext): void {
             instruction: s.localValidation.instruction,
             setup: s.localValidation.setup,
             outputDir,
-            browserKey: browser?.key ?? null,
+            browserKey: browser[0]?.key ?? null,
             auto: row.requestedBy === 'auto',
             merges: mergesFor(s, row),
           }),
-        mcpServers: browser === null ? [] : [browser],
+        mcpServers: browser,
         localValidation: { id: row.id, as: 'validation' },
         originRef: origin,
         originTitle: issue.title,
@@ -103,12 +104,13 @@ function runToValidate(s: StageContext, row: LocalValidation): LocalRun | null {
   return run;
 }
 
-function browserFor(s: StageContext, outputDir: string): ExtraMcpServer | null {
-  if (s.localValidation.browser === null) return null;
-  return substituteBrowserArgs(s.localValidation.browser, {
+function browserFor(s: StageContext, outputDir: string): ExtraMcpServer[] | null {
+  if (s.localValidation.browser === null) return [];
+  const launched = substituteBrowserArgs(s.localValidation.browser, {
     outputDir,
     profileDir: localValidationProfileDir(s.validationRoot),
   });
+  return 'refused' in launched ? null : [launched];
 }
 
 function partsOf(s: StageContext, plan: Plan | null): PlanPart[] {

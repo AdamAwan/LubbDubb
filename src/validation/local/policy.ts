@@ -75,19 +75,31 @@ export function usesBundledServer(server: ExtraMcpServer): boolean {
   return [server.command, ...server.args].some((part) => part.includes(PLAYWRIGHT_MCP_TOKEN));
 }
 
+export function bundleRefusal(
+  server: ExtraMcpServer | null,
+  bundle: () => BundledPlaywright | string = bundledPlaywright,
+): string | null {
+  if (server === null || !usesBundledServer(server)) return null;
+  const found = bundle();
+  return typeof found === 'string' ? brokenBundle(found) : null;
+}
+
+export function brokenBundle(reason: string): string {
+  return `The browser cannot start: the bundled @playwright/mcp is not usable — ${reason}. Run \`npm ci\`.`;
+}
+
 export function substituteBrowserArgs(
   server: ExtraMcpServer,
   paths: { outputDir: string; profileDir: string },
   bundle: () => BundledPlaywright | string = bundledPlaywright,
-): ExtraMcpServer {
+): ExtraMcpServer | { refused: string } {
+  const found = usesBundledServer(server) ? bundle() : null;
+  if (typeof found === 'string') return { refused: brokenBundle(found) };
   const values: Record<string, () => string | undefined> = {
     outputDir: () => paths.outputDir,
     profileDir: () => paths.profileDir,
     node: () => process.execPath,
-    playwrightMcp: () => {
-      const found = bundle();
-      return typeof found === 'string' ? undefined : found.mcpCli;
-    },
+    playwrightMcp: () => found?.mcpCli,
   };
   const render = (text: string): string =>
     text.replace(

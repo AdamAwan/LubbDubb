@@ -1935,6 +1935,20 @@ validation was up — `blocked` rows on a sheet somebody pressed, with nothing r
 reaches an acceptance deployment is not the one that reaches somebody's dev machine, so the two would
 fight over the same cookies besides.
 
+**Where the bundle does not resolve, the press settles the rows that need the browser `blocked`.** A
+block that uses the bundled server on a machine where `@playwright/mcp` cannot be read is refused by
+`substituteBrowserArgs` exactly as it is locally ([validation](validation.md#the-browser)).
+`RemoteRunDesk.press` asks for that refusal (`browserRefusal`, read live off `localValidation.browser`)
+once the deterministic rows are read. Each confirmed row the agent would carry out **at the MCP
+browser** — a screen it hands back, or a check it drives itself (`runnableScreens`, `runnableDrives`)
+— is blocked with the refusal's message, which names `npm ci`, and an error is recorded. A row carried
+by the project's own runner (a suite selector, a one-off script) needs no MCP browser, because the
+runner brings its own; it is still owed, so the run stays `pending` for it, and its brief has no
+browser (`RemoteRunBrief.browser` null) and says why — the refusal replaces "configured none" in the
+"There is no browser" section. Where nothing is left owed, the run ends and no agent is dispatched. A
+run already pending when the bundle broke is briefed the same way. A block stays on its row until
+the next press re-folds the sheet, the same as a tenant that cannot be resolved.
+
 **It is folded in `src/validation/remote/briefing.ts`, beside the run directory it needs, and reaches
 the rule on `RemoteRunBrief.browser` already substituted.** The rule imports nothing from
 `src/validation/remote/` ([the lens boundary](#the-lens-boundary)), so what it does with it is one line:
