@@ -1880,12 +1880,12 @@ select:disabled {
 .caveat-ack-item {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 15px;
 }
 .caveat-ack-item + .caveat-ack-item {
   border-top: 1px solid var(--amber-line);
-  padding-top: 6px;
+  padding-top: 10px;
 }
 .caveat-ack-tick {
   display: flex;
@@ -1894,7 +1894,7 @@ select:disabled {
   cursor: pointer;
 }
 .caveat-ack-tick input {
-  margin-top: 3px;
+  margin-top: 5px;
   flex: none;
 }
 /* The words beside the tick. Quiet until it has something in it or has the cursor:
@@ -1903,8 +1903,8 @@ select:disabled {
 .caveat-ack-answer {
   margin-left: 22px;
   max-width: 72ch;
-  font-size: 12.5px;
-  padding: 5px 8px;
+  font-size: 14px;
+  padding: 6px 9px;
   background: transparent;
   border: 1px dashed var(--amber-line);
   border-radius: var(--r-sm);
@@ -1925,7 +1925,7 @@ select:disabled {
 .caveat-ack-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   max-width: 72ch;
   overflow-wrap: anywhere;
 }
@@ -1937,10 +1937,13 @@ select:disabled {
 }
 .caveat-ack-detail {
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.6;
   border-left: 2px solid var(--amber-line);
-  padding-left: 8px;
+  padding-left: 10px;
+}
+.caveat-ack-detail > * + * {
+  margin-top: 0.7em;
 }
 .caveat-ack-detail > :first-child {
   margin-top: 0;

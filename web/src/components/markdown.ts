@@ -4,6 +4,19 @@ import { linkify } from './util.js';
 
 // → docs/spec/cockpit.md
 
+const WALL = 280;
+const SENTENCES_PER_PARAGRAPH = 2;
+
+export function breakWall(detail: string): string {
+  const text = detail.trim();
+  if (text.length < WALL || /\n\s*\n|^\s*([-*+]|\d+\.|#)\s|```/m.test(text)) return text;
+  const sentences = text.split(/(?<=[.!?]["”’)]?)\s+(?=["“(]?[A-Z])/);
+  const paragraphs: string[] = [];
+  for (let i = 0; i < sentences.length; i += SENTENCES_PER_PARAGRAPH)
+    paragraphs.push(sentences.slice(i, i + SENTENCES_PER_PARAGRAPH).join(' '));
+  return paragraphs.join('\n\n');
+}
+
 export function renderMarkdown(source: string, refUrls: Record<string, string> = {}): ReactNode[] {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
   const out: ReactNode[] = [];

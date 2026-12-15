@@ -6147,8 +6147,13 @@ other.
 - **A plan approval's caveats are tick boxes, and Approve is held until they are ticked.**
   `CaveatChecklist` draws what the proposal's action declares (`planCaveatsOf` reads the same row the
   accept route enforces against, so the boxes and the gate cannot disagree), each as a **short label
-  with what it is about quietly beneath it** — the label weighted, the detail smaller and behind a hair
-  rule, one hairline between boxes. Drawn, not folded behind a disclosure, since a box ticked without
+  with what it is about quietly beneath it** — the label weighted, the detail muted and behind a hair
+  rule, one hairline between boxes. The detail is **read at body size, not as small print** (15px label,
+  14px detail at 1.6 line height): it is what the operator is agreeing to, and an approver who strains to
+  read it ticks it unread. **A detail that arrives as one long paragraph is broken into short ones**:
+  `breakWall` splits a plain paragraph over ~280 characters at sentence ends into paragraphs of two
+  sentences each, and leaves alone anything the planner already shaped — a blank line, a list, a heading or a code fence. The plan
+  sheet's caveat sections run the same text through it, so one risk is never drawn two ways on one page. Drawn, not folded behind a disclosure, since a box ticked without
   the thing it is about on the page is the paragraph again; the split of label and detail is what keeps
   four of them a list rather than a wall of prose
   ([planning](planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)). The header is
