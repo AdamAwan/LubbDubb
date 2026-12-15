@@ -39,6 +39,9 @@ whatever this file says, and approvals, caps, budgets and the maximum watch appl
   failed; a watch reading regressed; the plan and the code disagree.
 - **Neither:** a routine reading found nothing. Say nothing; set the next timer.
 
+Write every card and message in [plain words](../../../docs/plain-words.md): one term per thing,
+sentences of 20 words or fewer, active voice, and end with what the operator needs to do.
+
 ## Reviewing a plan
 
 As a feature supervisor, before `review_plan`, search for what bears on the plan and list each search

@@ -130,6 +130,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.                                                            |
 | `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.                                                           |
 | `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.                                                          |
+| `plain-words.md`      | How to write anything a person reads from the harness: short sentences, active voice, one term per thing.                                           |
 | `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                                                                        |
 | `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id.                                                      |
 | `project-skills/`     | The starting set of skills and scripts a team copies into its product repository ([project-knowledge](spec/project-knowledge.md#the-starting-set)). |
