@@ -47,7 +47,7 @@ at a moment somebody chooses, whether the product still works with this change i
 - **The attribution walk stops on a bare `issue:<n>`, never on the `issue:` prefix.** A prefix test files a part's merge under the part, and the goal gets no environment row and no gate ever opens. → [§](#recording-a-landing) · `test/environments.test.ts`
 - **A reach verdict is three-valued, and `unknown` never folds into `absent`.** A failed probe, a missing binary and an unfetched commit are not news about deployment, and `absent` is counted and acted on. → [§](#the-three-verdicts) · `test/environments.test.ts`
 - **A stacked pull request's squash onto a topic branch is not a landing.** Counted, it is a permanent `absent` that holds the goal `partial` and every gate its arrival opens, for ever. → [§](#what-counts-as-a-landing) · `test/environments.test.ts`
-- **A merge onto a branch no pull request heads is a landing recorded at `on_integration = no`, never skipped.** Skipped, the graph still counts it as unattributed, and a cherry-pick onto a release branch holds its goal `partial` for ever. → [§](#what-counts-as-a-landing) · `test/environments.test.ts`
+- **A merge onto a branch no goal's pull request heads is a landing recorded at `on_integration = no`, never skipped.** Skipped, the graph still counts it as unattributed, and a cherry-pick onto a release branch holds its goal `partial` for ever. → [§](#what-counts-as-a-landing) · `test/environments.test.ts`
 - **Only `on_integration = yes` is terminal; a `no` is provisional and re-asked every pulse.** Between a merge and the next fetch the clone says a confident no, and a terminal `no` holds the goal's gates for good. → [§](#what-counts-as-a-landing) · `test/landingPlacement.test.ts`
 - **With no environment naming a gate, `openedGoals` returns null, never an empty set.** An empty set withholds every bench row on every deployment and looks exactly like the feature working. → [§](#opens) · `test/environments.test.ts`
 - **An arrival is announced only if the harness watched it happen, and is stamped either way.** Drop either half and a rename, a new environment or a new build comments on every ticket that ever shipped. → [§](#announcing-an-arrival) · `test/environments.test.ts`
@@ -274,6 +274,11 @@ seeing it to drop it. So `unrecordedLandings` writes it at `on_integration = no`
 of `total`, never probed, and on the goal's rows as `unplaced` — a merge not on the integration
 branch rather than work owed. It is re-asked with every other `no` inside the per-pulse cap, after
 the unasked rows; `carriedLandings` finds no carrier for it, since no pull request heads its base.
+The same holds where a pull request **does** head the release branch but is no goal's work — a
+`release/1.x → main` release pull request. `carrierOf` finds it, but it never gets a landing of its own
+for `carriedLandings` to carry the cherry-pick onto, so `carrierOf` names a pull request heading the base
+as a carrier only when it is goal work (in the work graph's PR index, or attributable to an issue);
+anything else is recorded at `no` as above.
 Not hiding it from the count by carrying the base branch on the node is deliberate: a denominator
 that quietly shrank is a number nobody can account for.
 
@@ -1064,7 +1069,10 @@ end announces a trap the harness has already stepped around. What the row is for
 else, and a denominator that quietly shrank is a number nobody can account for.
 
 **A merge no part claims gets a row too.** `unattributedMerges` counts it into `total`, so without one
-it is a thing measured against the goal that appears nowhere on the goal's page.
+it is a thing measured against the goal that appears nowhere on the goal's page. That includes a merge
+counted that is no landing yet: the reach record ships those as `unattributed` (pull request numbers,
+off `unattributedMergesByGoal`), and the matrix draws each as a row of `pending` cells, so `N owed`
+always names the N.
 
 The matrix is absent where no environment is configured, or where the goal has neither parts nor
 landings — the same rule as the card below it.

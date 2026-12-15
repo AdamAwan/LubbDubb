@@ -385,7 +385,7 @@ test('every goal is read off one pass, and says what reading that goal alone wou
 
   const byGoal = unattributedMergesByGoal(nodes, landed);
   for (const goal of ['issue:12', 'issue:13', 'issue:14', 'issue:99'])
-    assert.equal(byGoal.get(goal) ?? 0, unattributedMerges(goal, nodes, landed), goal);
+    assert.equal(byGoal.get(goal)?.length ?? 0, unattributedMerges(goal, nodes, landed), goal);
 
   const rows = allGoalReach({ landings, readings, nodes, landed, plans, parts, environments: ENVS });
   assert.deepEqual(rows.map((r) => r.goalRef).sort(), ['issue:12', 'issue:13', 'issue:14']);
@@ -1138,6 +1138,49 @@ test('a goal whose fix is cherry-picked onto a release branch still arrives', as
     system.store.environments.listGoalArrivals().map((a) => `${a.goalRef} ${a.environment}`),
     ['issue:7 staging'],
   );
+});
+
+test('a cherry-pick onto a release branch a release pull request heads still lets the goal arrive', async () => {
+  const { prober, git } = twoEnvironments(true, false);
+  const system = build(TWO_ENVS, prober, git);
+  system.connector.inject({ kind: 'new_issue', number: 7, title: 'the goal' });
+  system.connector.inject({ kind: 'new_pr', number: 7, title: 'PR 7', branch: 'issue/7', baseBranch: 'main' });
+  system.connector.inject({
+    kind: 'new_pr',
+    number: 50,
+    title: 'Release 1.x',
+    branch: 'release/1.x',
+    baseBranch: 'main',
+  });
+  system.connector.inject({
+    kind: 'new_pr',
+    number: 9,
+    title: 'PR 9',
+    branch: 'issue/7/release',
+    baseBranch: 'release/1.x',
+  });
+
+  await system.harness.runCycle();
+  system.connector.inject({ kind: 'pr_closed', prNumber: 7, merged: true });
+  system.connector.inject({ kind: 'pr_closed', prNumber: 9, merged: true });
+  await system.harness.runCycle();
+
+  assert.deepEqual(
+    system.store.environments
+      .listGoalLandings()
+      .filter((l) => l.goalRef === 'issue:7')
+      .map((l) => [l.prNumber, l.onIntegration]),
+    [
+      [7, null],
+      [9, false],
+    ],
+    'a release pull request is no goal’s carrier, so the cherry-pick is recorded rather than left waiting on it',
+  );
+  const goal = buildStateSnapshot(system).environmentReach.find((g) => g.goalRef === 'issue:7');
+  const staging = goal?.environments.find((e) => e.environment === 'staging');
+  assert.equal(staging?.status, 'reached');
+  assert.equal(staging?.total, 1);
+  assert.deepEqual(goal?.unattributed, [], 'nothing is owed that the matrix has no row for');
 });
 
 test('a stacked pull request for another goal arrives with the merge that carried it', async () => {

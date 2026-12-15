@@ -282,6 +282,9 @@ export interface GoalReachView {
    *  counts on `environments` are the AND over — shipped so the cockpit can say which
    *  landing is holding the goal short rather than only how many are. */
   landings: GoalLandingReach[];
+  /** The merges counted into the rows' `total` that are no landing yet, by pull request number —
+   *  shipped so every one the counts owe has a row of its own. */
+  unattributed: number[];
   gateHold: string | null;
   released: EnvironmentGateRelease | null;
 }

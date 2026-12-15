@@ -14,7 +14,7 @@ import { planIssueOf } from '../components/util.js';
 import { ValidationSection } from '../components/ValidationSection.js';
 import { Button, ButtonRow, BareButton } from '../components/button.js';
 import { CloseOutAsk } from './closeOutAsk.js';
-import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede } from './taskAnswers.js';
+import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede, VerdictAnswers } from './taskAnswers.js';
 import { openGoalChecks } from './jump.js';
 
 // → docs/spec/cockpit.md
@@ -46,6 +46,7 @@ export function taskBody(row: NeedRow, view: CockpitView, actions: CockpitAction
     case 'watch_reading':
       return <WatchReadingAsk task={task} view={view} actions={actions} />;
     case 'close_out':
+      if (task.kind === 'outcome') return <VerdictAsk task={task} view={view} actions={actions} />;
       return <CloseOutAsk task={task} view={view} actions={actions} inPane={checksBelow} />;
     case 'validate':
       return <ChecksAsk task={task} view={view} actions={actions} checksBelow={checksBelow} />;
@@ -63,6 +64,24 @@ export function taskBody(row: NeedRow, view: CockpitView, actions: CockpitAction
         />
       );
   }
+}
+
+/** A proposed verdict: it rides the close-out row, but only the operator settles it. → docs/spec/cockpit.md#a-verdict-is-signed-off-or-sent-back */
+function VerdictAsk({
+  task,
+  view,
+  actions,
+}: {
+  task: HumanTask;
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element {
+  return (
+    <>
+      <TaskLede task={task} view={view} />
+      <VerdictAnswers task={task} view={view} actions={actions} />
+    </>
+  );
 }
 
 function BenchAsk({

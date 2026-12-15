@@ -2122,7 +2122,7 @@ the console reaching into their class.
 
 #### An ask that settles itself offers a conversation, not a dismissal
 
-The `close_out` and `validate` rows settle themselves: a close-out when the tracker shows the ticket
+The `close_out` and `validate` rows settle themselves (a verdict riding the close-out row does not — [below](#a-verdict-is-signed-off-or-sent-back)): a close-out when the tracker shows the ticket
 closed, a validate row when nothing is left owed to a person and no page is waiting for an OK
 ([environments](environments.md#the-bench-asks-for-one-thing-at-a-time), [validation](validation.md#saying-so-on-the-bench)).
 **Done** and **Decline** on them would be two ways to make the ask go away with the work in whatever
@@ -2136,6 +2136,17 @@ on a close-out, _Stuck? Talk it through_ on a validate row. `HumanTaskActions` t
 `onDecline` as nullable for this; every other bench row passes both. A check the operator will
 not run is skipped on its own row, which records why; the agent the conversation reaches can
 settle the row through `human_task_settle`.
+
+#### A verdict is signed off or sent back
+
+A supervisor's proposed verdict (`verdict_propose`, an `outcome` task) rides the close-out row — the
+`close_out` ask kind, label and stage, since it is the step before the close-out and is read on the same
+Close pane — but it is **not** one of the rows that settle themselves: nothing settles a verdict but
+the operator ([post-merge](post-merge.md#the-verdict)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
+(`web/src/console/taskAnswers.tsx`) for it instead of `TalkAnswers`: **Sign off** settles it `done`,
+**Send back** settles it `declined` with a note it requires, which reaches the supervisor as the
+verdict's answer (`src/supervisor/answers.ts`), and _Talk it through_ sits beside them. The presses
+are `HumanTaskActions` under its `words`.
 
 #### An ask with a proposal is answered on its row
 

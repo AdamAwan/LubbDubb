@@ -17,7 +17,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   opens stays shut, with nothing red. `unrecordedLandings` cuts on `baseBranch`, `unattributedMerges` on the node's
   `baseRef`, and `EnvironmentDesk` reconciles what neither can see against the clone into
   `goal_landings.on_integration`. The stacked pull request is instead recorded on its _carrier's_ commit
-  (`carriedLandings`). A merge onto a branch **no pull request heads** (a release-branch cherry-pick) is the opposite
+  (`carriedLandings`). A merge onto a branch **no goal's pull request heads** (a release-branch cherry-pick, even one a release PR heads) is the opposite
   case: skip it and `unattributedMerges` counts it for ever, so it is recorded at `on_integration = no`.
   → [environments](../../docs/spec/environments.md#what-counts-as-a-landing)
 - **An arrival must never be written as a `WorldEvent`.** `deliveryHold` expires a standing delivery
