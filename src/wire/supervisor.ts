@@ -90,7 +90,7 @@ export interface ModuleSupervisorLine extends SupervisorLine {
 /** A question waiting on a feature's or module's supervisor, which the operator can answer before it is passed on. → docs/spec/module-supervisor.md#waiting-questions */
 export interface WaitingQuestion extends Pick<
   ModuleQuestion,
-  'id' | 'feature' | 'goal' | 'prompt' | 'options' | 'recommend' | 'reason' | 'note' | 'createdAt'
+  'id' | 'feature' | 'goal' | 'prompt' | 'options' | 'recommend' | 'recommendWhy' | 'reason' | 'note' | 'createdAt'
 > {
   /** When it is passed on, if nobody answers it first. */
   passesOnAt: string;

@@ -39,16 +39,26 @@ A project's judgement skill can sharpen it ([project-knowledge](project-knowledg
 
 ## A card
 
-`ask_operator { prompt, situation, expected, options?, recommend?, reason, blocking?, operator_only? }` (`src/supervisor/tools/askOperator.ts`)
+`ask_operator { prompt, situation, expected, options?, recommend?, recommend_why?, reason, blocking?, operator_only? }` (`src/supervisor/tools/askOperator.ts`)
 raises one escalation of type `answer_question` on the goal, through the escalation inbox every other
 ask uses (`raiseCard`, `src/supervisor/cards.ts`). It appears on Needs you like any other ask, under
 the goal, since its context's `originRef` is the goal's root origin.
 
 - `options` are up to four short answers. `recommend` names the one the supervisor would choose, and
   must be one of them when both are given.
-- The prompt is the supervisor's, followed by the options as a short list with the recommended one
-  marked `(recommended)`.
-- The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend, whyYou, blocking,
+- **A recommendation says why.** `recommend` without `recommend_why` is refused: one line, for the
+  operator, saying why the supervisor would choose it. A pick with no reason asks the operator to
+  trust it or work the reason out again; with one they can check it in a glance. It travels with the
+  question when a feature or module passes it on (`recommend_why` on `feature_questions` and
+  `module_questions`), and the passing supervisor's wake reads it beside the pick.
+- The prompt is the supervisor's alone: the options and the recommendation travel in the context, not
+  in its text, so the cockpit draws each once.
+- The cockpit draws the recommendation as a line above the buttons, **Recommended: _answer_ — _why_**,
+  even on a card with no options, and the recommended button first, in the primary tone and marked `★`
+  (`RecommendedLine` and `recommendedFirst`, `web/src/components/recommended.tsx`). A feature's or
+  module's waiting question draws it the same way. A card from before `recommend_why` draws the line
+  without the why.
+- The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend, recommendWhy, whyYou, blocking,
 situation, expected }`, `whyYou` being the call's reason; a reserved (fleet or environment) or module
   supervisor's card carries no `originRef`. `supervisor`
   is the mark that makes it the supervisor's (`supervisorMark`, `src/escalation/context.ts`).

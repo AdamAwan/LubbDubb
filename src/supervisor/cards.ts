@@ -26,6 +26,7 @@ interface CardInput {
   prompt: string;
   options?: string[];
   recommend?: string;
+  recommendWhy?: string;
   reason: string;
   /** What else waits on the answer; drawn on the card. → docs/spec/needs-you.md#what-an-author-must-say */
   blocking?: string;
@@ -40,13 +41,6 @@ function openCards(deps: Pick<SupervisorDeps, 'store'>, goal: number): Escalatio
     const mark = supervisorMark(e.context);
     return mark !== null && mark.goal === goal && CARD_KINDS.has(mark.kind);
   });
-}
-
-function cardPrompt(prompt: string, options: string[] | undefined, recommend: string | undefined): string {
-  if (options === undefined || options.length === 0)
-    return recommend === undefined ? prompt : `${prompt}\n\nRecommended: ${recommend}`;
-  const lines = options.map((o) => `- ${o}${o === recommend ? ' (recommended)' : ''}`);
-  return `${prompt}\n\n${lines.join('\n')}`;
 }
 
 function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | null {
@@ -80,12 +74,13 @@ export function raiseCard(
   const { goal } = ctx.caller;
   const escalation = ctx.deps.escalations.create({
     type: 'answer_question',
-    prompt: cardPrompt(input.prompt, input.options, input.recommend),
+    prompt: input.prompt,
     context: {
       ...(isReserved(goal) || isModuleKey(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),
+      ...(input.recommendWhy === undefined ? {} : { recommendWhy: input.recommendWhy }),
       whyYou: oneLine(input.reason),
       ...(input.blocking === undefined ? {} : { blocking: oneLine(input.blocking) }),
       ...(input.situation === undefined ? {} : { situation: input.situation }),

@@ -9,6 +9,7 @@ import { Tag } from './tag.js';
 import type { Escalation } from '../types.js';
 import type { Card, CardProps } from './escalationReading.js';
 import { Collapsible } from './collapsible.js';
+import { RecommendedLine, recommendedFirst } from './recommended.js';
 
 // → docs/spec/cockpit.md
 
@@ -276,16 +277,27 @@ export function PlanOpen({
 }
 
 export function QuickAnswers({ card, onAnswer }: { card: Card; onAnswer: CardProps['onAnswer'] }): JSX.Element | null {
-  const { decidable, permission, questions, quick } = card;
-  if (decidable || permission || questions || quick.length === 0) return null;
+  const { decidable, permission, questions, quick, recommended } = card;
+  if (decidable || permission || questions) return null;
   return (
-    <div className="esc-quick">
-      {quick.map((q) => (
-        <AsyncButton key={q} size="small" usage={{ counted: 'escalation.send' }} onClick={() => onAnswer(q)}>
-          {q}
-        </AsyncButton>
-      ))}
-    </div>
+    <>
+      {recommended && <RecommendedLine recommended={recommended} />}
+      {quick.length > 0 && (
+        <div className="esc-quick">
+          {recommendedFirst(quick, recommended).map(({ option, tone, label }) => (
+            <AsyncButton
+              key={option}
+              size="small"
+              tone={tone}
+              usage={{ counted: 'escalation.send' }}
+              onClick={() => onAnswer(option)}
+            >
+              {label}
+            </AsyncButton>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import type { AgentAskQuestion, CaveatAnswerInput, CheckDecline, Escalation, Proposal } from '../types.js';
 import { checkSetOf } from '../checkSet.js';
 import { planCaveatsOf } from '../planCaveats.js';
+import type { Recommended } from './recommended.js';
 
 // → docs/spec/cockpit.md
 
@@ -50,6 +51,7 @@ export function readCard(props: CardProps) {
     signal: describeSignal(context.originRef, context.prNumber),
     permission: permissionOf(props),
     quick: block ? [] : (agentOptions(context.options) ?? quickAnswers(escalation.prompt)),
+    recommended: block ? null : recommendedOf(context),
     questions: onAnswerQuestions ? questionnaire(context.questions) : null,
     decidable,
     caveats,
@@ -164,6 +166,16 @@ const YESNO = /\b(should|shall|can|may|is it ok|ok to|approve|proceed|do you wan
 
 function quickAnswers(prompt: string): string[] {
   return prompt.includes('?') && YESNO.test(prompt) ? ['Yes', 'No'] : [];
+}
+
+/** The answer the card's author recommends, and why. → docs/spec/reaching-the-operator.md#a-card */
+function recommendedOf(context: Context): Recommended | null {
+  const { recommend, recommendWhy } = context;
+  if (typeof recommend !== 'string' || recommend.trim() === '') return null;
+  return {
+    answer: recommend,
+    why: typeof recommendWhy === 'string' && recommendWhy.trim() !== '' ? recommendWhy : null,
+  };
 }
 
 function agentOptions(value: unknown): string[] | null {

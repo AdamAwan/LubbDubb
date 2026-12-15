@@ -217,7 +217,7 @@ The feature settles it one of two ways:
   supervisor instead ([module-supervisor](module-supervisor.md#questions)), which answers it or passes it on;
   otherwise a card on the goal, exactly as the goal's own `ask_operator` would have raised
   (`forwardQuestion`): its `originRef` is the goal's, its mark is `{ goal, kind: 'card' }`, it
-  carries the options and the recommendation, and the feature's note is added to the prompt. Its
+  carries the options, the recommendation and why, and the feature's note is added to the prompt. Its
   context also carries `feature`, so when it is answered or dismissed the feature hears it too, as
   `operator_answered` ([reaching-the-operator](reaching-the-operator.md#the-answer)).
 

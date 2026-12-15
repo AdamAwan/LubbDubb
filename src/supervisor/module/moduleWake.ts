@@ -1,5 +1,5 @@
 import type { ModuleQuestion, SupervisorEvent, SupervisorTimer } from '../../types.js';
-import { sourceChangedLines, sourceLines } from '../feature/featureWake.js';
+import { recommendClause, sourceChangedLines, sourceLines } from '../feature/featureWake.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
 import { keepToldLines } from '../keepTold.js';
 import { DOC_MAX, type ModuleDoc } from './modules.js';
@@ -67,7 +67,7 @@ function questionLines(questions: readonly ModuleQuestion[]): string[] {
   return questions.map((q) => {
     const from = q.goal === null ? `feature #${q.feature}` : `#${q.goal} via feature #${q.feature}`;
     const options = q.options === null ? '' : ` — options: ${q.options.join(' | ')}`;
-    const recommend = q.recommend === null ? '' : ` (it would choose ${q.recommend})`;
+    const recommend = recommendClause(q);
     const note = q.note === null ? '' : ` The feature adds: ${line(q.note)}`;
     return `- Question ${q.id} from ${from}: ${line(q.prompt)}${options}${recommend}. Why it asks: ${line(q.reason)}.${note}`;
   });

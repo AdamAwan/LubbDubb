@@ -98,10 +98,8 @@ export function forwardQuestion(
   gap: GapLabel | null = null,
 ): boolean {
   const options = question.options ?? undefined;
-  const lines = options?.map((o) => `- ${o}${o === question.recommend ? ' (recommended)' : ''}`) ?? [];
   const prompt = [
     question.prompt,
-    ...(lines.length > 0 ? ['', ...lines] : []),
     ...(note === undefined || note.trim() === ''
       ? []
       : ['', `From the supervisor of feature #${question.feature}: ${note.trim()}`]),
@@ -115,6 +113,7 @@ export function forwardQuestion(
       feature: question.feature,
       ...(options === undefined ? {} : { options }),
       ...(question.recommend === null ? {} : { recommend: question.recommend }),
+      ...(question.recommendWhy === null ? {} : { recommendWhy: question.recommendWhy }),
       ...briefOf(question),
     },
   });
