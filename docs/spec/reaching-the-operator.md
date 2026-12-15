@@ -17,6 +17,7 @@ it says nothing.
 - **A conversation that no chat is listening for becomes a card**, so choosing a conversation can never lose the ask. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **The operator's answer reaches the supervisor as an event**, never typed into a worker or left for a later dispatch to find. → [§](#the-answer) · `test/supervisorReach.test.ts`
 - **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
+- **No ask chases another**: an `ask_operator` or `open_conversation` whose question names an ask already open on its goal, by id or by quoting it, is refused, at every level a question can start from but the fleet's. → [§](#no-chasing) · `test/supervisorReach.test.ts`
 - **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
@@ -79,6 +80,37 @@ situation, expected }`, `whyYou` being the call's reason; a reserved (fleet or e
   ([module-supervisor](module-supervisor.md#questions)), else as this same card — and open questions count toward
   the three ([feature-supervisor](feature-supervisor.md#questions)). A feature supervisor's own card goes to its
   module's supervisor first the same way.
+
+## No chasing
+
+The operator already sees every open ask on Needs you, so an ask whose point is another ask
+(_please answer the two questions below_) only doubles what they have to read. That is what a
+supervisor wakes to do least well: an ask it did not raise, such as a worker's question or a plan's
+approval, is the harness's to keep in front of the operator, and the supervisor's part is what it
+can do meanwhile. Woken by `worker_waiting`, that is: shelve the worker so its slot goes to other work
+([shelving](shelving.md)), move the goal on around the wait, or hold.
+
+So `ask_operator` and `open_conversation` refuse an ask that names one already open on its goal,
+before the card limit or the listening chat is consulted (`chaseRefusal`, `src/supervisor/cards.ts`).
+
+- **What is read** is only what the operator is asked: the prompt, `expected` and the options of a
+  card, the `why` of a conversation. `reason`, `situation` and `blocking` are the supervisor's
+  account, where citing the ask that led to a new question is natural, so they are not read.
+- **Names** means holding an open escalation's id, or the first line of its question where that line
+  is at least 24 characters, case and runs of whitespace ignored.
+- **On its goal** means the escalation carries the caller's supervisor mark, or its `originRef`, or
+  its task's origin, is in the caller's issue subtree. An ask that points at another goal's is not
+  refused. The fleet and environment supervisors are not checked at all: pointing at a stuck ask
+  across goals is their job ([fleet-supervisor](fleet-supervisor.md)).
+
+The refusal lists what it named and the moves above, offering `shelve_worker` only to a goal's
+supervisor, the one that has it. Like any refusal it is a `refused` feed row and is listed as _Not
+asked_ on the next wake. The supervisor prompt says the same in rule 6. A goal's ask under a live
+feature supervisor, and a feature's under a live module supervisor, is checked before it goes up, so
+neither is handed a chase (`askChaseRefusal`, `src/supervisor/tools/askOperator.ts`). The other paths
+that raise a card (`judge_goal`, `suggest_change`, `suggest_doc_change`, and a note a feature or
+module adds when it passes a question on) are not checked: none of them is a question of the
+supervisor's own.
 
 ## A replan can strand a review-state item too
 

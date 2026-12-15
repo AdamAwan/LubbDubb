@@ -414,3 +414,71 @@ test('a conversation decides nothing by itself: opening one changes nothing, and
     system.store.close();
   }
 });
+
+function workerQuestion(system: System, prompt: string, goal = GOAL) {
+  return system.store.escalations.createEscalation({
+    type: 'answer_question',
+    prompt,
+    context: { originRef: `issue:${goal}` },
+    agentId: null,
+    taskId: null,
+  });
+}
+
+const CARD = {
+  options: ['Yes', 'No'],
+  reason: 'work is waiting on them',
+  situation: 'Two questions are open on the goal.',
+  expected: 'Pick one',
+};
+
+test('no ask chases another: a card naming an open ask by id is refused, and says what to do instead', async () => {
+  const system = build();
+  const open = workerQuestion(system, 'Which date format does the export use?');
+  const r = await call(system, 'ask_operator', { ...CARD, prompt: `Could you answer ${open.id}?` });
+  assert.equal(r.isError, true);
+  assert.match(r.text, new RegExp(open.id));
+  assert.match(r.text, /shelve_worker/);
+  assert.equal(feedTexts(system, 'asked').length, 0, 'nothing was asked');
+  assert.equal(feedTexts(system, 'refused').length, 1);
+});
+
+test('no ask chases another: quoting an open ask’s question is refused, whatever the case', async () => {
+  const system = build();
+  workerQuestion(system, 'Which date format does the export use?');
+  const r = await call(system, 'ask_operator', {
+    ...CARD,
+    prompt: 'Please settle the worker’s "which date format does the export use?" so it can go on',
+  });
+  assert.equal(r.isError, true, r.text);
+});
+
+test('no ask chases another: a conversation naming an open ask is refused before it is sent', async () => {
+  const system = build();
+  const open = workerQuestion(system, 'Which date format does the export use?');
+  const r = await call(system, 'open_conversation', { why: `Get ${open.id} answered`, reason: 'it blocks' });
+  assert.equal(r.isError, true);
+  assert.equal(system.listener.view(() => true).queue.length, 0, 'nothing was sent');
+});
+
+test('no ask chases another: a new question beside an open ask is raised', async () => {
+  const system = build();
+  workerQuestion(system, 'Which date format does the export use?');
+  workerQuestion(system, 'Yes');
+  const r = await call(system, 'ask_operator', { ...CARD, prompt: 'Should an empty account export an empty file?' });
+  assert.equal(r.isError, false, r.text);
+});
+
+test('no ask chases another: an id in the reason, or an ask on another goal, does not refuse a new question', async () => {
+  const system = build();
+  const mine = workerQuestion(system, 'Which date format does the export use?');
+  const theirs = workerQuestion(system, 'Which date format does the import use?', 99);
+  const cited = await call(system, 'ask_operator', {
+    ...CARD,
+    prompt: 'Should we vendor libfoo or wait for upstream?',
+    reason: `the worker question ${mine.id} showed libfoo is absent`,
+  });
+  assert.equal(cited.isError, false, cited.text);
+  const other = await call(system, 'ask_operator', { ...CARD, prompt: `Can ${theirs.id} be answered first?` });
+  assert.equal(other.isError, false, other.text);
+});

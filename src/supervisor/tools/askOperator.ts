@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { oneLine } from '../../asks/lines.js';
 import { frameLineError } from '../../mcp/humanTasks.js';
-import { cardLimitRefusal, raiseCard } from '../cards.js';
+import { cardLimitRefusal, chaseRefusal, raiseCard } from '../cards.js';
 import { liveFeatureOf } from '../feature/features.js';
 import {
   done,
@@ -80,6 +80,12 @@ export function askFrameError(ask: Ask): string | null {
   );
 }
 
+/** The refusal of an ask that names one already open on Needs you. → docs/spec/reaching-the-operator.md#no-chasing */
+export function askChaseRefusal(ctx: SupervisorToolContext, ask: Ask): ToolCallResult | null {
+  const chase = chaseRefusal(ctx.deps, ctx.caller.goal, [ask.prompt, ask.expected, ...(ask.options ?? [])]);
+  return chase === null ? null : refuse(ctx, 'ask_operator', chase);
+}
+
 /** A goal under a live feature supervisor asks it first; only what it cannot answer reaches the operator. */
 function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): ToolCallResult {
   const { deps, caller } = ctx;
@@ -134,6 +140,8 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
     if (!parsed.ok) return parsed.result;
     const frame = askFrameError(parsed.value);
     if (frame !== null) return refuse(ctx, 'ask_operator', frame);
+    const chase = askChaseRefusal(ctx, parsed.value);
+    if (chase !== null) return chase;
     const { prompt, options, recommend, recommend_why, reason, blocking, situation, expected } = parsed.value;
     const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
     if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
