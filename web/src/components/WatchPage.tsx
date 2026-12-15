@@ -178,6 +178,7 @@ function ShareButton({ summary }: { summary: () => WatchSummary }): JSX.Element 
           () => setSaid('Copied'),
           () => setSaid('Could not copy'),
         );
+        setTimeout(() => setSaid(null), 3000);
       }}
     >
       {said ?? 'Copy for Teams / Slack'}
