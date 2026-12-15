@@ -6,6 +6,7 @@ import type {
   AppErrorGroup,
   AppErrorRead,
   AppErrorReadStatus,
+  AppErrorSnooze,
   AppErrorState,
   DeployedHead,
 } from '../types.js';
@@ -30,7 +31,13 @@ interface AppErrorsViewInput {
   project: string;
   minCount: number;
   ignore: readonly string[];
+  snoozes: readonly AppErrorSnooze[];
   now: number;
+}
+
+/** The snoozes still holding at `now`: an Ignore always, a Snooze until its end. */
+export function activeSnoozes(snoozes: readonly AppErrorSnooze[], now: number): Map<string, AppErrorSnooze> {
+  return new Map(snoozes.filter((s) => s.until === null || Date.parse(s.until) > now).map((s) => [s.key, s]));
 }
 
 export function appErrorsView(input: AppErrorsViewInput): AppErrorsPayload {
@@ -38,6 +45,7 @@ export function appErrorsView(input: AppErrorsViewInput): AppErrorsPayload {
   const bands = environmentGroups(declaring);
   const bandOf = new Map(bands.flatMap((b) => b.environments.map((name) => [name, b.name] as const)));
   const ignore = new Set(input.ignore);
+  const snoozed = activeSnoozes(input.snoozes, input.now);
   const days = retainedDays(input.now);
   const reads = new Map(input.reads.map((r) => [r.environment, r]));
   const heads = new Map(input.heads.map((h) => [h.environment, h]));
@@ -48,7 +56,8 @@ export function appErrorsView(input: AppErrorsViewInput): AppErrorsPayload {
     const groups = (groupsOf.get(env.name) ?? [])
       .map((g): AppErrorGroupView => {
         const key = appErrorKey(input.project, g.fingerprint);
-        const ignored = ignore.has(g.fingerprint) || ignore.has(key);
+        const snooze = snoozed.get(key) ?? null;
+        const ignored = ignore.has(g.fingerprint) || ignore.has(key) || snooze !== null;
         const group = { ...g, daily: dense(g.daily, days) };
         const { state, spike } = appErrorReading({
           group,
@@ -63,6 +72,7 @@ export function appErrorsView(input: AppErrorsViewInput): AppErrorsPayload {
           state,
           count: appErrorCount(group),
           ignored,
+          snooze,
           spike,
           link: null,
           tracker: null,

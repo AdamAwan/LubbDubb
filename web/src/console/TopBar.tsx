@@ -16,7 +16,21 @@ import { menuEntries, usageReading, type MenuEntry } from './topBarReadings.js';
 
 // → docs/spec/cockpit.md
 
-export const NAV_TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'watch', 'inbox', 'local', 'insights'];
+export const NAV_TABS: readonly ConsoleTab[] = [
+  'home',
+  'needs',
+  'prs',
+  'watch',
+  'errors',
+  'inbox',
+  'local',
+  'insights',
+];
+
+/** Errors is drawn only where some environment declares an `errors` block. */
+function navTabs(view: CockpitView): readonly ConsoleTab[] {
+  return view.state.config.appErrors ? NAV_TABS : NAV_TABS.filter((tab) => tab !== 'errors');
+}
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   home: 'Home',
@@ -45,7 +59,7 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 
   return (
     <nav className="cn-nav">
-      {NAV_TABS.map((tab) => {
+      {navTabs(view).map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton

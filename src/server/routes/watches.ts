@@ -6,6 +6,11 @@ import { WatchCheckSchema, watchCheckInput } from '../../validation/watchDocumen
 import { watchSourceRefusal } from '../../environments/watchSource.js';
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
+import { editProofItem, proofItemNote, readProofItemNow } from '../../supervisor/proofItems.js';
+import { DISCUSSION_AUTHORS, DISCUSSIONS_OFF } from '../../discussions/discussionFile.js';
+import { knownDiscussionSubject } from '../../discussions/subject.js';
+import type { SupervisorDeps } from '../../supervisor/deps.js';
+import type { ProofItemEditPayload, ProofItemReadPayload } from '../../wire.js';
 
 // → docs/spec/http-api.md
 
@@ -44,6 +49,7 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
 
   registerAuthoredWatch(app, ctx);
   registerWatchAsks(app, ctx);
+  registerProofItems(app, ctx);
 
   const ExtendParams = IssueNumberParams.extend({ environment: z.string().min(1, 'environment is required') });
 
@@ -122,6 +128,63 @@ function registerWatchAsks(app: FastifyInstance, { system, hub }: RouteContext):
       if (!answered.ok) return reply.code(answered.status).send({ error: answered.error });
       hub.broadcast({ type: 'world:changed' });
       return { ok: true, recorded: answered.recorded };
+    }),
+  );
+}
+
+const ProofItemParams = IssueNumberParams.extend({ itemId: z.string().min(1, 'itemId is required') });
+
+const ProofItemBody = z.object({
+  what: z.string({ error: 'what is required' }),
+  how: z.string({ error: 'how is required' }),
+  passWhen: z.string({ error: 'passWhen is required' }),
+  seenWhen: z.string().optional(),
+});
+
+/** The Watch tab's three presses on a proof item. → docs/spec/post-merge.md#the-operator-edits-or-reads-an-item */
+function registerProofItems(app: FastifyInstance, { system, hub }: RouteContext): void {
+  const deps = (): SupervisorDeps => system.supervisor.deps;
+
+  app.put(
+    '/api/issues/:number/proof-plan/items/:itemId',
+    checked({ params: ProofItemParams, body: ProofItemBody }, ({ params, body, reply }) => {
+      const edited = editProofItem(deps(), params.number, params.itemId, body);
+      if (!edited.ok) return reply.code(edited.status).send({ error: edited.error });
+      hub.broadcast({ type: 'dirty' });
+      return { ok: true, version: edited.plan.version } satisfies ProofItemEditPayload;
+    }),
+  );
+
+  app.post(
+    '/api/issues/:number/proof-plan/items/:itemId/read-now',
+    checked({ params: ProofItemParams }, ({ params, reply }) => {
+      const read = readProofItemNow(deps(), params.number, params.itemId, deps().now());
+      if (!read.ok) return reply.code(read.status).send({ error: read.error });
+      if (read.by === 'harness') system.supervisor.standingReads.run();
+      hub.broadcast({ type: 'dirty' });
+      return { ok: true, by: read.by } satisfies ProofItemReadPayload;
+    }),
+  );
+
+  app.post(
+    '/api/issues/:number/proof-plan/items/:itemId/discuss',
+    checked({ params: ProofItemParams }, ({ params, reply }) => {
+      if (!system.discussions.enabled) return reply.code(409).send({ error: DISCUSSIONS_OFF });
+      const { store, config } = system;
+      const found = knownDiscussionSubject(
+        system.discussions,
+        store.world.getWorldBaseline()?.issues ?? [],
+        params.number,
+        config.issueContainerTypes,
+      );
+      if (!found.ok) return reply.code(404).send({ error: found.error });
+      const item = store.supervisor.newestProofPlan(params.number)?.items.find((i) => i.id === params.itemId);
+      if (item === undefined) return reply.code(404).send({ error: `no proof item ${params.itemId} on that goal` });
+      const body = proofItemNote(params.number, item, store.supervisor.listEvidence(params.number));
+      const written = system.discussions.add(found.subject, { kind: 'note', body, author: DISCUSSION_AUTHORS.watch });
+      if (!written.ok) return reply.code(500).send({ error: written.error });
+      hub.broadcast({ type: 'dirty', sections: ['goals', 'queue'] });
+      return { ok: true, entry: written.entry, path: written.path };
     }),
   );
 }

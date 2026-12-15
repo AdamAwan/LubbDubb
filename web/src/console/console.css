@@ -5013,6 +5013,16 @@ button.cn-grow {
   font-family: var(--cn-mono);
   font-size: 11px;
 }
+.ae-snooze {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ae-snooze-said {
+  font-size: 11.5px;
+  color: var(--cn-fg-dim);
+}
 .ae-detail {
   margin-top: 6px;
   font-size: 12px;
@@ -10102,6 +10112,47 @@ span.cn-gl-dot {
 .wt-seen {
   font-size: 12px;
   color: var(--cn-fg-dim);
+}
+.wt-item-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.wt-item-said,
+.wt-edit-note {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.wt-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel-2);
+}
+.wt-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.wt-edit-field textarea {
+  font: inherit;
+  font-size: 13px;
+  color: var(--cn-fg);
+  background: var(--cn-panel);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  padding: 6px 8px;
+  resize: vertical;
+}
+.wt-edit-acts {
+  display: flex;
+  gap: 6px;
 }
 .wt-dot {
   display: inline-block;

@@ -3,7 +3,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { requestInvestigation, type IssueWatchContext } from '../issueWatch.js';
 import type { ActionSink } from '../sink/actionSink.js';
 import type { TicketFiler } from '../tickets/filing.js';
-import type { AppErrorTicketSearch } from '../types.js';
+import type { AppErrorSnooze, AppErrorTicketSearch } from '../types.js';
 import { investigateLabelFor, watchLabelFor } from '../watchLabels.js';
 import type { AppErrorGroupView, AppErrorPressPayload, AppErrorsPayload } from '../wire.js';
 import type { AppErrorTicketStore } from '../store/appErrorTickets.js';
@@ -166,6 +166,24 @@ export function dismissAppErrorGoal(
   const ref = issueOriginRef('root', story);
   store.dismiss(key, ref, at);
   return { ok: true, goalRef: ref };
+}
+
+const DAY_MS = 86_400_000;
+
+/** Snooze the key for `days`, or ignore it for good with null. → docs/spec/app-errors.md#snooze-and-ignore */
+export function snoozeAppError(
+  store: Pick<AppErrorTicketStore, 'snooze'>,
+  key: string,
+  days: number | null,
+  now: number,
+): AppErrorSnooze {
+  const snooze: AppErrorSnooze = {
+    key,
+    until: days === null ? null : new Date(now + days * DAY_MS).toISOString(),
+    at: new Date(now).toISOString(),
+  };
+  store.snooze(snooze.key, snooze.until, snooze.at);
+  return snooze;
 }
 
 function findGroup(payload: AppErrorsPayload, environment: string, fingerprint: string): AppErrorGroupView | null {

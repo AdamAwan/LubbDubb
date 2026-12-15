@@ -3,6 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { api } from '../api.js';
 import { HOW_SAID, problemHandled, problemPresses, type ErrorProblem, type ProblemPress } from '../view/appErrors.js';
 import { AsyncButton } from './AsyncButton.js';
+import { SnoozeControl } from './AppErrorSnooze.js';
 import { Button } from './button.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
@@ -89,6 +90,7 @@ function ProblemPresses({ problem, onPressed }: { problem: ErrorProblem; onPress
           {PRESS[which].label}
         </AsyncButton>
       ))}
+      {ticket === null && <SnoozeControl errorKey={problem.key} snooze={null} onPressed={onPressed} />}
     </>
   );
 }

@@ -7,7 +7,7 @@ import type { AppErrorLinker } from './linker.js';
 import { withGoals } from './onGoal.js';
 import { withTrackers } from './tracker.js';
 import { withTriage } from './triage.js';
-import { appErrorsView } from './view.js';
+import { activeSnoozes, appErrorsView } from './view.js';
 
 // → docs/spec/app-errors.md#where-it-is-computed
 
@@ -29,6 +29,7 @@ export function appErrorView(store: Store, config: CurrentConfig, now: number): 
     project: appErrorProject(config),
     minCount: config.appErrorMinCount,
     ignore: config.appErrorIgnore,
+    snoozes: store.appErrorTickets.listSnoozes(),
     now,
   });
 }
@@ -101,6 +102,7 @@ export class CurrentAppErrors {
       `reach ${String(readings.length)} ${readings.reduce((max, r) => (r.observedAt > max ? r.observedAt : max), '')}`,
       `nodes ${String(nodes.length)}`,
       `min ${String(config.appErrorMinCount)} ignore ${config.appErrorIgnore.join(',')}`,
+      `snoozed ${[...activeSnoozes(store.appErrorTickets.listSnoozes(), Date.now()).keys()].join(',')}`,
     ].join('\n');
   }
 }
