@@ -7877,6 +7877,7 @@ span.cn-gl-dot {
   padding: 0 16px 16px;
 }
 .home-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -7889,6 +7890,17 @@ span.cn-gl-dot {
 }
 .home-tile:hover {
   background: var(--cn-hover);
+}
+.home-tile-go {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  color: var(--cn-fg-dim);
+  transition: transform 0.12s ease;
+}
+.home-tile:hover .home-tile-go {
+  color: var(--cn-fg);
+  transform: translateX(2px);
 }
 .home-tile-label {
   font-size: 12px;

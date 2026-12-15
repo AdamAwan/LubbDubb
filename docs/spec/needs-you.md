@@ -88,7 +88,8 @@ tab, each line one press from where it is dealt with.
 - **Today's standup**: the newest update only ([standup](standup.md#in-the-cockpit)). A link to the
   Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands on Home.
 - **At a glance**: one tile per tab — asks and how many are urgent, PRs waiting, agents out,
-  supervisors waking and failing, untriaged tickets, Sources — each opening its tab.
+  supervisors waking and failing, untriaged tickets, Sources — each opening its tab, with an arrow
+  in its corner so it reads as a link.
 - **What should you change?**: the Insights vitals, the top two findings with their actions, and the
   newest before/after check ([insights](insights.md#home)). A finding here is still a suggestion, not an
   ask: it sits apart from the attention list.
