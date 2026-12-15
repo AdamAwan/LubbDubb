@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { watchBoard } from '../src/server/watchBoard.js';
 import type { ReadSpec } from '../src/types.js';
 import { NOWHERE, placeQuery, readPlace } from '../web/src/cockpit/place.js';
+import { toRow, watchSummary } from '../web/src/components/WatchPage.js';
+import type { WatchGoal } from '../src/wire.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
@@ -178,4 +180,61 @@ test('the Watch tab keeps its filter in the address bar', () => {
   assert.deepEqual(readPlace(placeQuery(place)), place);
   assert.equal(readPlace('?tab=watch&wfilter=nonsense').watchFilter, 'all');
   assert.equal(placeQuery({ ...NOWHERE, tab: 'watch' }).includes('wfilter'), false);
+});
+
+test('the Watch tab copies an overview grouped by what it wants, with links and failing checks', () => {
+  const goal = (n: number, over: Partial<WatchGoal>): WatchGoal => ({
+    goal: n,
+    feature: null,
+    status: 'active',
+    watchStartedAt: null,
+    watchLimitAt: null,
+    mergedAt: null,
+    arrivals: [],
+    proofPlan: null,
+    evidence: [],
+    timers: [],
+    verdict: null,
+    ...over,
+  });
+  const item = {
+    id: 'errs',
+    kind: 'watch' as const,
+    looksFor: 'harm' as const,
+    what: 'errors stay flat',
+    how: 'h',
+    passWhen: 'p',
+    seenWhen: 's',
+  };
+  const failing = goal(1, {
+    watchStartedAt: iso(NOW - 2 * DAY),
+    watchLimitAt: iso(NOW + 12 * DAY),
+    arrivals: [{ environment: 'prod', arrivedAt: iso(NOW - 2 * DAY) }],
+    proofPlan: { goal: 1, items: [item], doneWhen: 'd' } as WatchGoal['proofPlan'],
+    evidence: [
+      {
+        id: 1,
+        goal: 1,
+        item: 'errs',
+        environment: 'prod',
+        verdict: 'fail',
+        seen: 3,
+        summary: '12 new 500s',
+        detail: '{}',
+        capture: null,
+        byAgent: null,
+        createdAt: iso(NOW - DAY),
+      },
+    ],
+  });
+  const waiting = goal(2, { mergedAt: iso(NOW - DAY) });
+  const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW)];
+  const { text, html } = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
+  assert.match(text, /1 need a decision · 0 watching · 1 not arrived/);
+  assert.match(text, /NEEDS A DECISION\n❌ #1 Export <csv> — Failing a reading · day 2 of 14 · 0 of 1 checks passing/);
+  assert.match(text, / {4}✗ errors stay flat: seen 3 · 12 new 500s/);
+  assert.match(text, /NOT ARRIVED YET\n⏳ #2 Login — merged 24h ago, not arrived/);
+  assert.doesNotMatch(text, /WATCHING/);
+  assert.match(html, /<a href="https:\/\/example.test\/1">#1 Export &lt;csv&gt;<\/a>/);
+  assert.match(html, /<b>#2 Login<\/b>/);
 });

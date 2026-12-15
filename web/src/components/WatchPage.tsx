@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { api } from '../api.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { usePolled, useNow } from '../hooks.js';
@@ -8,7 +8,7 @@ import type { CockpitView } from '../view/viewModel.js';
 import { Button } from './button.js';
 import { Page } from './Page.js';
 import { Ref } from './refs.js';
-import { relTime } from './util.js';
+import { copyText, relTime } from './util.js';
 
 // → docs/spec/post-merge.md
 
@@ -34,7 +34,7 @@ interface ItemRow {
   dots: Dot[];
 }
 
-interface Row {
+export interface Row {
   goal: WatchGoal;
   title: string;
   group: 'wants' | 'watching' | 'waiting';
@@ -90,7 +90,12 @@ export function WatchPage({ view, actions }: { view: CockpitView; actions: Cockp
       count={`${rows.length} after merge`}
       blurb="Released work, and whether it is shown to work. Silence is not a pass."
       className="wt-page"
-      actions={<WatchFilters rows={rows} filter={filter} actions={actions} />}
+      actions={
+        <>
+          <WatchFilters rows={rows} filter={filter} actions={actions} />
+          <ShareButton summary={() => watchSummary(rows, view.state.refUrls, now)} />
+        </>
+      }
     >
       <WatchKey />
       {shown.length === 0 && blocks.length === 0 && <p className="empty">Nothing here.</p>}
@@ -157,6 +162,101 @@ function WatchFilters({
       })}
     </div>
   );
+}
+
+function ShareButton({ summary }: { summary: () => WatchSummary }): JSX.Element {
+  const [said, setSaid] = useState<string | null>(null);
+  return (
+    <Button
+      size="small"
+      ghost
+      usage="watch-tab.share"
+      title="Copy an overview of the watch to paste into Teams or Slack"
+      onClick={() => {
+        void copySummary(summary()).then(
+          () => setSaid('Copied'),
+          () => setSaid('Could not copy'),
+        );
+      }}
+    >
+      {said ?? 'Copy for Teams / Slack'}
+    </Button>
+  );
+}
+
+async function copySummary({ text, html }: WatchSummary): Promise<void> {
+  if (typeof ClipboardItem === 'undefined' || navigator.clipboard?.write === undefined) return copyText(text);
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' }),
+      }),
+    ]);
+  } catch {
+    await copyText(text);
+  }
+}
+
+interface WatchSummary {
+  text: string;
+  html: string;
+}
+
+const SHARE_GROUPS: { group: Row['group']; heading: string }[] = [
+  { group: 'wants', heading: 'Needs a decision' },
+  { group: 'watching', heading: 'Watching' },
+  { group: 'waiting', heading: 'Not arrived yet' },
+];
+
+const ICON: Record<Tone, string> = { green: '✅', red: '❌', amber: '⚠️', blue: '👀', grey: '⏳' };
+
+export function watchSummary(
+  rows: readonly Row[],
+  refUrls: Readonly<Record<string, string>>,
+  now: number,
+): WatchSummary {
+  const date = new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const count = (g: Row['group']): number => rows.filter((r) => r.group === g).length;
+  const tally = `${count('wants')} need a decision · ${count('watching')} watching · ${count('waiting')} not arrived`;
+  const text: string[] = [`Released work — ${date}`, tally];
+  const html: string[] = [`<p><b>Released work — ${esc(date)}</b><br>${esc(tally)}</p>`];
+  if (rows.length === 0) {
+    text.push('', 'Nothing released is being watched.');
+    html.push('<p>Nothing released is being watched.</p>');
+  }
+  for (const { group, heading } of SHARE_GROUPS) {
+    const these = rows.filter((r) => r.group === group);
+    if (these.length === 0) continue;
+    text.push('', heading.toUpperCase());
+    html.push(`<p><b>${esc(heading)}</b></p><ul>`);
+    for (const row of these) {
+      const name = `#${row.goal.goal} ${row.title}`;
+      const detail = shareDetail(row, now);
+      const failing = row.items.filter((i) => i.mark === 'fail').map((i) => `${i.item.what}: ${i.seen}`);
+      text.push(`${ICON[row.tone]} ${name} — ${detail}`, ...failing.map((f) => `    ✗ ${f}`));
+      const url = refUrls[`issue:${row.goal.goal}`];
+      const link = url === undefined ? esc(name) : `<a href="${esc(url)}">${esc(name)}</a>`;
+      const sub = failing.length === 0 ? '' : `<ul>${failing.map((f) => `<li>✗ ${esc(f)}</li>`).join('')}</ul>`;
+      html.push(`<li>${ICON[row.tone]} <b>${link}</b> — ${esc(detail)}${sub}</li>`);
+    }
+    html.push('</ul>');
+  }
+  return { text: text.join('\n'), html: html.join('') };
+}
+
+function shareDetail(row: Row, now: number): string {
+  if (row.group === 'waiting')
+    return row.goal.mergedAt === null
+      ? 'merged, not arrived'
+      : `merged ${relTime(row.goal.mergedAt, now)}, not arrived`;
+  const passing = row.items.filter((i) => i.mark === 'pass').length;
+  const checks = row.items.length === 0 ? 'no proof plan' : `${passing} of ${row.items.length} checks passing`;
+  return [row.state, `day ${row.day} of ${row.days}`, checks, row.next].join(' · ');
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function FeatureHead({
@@ -323,7 +423,7 @@ function WatchCard({ row, actions }: { row: Row; actions: CockpitActions }): JSX
   );
 }
 
-function toRow(goal: WatchGoal, title: string, now: number): Row {
+export function toRow(goal: WatchGoal, title: string, now: number): Row {
   const { start, limit, span, at, elapsed } = windowOf(goal, now);
   const items = (goal.proofPlan?.items ?? []).filter((i) => i.kind !== 'local').map((i) => toItem(i, goal, start, at));
   const verdict = goal.verdict?.open === true ? goal.verdict : null;

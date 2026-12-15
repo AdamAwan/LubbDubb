@@ -341,6 +341,12 @@ the page is `web/src/components/WatchPage.tsx`).
 - **The filter** (all, wants you, watching, not arrived) is `Place.watchFilter`, `wfilter` in the
   address bar. A feature is drawn when one of its goals passes the filter, or, under _all_, when it
   has a check of its own. Goals in no feature come last.
+- **Copy for Teams / Slack** puts an overview of every goal on the watch, whatever the filter, on
+  the clipboard for the operator to paste to their team: a tally, then the goals grouped as _needs
+  a decision_, _watching_ and _not arrived yet_, one line each (state, day of the watch, checks
+  passing, next reading), with each failing check under its goal. It is written as HTML, which
+  both chat tools keep as bold, lists and links to the tracker, and as plain text for anywhere
+  else (`watchSummary`). It sends nothing itself; the person chooses where it goes.
 
 ## Beside the proof plan
 

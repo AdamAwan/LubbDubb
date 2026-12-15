@@ -228,6 +228,7 @@ const EVENT_SOURCE = {
   'watch-tab.view': 'ui',
   'local-tab.view': 'ui',
   'watch-tab.filter': 'ui',
+  'watch-tab.share': 'ui',
   'insights.expand': 'ui',
   'insights.accept': 'record',
   'insights.reject': 'record',
