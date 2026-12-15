@@ -81,6 +81,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                       |
 | [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                      |
 | [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                               |
+| [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box      |
 | [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections |
 
 ### Fleet turns

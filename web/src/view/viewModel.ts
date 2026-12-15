@@ -85,6 +85,8 @@ export interface CockpitView {
   errorsSort: ErrorsSort;
   errorsShow: ErrorsShow;
   errorsText: string | null;
+  /** → docs/spec/search.md#the-box */
+  search: string | null;
   featureMode: FeatureMode;
   watchFilter: WatchFilter;
   featurePrs: FeaturePrFilter;
@@ -169,6 +171,7 @@ interface StateInputs {
   errorsSort?: ErrorsSort;
   errorsShow?: ErrorsShow;
   errorsText?: string | null;
+  search?: string | null;
   featureMode?: FeatureMode;
   watchFilter?: WatchFilter;
   featurePrs?: FeaturePrFilter;
@@ -350,6 +353,7 @@ function featuresView(input: StateInputs) {
     errorsSort: input.errorsSort ?? 'state',
     errorsShow: input.errorsShow ?? 'all',
     errorsText: input.errorsText ?? null,
+    search: input.search ?? null,
     featureMode: input.featureMode ?? 'board',
     watchFilter: input.watchFilter ?? 'all',
     featurePrs: input.featurePrs ?? 'open',

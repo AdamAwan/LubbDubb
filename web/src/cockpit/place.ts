@@ -82,6 +82,8 @@ export interface Place extends OrchPlace {
   needsShut: string[];
   /** The pull request the PRs tab has open in its modal, or null. → docs/spec/pull-requests.md#the-pull-request-modal */
   prsOpen: number | null;
+  /** The text in the search box, '' where it is open and empty, or null where it is shut. → docs/spec/search.md#the-box */
+  search: string | null;
 }
 
 /**
@@ -182,6 +184,19 @@ export function leavesPanel(patch: Partial<Place>): Partial<Place> {
   return moves ? { panel: null, plan: null, planRegroup: false, ...patch } : patch;
 }
 
+const SEARCH_LEAVERS = ['tab', 'goal', 'pr', 'plan', 'panel', 'agent', 'retro', 'scratchpad'] as const;
+
+/** Going anywhere from the search box shuts it, and the drawer it was opened over. → docs/spec/search.md#the-box */
+export function leavesSearch(from: Place, patch: Partial<Place>): Partial<Place> {
+  if (from.search === null || !SEARCH_LEAVERS.some((key) => key in patch)) return patch;
+  return { ...openDrawer({}), search: null, ...patch };
+}
+
+/** Whether a move only retypes an open search, which is one step back rather than one per word. */
+export function retypesSearch(from: Place, to: Place): boolean {
+  return from.search !== null && to.search !== null && placeQuery({ ...from, search: to.search }) === placeQuery(to);
+}
+
 export function goalMove(current: Place, ref: string | null): Partial<Place> {
   if (ref === null) return { goal: null, pr: null };
   const move = { ...overNeeds(current.tab), goal: ref, pr: null, tab: homeTab(current.tab) };
@@ -234,6 +249,7 @@ export const NOWHERE: Place = {
   needsOpen: [],
   needsShut: [],
   prsOpen: null,
+  search: null,
 };
 
 const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mcp', 'notifications', 'theme'];
@@ -404,6 +420,7 @@ export function readPlace(search: string): Place {
     ...readOrch(query),
     ...readNeeds(query),
     prsOpen: readPrNumber(query.get('popen')),
+    search: query.get('find'),
     ...retiredOrchView(query),
   };
 }
@@ -554,6 +571,7 @@ export function placeQuery(place: Place): string {
   writeOrch(query, place);
   writeNeeds(query, place);
   if (place.prsOpen !== null) query.set('popen', String(place.prsOpen));
+  if (place.search !== null) query.set('find', place.search);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;
 }

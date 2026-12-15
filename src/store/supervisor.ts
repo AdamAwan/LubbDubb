@@ -37,7 +37,9 @@ import {
   type FeedDbRow,
   type WakeRow,
   type ProofPlanRow,
+  reviewDecisionFrom,
   type EvidenceRow,
+  type ReviewDecisionRow,
 } from './rows/supervisor.js';
 import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
@@ -357,6 +359,10 @@ export class SupervisorStore {
     return rows.map(pickFrom);
   }
 
+  listPicks(): SupervisorPick[] {
+    return (this.ctx.prep(`SELECT * FROM supervisor_picks ORDER BY id ASC`).all() as PickRow[]).map(pickFrom);
+  }
+
   countPendingPicks(goal: number): number {
     const row = this.ctx
       .prep(`SELECT COUNT(*) AS n FROM supervisor_picks WHERE status = 'pending' AND goal = ?`)
@@ -541,6 +547,13 @@ export class SupervisorStore {
     return rows.map(evidenceFrom);
   }
 
+  /** Every goal's evidence, each row without its capture. */
+  listAllEvidence(): GoalEvidence[] {
+    const sql = `SELECT *, NULL AS capture FROM goal_evidence ORDER BY id ASC`;
+    const rows = this.ctx.prep(sql).all() as EvidenceRow[];
+    return rows.map(evidenceFrom);
+  }
+
   evidenceCapture(goal: number, id: number): string | null {
     const row = this.ctx.prep(`SELECT capture FROM goal_evidence WHERE goal = ? AND id = ?`).get(goal, id) as
       { capture: string | null } | undefined;
@@ -549,15 +562,6 @@ export class SupervisorStore {
 }
 
 // → docs/spec/review-across-parts.md#deciding
-
-interface ReviewDecisionRow {
-  id: number;
-  goal: number;
-  decisions: string;
-  covers: string;
-  reason: string;
-  decided_at: string;
-}
 
 export class ReviewDecisionStore {
   constructor(private readonly ctx: StoreContext) {}
@@ -573,14 +577,11 @@ export class ReviewDecisionStore {
   newest(goal: number): ReviewDecision | null {
     const row = this.ctx.prep(`SELECT * FROM review_decisions WHERE goal=? ORDER BY id DESC LIMIT 1`).get(goal) as
       ReviewDecisionRow | undefined;
-    if (row === undefined) return null;
-    return {
-      id: row.id,
-      goal: row.goal,
-      decisions: row.decisions,
-      covers: JSON.parse(row.covers) as string[],
-      reason: row.reason,
-      decidedAt: row.decided_at,
-    };
+    return row === undefined ? null : reviewDecisionFrom(row);
+  }
+
+  list(): ReviewDecision[] {
+    const rows = this.ctx.prep(`SELECT * FROM review_decisions ORDER BY id ASC`).all() as ReviewDecisionRow[];
+    return rows.map(reviewDecisionFrom);
   }
 }

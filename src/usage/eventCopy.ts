@@ -399,6 +399,9 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'standup.copy': { label: 'Copied a standup update', blurb: 'A standup update’s text was copied to share' },
   'home.view': { label: 'Opened Home', blurb: 'The cockpit’s home page was drawn' },
   'home.open': { label: 'Went from Home', blurb: 'Something on Home was pressed to open where it is dealt with' },
+  'search.expand': { label: 'Opened the search', blurb: 'The search box was opened from the bar or with Ctrl+K' },
+  'search.open': { label: 'Opened a search result', blurb: 'Something a search found was opened' },
+  'search.close': { label: 'Closed the search', blurb: 'The search box was shut without opening a result' },
   'project-signals.refresh': {
     label: 'Refreshed the project signals',
     blurb: 'Every project signal was asked to be refreshed now',

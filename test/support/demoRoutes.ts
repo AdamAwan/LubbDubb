@@ -2,6 +2,7 @@ import { demoDesksRoutes } from './demoDesks.js';
 import { demoInboxRoutes } from './demoInbox.js';
 import { demoInsightsRoutes } from './demoInsights.js';
 import { demoLocalRoutes } from './demoLocal.js';
+import { demoSearchRoutes } from './demoSearch.js';
 import { demoSettingsRoutes } from './demoSettings.js';
 import { demoTicketsRoutes } from './demoTickets.js';
 import { demoWatchRoutes } from './demoWatch.js';
@@ -20,6 +21,7 @@ export const demoRoutes: DemoRoutes = {
   ...demoInboxRoutes,
   ...demoInsightsRoutes,
   ...demoLocalRoutes,
+  ...demoSearchRoutes,
   ...demoSettingsRoutes,
   ...demoTicketsRoutes,
   ...demoWatchRoutes,
