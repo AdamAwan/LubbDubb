@@ -214,6 +214,8 @@ test('a question the feature passes on is the goal’s card; the operator’s an
         await call('ask_operator', {
           prompt: 'Ship on Friday?',
           options: ['Yes', 'No'],
+          recommend: 'No',
+          recommend_why: 'the payments freeze runs until Monday',
           reason: 'timing',
           situation: 'The ticket leaves this open.',
           expected: 'Pick one',
@@ -244,6 +246,9 @@ test('a question the feature passes on is the goal’s card; the operator’s an
   assert.match(card.prompt, /From the supervisor of feature #50: no date in the notes/);
   assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
   assert.equal(card.context.expected, 'Pick one');
+  assert.equal(card.context.recommend, 'No');
+  assert.equal(card.context.recommendWhy, 'the payments freeze runs until Monday', 'the why travels with the pick');
+  assert.doesNotMatch(card.prompt, /\(recommended\)/, 'the buttons are the options list');
 
   system.escalations.answer(card.id, 'No');
   const goalHeard = system.store.supervisor.undeliveredEvents(GOAL).find((e) => e.kind === 'operator_answered');

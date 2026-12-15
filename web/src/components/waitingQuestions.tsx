@@ -56,17 +56,24 @@ function WaitingRow({
           From <Ref to={`issue:${question.feature}`} />: {question.note}
         </p>
       )}
+      {question.recommend !== null && (
+        <p className="sf-faint">
+          <strong>Recommended: {question.recommend}</strong>
+          {question.recommendWhy !== null && <> — {question.recommendWhy}</>}
+        </p>
+      )}
       {question.options !== null && (
         <ButtonRow>
           {question.options.map((option) => (
             <AsyncButton
               key={option}
               size="small"
+              tone={option === question.recommend ? 'primary' : undefined}
               usage="orchestrator.accept"
               onRefused={setRefusal}
               onClick={() => send(option)}
             >
-              {option === question.recommend ? `${option} (recommended)` : option}
+              {option === question.recommend ? `★ ${option}` : option}
             </AsyncButton>
           ))}
         </ButtonRow>

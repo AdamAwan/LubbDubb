@@ -186,6 +186,7 @@ export const judgeGoal: SupervisorToolFactory = (ctx) => {
         ].join('\n'),
         options: ['File the follow-up', 'Leave it as built'],
         recommend: 'File the follow-up',
+        recommendWhy: 'The goal as built does not give the feature what it needed; the follow-up closes that gap.',
         reason,
         feedText: `#${goal} as built misses the feature: ${oneLine(note)}`,
       });

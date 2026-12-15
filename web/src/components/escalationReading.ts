@@ -44,12 +44,14 @@ export function readCard(props: CardProps) {
   const planDecidable = planDecidableOf(decidable, props);
   const [headline, prose] = splitPrompt(escalation.prompt);
   const block = blockOf(context);
+  const quick = block ? [] : (agentOptions(context.options) ?? quickAnswers(escalation.prompt));
   return {
     kind: block ? 'Goal on hold' : KIND_LABEL[escalation.type],
     block,
     signal: describeSignal(context.originRef, context.prNumber),
     permission: permissionOf(props),
-    quick: block ? [] : (agentOptions(context.options) ?? quickAnswers(escalation.prompt)),
+    quick,
+    recommended: recommendedOf(context, quick),
     questions: onAnswerQuestions ? questionnaire(context.questions) : null,
     decidable,
     caveats,
@@ -164,6 +166,16 @@ const YESNO = /\b(should|shall|can|may|is it ok|ok to|approve|proceed|do you wan
 
 function quickAnswers(prompt: string): string[] {
   return prompt.includes('?') && YESNO.test(prompt) ? ['Yes', 'No'] : [];
+}
+
+/** The answer the card's author recommends, and why. → docs/spec/reaching-the-operator.md#a-card */
+function recommendedOf(context: Context, quick: string[]): { answer: string; why: string | null } | null {
+  const { recommend, recommendWhy } = context;
+  if (typeof recommend !== 'string' || !quick.includes(recommend)) return null;
+  return {
+    answer: recommend,
+    why: typeof recommendWhy === 'string' && recommendWhy.trim() !== '' ? recommendWhy : null,
+  };
 }
 
 function agentOptions(value: unknown): string[] | null {

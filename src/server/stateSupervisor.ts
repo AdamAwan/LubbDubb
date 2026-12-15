@@ -65,6 +65,7 @@ function waiting(question: FeatureQuestion | ModuleQuestion): WaitingQuestion {
     prompt: question.prompt,
     options: question.options,
     recommend: question.recommend,
+    recommendWhy: question.recommendWhy,
     reason: question.reason,
     note: 'note' in question ? question.note : null,
     createdAt: question.createdAt,

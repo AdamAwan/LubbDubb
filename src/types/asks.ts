@@ -78,6 +78,9 @@ export interface EscalationContext {
   blocking?: string;
   situation?: string;
   expected?: string;
+  /** The answer the author recommends, and why. → docs/spec/reaching-the-operator.md#a-card */
+  recommend?: string;
+  recommendWhy?: string;
   [key: string]: unknown;
 }
 

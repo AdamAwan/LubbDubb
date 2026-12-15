@@ -65,6 +65,7 @@ test('ask_operator raises one card with the supervisor mark, one-tap options, an
     prompt: 'Should an empty account export an empty file?',
     options: ['Empty file', 'No file'],
     recommend: 'Empty file',
+    recommend_why: 'an empty file is what the importer already reads as no rows',
     reason: 'the ticket does not say',
     situation: 'Exporting an account with no rows: the ticket does not say what to produce.',
     expected: 'Pick one',
@@ -75,12 +76,13 @@ test('ask_operator raises one card with the supervisor mark, one-tap options, an
   assert.ok(card);
   assert.equal(card.type, 'answer_question');
   assert.equal(card.agentId, null);
-  assert.equal(card.prompt, 'Should an empty account export an empty file?\n\n- Empty file (recommended)\n- No file');
+  assert.equal(card.prompt, 'Should an empty account export an empty file?', 'the buttons are the options list');
   assert.deepEqual(card.context, {
     originRef: 'issue:12',
     supervisor: { goal: GOAL, kind: 'card' },
     options: ['Empty file', 'No file'],
     recommend: 'Empty file',
+    recommendWhy: 'an empty file is what the importer already reads as no rows',
     whyYou: 'the ticket does not say',
     situation: 'Exporting an account with no rows: the ticket does not say what to produce.',
     expected: 'Pick one',
@@ -121,11 +123,23 @@ test('a goal holds at most three open supervisor cards; a fourth is refused, nam
     prompt: 'Q?',
     options: ['a'],
     recommend: 'b',
+    recommend_why: 'w',
     reason: 'r',
     situation: 'The ticket leaves this open.',
     expected: 'Pick one',
   });
   assert.equal(bad.isError, true);
+
+  const unexplained = await call(system, 'ask_operator', {
+    prompt: 'Q?',
+    options: ['a', 'b'],
+    recommend: 'a',
+    reason: 'r',
+    situation: 'The ticket leaves this open.',
+    expected: 'Pick one',
+  });
+  assert.equal(unexplained.isError, true);
+  assert.match(unexplained.text, /recommend_why/, 'a recommendation without a reason is refused');
 
   const other = buildSupervisorTools(system.supervisor.deps, { goal: 13, wakeId: 't' });
   const answer = await handleRequest(

@@ -268,6 +268,8 @@ export interface FeatureQuestion {
   prompt: string;
   options: string[] | null;
   recommend: string | null;
+  /** Why the asker recommends `recommend`, for the operator. → docs/spec/reaching-the-operator.md#a-card */
+  recommendWhy: string | null;
   reason: string;
   /** What the issue is and what the operator must do, as the asker said. → docs/spec/needs-you.md#what-an-author-must-say */
   situation: string | null;
@@ -304,6 +306,8 @@ export interface ModuleQuestion {
   prompt: string;
   options: string[] | null;
   recommend: string | null;
+  /** Why the asker recommends `recommend`, for the operator. → docs/spec/reaching-the-operator.md#a-card */
+  recommendWhy: string | null;
   reason: string;
   /** What the feature supervisor added when it passed the question up. */
   note: string | null;

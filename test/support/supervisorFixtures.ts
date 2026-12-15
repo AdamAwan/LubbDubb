@@ -170,6 +170,7 @@ function featureLine(now: number): FeatureSupervisorLine {
         prompt: 'Should a retried charge show as one line on the receipt, or two?',
         options: ['One line', 'Two lines'],
         recommend: 'One line',
+        recommendWhy: 'Support tickets this week ask why a retried charge shows twice.',
         reason: 'The story says nothing about receipts.',
         note: null,
         createdAt: new Date(now - 12 * 60_000).toISOString(),

@@ -5,7 +5,7 @@ import type { ColumnMigrations } from './migrate.js';
 // → docs/spec/feature-supervisor.md
 
 export const FEATURE_SUPERVISOR_COLUMNS: ColumnMigrations = {
-  feature_questions: { situation: 'TEXT', expected: 'TEXT', operator_only: 'INTEGER' },
+  feature_questions: { situation: 'TEXT', expected: 'TEXT', operator_only: 'INTEGER', recommend_why: 'TEXT' },
 };
 
 interface QuestionRow {
@@ -24,6 +24,7 @@ interface QuestionRow {
   situation: string | null;
   expected: string | null;
   operator_only: number | null;
+  recommend_why: string | null;
 }
 
 function questionFrom(row: QuestionRow): FeatureQuestion {
@@ -34,6 +35,7 @@ function questionFrom(row: QuestionRow): FeatureQuestion {
     prompt: row.prompt,
     options: row.options === null ? null : (JSON.parse(row.options) as string[]),
     recommend: row.recommend,
+    recommendWhy: row.recommend_why ?? null,
     reason: row.reason,
     situation: row.situation ?? null,
     expected: row.expected ?? null,
@@ -52,6 +54,7 @@ interface AskInput {
   prompt: string;
   options: string[] | null;
   recommend: string | null;
+  recommendWhy?: string | null;
   reason: string;
   situation?: string | null;
   expected?: string | null;
@@ -106,8 +109,8 @@ export class FeatureSupervisorStore {
   ask(input: AskInput): FeatureQuestion {
     const row = this.ctx
       .prep(
-        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, situation, expected, operator_only, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, situation, expected, operator_only, created_at, recommend_why)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.feature,
@@ -120,6 +123,7 @@ export class FeatureSupervisorStore {
         input.expected ?? null,
         input.operatorOnly === true ? 1 : null,
         this.ctx.now(),
+        input.recommendWhy ?? null,
       ) as QuestionRow;
     return questionFrom(row);
   }

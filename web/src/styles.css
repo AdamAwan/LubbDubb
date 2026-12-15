@@ -1711,6 +1711,12 @@ select:disabled {
   gap: 6px;
   margin: 8px 0;
 }
+.esc-recommend {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-fill);
+}
 .esc-quick .btn {
   max-width: 100%;
   white-space: normal;

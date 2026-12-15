@@ -50,6 +50,7 @@ function passQuestionUp(
     prompt: question.prompt,
     options: question.options,
     recommend: question.recommend,
+    recommendWhy: question.recommendWhy,
     reason: question.reason,
     note: note === undefined || note.trim() === '' ? null : note.trim(),
     gap: gap === null ? null : { label: gap.label, line: gap.line, source: gap.source ?? null },
@@ -88,6 +89,7 @@ export function askModule(
     prompt: string;
     options: string[] | null;
     recommend: string | null;
+    recommendWhy: string | null;
     reason: string;
     situation: string | null;
     expected: string | null;
@@ -99,13 +101,10 @@ export function askModule(
 }
 
 function cardPrompt(question: ModuleQuestion, module: string, note: string | undefined): string {
-  const options = question.options ?? undefined;
-  const lines = options?.map((o) => `- ${o}${o === question.recommend ? ' (recommended)' : ''}`) ?? [];
   const said = (who: string, text: string | null | undefined): string[] =>
     text === undefined || text === null || text.trim() === '' ? [] : ['', `From ${who}: ${text.trim()}`];
   return [
     question.prompt,
-    ...(lines.length > 0 ? ['', ...lines] : []),
     ...said(`the supervisor of feature #${question.feature}`, question.note),
     ...said(`the supervisor of module ${module}`, note),
   ].join('\n');
@@ -135,6 +134,7 @@ export function forwardModuleQuestion(
       module: key,
       ...(question.options === null ? {} : { options: question.options }),
       ...(question.recommend === null ? {} : { recommend: question.recommend }),
+      ...(question.recommendWhy === null ? {} : { recommendWhy: question.recommendWhy }),
       ...briefOf(question),
     },
   });

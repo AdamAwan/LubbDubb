@@ -133,7 +133,10 @@ function questionLines(questions: readonly FeatureQuestion[]): string[] {
   if (questions.length === 0) return ['- None open.'];
   return questions.map((q) => {
     const options = q.options === null ? '' : ` — options: ${q.options.join(' | ')}`;
-    const recommend = q.recommend === null ? '' : ` (it would choose ${q.recommend})`;
+    const recommend =
+      q.recommend === null
+        ? ''
+        : ` (it would choose ${q.recommend}${q.recommendWhy === null ? '' : `, because ${line(q.recommendWhy)}`})`;
     const only = q.operatorOnly ? ' Only the operator can settle it: pass it on with your note.' : '';
     return `- Question ${q.id} from #${q.goal}: ${line(q.prompt)}${options}${recommend}. Why it asks: ${line(q.reason)}${only}`;
   });

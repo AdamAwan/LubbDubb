@@ -239,7 +239,8 @@ it reaches them ([waiting questions](#waiting-questions)).
 
 Each feature and module card lists the questions still open on it (`WaitingQuestions`,
 `web/src/components/waitingQuestions.tsx`): who asked, the question and its options, the reason, the
-feature's note where one passed it up, how long ago it was asked, and when it is passed on
+recommended answer and why (the line **Recommended: _answer_ — _why_**, its button in the primary tone and
+marked `★`; [reaching-the-operator](reaching-the-operator.md#a-card)), the feature's note where one passed it up, how long ago it was asked, and when it is passed on
 (`passesOnAt`, its `createdAt` plus `QUESTION_WAIT_MS`). `FeatureSupervisorLine.questions` and
 `ModuleSupervisorLine.questions` carry them as `WaitingQuestion`s.
 

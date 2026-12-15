@@ -276,16 +276,35 @@ export function PlanOpen({
 }
 
 export function QuickAnswers({ card, onAnswer }: { card: Card; onAnswer: CardProps['onAnswer'] }): JSX.Element | null {
-  const { decidable, permission, questions, quick } = card;
+  const { decidable, permission, questions, quick, recommended } = card;
   if (decidable || permission || questions || quick.length === 0) return null;
+  const ordered = recommended ? [recommended.answer, ...quick.filter((q) => q !== recommended.answer)] : quick;
   return (
-    <div className="esc-quick">
-      {quick.map((q) => (
-        <AsyncButton key={q} size="small" usage={{ counted: 'escalation.send' }} onClick={() => onAnswer(q)}>
-          {q}
-        </AsyncButton>
-      ))}
-    </div>
+    <>
+      {recommended && (
+        <p className="esc-recommend">
+          <strong>Recommended: {recommended.answer}</strong>
+          {recommended.why && <> — {recommended.why}</>}
+        </p>
+      )}
+      <div className="esc-quick">
+        {ordered.map((q) => {
+          const isRecommended = q === recommended?.answer;
+          return (
+            <AsyncButton
+              key={q}
+              size="small"
+              tone={isRecommended ? 'primary' : undefined}
+              title={isRecommended ? `Recommended${recommended?.why ? ` — ${recommended.why}` : ''}` : undefined}
+              usage={{ counted: 'escalation.send' }}
+              onClick={() => onAnswer(q)}
+            >
+              {isRecommended ? `★ ${q}` : q}
+            </AsyncButton>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

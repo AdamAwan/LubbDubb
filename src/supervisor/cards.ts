@@ -26,6 +26,7 @@ interface CardInput {
   prompt: string;
   options?: string[];
   recommend?: string;
+  recommendWhy?: string;
   reason: string;
   /** What else waits on the answer; drawn on the card. → docs/spec/needs-you.md#what-an-author-must-say */
   blocking?: string;
@@ -45,8 +46,7 @@ function openCards(deps: Pick<SupervisorDeps, 'store'>, goal: number): Escalatio
 function cardPrompt(prompt: string, options: string[] | undefined, recommend: string | undefined): string {
   if (options === undefined || options.length === 0)
     return recommend === undefined ? prompt : `${prompt}\n\nRecommended: ${recommend}`;
-  const lines = options.map((o) => `- ${o}${o === recommend ? ' (recommended)' : ''}`);
-  return `${prompt}\n\n${lines.join('\n')}`;
+  return prompt;
 }
 
 function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | null {
@@ -86,6 +86,7 @@ export function raiseCard(
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),
+      ...(input.recommendWhy === undefined ? {} : { recommendWhy: oneLine(input.recommendWhy) }),
       whyYou: oneLine(input.reason),
       ...(input.blocking === undefined ? {} : { blocking: oneLine(input.blocking) }),
       ...(input.situation === undefined ? {} : { situation: input.situation }),
