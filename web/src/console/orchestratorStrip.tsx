@@ -7,6 +7,7 @@ import { BareButton } from '../components/button.js';
 import { aheadOf } from '../components/FeedRows.js';
 import { Ref } from '../components/refs.js';
 import { age, relTime } from '../components/util.js';
+import { wakeRefill } from '../view/wakeRefill.js';
 
 // → docs/spec/needs-you.md#the-orchestrator-strip
 
@@ -59,7 +60,7 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
   const last = cycleSummaries(view.state.decisions)[0] ?? null;
   const offers = waitingOffers(upcoming?.offered ?? []);
   const next = supervisor.timers[0] ?? null;
-  const { budget } = supervisor;
+  const refill = wakeRefill(supervisor.budget, view.now);
   return (
     <nav className="cn-card cn-ny-orc" aria-label="The orchestrator">
       <span className="cn-ny-orc-head">
@@ -87,9 +88,14 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
         {offers.length}
         <small>{since(offers[0]?.since ?? null, view.now)}</small>
       </Cell>
-      <Cell label="Wake budget" to="cycles" actions={actions} title="Supervisor wakes this hour, across the fleet">
-        {`${budget.fleetWakesThisHour}/${budget.fleetWakesPerHour}`}
-        <small> this hour</small>
+      <Cell
+        label="Wake budget"
+        to="cycles"
+        actions={actions}
+        title="Supervisor wakes left, across the fleet, and when the next one comes back"
+      >
+        {`${refill.left}/${refill.perHour}`}
+        <small>{refill.nextInMin === null ? ' left' : ` left · +1 in ${refill.nextInMin}m`}</small>
       </Cell>
       <Cell label="Next look" to="cycles" actions={actions} title="The next supervisor timer due">
         {next === null ? 'none set' : aheadOf(next.dueAt, view.now)}

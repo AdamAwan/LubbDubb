@@ -4,6 +4,7 @@ import type { FeatureQuestion, GoalEvidence, ModuleQuestion, Supervisor, Supervi
 import { FLEET_GOAL, isIssueKey, isReserved } from '../supervisor/fleet.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { QUESTION_WAIT_MS } from '../supervisor/feature/features.js';
+import { budgetWindow, fleetWakesBack } from '../supervisor/wakeBudget.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
 import { localQueueEntryView, type LocalCaptureFiles } from './routes/localQueue.js';
@@ -33,13 +34,7 @@ const GOAL_WAKES = 50;
 
 const SECTION_TIMERS = 20;
 
-const HOUR_MS = 3_600_000;
-
-function hourAgo(): string {
-  return new Date(Date.now() - HOUR_MS).toISOString();
-}
-
-function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
+function supervisorLine(store: Store, supervisor: Supervisor, since: string): SupervisorLine {
   const timers = store.supervisor.pendingTimers(supervisor.goal);
   return {
     goal: supervisor.goal,
@@ -50,7 +45,7 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
     failedWakes: supervisor.failedWakes,
     nextTimerAt: timers[0]?.dueAt ?? null,
     pendingPicks: store.supervisor.countPendingPicks(supervisor.goal),
-    wakesThisHour: store.supervisor.countWakesSince(supervisor.goal, hourAgo()),
+    wakesThisHour: store.supervisor.countWakesSince(supervisor.goal, since),
     queuedEvents: store.supervisor.countUndeliveredEvents(supervisor.goal),
     lastWord: store.supervisor.lastWord(supervisor.goal, isReserved(supervisor.goal)),
   };
@@ -80,9 +75,9 @@ function inNoModule(store: Store, config: ModuleConfig, feature: number | null):
   return store.modules.moduleOf(feature)?.module === null;
 }
 
-function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): GoalSupervisorLine {
+function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor, since: string): GoalSupervisorLine {
   const feature = store.features.featureOf(supervisor.goal)?.feature ?? null;
-  return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
+  return { ...supervisorLine(store, supervisor, since), noModule: inNoModule(store, config, feature) };
 }
 
 /** → docs/spec/module-supervisor.md#a-goal-with-no-feature */
@@ -94,19 +89,19 @@ function placedGoals(store: Store, config: ModuleConfig): PlacedGoal[] {
   return store.modules.placedGoals().filter((p) => !parented.has(p.goal));
 }
 
-function fleetLine(store: Store): SupervisorLine | null {
+function fleetLine(store: Store, since: string): SupervisorLine | null {
   const fleet = store.supervisor.get(FLEET_GOAL);
-  return fleet === null ? null : supervisorLine(store, fleet);
+  return fleet === null ? null : supervisorLine(store, fleet, since);
 }
 
 /** Every live feature supervisor, its notes and goals, read only. → docs/spec/feature-supervisor.md#in-the-cockpit */
-function featureLines(store: Store, config: ModuleConfig): FeatureSupervisorLine[] {
+function featureLines(store: Store, config: ModuleConfig, since: string): FeatureSupervisorLine[] {
   const issues = store.world.getWorldBaseline()?.issues ?? [];
   return store.supervisor
     .list()
     .filter((s) => store.features.isFeature(s.goal))
     .map((s) => ({
-      ...supervisorLine(store, s),
+      ...supervisorLine(store, s, since),
       title: issues.find((i) => i.number === s.goal)?.title ?? null,
       noModule: inNoModule(store, config, s.goal),
       notes: s.notes,
@@ -120,13 +115,13 @@ function featureLines(store: Store, config: ModuleConfig): FeatureSupervisorLine
 }
 
 /** Every module supervisor born, its notes and features, read only. → docs/spec/module-supervisor.md#in-the-cockpit */
-function moduleLines(store: Store): ModuleSupervisorLine[] {
+function moduleLines(store: Store, since: string): ModuleSupervisorLine[] {
   return store.modules.list().flatMap((module) => {
     const row = store.supervisor.get(moduleKey(module.id));
     if (row === null) return [];
     return [
       {
-        ...supervisorLine(store, row),
+        ...supervisorLine(store, row, since),
         name: module.name,
         doc: module.doc,
         notes: row.notes,
@@ -144,21 +139,25 @@ function moduleLines(store: Store): ModuleSupervisorLine[] {
 export function supervisorSection(store: Store, config: ModuleConfig): SupervisorSection {
   const { maxWakes, wakesPerHour, fleetWakesPerHour, featureWakesPerHour, moduleWakesPerHour, turnsPerSession } =
     config.supervisor;
+  const counted = budgetWindow(store, Date.now());
+  const back = fleetWakesBack(store, counted.since);
   return {
     feed: store.supervisor.listFeed({ limit: SECTION_FEED_ROWS }),
     supervisors: store.supervisor
       .list()
       .filter((s) => isIssueKey(s.goal) && !store.features.isFeature(s.goal))
-      .map((s) => goalLine(store, config, s)),
-    fleet: fleetLine(store),
-    features: featureLines(store, config),
-    modules: moduleLines(store),
+      .map((s) => goalLine(store, config, s, counted.since)),
+    fleet: fleetLine(store, counted.since),
+    features: featureLines(store, config, counted.since),
+    modules: moduleLines(store, counted.since),
     placedGoals: placedGoals(store, config),
     budget: {
       maxWakes,
       wakesPerHour,
       fleetWakesPerHour,
-      fleetWakesThisHour: store.supervisor.countWakesSince(null, hourAgo()),
+      fleetWakesThisHour: back.length,
+      fleetWakesBack: back,
+      resetAt: counted.resetAt,
       featureWakesPerHour,
       moduleWakesPerHour,
       turnsPerSession,
@@ -199,7 +198,7 @@ export function supervisorGoal(
   const supervisor = store.supervisor.get(goal);
   return {
     goal,
-    line: supervisor === null ? null : supervisorLine(store, supervisor),
+    line: supervisor === null ? null : supervisorLine(store, supervisor, budgetWindow(store, Date.now()).since),
     picks: store.supervisor.pendingPicks(goal),
     timers: store.supervisor.pendingTimers(goal),
     proofPlan: store.supervisor.newestProofPlan(goal),

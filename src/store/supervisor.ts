@@ -235,17 +235,23 @@ export class SupervisorStore {
 
   /** Wakes that never launched a turn are not counted. */
   countWakesSince(goal: number | null, sinceIso: string): number {
+    return this.countedWakeStarts(goal, sinceIso).length;
+  }
+
+  /** When each wake the budget counts started, oldest first; one that never launched a turn is not counted. */
+  countedWakeStarts(goal: number | null, sinceIso: string): string[] {
     const launched = `(outcome IS NULL OR outcome NOT IN ('unlaunched', 'unauthenticated'))`;
-    const row = (
-      goal === null
-        ? this.ctx
-            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE started_at >= ? AND ${launched}`)
-            .get(sinceIso)
-        : this.ctx
-            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ? AND ${launched}`)
-            .get(goal, sinceIso)
-    ) as { n: number };
-    return row.n;
+    const sql = `SELECT started_at FROM supervisor_wakes WHERE ${goal === null ? '' : 'goal = @goal AND '}started_at >= @since AND ${launched} ORDER BY started_at`;
+    return (this.ctx.prep(sql).all({ goal, since: sinceIso }) as { started_at: string }[]).map((r) => r.started_at);
+  }
+
+  /** The operator gives every spent wake back. → docs/spec/supervisor.md#budget */
+  resetWakeBudget(at: string): void {
+    this.ctx.prep(`INSERT OR REPLACE INTO supervisor_budget_resets (id, at) VALUES (1, ?)`).run(at);
+  }
+
+  lastWakeBudgetReset(): string | null {
+    return (this.ctx.prep(`SELECT MAX(at) AS at FROM supervisor_budget_resets`).get() as { at: string | null }).at;
   }
 
   /** False, writing nothing, when an event with this dedupe key already exists. */

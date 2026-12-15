@@ -61,6 +61,7 @@ export interface CockpitActions {
   refresh(): Promise<void>;
   pulse(): Promise<void>;
   clearErrors(): Promise<void>;
+  resetWakeBudget(): Promise<void>;
 
   select(agentId: string | null): void;
 

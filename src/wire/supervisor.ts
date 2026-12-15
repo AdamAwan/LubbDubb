@@ -102,9 +102,19 @@ interface SupervisorBudget {
   wakesPerHour: number;
   fleetWakesPerHour: number;
   fleetWakesThisHour: number;
+  /** When each wake counted in `fleetWakesThisHour` comes back, soonest first. */
+  fleetWakesBack: string[];
+  /** The operator's last reset of the budget, while it is inside the hour; null otherwise. */
+  resetAt: string | null;
   featureWakesPerHour: number;
   moduleWakesPerHour: number;
   turnsPerSession: number;
+}
+
+/** `POST /api/supervisor/budget/reset`: when, and how many of the fleet's wakes it freed. → docs/spec/supervisor.md#budget */
+export interface WakeBudgetResetPayload {
+  resetAt: string;
+  freed: number;
 }
 
 /** The `supervisor` section of the state snapshot. */

@@ -58,6 +58,12 @@ CREATE TABLE IF NOT EXISTS supervisor_wakes (
 CREATE INDEX IF NOT EXISTS supervisor_wakes_goal ON supervisor_wakes (goal, started_at);
 CREATE INDEX IF NOT EXISTS supervisor_wakes_started ON supervisor_wakes (started_at);
 
+-- The operator's last reset of the wake budget: no wake before it counts. One row. → docs/spec/supervisor.md#budget
+CREATE TABLE IF NOT EXISTS supervisor_budget_resets (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  at TEXT NOT NULL
+);
+
 -- What a supervisor chose, standing until it is executed or dropped. → docs/spec/moves.md#picks
 CREATE TABLE IF NOT EXISTS supervisor_picks (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

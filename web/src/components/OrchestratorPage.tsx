@@ -14,6 +14,7 @@ import {
   type WakeQueueState,
 } from '../view/orchestrator.js';
 import { plural } from '../view/plural.js';
+import { WakeBudgetCard, wakesLeft } from './WakeBudgetCard.js';
 import { BareButton } from './button.js';
 import { Segmented, SupervisorLinks } from './segmented.js';
 import { TraceView } from './TraceView.js';
@@ -97,12 +98,7 @@ function Readings({ view }: { view: CockpitView }): JSX.Element {
         sub={`of ${budget.maxWakes} at once`}
         share={tally.waking / Math.max(1, budget.maxWakes)}
       />
-      <Reading
-        label="Supervisor wakes this hour"
-        value={budget.fleetWakesThisHour}
-        sub={`of ${budget.fleetWakesPerHour}`}
-        share={budget.fleetWakesThisHour / Math.max(1, budget.fleetWakesPerHour)}
-      />
+      <Reading label="Supervisor wakes left" {...wakesLeft(budget, view.now)} />
       <Reading label="Picks waiting to run" value={picks} sub={picks === 1 ? 'pick' : 'picks'} />
       <Reading
         label="Offered, not picked"
@@ -511,6 +507,7 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
       blurb="What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and what each supervisor is doing."
     >
       <Readings view={view} />
+      <WakeBudgetCard budget={view.state.supervisor.budget} now={view.now} actions={actions} />
       <div className="orc-body">
         <SupervisorTreeNav view={view} actions={actions} />
         <div className="orc-main">
