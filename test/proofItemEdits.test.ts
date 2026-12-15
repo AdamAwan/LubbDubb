@@ -138,6 +138,13 @@ test('a newer accepted plan, however written, ends the read of an item it reword
     await b.tick();
     assert.equal(b.sys.store.reads.getStanding(old.id)?.status, 'ended');
     assert.match(b.sys.store.reads.getStanding(old.id)?.endedWhy ?? '', /dropped from proof plan v3/);
+
+    const v4 = b.sys.store.supervisor.writeProofPlan({ goal: GOAL, items: [WATCH, BY_HAND], doneWhen: 'a week clean' });
+    b.sys.store.supervisor.setProofPlanStatus(GOAL, v4.version, 'accepted', null);
+    await b.tick();
+    const back = b.sys.store.reads.proofReadOf(GOAL, WATCH.id)!;
+    assert.notEqual(back.id, old.id, 'an item a later plan restores is read again');
+    assert.equal(back.status, 'active');
   } finally {
     b.close();
   }

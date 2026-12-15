@@ -71,7 +71,8 @@ function itemSpec(deps: Deps, item: ProofItem): ScriptRead | null {
 /**
  * Sets up a standing read for every `watch` item of an accepted proof plan that names a check script,
  * once the goal's watch has started and until its limit. Each is set up once per goal, item and spec: one
- * its owner stopped is not set up again, and one a newer plan reads differently, or dropped, is ended.
+ * its owner stopped is not set up again until a newer plan words the item differently, and one a newer
+ * plan rewords or drops is ended.
  */
 export function setUpProofReads(deps: Deps, now: Date): void {
   const { store } = deps;
@@ -107,10 +108,17 @@ export function setUpProofReads(deps: Deps, now: Date): void {
 function specToSetUp(deps: Deps, goal: number, item: ProofItem, version: number): ScriptRead | null {
   const spec = itemSpec(deps, item);
   const held = deps.store.reads.proofReadOf(goal, item.id);
-  if (held === null) return spec;
+  if (held === null || endedForPlan(held)) return spec;
   if (JSON.stringify(held.spec) === JSON.stringify(spec)) return null;
   deps.store.reads.endStanding(held.id, 'ended', `superseded by proof plan v${String(version)}`);
   return spec;
+}
+
+const PLAN_ENDED = /^(superseded by|dropped from) proof plan v/;
+
+/** A read the harness itself ended for a plan's wording, not one its owner stopped or that ran out. */
+function endedForPlan(read: StandingRead): boolean {
+  return read.status === 'ended' && PLAN_ENDED.test(read.endedWhy ?? '');
 }
 
 /** An active proof read whose item the newest accepted plan no longer carries reads nothing it asks. */
