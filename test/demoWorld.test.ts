@@ -32,6 +32,7 @@ const PAGE_READS = [
   '/api/work',
   '/api/bot-prs',
   '/api/handled',
+  '/api/search?q=checkout',
   '/api/app-errors',
   '/api/features',
   '/api/pets/catalogue',

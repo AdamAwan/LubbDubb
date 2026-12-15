@@ -7,6 +7,7 @@ import { HatchModal } from './components/HatchModal.js';
 import { RetroModal } from './components/RetroModal.js';
 import { ScratchpadModal } from './components/ScratchpadModal.js';
 import { RefLinks } from './components/refs.js';
+import { Search } from './components/SearchModal.js';
 import { hasPrPage } from './view/prPage.js';
 import { goalIssue, standsFor } from './view/goalRefs.js';
 import type { CockpitView } from './view/viewModel.js';
@@ -77,6 +78,7 @@ export function App() {
             onClose={() => status.actions.viewScratchpad(null)}
           />
         )}
+        <Search view={status.view} actions={status.actions} />
       </ListenRouteProvider>
     </RefLinks>
   );

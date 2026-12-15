@@ -47,6 +47,13 @@ export class ScratchStore {
     return rows.map(rowToScratchEntry);
   }
 
+  listAllScratchEntries(): ScratchEntry[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM scratch_entries ORDER BY created_at ASC, rowid ASC`)
+      .all() as ScratchEntryRow[];
+    return rows.map(rowToScratchEntry);
+  }
+
   /** How many notes each pad holds under `topic`. */
   countTopicByPad(topic: string): Map<string, number> {
     const rows = this.ctx
@@ -132,6 +139,11 @@ export class ScratchStore {
     const row = this.ctx.prep(`SELECT * FROM retrospectives WHERE origin_ref=?`).get(originRef) as
       RetrospectiveRow | undefined;
     return row ? rowToRetrospective(row) : null;
+  }
+
+  listRetrospectives(): Retrospective[] {
+    const rows = this.ctx.prep(`SELECT * FROM retrospectives ORDER BY created_at ASC`).all() as RetrospectiveRow[];
+    return rows.map(rowToRetrospective);
   }
 
   /**

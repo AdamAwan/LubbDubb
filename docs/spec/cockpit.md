@@ -470,6 +470,7 @@ once.
 | `goal`                                                   | the open goal page, as `issue:<n>`. It outranks `tab`, which it is drawn over and which the crumb's first rung names                                                                                                                                                                      |
 | `pr`                                                     | the open [pull request page](#the-pull-request-page), by number. It outranks `goal`; a value that is not a positive integer is nowhere                                                                                                                                                    |
 | `popen`                                                  | the pull request open in the PRs tab's step modal, by number → [pull-requests](pull-requests.md#the-pull-request-modal)                                                                                                                                                                   |
+| `find`                                                   | the text in the [search box](search.md#the-box); present and empty is the box open with nothing typed, absent is shut                                                                                                                                                                     |
 | `panel`                                                  | `faults` / `launch` / `build` / `localRun` / `tenants` / `setup` / `record` / `roadmap` / `environments`                                                                                                                                                                                  |
 | `ask`                                                    | the queue row a `{ ask }` panel is showing                                                                                                                                                                                                                                                |
 | `agent`                                                  | the open drawer's agent                                                                                                                                                                                                                                                                   |
@@ -3571,7 +3572,7 @@ The bar's tabs are [feed](feed.md#navigation)'s list, and how the bar fits one l
 [look](look.md#the-top-bar).
 
 The strip carries, left to right, the ident (with [the listen mark](#the-listen-mark) under its wordmark), the
-nav, the fleet gauge, the [Usage](#the-usage-chip) gauge, a **paw** that opens the
+nav, the fleet gauge, the [search box](search.md#the-box)'s button, the [Usage](#the-usage-chip) gauge, a **paw** that opens the
 [Pets page](pets.md#the-pets-page) where pets are on, and a **menu** holding the ways-in that are not
 gauges (`menuEntries`, `web/src/console/topBarReadings.ts`): **Orchestrator**, **Faults**,
 [**Build**](#the-build-gauge), [**Env**](#the-environments-gauge), **Tenant**

@@ -210,6 +210,8 @@ export interface CockpitActions {
   setSupervisorView(view: SupervisorView, session?: string | null): void;
   /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
   setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
+  /** The search box, holding this text, or null to shut it. → docs/spec/search.md#the-box */
+  openSearch(text: string | null): void;
   /** Needs you, with this ask in front and open. */
   openAsk(id: string): void;
   /** The PRs tab with this pull request open in its modal, or the modal closed. */

@@ -6,6 +6,7 @@ import type {
   ProofItem,
   ProofPlan,
   ProofPlanStatus,
+  ReviewDecision,
   Supervisor,
   SupervisorEvent,
   SupervisorEventKind,
@@ -222,3 +223,23 @@ export const LAST_WORD_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided
 export const LAST_WORD_SQL = LAST_WORD_KINDS.map((k) => `'${k}'`).join(', ');
 
 export const RESERVED_ROWS_SQL = `goal IS NULL AND wake_id IN (SELECT wake_id FROM supervisor_wakes WHERE goal = ?)`;
+
+export interface ReviewDecisionRow {
+  id: number;
+  goal: number;
+  decisions: string;
+  covers: string;
+  reason: string;
+  decided_at: string;
+}
+
+export function reviewDecisionFrom(row: ReviewDecisionRow): ReviewDecision {
+  return {
+    id: row.id,
+    goal: row.goal,
+    decisions: row.decisions,
+    covers: JSON.parse(row.covers) as string[],
+    reason: row.reason,
+    decidedAt: row.decided_at,
+  };
+}

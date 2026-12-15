@@ -1,5 +1,6 @@
 import { isContainerIssue } from '../issueRelations.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
+import { branchIssue } from '../pr/prIssue.js';
 import type { DispatchContext } from './dispatcher.js';
 
 // → docs/spec/moves.md#the-menu
@@ -54,8 +55,8 @@ function goalOfPr(ctx: Pick<DispatchContext, 'world' | 'plans' | 'planParts'>, p
   const linked = ctx.world.issues.find((i) => i.linkedPrNumber === prNumber);
   if (linked !== undefined) return issueOriginRef('root', linked.number);
   const pr = [...ctx.world.pullRequests, ...(ctx.world.closedPullRequests ?? [])].find((p) => p.number === prNumber);
-  const branch = /^issue\/(\d+)(?:\/|$)/.exec(pr?.branch ?? '');
-  return branch?.[1] === undefined ? null : issueOriginRef('root', Number(branch[1]));
+  const number = pr === undefined ? null : branchIssue(pr.branch);
+  return number === null ? null : issueOriginRef('root', number);
 }
 
 /** The goal an act is for, or null for an act that is no goal's and passes through. */

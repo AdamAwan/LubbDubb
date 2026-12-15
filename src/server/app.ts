@@ -48,6 +48,7 @@ import { register as registerReadings } from './routes/readings.js';
 import { register as registerRemoteValidation } from './routes/remoteValidation.js';
 import { register as registerAppErrors } from './routes/appErrors.js';
 import { register as registerBotPrs } from './routes/botPrs.js';
+import { register as registerSearch } from './routes/search.js';
 import { register as registerSetup } from './routes/setup.js';
 import { register as registerSchedules } from './routes/schedules.js';
 import { register as registerSupervisor } from './routes/supervisor.js';
@@ -98,6 +99,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerReadings,
   registerRemoteValidation,
   registerSchedules,
+  registerSearch,
   registerSetup,
   registerStacks,
   registerSupervisor,

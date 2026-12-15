@@ -350,6 +350,11 @@ _after_ value again and reopens it. Either is a **400** when the row is already 
 write fails, and changes nothing. All three broadcast `world:changed`. The snapshot's `handledOpen` is
 the count of open rows, which the rail draws.
 
+### `GET /api/search?q=`
+
+Every stored record a number or some words match, grouped by goal. Rate limited.
+→ [search](search.md#the-route).
+
 ### `POST /api/listen/send`
 
 Hands one item to the Claude chat running `/lubbdubb:listen` ([needs-you](needs-you.md#the-wait)). The body

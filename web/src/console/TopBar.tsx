@@ -297,6 +297,16 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
       </div>
 
       <div className="cn-reads">
+        <BareButton
+          usage="search.expand"
+          className="cn-read cn-act cn-find"
+          onClick={() => actions.openSearch('')}
+          title="Search tickets, pull requests and everything recorded about them (Ctrl+K)"
+        >
+          <Icon name="search" size={13} />
+          <span>Search</span>
+          <kbd>Ctrl K</kbd>
+        </BareButton>
         <div className="cn-read cn-pill">
           <Usage view={view} actions={actions} />
         </div>

@@ -1,7 +1,8 @@
 import type { Issue, PullRequest } from '../wire.js';
 import type { AskDestination } from './askRow.js';
 import type { AskInputs } from './queue.js';
-import { issueOriginNumber } from '../issueOrigins.js';
+import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
+import { branchIssue } from '../pr/prIssue.js';
 import { standsFor } from '../primitives.js';
 
 // → docs/spec/cockpit.md#a-row-is-one-factual-line
@@ -21,11 +22,6 @@ function closedPrs(state: PrGoalInputs): PullRequest[] {
   return [...byNumber.values()];
 }
 
-function branchGoal(branch: string): string | null {
-  const m = /^issue\/(\d+)(?:\/|$)/.exec(branch);
-  return m ? `issue:${m[1]}` : null;
-}
-
 export function goalOfPr(state: PrGoalInputs, prNumber: number): string | null {
   const part = (state.planParts ?? []).find((p) => p.prNumber === prNumber);
   const plan = part ? (state.plans ?? []).find((pl) => pl.id === part.planId) : undefined;
@@ -35,7 +31,8 @@ export function goalOfPr(state: PrGoalInputs, prNumber: number): string | null {
   if (linked) return `issue:${linked.number}`;
 
   const pr = [...state.world.pullRequests, ...closedPrs(state)].find((p) => p.number === prNumber);
-  return pr ? branchGoal(pr.branch) : null;
+  const number = pr === undefined ? null : branchIssue(pr.branch);
+  return number === null ? null : issueOriginRef('root', number);
 }
 
 /** The goal's issue, off the world or, once it has left the world, the retained runs. */

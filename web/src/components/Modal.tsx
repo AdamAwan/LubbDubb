@@ -70,7 +70,7 @@ export function Modal({
   );
 }
 
-type ModalFace = 'modal' | 'drawer' | 'panel' | 'hatch' | 'prompt';
+type ModalFace = 'modal' | 'drawer' | 'panel' | 'hatch' | 'prompt' | 'search';
 
 const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'div' | 'section' }> = {
   modal: { backdrop: 'plan-modal-backdrop', surface: 'plan-modal', element: 'div' },
@@ -78,6 +78,7 @@ const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'di
   panel: { backdrop: 'cn-backdrop', surface: 'cn-panel', element: 'section' },
   hatch: { backdrop: 'cn-backdrop', surface: 'cn-hatch', element: 'div' },
   prompt: { backdrop: 'prompt-backdrop', surface: 'prompt-modal', element: 'div' },
+  search: { backdrop: 'search-backdrop', surface: 'search-modal', element: 'div' },
 };
 
 const OPEN: Array<{ close: () => void }> = [];

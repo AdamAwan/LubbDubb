@@ -85,6 +85,7 @@ test('each face draws its own pair of classes', () => {
     ['panel', 'cn-backdrop', 'cn-panel'],
     ['hatch', 'cn-backdrop', 'cn-hatch'],
     ['prompt', 'prompt-backdrop', 'prompt-modal'],
+    ['search', 'search-backdrop', 'search-modal'],
   ] as const;
   for (const [face, backdrop, surface] of faces) {
     const html = renderToStaticMarkup(createElement(Modal, { face, closeUsage: 'plan.close', onClose: () => {} }));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { leavesPanel, NOWHERE, placeQuery, readPlace, type Place } from './place.js';
+import { leavesPanel, leavesSearch, NOWHERE, placeQuery, readPlace, retypesSearch, type Place } from './place.js';
 import type { UsageArrival } from '../types.js';
 
 // → docs/spec/cockpit.md#the-address-bar
@@ -30,7 +30,8 @@ export function useNavigation(): { place: Place; go: Go; arrival: UsageArrival }
   }, []);
 
   const go = useCallback<Go>((patch) => {
-    const next = { ...pending.current, ...leavesPanel(typeof patch === 'function' ? patch(pending.current) : patch) };
+    const moved = typeof patch === 'function' ? patch(pending.current) : patch;
+    const next = { ...pending.current, ...leavesSearch(pending.current, leavesPanel(moved)) };
     pending.current = next;
     setPlace(next);
     setArrival('linked');
@@ -40,7 +41,8 @@ export function useNavigation(): { place: Place; go: Go; arrival: UsageArrival }
       scheduled.current = false;
       const query = placeQuery(pending.current);
       if (query === location.search) return;
-      history.pushState(null, '', location.pathname + query);
+      const retyped = retypesSearch(readPlace(location.search), pending.current);
+      history[retyped ? 'replaceState' : 'pushState'](null, '', location.pathname + query);
     });
   }, []);
 
