@@ -186,7 +186,7 @@ test('the Watch tab copies an overview grouped by what it wants, with links and 
   const goal = (n: number, over: Partial<WatchGoal>): WatchGoal => ({
     goal: n,
     feature: null,
-    status: 'active',
+    status: 'idle',
     watchStartedAt: null,
     watchLimitAt: null,
     mergedAt: null,

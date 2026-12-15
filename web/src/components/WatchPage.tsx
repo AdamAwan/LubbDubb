@@ -8,7 +8,7 @@ import type { CockpitView } from '../view/viewModel.js';
 import { Button } from './button.js';
 import { Page } from './Page.js';
 import { Ref } from './refs.js';
-import { copyText, relTime } from './util.js';
+import { absDate, copyRich, relTime } from './util.js';
 
 // → docs/spec/post-merge.md
 
@@ -170,10 +170,11 @@ function ShareButton({ summary }: { summary: () => WatchSummary }): JSX.Element 
     <Button
       size="small"
       ghost
-      usage="watch-tab.share"
+      usage="watch-tab.copy"
       title="Copy an overview of the watch to paste into Teams or Slack"
       onClick={() => {
-        void copySummary(summary()).then(
+        const { text, html } = summary();
+        void copyRich(text, html).then(
           () => setSaid('Copied'),
           () => setSaid('Could not copy'),
         );
@@ -184,29 +185,15 @@ function ShareButton({ summary }: { summary: () => WatchSummary }): JSX.Element 
   );
 }
 
-async function copySummary({ text, html }: WatchSummary): Promise<void> {
-  if (typeof ClipboardItem === 'undefined' || navigator.clipboard?.write === undefined) return copyText(text);
-  try {
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        'text/plain': new Blob([text], { type: 'text/plain' }),
-        'text/html': new Blob([html], { type: 'text/html' }),
-      }),
-    ]);
-  } catch {
-    await copyText(text);
-  }
-}
-
 interface WatchSummary {
   text: string;
   html: string;
 }
 
-const SHARE_GROUPS: { group: Row['group']; heading: string }[] = [
-  { group: 'wants', heading: 'Needs a decision' },
-  { group: 'watching', heading: 'Watching' },
-  { group: 'waiting', heading: 'Not arrived yet' },
+const SHARE_GROUPS: { group: Row['group']; heading: string; tally: string }[] = [
+  { group: 'wants', heading: 'Needs a decision', tally: 'need a decision' },
+  { group: 'watching', heading: 'Watching', tally: 'watching' },
+  { group: 'waiting', heading: 'Not arrived yet', tally: 'not arrived' },
 ];
 
 const ICON: Record<Tone, string> = { green: '✅', red: '❌', amber: '⚠️', blue: '👀', grey: '⏳' };
@@ -216,17 +203,16 @@ export function watchSummary(
   refUrls: Readonly<Record<string, string>>,
   now: number,
 ): WatchSummary {
-  const date = new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const count = (g: Row['group']): number => rows.filter((r) => r.group === g).length;
-  const tally = `${count('wants')} need a decision · ${count('watching')} watching · ${count('waiting')} not arrived`;
+  const date = absDate(new Date(now).toISOString());
+  const groups = SHARE_GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => r.group === g.group) }));
+  const tally = groups.map((g) => `${g.rows.length} ${g.tally}`).join(' · ');
   const text: string[] = [`Released work — ${date}`, tally];
   const html: string[] = [`<p><b>Released work — ${esc(date)}</b><br>${esc(tally)}</p>`];
   if (rows.length === 0) {
     text.push('', 'Nothing released is being watched.');
     html.push('<p>Nothing released is being watched.</p>');
   }
-  for (const { group, heading } of SHARE_GROUPS) {
-    const these = rows.filter((r) => r.group === group);
+  for (const { heading, rows: these } of groups) {
     if (these.length === 0) continue;
     text.push('', heading.toUpperCase());
     html.push(`<p><b>${esc(heading)}</b></p><ul>`);

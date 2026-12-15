@@ -50,7 +50,7 @@ export const VERBS_BY_SUBJECT = {
   retro: ['view', 'close'],
   scratchpad: ['view', 'edit', 'close'],
   insights: ['view', 'expand', 'create', 'accept', 'reject', 'send', 'close'],
-  'watch-tab': ['view', 'filter'],
+  'watch-tab': ['view', 'filter', 'copy'],
   'local-tab': ['view'],
   config: [
     'view',
@@ -228,7 +228,7 @@ const EVENT_SOURCE = {
   'watch-tab.view': 'ui',
   'local-tab.view': 'ui',
   'watch-tab.filter': 'ui',
-  'watch-tab.share': 'ui',
+  'watch-tab.copy': 'ui',
   'insights.expand': 'ui',
   'insights.accept': 'record',
   'insights.reject': 'record',
