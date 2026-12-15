@@ -5,6 +5,7 @@ import type { WaitingQuestion } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { ButtonRow } from './button.js';
 import { aheadOf } from './FeedRows.js';
+import { RecommendedLine, recommendedFirst } from './recommended.js';
 import { Ref } from './refs.js';
 import { age } from './util.js';
 
@@ -42,6 +43,7 @@ function WaitingRow({
   const [answer, setAnswer] = useState(question.recommend ?? '');
   const [refusal, setRefusal] = useState<string | null>(null);
   const send = (text: string) => api.answerWaitingQuestion(bossKey, question.id, text);
+  const recommended = question.recommend === null ? null : { answer: question.recommend, why: question.recommendWhy };
   return (
     <li className="orc-word">
       <p>
@@ -56,24 +58,19 @@ function WaitingRow({
           From <Ref to={`issue:${question.feature}`} />: {question.note}
         </p>
       )}
-      {question.recommend !== null && (
-        <p className="sf-faint">
-          <strong>Recommended: {question.recommend}</strong>
-          {question.recommendWhy !== null && <> — {question.recommendWhy}</>}
-        </p>
-      )}
+      {recommended && <RecommendedLine recommended={recommended} />}
       {question.options !== null && (
         <ButtonRow>
-          {question.options.map((option) => (
+          {recommendedFirst(question.options, recommended).map(({ option, tone, label }) => (
             <AsyncButton
               key={option}
               size="small"
-              tone={option === question.recommend ? 'primary' : undefined}
+              tone={tone}
               usage="orchestrator.accept"
               onRefused={setRefusal}
               onClick={() => send(option)}
             >
-              {option === question.recommend ? `★ ${option}` : option}
+              {label}
             </AsyncButton>
           ))}
         </ButtonRow>

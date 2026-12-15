@@ -24,9 +24,6 @@ export const askOperatorSchema = z.object({
   recommend_why: z
     .string()
     .trim()
-    .min(1)
-    .max(300)
-    .refine((s) => !s.includes('\n'), 'recommend_why must be one line')
     .optional()
     .describe(
       'Required with recommend. One line, written for the operator, saying why you would choose it. The card ' +
@@ -72,16 +69,20 @@ export const askOperatorSchema = z.object({
 type Ask = z.output<typeof askOperatorSchema>;
 
 export function askFrameError(ask: Ask): string | null {
-  if (ask.recommend !== undefined && ask.recommend_why === undefined)
+  if (ask.recommend !== undefined && ask.options !== undefined && !ask.options.includes(ask.recommend))
+    return `recommend "${ask.recommend}" is not one of the options`;
+  if (ask.recommend !== undefined && !ask.recommend_why)
     return 'recommend needs recommend_why: one line telling the operator why you would choose it';
-  return frameLineError('reason', ask.reason, true) ?? frameLineError('blocking', ask.blocking ?? '', false);
+  return (
+    frameLineError('reason', ask.reason, true) ??
+    frameLineError('blocking', ask.blocking ?? '', false) ??
+    frameLineError('recommend_why', ask.recommend_why ?? '', false)
+  );
 }
 
 /** A goal under a live feature supervisor asks it first; only what it cannot answer reaches the operator. */
 function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): ToolCallResult {
   const { deps, caller } = ctx;
-  if (ask.recommend !== undefined && ask.options !== undefined && !ask.options.includes(ask.recommend))
-    return refuse(ctx, 'ask_operator', `recommend "${ask.recommend}" is not one of the options`);
   const full = cardLimitRefusal(deps, caller.goal);
   if (full !== null) return refuse(ctx, 'ask_operator', full);
   const question = deps.store.features.ask({

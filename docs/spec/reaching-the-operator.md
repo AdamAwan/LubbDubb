@@ -51,11 +51,12 @@ the goal, since its context's `originRef` is the goal's root origin.
   trust it or work the reason out again; with one they can check it in a glance. It travels with the
   question when a feature or module passes it on (`recommend_why` on `feature_questions` and
   `module_questions`), and the passing supervisor's wake reads it beside the pick.
-- The prompt is the supervisor's alone. With options, they are not repeated in it: the buttons are
-  the list. With no options, a recommendation is appended as `Recommended: <answer>`.
+- The prompt is the supervisor's alone: the options and the recommendation travel in the context, not
+  in its text, so the cockpit draws each once.
 - The cockpit draws the recommendation as a line above the buttons, **Recommended: _answer_ — _why_**,
-  and the recommended button first, in the primary tone and marked `★` (`QuickAnswers`,
-  `web/src/components/EscalationParts.tsx`). A card from before `recommend_why` draws the line
+  even on a card with no options, and the recommended button first, in the primary tone and marked `★`
+  (`RecommendedLine` and `recommendedFirst`, `web/src/components/recommended.tsx`). A feature's or
+  module's waiting question draws it the same way. A card from before `recommend_why` draws the line
   without the why.
 - The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend, recommendWhy, whyYou, blocking,
 situation, expected }`, `whyYou` being the call's reason; a reserved (fleet or environment) or module

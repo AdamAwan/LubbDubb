@@ -9,6 +9,7 @@ import { Tag } from './tag.js';
 import type { Escalation } from '../types.js';
 import type { Card, CardProps } from './escalationReading.js';
 import { Collapsible } from './collapsible.js';
+import { RecommendedLine, recommendedFirst } from './recommended.js';
 
 // → docs/spec/cockpit.md
 
@@ -277,33 +278,25 @@ export function PlanOpen({
 
 export function QuickAnswers({ card, onAnswer }: { card: Card; onAnswer: CardProps['onAnswer'] }): JSX.Element | null {
   const { decidable, permission, questions, quick, recommended } = card;
-  if (decidable || permission || questions || quick.length === 0) return null;
-  const ordered = recommended ? [recommended.answer, ...quick.filter((q) => q !== recommended.answer)] : quick;
+  if (decidable || permission || questions) return null;
   return (
     <>
-      {recommended && (
-        <p className="esc-recommend">
-          <strong>Recommended: {recommended.answer}</strong>
-          {recommended.why && <> — {recommended.why}</>}
-        </p>
-      )}
-      <div className="esc-quick">
-        {ordered.map((q) => {
-          const isRecommended = q === recommended?.answer;
-          return (
+      {recommended && <RecommendedLine recommended={recommended} />}
+      {quick.length > 0 && (
+        <div className="esc-quick">
+          {recommendedFirst(quick, recommended).map(({ option, tone, label }) => (
             <AsyncButton
-              key={q}
+              key={option}
               size="small"
-              tone={isRecommended ? 'primary' : undefined}
-              title={isRecommended ? `Recommended${recommended?.why ? ` — ${recommended.why}` : ''}` : undefined}
+              tone={tone}
               usage={{ counted: 'escalation.send' }}
-              onClick={() => onAnswer(q)}
+              onClick={() => onAnswer(option)}
             >
-              {isRecommended ? `★ ${q}` : q}
+              {label}
             </AsyncButton>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -379,8 +379,6 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
       const frame = askFrameError(parsed.value);
       if (frame !== null) return refuse(ctx, 'ask_operator', frame);
       const { prompt, options, recommend, recommend_why, reason, situation, expected } = parsed.value;
-      if (recommend !== undefined && options !== undefined && !options.includes(recommend))
-        return refuse(ctx, 'ask_operator', `recommend "${recommend}" is not one of the options`);
       const full = cardLimitRefusal(ctx.deps, ctx.caller.goal);
       if (full !== null) return refuse(ctx, 'ask_operator', full);
       const question = askModule(ctx.deps, module, ctx.caller.goal, {

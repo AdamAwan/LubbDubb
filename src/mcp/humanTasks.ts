@@ -12,7 +12,7 @@ const MAX_SITUATION_LENGTH = 600;
  * so each refuses the same way. → docs/spec/needs-you.md#what-an-author-must-say
  */
 export function frameLineError(
-  field: 'why_you' | 'reason' | 'blocking',
+  field: 'why_you' | 'reason' | 'blocking' | 'recommend_why',
   value: string,
   required: boolean,
 ): string | null {
