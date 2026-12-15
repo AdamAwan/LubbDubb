@@ -1,5 +1,6 @@
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
+import { DAY_MS } from '../primitives.js';
 import { requestInvestigation, type IssueWatchContext } from '../issueWatch.js';
 import type { ActionSink } from '../sink/actionSink.js';
 import type { TicketFiler } from '../tickets/filing.js';
@@ -168,8 +169,6 @@ export function dismissAppErrorGoal(
   return { ok: true, goalRef: ref };
 }
 
-const DAY_MS = 86_400_000;
-
 /** Snooze the key for `days`, or ignore it for good with null. → docs/spec/app-errors.md#snooze-and-ignore */
 export function snoozeAppError(
   store: Pick<AppErrorTicketStore, 'snooze'>,
@@ -182,7 +181,7 @@ export function snoozeAppError(
     until: days === null ? null : new Date(now + days * DAY_MS).toISOString(),
     at: new Date(now).toISOString(),
   };
-  store.snooze(snooze.key, snooze.until, snooze.at);
+  store.snooze(snooze);
   return snooze;
 }
 

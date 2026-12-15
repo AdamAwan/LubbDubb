@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { post } from '../apiTransport.js';
 import type { AppErrorGroupView, AppErrorSnoozePayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
+import { snoozeWords } from '../view/snooze.js';
 
 // → docs/spec/app-errors.md#snooze-and-ignore
 
@@ -14,8 +15,7 @@ const unsnoozeKey = (key: string) => post<AppErrorSnoozePayload>('/api/app-error
 const SNOOZE_DAYS = 7;
 
 function mutedSaid(snooze: AppErrorSnooze): string {
-  if (snooze.until === null) return 'Ignored';
-  return `Snoozed until ${new Date(snooze.until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+  return snooze.until === null ? 'Ignored' : snoozeWords(snooze);
 }
 
 /** Mute an error key everywhere — for a week, or for good — or let it back in. */

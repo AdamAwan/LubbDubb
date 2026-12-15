@@ -30,7 +30,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
 - **A proof plan written without the project's proof plan skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when the skill `supervisor.proofPlanSkill` names (`proof-plan` by default) is not one of the project's skills, a `.claude/skills` folder or the declared plugin's ([project-knowledge](project-knowledge.md#where-a-skill-lives)), and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
-- **An operator's edit of a proof item is a new version of an accepted plan, never a change to the old one, and the item's harness read is stopped so the next one reads the new wording**; an edit may not add a problem the plan did not already have, and the supervisor is told what changed. → [§](#the-operator-edits-or-reads-an-item) · `test/proofItemEdits.test.ts`
+- **An operator's edit of a proof item is a new version of an accepted plan, never a change to the old one, and its harness read follows the new wording on the next pass**; an edit may not add a problem the plan did not already have, and the supervisor is told what changed. → [§](#the-operator-edits-or-reads-an-item) · `test/proofItemEdits.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
 - **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
@@ -359,10 +359,10 @@ correction that may never land. So the operator corrects it where they see it
   _<item> edited by the operator_: the operator is who accepts a plan, so their own edit needs no card.
   Only the newest plan, and only while it is `accepted`, is edited — a proposed one is answered on its
   card first (409). The new items are checked by the plan's own rules, refusing only a problem the old
-  plan did not already have, and a `read:#<id>` by `featureReadRefusal`. The item's harness read, where
-  there is one ([source-reads](source-reads.md#proof-plans)), is stopped and let go of its item, so
-  `setUpProofReads` sets up a fresh read from the new wording on its next pass; the readings already
-  taken stay as evidence. The goal's supervisor hears it as a held `operator_answered`
+  plan did not already have, and a `read:#<id>` by `featureReadRefusal`. The edit touches no read:
+  `setUpProofReads` reads every item as the newest accepted plan words it
+  ([source-reads](source-reads.md#proof-plans)), so on its next pass the item's harness read is ended
+  and a fresh one set up from the new wording; the readings already taken stay as evidence. The goal's supervisor hears it as a held `operator_answered`
   (`kind: 'proof_item_edited'`) whose `note` says each field before and after, so its next wake keeps
   what the operator told it.
 - **Read now** (`POST …/read-now`) makes the item's active harness read due at once and starts the
@@ -372,7 +372,8 @@ correction that may never land. So the operator corrects it where they see it
   `local` item is refused: it runs from the [local queue](local-queue.md).
 - **Discuss in Claude** (`POST …/discuss`), where `discussionsDir` is set, writes a `note` to the
   goal's discussion file — the item as it stands and its five newest readings, authored
-  `LubbDubb (watch)` — and opens `/lubbdubb:discuss <n>` from the same click, as
+  `LubbDubb (watch)`, ending on its key (the item, the plan version and the newest reading), so a second
+  press on the same readings answers the note already written, as an outcome's does — and opens `/lubbdubb:discuss <n>` from the same click, as
   [an outcome's](#discussing-an-outcome) does, to work out how to tighten it.
 
 ## Beside the proof plan

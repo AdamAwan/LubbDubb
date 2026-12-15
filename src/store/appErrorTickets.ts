@@ -41,10 +41,10 @@ export class AppErrorTicketStore {
   }
 
   /** Snooze until `until`, or ignore for good with null. → docs/spec/app-errors.md#snooze-and-ignore */
-  snooze(key: string, until: string | null, at: string): void {
+  snooze(snooze: AppErrorSnooze): void {
     this.ctx
-      .prep(`INSERT OR REPLACE INTO app_error_snoozes (error_key, until, snoozed_at) VALUES (?, ?, ?)`)
-      .run(key, until, at);
+      .prep(`INSERT OR REPLACE INTO app_error_snoozes (error_key, until, snoozed_at) VALUES (@key, @until, @at)`)
+      .run(snooze);
   }
 
   unsnooze(key: string): boolean {

@@ -341,8 +341,12 @@ by a worker on a timer, that was two wakes and a worker per reading.
   (`src/supervisor/proofReads.ts`), at the start of each pass of the standing-read desk, sets up one
   standing read per such item of a goal's **accepted** plan once the goal's watch has started: owned
   by the goal, every 60 minutes, its `{since}` the hour, ending at the watch's limit, delivered
-  `next`, with `proof_item` naming the item. It is set up once per goal and item — one the goal
-  stopped is not set up again — and does not count against `sources.readsPerOwner`. A `watch` item
+  `next`, with `proof_item` naming the item. It is set up once per goal, item and wording — one the goal
+  stopped is not set up again — and does not count against `sources.readsPerOwner`. Each pass reads
+  the newest accepted plan: an item it words differently, by a supervisor's new version or an
+  operator's [edit](post-merge.md#the-operator-edits-or-reads-an-item), has its read ended
+  (_superseded by proof plan v<n>_) and a new one set up from the new wording; one it no longer carries
+  has its read ended (_dropped from proof plan v<n>_). A `watch` item
   a skill shows is still a worker's to read ([post-merge](post-merge.md#timers)).
 - **Each reading is evidence** (`recordProofReading`): the item, the environment, the verdict
   (`unknown` where the reading was), `seen`, the summary, and under it the run's status, detail,

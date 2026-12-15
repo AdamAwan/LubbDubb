@@ -87,7 +87,7 @@ function bandRow(bandGroup: AppErrorBandView['groups'][number], held: readonly A
     link: firstOf(lead, held, (g) => g.link),
     tracker: firstOf(lead, held, (g) => g.tracker),
     triage: lead?.triage ?? null,
-    snooze: held.find((g) => g.snooze !== null)?.snooze ?? null,
+    snooze: firstOf(lead, held, (g) => g.snooze),
   };
 }
 

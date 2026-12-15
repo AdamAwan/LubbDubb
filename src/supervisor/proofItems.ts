@@ -5,7 +5,7 @@ import { featureReadRefusal } from './proofReads.js';
 
 // → docs/spec/post-merge.md#the-operator-edits-or-reads-an-item
 
-type Deps = Pick<SupervisorDeps, 'store' | 'reads' | 'events' | 'config'>;
+type Deps = Pick<SupervisorDeps, 'store' | 'reads' | 'events' | 'config' | 'now'>;
 
 export interface ProofItemPatch {
   what: string;
@@ -31,10 +31,7 @@ function acceptedItem(deps: Deps, goal: number, itemId: string): { plan: ProofPl
   return { plan, item };
 }
 
-/**
- * The operator rewrites one item of an accepted proof plan: a new version, accepted, with the old
- * item's harness read stopped so the next pass reads the new wording.
- */
+/** The operator rewrites one item of an accepted proof plan: a new version, accepted at once. */
 export function editProofItem(
   deps: Deps,
   goal: number,
@@ -65,11 +62,6 @@ export function editProofItem(
   const next = store.supervisor.writeProofPlan({ goal, items, doneWhen: plan.doneWhen, cannotCheck: plan.cannotCheck });
   const note = `${itemId} edited by the operator`;
   store.supervisor.setProofPlanStatus(goal, next.version, 'accepted', note);
-  const read = store.reads.proofReadOf(goal, itemId);
-  if (read !== null) {
-    store.reads.endStanding(read.id, 'stopped', `the operator edited ${itemId}`);
-    store.reads.changeStanding(read.id, { proofItem: null });
-  }
   deps.events.enqueue({
     goal,
     kind: 'operator_answered',
@@ -100,7 +92,6 @@ export function readProofItemNow(
   deps: Deps,
   goal: number,
   itemId: string,
-  now: Date,
 ): { ok: true; by: 'harness'; read: number } | { ok: true; by: 'supervisor' } | Refused {
   const found = acceptedItem(deps, goal, itemId);
   if ('ok' in found) return found;
@@ -109,7 +100,7 @@ export function readProofItemNow(
   const { store } = deps;
   const read = store.reads.proofReadOf(goal, itemId);
   if (read !== null && read.status === 'active') {
-    store.reads.changeStanding(read.id, { nextDueAt: now.toISOString() });
+    store.reads.changeStanding(read.id, { nextDueAt: deps.now().toISOString() });
     return { ok: true, by: 'harness', read: read.id };
   }
   const row = store.supervisor.get(goal);
@@ -120,18 +111,31 @@ export function readProofItemNow(
     kind: 'operator_answered',
     summary: `The operator asked for a reading of proof item ${itemId} now: ${found.item.what}`,
     payload: { kind: 'proof_item_read_asked', item: itemId, version: found.plan.version },
-    dedupeKey: `proof_item_read_asked:${String(goal)}:${itemId}:${now.toISOString()}`,
+    dedupeKey: `proof_item_read_asked:${String(goal)}:${itemId}:${deps.now().toISOString()}`,
   });
   return { ok: true, by: 'supervisor' };
 }
 
-/** The note a Discuss press writes: the item as it stands and its newest readings. */
-export function proofItemNote(goal: number, item: ProofItem, evidence: readonly GoalEvidence[]): string {
-  const readings = evidence
-    .filter((e) => e.item === item.id)
-    .slice(-5)
-    .reverse();
-  return [
+/**
+ * What a Discuss press is a note on: the item as one plan version words it, read up to its newest reading.
+ * The route writes one note per key, so a second press on the same readings is the note already written.
+ */
+function proofItemKey(item: ProofItem, version: number, newest: GoalEvidence | undefined): string {
+  const upTo = newest === undefined ? 'before any reading' : `up to reading #${String(newest.id)}`;
+  return `_Proof item ${item.id} as plan v${String(version)} words it, ${upTo}._`;
+}
+
+/** The note a Discuss press writes, ending on its key: the item as it stands and its newest readings. */
+export function proofItemNote(
+  goal: number,
+  version: number,
+  item: ProofItem,
+  evidence: readonly GoalEvidence[],
+): { key: string; body: string } {
+  const readings = evidence.filter((e) => e.item === item.id);
+  const newest = readings.slice(-5).reverse();
+  const key = proofItemKey(item, version, readings.at(-1));
+  const body = [
     `Proof item **${item.id}** on #${String(goal)} (${item.kind}${item.environment === undefined ? '' : `, ${item.environment}`}), put to discussion from the Watch tab.`,
     '',
     `- **What:** ${item.what}`,
@@ -139,9 +143,12 @@ export function proofItemNote(goal: number, item: ProofItem, evidence: readonly 
     `- **Passes when:** ${item.passWhen}`,
     ...(item.seenWhen === undefined ? [] : [`- **Seen when:** ${item.seenWhen}`]),
     '',
-    readings.length === 0 ? 'No reading yet.' : '**Newest readings:**',
-    ...readings.map((e) => `- ${e.createdAt}: ${e.verdict}, seen ${String(e.seen)} — ${e.summary}`),
+    newest.length === 0 ? 'No reading yet.' : '**Newest readings:**',
+    ...newest.map((e) => `- ${e.createdAt}: ${e.verdict}, seen ${String(e.seen)} — ${e.summary}`),
     '',
     'Is this item reading the right thing? If it is too broad, say what to narrow it to; the operator can edit it on the Watch tab.',
+    '',
+    key,
   ].join('\n');
+  return { key, body };
 }

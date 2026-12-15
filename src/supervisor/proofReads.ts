@@ -70,8 +70,8 @@ function itemSpec(deps: Deps, item: ProofItem): ScriptRead | null {
 
 /**
  * Sets up a standing read for every `watch` item of an accepted proof plan that names a check script,
- * once the goal's watch has started and until its limit. Each is set up once per goal and item: one its
- * owner stopped is not set up again.
+ * once the goal's watch has started and until its limit. Each is set up once per goal, item and spec: one
+ * its owner stopped is not set up again, and one a newer plan reads differently, or dropped, is ended.
  */
 export function setUpProofReads(deps: Deps, now: Date): void {
   const { store } = deps;
@@ -82,9 +82,10 @@ export function setUpProofReads(deps: Deps, now: Date): void {
     if (Date.parse(row.watchLimitAt) <= now.getTime()) continue;
     const plan = store.supervisor.newestProofPlan(goal);
     if (plan?.status !== 'accepted') continue;
+    retireDroppedReads(deps, goal, plan.items, plan.version);
     for (const item of plan.items) {
-      const spec = itemSpec(deps, item);
-      if (spec === null || store.reads.proofReadOf(goal, item.id) !== null) continue;
+      const spec = specToSetUp(deps, goal, item, plan.version);
+      if (spec === null) continue;
       store.reads.addStanding({
         owner: goal,
         spec,
@@ -100,6 +101,24 @@ export function setUpProofReads(deps: Deps, now: Date): void {
       });
     }
   }
+}
+
+/** The spec to read an item by, or null where none is needed; a read of the item worded otherwise is ended. */
+function specToSetUp(deps: Deps, goal: number, item: ProofItem, version: number): ScriptRead | null {
+  const spec = itemSpec(deps, item);
+  const held = deps.store.reads.proofReadOf(goal, item.id);
+  if (held === null) return spec;
+  if (JSON.stringify(held.spec) === JSON.stringify(spec)) return null;
+  deps.store.reads.endStanding(held.id, 'ended', `superseded by proof plan v${String(version)}`);
+  return spec;
+}
+
+/** An active proof read whose item the newest accepted plan no longer carries reads nothing it asks. */
+function retireDroppedReads(deps: Deps, goal: number, items: readonly ProofItem[], version: number): void {
+  const ids = new Set(items.map((i) => i.id));
+  for (const read of deps.store.reads.activeStanding(goal))
+    if (read.proofItem !== null && !ids.has(read.proofItem))
+      deps.store.reads.endStanding(read.id, 'ended', `dropped from proof plan v${String(version)}`);
 }
 
 /**

@@ -104,13 +104,13 @@ test('editing an item writes an accepted version, tells the supervisor, and re-r
     assert.equal(plan.version, 2);
     assert.equal(plan.status, 'accepted');
     assert.equal(plan.items.find((i) => i.id === WATCH.id)?.how, 'export-errors-eu');
-    assert.equal(b.sys.store.reads.getStanding(old.id)?.status, 'stopped');
 
     const told = b.sys.store.supervisor.undeliveredEvents(GOAL).find((e) => e.payload.kind === 'proof_item_edited');
     assert.ok(told, 'the supervisor hears of the edit');
     assert.match(String(told.payload.note), /export-errors" → "export-errors-eu/);
 
     await b.tick();
+    assert.equal(b.sys.store.reads.getStanding(old.id)?.status, 'ended', 'the old wording is read no more');
     const fresh = b.sys.store.reads.proofReadOf(GOAL, WATCH.id)!;
     assert.notEqual(fresh.id, old.id);
     assert.equal(fresh.spec.kind === 'script' && fresh.spec.script, 'export-errors-eu');
@@ -118,6 +118,26 @@ test('editing an item writes an accepted version, tells the supervisor, and re-r
     const bad = await call(b.sys, 'PUT', `${ITEM}/${WATCH.id}`, { ...edit, passWhen: ' ' });
     assert.equal(bad.statusCode, 400);
     assert.equal((await call(b.sys, 'PUT', `${ITEM}/nope`, edit)).statusCode, 404);
+  } finally {
+    b.close();
+  }
+});
+
+test('a newer accepted plan, however written, ends the read of an item it rewords or drops', async () => {
+  const b = bench();
+  try {
+    await b.tick();
+    const old = b.sys.store.reads.proofReadOf(GOAL, WATCH.id)!;
+    const v2 = b.sys.store.supervisor.writeProofPlan({ goal: GOAL, items: [WATCH, BY_HAND], doneWhen: 'a week clean' });
+    b.sys.store.supervisor.setProofPlanStatus(GOAL, v2.version, 'accepted', null);
+    await b.tick();
+    assert.equal(b.sys.store.reads.proofReadOf(GOAL, WATCH.id)?.id, old.id, 'the same wording keeps its read');
+
+    const v3 = b.sys.store.supervisor.writeProofPlan({ goal: GOAL, items: [BY_HAND], doneWhen: 'a week clean' });
+    b.sys.store.supervisor.setProofPlanStatus(GOAL, v3.version, 'accepted', null);
+    await b.tick();
+    assert.equal(b.sys.store.reads.getStanding(old.id)?.status, 'ended');
+    assert.match(b.sys.store.reads.getStanding(old.id)?.endedWhy ?? '', /dropped from proof plan v3/);
   } finally {
     b.close();
   }
