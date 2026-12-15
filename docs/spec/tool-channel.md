@@ -1180,7 +1180,9 @@ order, and one line per story — state, plan status, and the appraisal summary 
 holding it. It resolves a story to its parent through the same `featureFor` as `sequence_read`, so the
 two tools can never disagree about which Feature a number means.
 
-**It changes nothing, and the skill hands off rather than acting.** Reordering is `order`, a missing
+**It changes nothing, and the skill hands off rather than acting** — apart from the `goal_instruct`
+note it leaves for each decision the operator settles, as the feature chat below does, so a decision
+made in plain feature talk reaches the supervisors too. Reordering is `order`, a missing
 story is `file`, one story's plan is `plan` — each of which already owns its write and its
 caveats. A second door to any of them here would be a second copy of the rules that fence it.
 **A null summary is passed through as null**, and the skill says so rather than composing one: an
@@ -1201,10 +1203,21 @@ supervisor and, from there, the feature's ([feature-supervisor](feature-supervis
 one about the feature as a whole, on the feature's own number, which reaches the feature supervisor
 directly. A gap the operator closed passes `gap`.
 
-The skill holds a `Stop` hook in its frontmatter (`plugin/skills/feature/SKILL.md`), so it runs only
-while the skill is: a prompt hook that reads the turn and blocks its end when the operator settled
-something this turn and no `goal_instruct` recorded it, saying what to write. It is the arrangement
-behind the rule above rather than the chat's account of having kept it.
+The skill holds a `Stop` hook in its frontmatter (`plugin/skills/feature/SKILL.md`): a prompt hook
+that blocks the turn's end when the operator settled something this turn and no `goal_instruct` note
+recorded it, with a reason saying what to write and on which goal. It is the arrangement behind the
+rule above rather than the chat's account of having kept it. Two things about it follow from what
+Claude Code offers ([hooks](https://code.claude.com/docs/en/hooks#prompt-based-hooks)):
+
+- **It judges the turn's final reply, not its tool calls.** A prompt hook is one model call over the
+  hook input, which for `Stop` carries `last_assistant_message` and only the transcript's path, which it
+  cannot open. So the skill names every note it left in its reply ("Noted on #<n> with goal_instruct:
+  …"), and the hook reads a decision in the reply with no such line as unrecorded. An agent hook could
+  read the transcript itself, but agent hooks are experimental.
+- **It holds from the skill's first run to the end of the conversation**, not only in chat mode: a
+  skill's frontmatter hooks are registered when the skill runs and stay until `/clear` or `/resume`. So
+  the rule is the skill's in every mode — plain feature talk notes what is settled with `goal_instruct`
+  too — and the hook allows every reply that settles nothing.
 
 ### Remote validation from the desktop
 

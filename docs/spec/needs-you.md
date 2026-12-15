@@ -819,10 +819,11 @@ feature**, which the operator talks to and which holds the day's thread of it. S
 feature keeps a session per item; it has no cross-goal knowledge to lose.
 
 **Which items.** `listenSession` (`src/listen/featureSession.ts`, pure) reads the feature an item is
-on: for an ask, the feature its goal (`issueSubtreeNumber` of the ask's origin) is placed under
-(`store.features.featureOf`); for a pull request, the goal it delivers, then the same; for a goal item,
-that goal's, or the goal itself where it is a feature. A goal on no feature, a feature the world does
-not list, and every prompt item read none. Placement, not liveness: a feature whose supervisor retired
+on: for an ask, the feature its goal (`issueSubtreeNumber` of the standing ask's goal ref, else of its
+origin) is placed under (`store.features.featureOf`); for a pull request, the goal it delivers
+(`goalOfPr`), then the same; for a goal item, that goal's. For any of them a goal that is itself a
+feature (`store.features.isFeature`) is its own. An ask no longer standing, a goal on no feature, a
+feature the world baseline does not list, and every prompt item read none. Placement, not liveness: a feature whose supervisor retired
 still groups its talk.
 
 **Finding the chat.** The harness keeps no record of sessions: the desktop app owns them and the
@@ -839,7 +840,7 @@ returns a `session`, the listen skill:
    two, so the operator closes one.
 
 A fork cannot be found again by title, so where only a fork can be started the item gets a fork of
-its own, as before. A message reaches the chat at its next tool round or once it is idle, never in the
+its own, as before; so does an item where `ListAgents` or `SendMessage` is not available. A message reaches the chat at its next tool round or once it is idle, never in the
 middle of a reply; that is the price of one door.
 
 Nothing is lost when either chat goes. The listen chat closing leaves the feature chat working and
