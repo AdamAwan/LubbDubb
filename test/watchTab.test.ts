@@ -182,7 +182,7 @@ test('the Watch tab keeps its filter in the address bar', () => {
   assert.equal(placeQuery({ ...NOWHERE, tab: 'watch' }).includes('wfilter'), false);
 });
 
-test('the Watch tab copies an overview for the team: problems, proven and watching, never what has not arrived', () => {
+test('the Watch tab copies an overview for the team: problems, not used yet, proven and watching, never what has not arrived', () => {
   const goal = (n: number, over: Partial<WatchGoal>): WatchGoal => ({
     goal: n,
     feature: null,
@@ -228,13 +228,22 @@ test('the Watch tab copies an overview for the team: problems, proven and watchi
     ],
   });
   const waiting = goal(2, { mergedAt: iso(NOW - DAY) });
-  const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW)];
+  const quiet = goal(3, {
+    ...failing,
+    goal: 3,
+    evidence: [{ ...failing.evidence[0]!, goal: 3, verdict: 'pass', seen: 0, summary: 'no calls' }],
+  });
+  const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW), toRow(quiet, 'Search', NOW)];
   const text = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
   assert.match(text, /^\*\*Released work\*\* — /);
-  assert.match(text, /\n1 with problems · 0 shown to work · 0 being watched\n/);
+  assert.match(text, /\n1 with problems · 1 not used yet · 0 shown to work · 0 being watched\n/);
   assert.match(
     text,
-    /\n\*\*❌ Problems\*\*\n- \[#1 Export <csv>\]\(https:\/\/example.test\/1\) — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing · failing: errors stay flat \(seen 3 · 12 new 500s\)$/,
+    /\n\*\*❌ Problems\*\*\n- \[#1 Export <csv>\]\(https:\/\/example.test\/1\) — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing · failing: errors stay flat \(seen 3 · 12 new 500s\)$/m,
+  );
+  assert.match(
+    text,
+    /\n\*\*🤫 Not used yet\*\*\n- #3 Search — in prod · day 2 of 14 · 0 of 1 checks passing · not used yet: errors stay flat$/m,
   );
   assert.doesNotMatch(text, /#2|Login|SHOWN TO WORK|sign off/);
 });

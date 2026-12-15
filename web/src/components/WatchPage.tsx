@@ -185,10 +185,11 @@ function ShareButton({ summary }: { summary: () => string }): JSX.Element {
   );
 }
 
-type ShareGroup = 'problem' | 'proven' | 'watching';
+type ShareGroup = 'problem' | 'unused' | 'proven' | 'watching';
 
 const SHARE_GROUPS: { group: ShareGroup; heading: string; tally: string }[] = [
   { group: 'problem', heading: '❌ Problems', tally: 'with problems' },
+  { group: 'unused', heading: '🤫 Not used yet', tally: 'not used yet' },
   { group: 'proven', heading: '✅ Shown to work', tally: 'shown to work' },
   { group: 'watching', heading: '👀 Still being watched', tally: 'being watched' },
 ];
@@ -196,7 +197,8 @@ const SHARE_GROUPS: { group: ShareGroup; heading: string; tally: string }[] = [
 function shareGroupOf(row: Row): ShareGroup | null {
   if (row.group === 'waiting') return null;
   if (row.tone === 'green') return 'proven';
-  return row.tone === 'blue' ? 'watching' : 'problem';
+  if (row.tone !== 'blue') return 'problem';
+  return row.items.some((i) => i.mark === 'unseen') ? 'unused' : 'watching';
 }
 
 export function watchSummary(rows: readonly Row[], refUrls: Readonly<Record<string, string>>, now: number): string {
@@ -222,8 +224,9 @@ function shareDetail(row: Row): string {
   const passing = row.items.filter((i) => i.mark === 'pass').length;
   const checks = row.items.length === 0 ? null : `${passing} of ${row.items.length} checks passing`;
   const failing = row.items.filter((i) => i.mark === 'fail').map((i) => `failing: ${i.item.what} (${i.seen})`);
+  const unused = row.items.filter((i) => i.mark === 'unseen').map((i) => `not used yet: ${i.item.what}`);
   const problem = shareGroupOf(row) === 'problem' ? row.state : null;
-  return [problem, where === '' ? null : `in ${where}`, `day ${row.day} of ${row.days}`, checks, ...failing]
+  return [problem, where === '' ? null : `in ${where}`, `day ${row.day} of ${row.days}`, checks, ...failing, ...unused]
     .filter((p) => p !== null)
     .join(' · ');
 }

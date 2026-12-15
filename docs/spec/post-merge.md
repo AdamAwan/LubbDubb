@@ -344,8 +344,10 @@ the page is `web/src/components/WatchPage.tsx`).
 - **Copy for Teams / Slack** puts an overview of the released work, whatever the filter, on the
   clipboard for the operator to paste to their team whenever they want one between
   [standups](standup.md): a tally, then the goals grouped as _problems_ (regressed, not proven or
-  failing a reading), _shown to work_ and _still being watched_, one line each (where it arrived,
-  day of the watch, checks passing, each failing check). It is news for the team, not the
+  failing a reading), _not used yet_, _shown to work_ and _still being watched_, one line each (where
+  it arrived, day of the watch, checks passing, each failing check and each check not used yet).
+  _Not used yet_ is a watched goal with a check that ran without seeing the changed path: silence
+  is not a pass, so it is news the team should see rather than a quiet line among the watched. It is news for the team, not the
   operator's to-do list, so it leaves out what has not arrived and any sign-off wording. It reads
   like the standup update so the two do not differ side by side: Markdown, bold headings led by an emoji
   that says what the group is, one line per goal named `#<number> <title>` and linked to the tracker, copied as text the same way
