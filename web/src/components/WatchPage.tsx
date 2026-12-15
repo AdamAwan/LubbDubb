@@ -191,13 +191,19 @@ interface WatchSummary {
   html: string;
 }
 
-const SHARE_GROUPS: { group: Row['group']; heading: string; tally: string }[] = [
-  { group: 'wants', heading: 'Needs a decision', tally: 'need a decision' },
-  { group: 'watching', heading: 'Watching', tally: 'watching' },
-  { group: 'waiting', heading: 'Not arrived yet', tally: 'not arrived' },
+type ShareGroup = 'problem' | 'proven' | 'watching';
+
+const SHARE_GROUPS: { group: ShareGroup; icon: string; heading: string; tally: string }[] = [
+  { group: 'problem', icon: '❌', heading: 'Problems', tally: 'with problems' },
+  { group: 'proven', icon: '✅', heading: 'Shown to work', tally: 'shown to work' },
+  { group: 'watching', icon: '👀', heading: 'Still being watched', tally: 'being watched' },
 ];
 
-const ICON: Record<Tone, string> = { green: '✅', red: '❌', amber: '⚠️', blue: '👀', grey: '⏳' };
+function shareGroupOf(row: Row): ShareGroup | null {
+  if (row.group === 'waiting') return null;
+  if (row.tone === 'green') return 'proven';
+  return row.tone === 'blue' ? 'watching' : 'problem';
+}
 
 export function watchSummary(
   rows: readonly Row[],
@@ -205,41 +211,37 @@ export function watchSummary(
   now: number,
 ): WatchSummary {
   const date = absDate(new Date(now).toISOString());
-  const groups = SHARE_GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => r.group === g.group) }));
+  const groups = SHARE_GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => shareGroupOf(r) === g.group) }));
   const tally = groups.map((g) => `${g.rows.length} ${g.tally}`).join(' · ');
   const text: string[] = [`Released work — ${date}`, tally];
   const html: string[] = [`<p><b>Released work — ${esc(date)}</b><br>${esc(tally)}</p>`];
-  if (rows.length === 0) {
-    text.push('', 'Nothing released is being watched.');
-    html.push('<p>Nothing released is being watched.</p>');
-  }
-  for (const { heading, rows: these } of groups) {
+  for (const { icon, heading, rows: these } of groups) {
     if (these.length === 0) continue;
     text.push('', heading.toUpperCase());
     html.push(`<p><b>${esc(heading)}</b></p><ul>`);
     for (const row of these) {
       const name = `#${row.goal.goal} ${row.title}`;
-      const detail = shareDetail(row, now);
+      const detail = shareDetail(row);
       const failing = row.items.filter((i) => i.mark === 'fail').map((i) => `${i.item.what}: ${i.seen}`);
-      text.push(`${ICON[row.tone]} ${name} — ${detail}`, ...failing.map((f) => `    ✗ ${f}`));
+      text.push(`${icon} ${name} — ${detail}`, ...failing.map((f) => `    ✗ ${f}`));
       const url = refUrls[`issue:${row.goal.goal}`];
       const link = url === undefined ? esc(name) : `<a href="${esc(url)}">${esc(name)}</a>`;
       const sub = failing.length === 0 ? '' : `<ul>${failing.map((f) => `<li>✗ ${esc(f)}</li>`).join('')}</ul>`;
-      html.push(`<li>${ICON[row.tone]} <b>${link}</b> — ${esc(detail)}${sub}</li>`);
+      html.push(`<li>${icon} <b>${link}</b> — ${esc(detail)}${sub}</li>`);
     }
     html.push('</ul>');
   }
   return { text: text.join('\n'), html: html.join('') };
 }
 
-function shareDetail(row: Row, now: number): string {
-  if (row.group === 'waiting')
-    return row.goal.mergedAt === null
-      ? 'merged, not arrived'
-      : `merged ${relTime(row.goal.mergedAt, now)}, not arrived`;
+function shareDetail(row: Row): string {
+  const where = row.goal.arrivals.map((a) => a.environment).join(', ');
   const passing = row.items.filter((i) => i.mark === 'pass').length;
-  const checks = row.items.length === 0 ? 'no proof plan' : `${passing} of ${row.items.length} checks passing`;
-  return [row.state, `day ${row.day} of ${row.days}`, checks, row.next].join(' · ');
+  const checks = row.items.length === 0 ? null : `${passing} of ${row.items.length} checks passing`;
+  const problem = shareGroupOf(row) === 'problem' ? row.state : null;
+  return [problem, where === '' ? null : `in ${where}`, `day ${row.day} of ${row.days}`, checks]
+    .filter((p) => p !== null)
+    .join(' · ');
 }
 
 function esc(s: string): string {

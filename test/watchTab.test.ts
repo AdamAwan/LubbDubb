@@ -182,7 +182,7 @@ test('the Watch tab keeps its filter in the address bar', () => {
   assert.equal(placeQuery({ ...NOWHERE, tab: 'watch' }).includes('wfilter'), false);
 });
 
-test('the Watch tab copies an overview grouped by what it wants, with links and failing checks', () => {
+test('the Watch tab copies an overview for the team: problems, proven and watching, never what has not arrived', () => {
   const goal = (n: number, over: Partial<WatchGoal>): WatchGoal => ({
     goal: n,
     feature: null,
@@ -230,11 +230,12 @@ test('the Watch tab copies an overview grouped by what it wants, with links and 
   const waiting = goal(2, { mergedAt: iso(NOW - DAY) });
   const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW)];
   const { text, html } = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
-  assert.match(text, /1 need a decision · 0 watching · 1 not arrived/);
-  assert.match(text, /NEEDS A DECISION\n❌ #1 Export <csv> — Failing a reading · day 2 of 14 · 0 of 1 checks passing/);
+  assert.match(text, /1 with problems · 0 shown to work · 0 being watched/);
+  assert.match(
+    text,
+    /PROBLEMS\n❌ #1 Export <csv> — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing/,
+  );
   assert.match(text, / {4}✗ errors stay flat: seen 3 · 12 new 500s/);
-  assert.match(text, /NOT ARRIVED YET\n⏳ #2 Login — merged 24h ago, not arrived/);
-  assert.doesNotMatch(text, /WATCHING/);
+  assert.doesNotMatch(text, /#2|Login|SHOWN TO WORK|sign off/);
   assert.match(html, /<a href="https:\/\/example.test\/1">#1 Export &lt;csv&gt;<\/a>/);
-  assert.match(html, /<b>#2 Login<\/b>/);
 });
