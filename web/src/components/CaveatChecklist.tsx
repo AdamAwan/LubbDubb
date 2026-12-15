@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CaveatAnswerInput, PlanCaveat } from '../types.js';
-import { renderMarkdown } from './markdown.js';
+import { breakWall, renderMarkdown } from './markdown.js';
 
 // → docs/spec/cockpit.md
 
@@ -39,7 +39,9 @@ export function CaveatChecklist({
                   the thing it is about being on the page is the paragraph again. The
                   label carries the weight and this is quiet, so a list of several is
                   scanned by its titles and read by the one that matters. */}
-              {c.detail ? <span className="caveat-ack-detail">{renderMarkdown(c.detail, refUrls)}</span> : null}
+              {c.detail ? (
+                <span className="caveat-ack-detail">{renderMarkdown(breakWall(c.detail), refUrls)}</span>
+              ) : null}
             </span>
           </label>
           {/* Outside the label, or a click meant for the field would tick the box.

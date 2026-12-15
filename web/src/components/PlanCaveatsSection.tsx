@@ -1,5 +1,5 @@
 import { CaveatChecklist } from './CaveatChecklist.js';
-import { renderMarkdown } from './markdown.js';
+import { breakWall, renderMarkdown } from './markdown.js';
 import { JumpSection, type Derived, type PlanModalProps } from './planModalShared.js';
 import { Collapsible } from './collapsible.js';
 
@@ -93,7 +93,7 @@ function Caveat({
       title={<span className="pm-section-label">{label}</span>}
       aside={<span className="pm-flag-teaser">{teaser(body)}</span>}
     >
-      <div className="pm-prose">{renderMarkdown(body, refUrls)}</div>
+      <div className="pm-prose">{renderMarkdown(breakWall(body), refUrls)}</div>
     </Collapsible>
   );
 }
