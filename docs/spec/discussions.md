@@ -368,7 +368,7 @@ Named in `DESKTOP_TOOL_NAMES`, built in `src/mcp/desktopDiscussion.ts`, never in
   to the front as `open`. A first `discussion_add` heads the file the way the fleet tool does
   (`discussionSubject`, `src/discussions/subject.ts`), and refuses an issue the world does not list and that has no file —
   a mistyped number never becomes a file. That check is `knownDiscussionSubject`, beside it, which the cockpit's
-  watch-outcome note makes too.
+  watch-outcome and proof-item notes make too.
 - **`discussion_read` names what was written by hand.** A question typed into the file in Obsidian has no
   `^id` until something writes to the file, and an entry with no id cannot be settled — so the read
   first calls `DiscussionFiles.identify` on the subject and on every related file, adding the missing
@@ -406,6 +406,9 @@ Named in `DESKTOP_TOOL_NAMES`, built in `src/mcp/desktopDiscussion.ts`, never in
   Claude**, which writes the readings into the goal's file as a `note` authored `LubbDubb (watch)`
   (`DISCUSSION_AUTHORS.watch`, through `POST /api/discussions/:number/watch-outcome`) and opens
   `/lubbdubb:discuss <n>` by the same deep link, in the same click. → [post-merge](post-merge.md#discussing-an-outcome)
+- A proof item on the Watch tab. Its **Discuss in Claude** writes the item and its newest readings the
+  same way, authored `LubbDubb (watch)` (`POST /api/issues/:number/proof-plan/items/:itemId/discuss`),
+  one note per key as an outcome's, and opens the same deep link. → [post-merge](post-merge.md#the-operator-edits-or-reads-an-item)
 
 ## Publishing
 

@@ -1,10 +1,10 @@
 import { oneLine } from '../asks/lines.js';
 import { supervisorMark } from '../escalation/context.js';
-import { issueOriginRef } from '../issueOrigins.js';
+import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
-import { isReserved, supervisorName } from './fleet.js';
+import { isIssueKey, isReserved, supervisorName } from './fleet.js';
 import { isModuleKey } from './module/moduleKey.js';
 import type { FeatureToolName } from './feature/featureTools.js';
 import type { FleetToolName } from './fleetTools.js';
@@ -43,6 +43,8 @@ function openCards(deps: Pick<SupervisorDeps, 'store'>, goal: number): Escalatio
   });
 }
 
+const listAsk = (e: Escalation): string => `${e.id} "${oneLine(e.prompt)}"`;
+
 function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | null {
   const { options, recommend } = input;
   if (recommend !== undefined && options !== undefined && !options.includes(recommend))
@@ -58,11 +60,45 @@ export function cardLimitRefusal(deps: Pick<SupervisorDeps, 'store'>, goal: numb
   const held = open.length + asked.length + up.length;
   if (held < MAX_OPEN_CARDS) return null;
   const listed = [
-    ...open.map((e) => `${e.id} "${oneLine(e.prompt)}"`),
+    ...open.map(listAsk),
     ...asked.map((q) => `question ${q.id} to feature #${q.feature} "${oneLine(q.prompt)}"`),
     ...up.map((q) => `a question with feature #${q.feature}'s module "${oneLine(q.prompt)}"`),
   ].join('; ');
   return `${supervisorName(goal)} already holds ${held} open cards: ${listed}`;
+}
+
+const QUOTED_PROMPT_MIN = 24;
+
+const flatten = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+function onGoal(deps: Pick<SupervisorDeps, 'store'>, goal: number, e: Escalation): boolean {
+  if (supervisorMark(e.context)?.goal === goal) return true;
+  const task = e.taskId === null ? null : deps.store.tasks.getTask(e.taskId);
+  return issueSubtreeNumber(e.context.originRef ?? task?.originRef ?? null) === goal;
+}
+
+/** Why an ask may not go to the operator: it names an ask already open on its goal. → docs/spec/reaching-the-operator.md#no-chasing */
+export function chaseRefusal(
+  deps: Pick<SupervisorDeps, 'store'>,
+  goal: number,
+  asked: readonly string[],
+): string | null {
+  if (isReserved(goal)) return null;
+  const said = asked.join('\n');
+  const flat = flatten(said);
+  const named = deps.store.escalations.listOpenEscalations().filter((e) => {
+    const quoted = flatten(e.prompt.split('\n')[0] ?? '');
+    const names = said.includes(e.id) || (quoted.length >= QUOTED_PROMPT_MIN && flat.includes(quoted));
+    return names && onGoal(deps, goal, e);
+  });
+  if (named.length === 0) return null;
+  const shelve = isIssueKey(goal) && !deps.store.features.isFeature(goal);
+  return (
+    `this asks the operator to settle asks already on Needs you (${named.map(listAsk).join('; ')}); they see ` +
+    'those already, so a second ask only doubles them. ' +
+    (shelve ? 'Shelve a waiting worker (shelve_worker) so its slot goes to other work, move ' : 'Move ') +
+    'the goal on around the wait, or hold. Ask only something new.'
+  );
 }
 
 export function raiseCard(

@@ -87,6 +87,8 @@ export interface GoalPageView extends GoalSupervision {
   groups: GoalGroupReach[];
   /** Every landing this goal owns, with each environment's verdict on it. */
   landings: GoalLandingReach[];
+  /** Merges counted against this goal that are no landing yet, by pull request number. */
+  unattributed: number[];
   gateHold: string | null;
   gateRelease: EnvironmentGateRelease | null;
   remoteSheets: RemoteSheetView[];
@@ -235,18 +237,19 @@ function goalCheckRecords(
 function goalReach(
   state: AppState,
   ref: string,
-): Pick<GoalPageView, 'environments' | 'groups' | 'landings' | 'gateHold' | 'gateRelease'> {
+): Pick<GoalPageView, 'environments' | 'groups' | 'landings' | 'unattributed' | 'gateHold' | 'gateRelease'> {
   return reachFields((state.environmentReach ?? []).find((e) => e.goalRef === ref));
 }
 
 /** A goal's reach record as the page reads it, defaulted where the goal has none. */
 export function reachFields(
   reach: AppState['environmentReach'][number] | undefined,
-): Pick<GoalPageView, 'environments' | 'groups' | 'landings' | 'gateHold' | 'gateRelease'> {
+): Pick<GoalPageView, 'environments' | 'groups' | 'landings' | 'unattributed' | 'gateHold' | 'gateRelease'> {
   return {
     environments: reach?.environments ?? [],
     groups: reach?.groups ?? [],
     landings: reach?.landings ?? [],
+    unattributed: reach?.unattributed ?? [],
     gateHold: reach?.gateHold ?? null,
     gateRelease: reach?.released ?? null,
   };

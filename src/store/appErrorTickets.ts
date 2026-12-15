@@ -1,4 +1,4 @@
-import type { AppErrorDismissal, AppErrorTicketSearch, AppErrorTrackerStatus } from '../types.js';
+import type { AppErrorDismissal, AppErrorSnooze, AppErrorTicketSearch, AppErrorTrackerStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
 // → docs/spec/store.md, docs/spec/app-errors.md#the-tracker-lock
@@ -38,6 +38,24 @@ export class AppErrorTicketStore {
       .prep(`SELECT error_key, goal_ref, dismissed_at FROM app_error_dismissals ORDER BY error_key, goal_ref`)
       .all() as { error_key: string; goal_ref: string; dismissed_at: string }[];
     return rows.map((r) => ({ key: r.error_key, goalRef: r.goal_ref, at: r.dismissed_at }));
+  }
+
+  /** Snooze until `until`, or ignore for good with null. → docs/spec/app-errors.md#snooze-and-ignore */
+  snooze(snooze: AppErrorSnooze): void {
+    this.ctx
+      .prep(`INSERT OR REPLACE INTO app_error_snoozes (error_key, until, snoozed_at) VALUES (@key, @until, @at)`)
+      .run(snooze);
+  }
+
+  unsnooze(key: string): boolean {
+    return this.ctx.prep(`DELETE FROM app_error_snoozes WHERE error_key = ?`).run(key).changes > 0;
+  }
+
+  listSnoozes(): AppErrorSnooze[] {
+    const rows = this.ctx
+      .prep(`SELECT error_key, until, snoozed_at FROM app_error_snoozes ORDER BY error_key`)
+      .all() as { error_key: string; until: string | null; snoozed_at: string }[];
+    return rows.map((r) => ({ key: r.error_key, until: r.until, at: r.snoozed_at }));
   }
 }
 

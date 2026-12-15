@@ -2,11 +2,12 @@
 summary: 'The proof plan, evidence, timers, the maximum watch, the verdict, and the post-deploy watch an environment declares'
 area: core
 owns:
-  - src/supervisor/{watch,verdict,proofPlans,timers,arrivals,postMerge}.ts
+  - src/supervisor/{watch,verdict,proofPlans,proofItems,timers,arrivals,postMerge}.ts
   - src/supervisor/tools/{proofPlanWrite,verdictPropose,timerSet}.ts
   - src/server/watchBoard.ts
   - src/server/routes/watches.ts
-  - web/src/components/WatchPage.tsx
+  - web/src/components/{WatchPage,WatchItemControls}.tsx
+  - web/src/apiProofItems.ts
   - src/types/watch.ts
   - src/wire/watch.ts
   - src/environments/watch*.ts
@@ -29,6 +30,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
 - **A proof plan written without the project's proof plan skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when the skill `supervisor.proofPlanSkill` names (`proof-plan` by default) is not one of the project's skills, a `.claude/skills` folder or the declared plugin's ([project-knowledge](project-knowledge.md#where-a-skill-lives)), and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
+- **An operator's edit of a proof item is a new version of an accepted plan, never a change to the old one, and its harness read follows the new wording on the next pass**; an edit may not add a problem the plan did not already have, and the supervisor is told what changed. → [§](#the-operator-edits-or-reads-an-item) · `test/proofItemEdits.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
 - **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
@@ -309,7 +311,7 @@ detail's first line names it the same way. It is reported on every outcome, so t
 change is used whatever its verdict. A goal holds one open
 verdict task: a newer proposal declines the older one, and re-proposing a settled outcome reopens
 its row. The store's boot pass that declines v1's retired `outcome` rows matches their title only,
-so it leaves these alone. The operator signs it off or sends it back. Nothing is closed by a verdict:
+so it leaves these alone. The operator signs it off or sends it back: **Sign off** and **Send back** on its card, which rides the close-out row ([cockpit](cockpit.md#a-verdict-is-signed-off-or-sent-back)); a send-back's note reaches the supervisor. Nothing is closed by a verdict:
 the supervisor is not retired, and the close-out task and the ticket behave as in v1.
 
 ## The Watch tab
@@ -352,6 +354,38 @@ the page is `web/src/components/WatchPage.tsx`).
   like the standup update so the two do not differ side by side: Markdown, bold headings led by an emoji
   that says what the group is, one line per goal named `#<number> <title>` and linked to the tracker, copied as text the same way
   (`watchSummary`). It sends nothing itself; the person chooses where it goes.
+- **Each item of an accepted plan carries Edit, Read now and Discuss in Claude**
+  (`web/src/components/WatchItemControls.tsx`, [below](#the-operator-edits-or-reads-an-item)). They are
+  the page's only writes; a verdict is still signed off on the goal.
+
+### The operator edits or reads an item
+
+A watch item written at plan time can turn out to read too much — a script whose query catches an
+unrelated failure and calls it this goal's — and the supervisor asking somebody to tighten it is a
+correction that may never land. So the operator corrects it where they see it
+(`src/supervisor/proofItems.ts`, routes in `src/server/routes/watches.ts`):
+
+- **Edit** (`PUT /api/issues/:number/proof-plan/items/:itemId`, `{what, how, passWhen, seenWhen?}`)
+  writes a **new version** of the plan with that item rewritten, and accepts it at once with the note
+  _<item> edited by the operator_: the operator is who accepts a plan, so their own edit needs no card.
+  Only the newest plan, and only while it is `accepted`, is edited — a proposed one is answered on its
+  card first (409). The new items are checked by the plan's own rules, refusing only a problem the old
+  plan did not already have, and a `read:#<id>` by `featureReadRefusal`. The edit touches no read:
+  `setUpProofReads` reads every item as the newest accepted plan words it
+  ([source-reads](source-reads.md#proof-plans)), so on its next pass the item's harness read is ended
+  and a fresh one set up from the new wording; the readings already taken stay as evidence. The goal's supervisor hears it as a held `operator_answered`
+  (`kind: 'proof_item_edited'`) whose `note` says each field before and after, so its next wake keeps
+  what the operator told it.
+- **Read now** (`POST …/read-now`) makes the item's active harness read due at once and starts the
+  standing-read desk (`by: 'harness'`). An item no harness read stands for is a worker's to read, so
+  the supervisor is woken with an `operator_answered` (`kind: 'proof_item_read_asked'`) asking for a
+  reading now (`by: 'supervisor'`). This is the answer to a card that says _No reading scheduled_. A
+  `local` item is refused: it runs from the [local queue](local-queue.md).
+- **Discuss in Claude** (`POST …/discuss`), where `discussionsDir` is set, writes a `note` to the
+  goal's discussion file — the item as it stands and its five newest readings, authored
+  `LubbDubb (watch)`, ending on its key (the item, the plan version and the newest reading), so a second
+  press on the same readings answers the note already written, as an outcome's does — and opens `/lubbdubb:discuss <n>` from the same click, as
+  [an outcome's](#discussing-an-outcome) does, to work out how to tighten it.
 
 ## Beside the proof plan
 

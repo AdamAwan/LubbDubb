@@ -7,6 +7,7 @@ import type { GoalEvidence, ProofItem, WatchFeature, WatchFeatureRead, WatchGoal
 import type { CockpitView } from '../view/viewModel.js';
 import { Button } from './button.js';
 import { Page } from './Page.js';
+import { WatchItemControls } from './WatchItemControls.js';
 import { Ref } from './refs.js';
 import { absDate, copyText, relTime } from './util.js';
 
@@ -61,7 +62,12 @@ const GROUP_ORDER: Record<Row['group'], number> = { wants: 0, watching: 1, waiti
 const loadWatch = (): Promise<WatchPayload> => api.getWatch();
 
 export function WatchPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const { reading, failed } = usePolled(loadWatch, REFRESH_MS);
+  const { reading, failed, reload } = usePolled(loadWatch, REFRESH_MS);
+  const controls: ItemControls = {
+    discussions: view.state.config.discussions,
+    desktopFolder: view.state.config.desktopFolder,
+    onChanged: reload,
+  };
   const now = useNow(60_000);
   if (reading === null)
     return (
@@ -103,7 +109,7 @@ export function WatchPage({ view, actions }: { view: CockpitView; actions: Cockp
         <section key={feature.feature} className="wt-feature">
           <FeatureHead feature={feature} title={titleOf(feature.feature)} window={reading.featureWindowMs} now={now} />
           {goals.map((row) => (
-            <WatchCard key={row.goal.goal} row={row} actions={actions} />
+            <WatchCard key={row.goal.goal} row={row} actions={actions} controls={controls} />
           ))}
         </section>
       ))}
@@ -111,7 +117,7 @@ export function WatchPage({ view, actions }: { view: CockpitView; actions: Cockp
         <section className="wt-feature">
           <h2 className="wt-loose">In no feature · {loose.length}</h2>
           {loose.map((row) => (
-            <WatchCard key={row.goal.goal} row={row} actions={actions} />
+            <WatchCard key={row.goal.goal} row={row} actions={actions} controls={controls} />
           ))}
         </section>
       )}
@@ -327,7 +333,22 @@ function WatchKey(): JSX.Element {
   );
 }
 
-function WatchCard({ row, actions }: { row: Row; actions: CockpitActions }): JSX.Element {
+interface ItemControls {
+  discussions: boolean;
+  desktopFolder: string;
+  onChanged: () => void;
+}
+
+function WatchCard({
+  row,
+  actions,
+  controls,
+}: {
+  row: Row;
+  actions: CockpitActions;
+  controls: ItemControls;
+}): JSX.Element {
+  const editable = row.goal.proofPlan?.status === 'accepted';
   const ref = `issue:${row.goal.goal}`;
   const pct = `${(row.elapsed * 100).toFixed(1)}%`;
   return (
@@ -387,6 +408,7 @@ function WatchCard({ row, actions }: { row: Row; actions: CockpitActions }): JSX
                 ))}
               </div>
               <div className="wt-seen">{it.seen}</div>
+              {editable && <WatchItemControls goal={row.goal.goal} item={it.item} {...controls} />}
             </div>
           ))}
         </div>

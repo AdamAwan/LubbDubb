@@ -71,6 +71,17 @@ export function buildGoalReachMatrix(page: GoalPageView): GoalReachMatrixView {
       unplaced: landing.unplaced,
     });
   }
+  for (const prNumber of page.unattributed) {
+    if (byPr.has(prNumber)) continue;
+    rows.push({
+      key: `pr:${prNumber}`,
+      kind: 'unattributed',
+      title: 'Merged against this goal, no landing recorded yet',
+      prNumber,
+      cells: environments.map(() => 'pending' as const),
+      unplaced: false,
+    });
+  }
   const furthest = page.environments.find((e) => e.status === 'partial' || e.status === 'reached');
   return {
     environments,

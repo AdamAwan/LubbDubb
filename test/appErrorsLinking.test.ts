@@ -117,6 +117,7 @@ function viewOf(system: System): AppErrorsPayload {
     project: 'acme-api',
     minCount: 2,
     ignore: [],
+    snoozes: [],
     now: Date.now(),
   });
 }

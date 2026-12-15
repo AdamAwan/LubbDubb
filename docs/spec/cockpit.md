@@ -328,7 +328,7 @@ The **nav** is [feed](feed.md#navigation)'s list. Every button clears _both_ the
 request, because a nav click means "go here" and either half left standing would land somewhere else.
 
 **A destination is not the same thing as a nav slot.** Tickets, Orchestrator (`feed`), Config, Pets,
-Features, Errors, Bot PRs and Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
+Features, Bot PRs and Handled are reachable without being drawn there, and `TABS` in `place.ts` is therefore wider than the
 bar's list. The two are separate lists on purpose: the address bar must round-trip every destination,
 or a link somebody saved parses straight back to Home with nothing saying so, while what the nav
 costs is the most expensive space in the cockpit.
@@ -360,8 +360,9 @@ rather than a label.
 The tabs are a **list** (`ConsoleTab`, `web/src/cockpit/actions.ts`) rather than a hand-written pair
 of buttons over a boolean, for `ConsolePanel`'s reason: a destination that has to be remembered in two
 booleans and four call sites is a destination that arrives half-wired. The bar draws `NAV_TABS`
-(`web/src/console/TopBar.tsx`), seven of `ConsoleTab`'s fifteen; `test/console.test.ts` renders the
-nav and asserts its seven labels, and that the tabs kept off it are not drawn there. A tab added to the
+(`web/src/console/TopBar.tsx`), eight of `ConsoleTab`'s fifteen, Errors among them only where some
+environment declares an `errors` block; `test/console.test.ts` renders the nav and asserts its eight
+labels, that Errors goes with the config, and that the tabs kept off it are not drawn there. A tab added to the
 type and to neither list is not caught: it is reachable from its address alone.
 
 ## The description a reviewer reads
@@ -2122,7 +2123,7 @@ the console reaching into their class.
 
 #### An ask that settles itself offers a conversation, not a dismissal
 
-The `close_out` and `validate` rows settle themselves: a close-out when the tracker shows the ticket
+The `close_out` and `validate` rows settle themselves (a verdict riding the close-out row does not — [below](#a-verdict-is-signed-off-or-sent-back)): a close-out when the tracker shows the ticket
 closed, a validate row when nothing is left owed to a person and no page is waiting for an OK
 ([environments](environments.md#the-bench-asks-for-one-thing-at-a-time), [validation](validation.md#saying-so-on-the-bench)).
 **Done** and **Decline** on them would be two ways to make the ask go away with the work in whatever
@@ -2136,6 +2137,17 @@ on a close-out, _Stuck? Talk it through_ on a validate row. `HumanTaskActions` t
 `onDecline` as nullable for this; every other bench row passes both. A check the operator will
 not run is skipped on its own row, which records why; the agent the conversation reaches can
 settle the row through `human_task_settle`.
+
+#### A verdict is signed off or sent back
+
+A supervisor's proposed verdict (`verdict_propose`, an `outcome` task) rides the close-out row — the
+`close_out` ask kind, label and stage, since it is the step before the close-out and is read on the same
+Close pane — but it is **not** one of the rows that settle themselves: nothing settles a verdict but
+the operator ([post-merge](post-merge.md#the-verdict)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
+(`web/src/console/taskAnswers.tsx`) for it instead of `TalkAnswers`: **Sign off** settles it `done`,
+**Send back** settles it `declined` with a note it requires, which reaches the supervisor as the
+verdict's answer (`src/supervisor/answers.ts`), and _Talk it through_ sits beside them. The presses
+are `HumanTaskActions` under its `words`.
 
 #### An ask with a proposal is answered on its row
 

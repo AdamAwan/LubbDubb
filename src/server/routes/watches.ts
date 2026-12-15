@@ -6,6 +6,8 @@ import { WatchCheckSchema, watchCheckInput } from '../../validation/watchDocumen
 import { watchSourceRefusal } from '../../environments/watchSource.js';
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
+import { editProofItem, readProofItemNow } from '../../supervisor/proofItems.js';
+import type { ProofItemEditPayload, ProofItemReadPayload } from '../../wire.js';
 
 // → docs/spec/http-api.md
 
@@ -44,6 +46,7 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
 
   registerAuthoredWatch(app, ctx);
   registerWatchAsks(app, ctx);
+  registerProofItems(app, ctx);
 
   const ExtendParams = IssueNumberParams.extend({ environment: z.string().min(1, 'environment is required') });
 
@@ -122,6 +125,41 @@ function registerWatchAsks(app: FastifyInstance, { system, hub }: RouteContext):
       if (!answered.ok) return reply.code(answered.status).send({ error: answered.error });
       hub.broadcast({ type: 'world:changed' });
       return { ok: true, recorded: answered.recorded };
+    }),
+  );
+}
+
+const ProofItemParams = IssueNumberParams.extend({ itemId: z.string().min(1, 'itemId is required') });
+
+const ProofItemBody = z.object({
+  what: z.string({ error: 'what is required' }),
+  how: z.string({ error: 'how is required' }),
+  passWhen: z.string({ error: 'passWhen is required' }),
+  seenWhen: z.string().optional(),
+});
+
+/** The Watch tab's Edit and Read now on a proof item; Discuss is in `discussions.ts`. → docs/spec/post-merge.md#the-operator-edits-or-reads-an-item */
+function registerProofItems(app: FastifyInstance, { system, hub }: RouteContext): void {
+  const { deps } = system.supervisor;
+
+  app.put(
+    '/api/issues/:number/proof-plan/items/:itemId',
+    checked({ params: ProofItemParams, body: ProofItemBody }, ({ params, body, reply }) => {
+      const edited = editProofItem(deps, params.number, params.itemId, body);
+      if (!edited.ok) return reply.code(edited.status).send({ error: edited.error });
+      hub.broadcast({ type: 'dirty' });
+      return { ok: true, version: edited.plan.version } satisfies ProofItemEditPayload;
+    }),
+  );
+
+  app.post(
+    '/api/issues/:number/proof-plan/items/:itemId/read-now',
+    checked({ params: ProofItemParams }, ({ params, reply }) => {
+      const read = readProofItemNow(deps, params.number, params.itemId);
+      if (!read.ok) return reply.code(read.status).send({ error: read.error });
+      if (read.by === 'harness') system.supervisor.standingReads.run();
+      hub.broadcast({ type: 'dirty' });
+      return { ok: true, by: read.by } satisfies ProofItemReadPayload;
     }),
   );
 }

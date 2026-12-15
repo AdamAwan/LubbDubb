@@ -21,4 +21,13 @@ CREATE TABLE IF NOT EXISTS app_error_dismissals (
   dismissed_at TEXT NOT NULL,
   PRIMARY KEY (error_key, goal_ref)
 );
+
+-- An operator's Snooze or Ignore: the error under a key is muted on every goal and
+-- environment until its until, or for good where it is null
+-- (docs/spec/app-errors.md#snooze-and-ignore). Read by no rule.
+CREATE TABLE IF NOT EXISTS app_error_snoozes (
+  error_key  TEXT PRIMARY KEY,
+  until      TEXT,
+  snoozed_at TEXT NOT NULL
+);
 `;

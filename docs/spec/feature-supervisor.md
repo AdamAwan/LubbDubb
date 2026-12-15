@@ -200,7 +200,9 @@ A goal placed under a live feature supervisor that calls `ask_operator`
 `feature_questions` and a `goal_question` event goes to the feature. The goal's feed reads
 `question to feature #N: …`, and its wake message lists the question under what is waiting, as it
 lists its cards. Open cards and open questions count together toward the goal's three
-(`cardLimitRefusal`, `src/supervisor/cards.ts`).
+(`cardLimitRefusal`, `src/supervisor/cards.ts`). A question that only chases an ask already open on
+the goal is refused before it is stored, and a feature's own question to its module the same way
+([reaching-the-operator](reaching-the-operator.md#no-chasing)).
 
 A goal marks a question `operator_only` when only the operator can settle it: whose some work is,
 what happens to it, a decision no record holds. Such a question still goes to the feature first, so

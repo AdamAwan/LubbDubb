@@ -157,3 +157,10 @@ export interface AppErrorDismissal {
   goalRef: string;
   at: string;
 }
+
+/** An operator's Snooze (`until` set) or Ignore (`until` null) of every group under a key. */
+export interface AppErrorSnooze {
+  key: string;
+  until: string | null;
+  at: string;
+}

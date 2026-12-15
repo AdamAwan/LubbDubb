@@ -9,7 +9,7 @@ import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../ins
 import { cardLimitRefusal } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
-import { askFrameError, askOperator, askOperatorSchema } from '../tools/askOperator.js';
+import { askChaseRefusal, askFrameError, askOperator, askOperatorSchema } from '../tools/askOperator.js';
 import {
   done,
   feedRow,
@@ -378,6 +378,8 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
       if (!parsed.ok) return parsed.result;
       const frame = askFrameError(parsed.value);
       if (frame !== null) return refuse(ctx, 'ask_operator', frame);
+      const chase = askChaseRefusal(ctx, parsed.value);
+      if (chase !== null) return chase;
       const { prompt, options, recommend, recommend_why, reason, situation, expected } = parsed.value;
       const full = cardLimitRefusal(ctx.deps, ctx.caller.goal);
       if (full !== null) return refuse(ctx, 'ask_operator', full);

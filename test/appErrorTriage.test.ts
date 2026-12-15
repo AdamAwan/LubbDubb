@@ -47,6 +47,7 @@ function view(over: Partial<AppErrorGroupView> = {}): AppErrorGroupView {
     state: 'new',
     count: 5,
     ignored: false,
+    snooze: null,
     spike: null,
     link: {
       goalRef: null,

@@ -4,6 +4,7 @@ import type {
   AppErrorOnGoal,
   AppErrorRead,
   AppErrorReadStatus,
+  AppErrorSnooze,
   AppErrorSpike,
   AppErrorState,
   AppErrorTicketSearch,
@@ -18,6 +19,8 @@ export interface AppErrorGroupView extends AppErrorGroup {
   state: AppErrorState;
   count: number;
   ignored: boolean;
+  /** The operator's Snooze or Ignore holding on this key now; it is also why `ignored` is true. → docs/spec/app-errors.md#snooze-and-ignore */
+  snooze: AppErrorSnooze | null;
   /** The rates behind a `spiking` state; null in every other state. */
   spike: AppErrorSpike | null;
   link: AppErrorLink | null;
@@ -80,6 +83,12 @@ export interface AppErrorTriagePressPayload {
 export interface AppErrorSearchPayload {
   ok: true;
   search: AppErrorTicketSearch;
+}
+
+/** What a Snooze, an Ignore or an un-snooze left on the key: null once it is cleared. */
+export interface AppErrorSnoozePayload {
+  ok: true;
+  snooze: AppErrorSnooze | null;
 }
 
 /** What a "Not it" stored: the goal the error is no longer counted on, as the harness spells it. */

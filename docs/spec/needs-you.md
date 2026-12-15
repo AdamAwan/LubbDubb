@@ -607,7 +607,7 @@ The same holds for the two conversations a self-settling ask offers in place of 
 ([cockpit](cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal)),
 **Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out: they
 are this button (`TalkAnswers`, `web/src/console/taskAnswers.tsx`), sending the ask itself, so the
-listening chat works it on `/lubbdubb:next <id> only` like any other ask.
+listening chat works it on `/lubbdubb:next <id> only` like any other ask. A verdict riding the close-out row is not self-settling: its **Talk it through** sits beside **Sign off** and **Send back** (`VerdictAnswers`, same module; [cockpit](cockpit.md#a-verdict-is-signed-off-or-sent-back)).
 
 `ClaudeButton`, `ListenerStatus` and `SentLine` live in `web/src/console/listenControls.tsx`, the one
 module that calls `listenSend` for an item. Whether the chat holds an item — `inChat`, working it or

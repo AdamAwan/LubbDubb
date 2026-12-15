@@ -24,6 +24,9 @@ const CONFIRM_TITLE: Record<Verb, string> = {
 
 type PressWords = { label: string; actTitle: string; askTitle: string };
 
+/** What the two record presses are called on an ask that names them its own way — a verdict's sign-off. */
+export type AnswerWords = { done: PressWords; decline: { label: string; title: string; placeholder: string } };
+
 function closeWords(tracker: string | null): PressWords {
   const where = tracker ?? 'the tracker';
   return {
@@ -33,11 +36,16 @@ function closeWords(tracker: string | null): PressWords {
   };
 }
 
-const PRESS_WORDS: Record<'done', PressWords> = {
+const PRESS_WORDS: AnswerWords = {
   done: {
     label: 'Done',
     actTitle: 'You did it — release anything waiting on it',
     askTitle: 'You did it — and this one asks what you are doing about what is outstanding',
+  },
+  decline: {
+    label: 'Decline',
+    title: 'You will not be doing this',
+    placeholder: 'Why not? A replan is given this verbatim.',
   },
 };
 
@@ -52,6 +60,7 @@ type HumanTaskActionsProps = {
   onCloseTicket?: ((id: string, note?: string) => Promise<unknown> | unknown) | null;
   tracker?: string | null;
   extra?: ReactNode;
+  words?: AnswerWords;
 };
 
 export function HumanTaskActions({
@@ -63,6 +72,7 @@ export function HumanTaskActions({
   onCloseTicket = null,
   tracker = null,
   extra = null,
+  words = PRESS_WORDS,
 }: HumanTaskActionsProps) {
   useEffect(() => {
     logUsage('human-task.view');
@@ -92,6 +102,7 @@ export function HumanTaskActions({
         open={open}
         onRefused={setRefusal}
         extra={extra}
+        words={words}
       />
       {saying !== null && (
         <NoteBox
@@ -100,6 +111,7 @@ export function HumanTaskActions({
           setNote={setNote}
           noteOnDone={noteOnDone}
           look={look}
+          decline={words.decline}
           onRefused={setRefusal}
           onConfirm={async () => {
             setRefusal(null);
@@ -135,6 +147,7 @@ function Verbs({
   open,
   onRefused,
   extra,
+  words,
 }: {
   look: ButtonLook;
   asks: boolean;
@@ -145,6 +158,7 @@ function Verbs({
   open: (verb: Verb) => void;
   onRefused: (message: string) => void;
   extra: ReactNode;
+  words: AnswerWords;
 }) {
   return (
     <ButtonRow bar>
@@ -164,15 +178,15 @@ function Verbs({
         <Press
           look={onClose === null ? expected(look) : look}
           asks={asks}
-          words={PRESS_WORDS.done}
+          words={words.done}
           onRefused={onRefused}
           onAct={onDone}
           onAsk={() => open('done')}
         />
       )}
       {onDecline && (
-        <Button {...look} usage="human-task.expand" onClick={() => open('declined')} title="You will not be doing this">
-          Decline
+        <Button {...look} usage="human-task.expand" onClick={() => open('declined')} title={words.decline.title}>
+          {words.decline.label}
         </Button>
       )}
       {extra}
@@ -186,6 +200,7 @@ function NoteBox({
   setNote,
   noteOnDone,
   look,
+  decline,
   onRefused,
   onConfirm,
 }: {
@@ -194,6 +209,7 @@ function NoteBox({
   setNote: (note: string) => void;
   noteOnDone: string | null;
   look: ButtonLook;
+  decline: AnswerWords['decline'];
   onRefused: (message: string) => void;
   onConfirm: () => Promise<void>;
 }) {
@@ -208,9 +224,7 @@ function NoteBox({
         rows={2}
         value={note}
         placeholder={
-          saying === 'declined'
-            ? 'Why not? A replan is given this verbatim.'
-            : 'What are you doing about them? This goes on the row.'
+          saying === 'declined' ? decline.placeholder : 'What are you doing about them? This goes on the row.'
         }
         onChange={(e) => setNote(e.currentTarget.value)}
       />

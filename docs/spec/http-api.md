@@ -861,6 +861,17 @@ rather than holding one. → [environments](environments.md#lifting-the-hold). T
 takes the same two answers and makes the same refusal on a release with no note
 ([tool-channel](tool-channel.md#the-escape-hatches-a-gate-has-to-have)).
 
+### `PUT /api/issues/:number/proof-plan/items/:itemId`, `POST …/read-now`, `POST …/discuss`
+
+The Watch tab's three presses on one item of a goal's proof plan
+([post-merge](post-merge.md#the-operator-edits-or-reads-an-item)). The `PUT` takes `{what, how,
+passWhen, seenWhen?}` and answers `ProofItemEditPayload` (`{ok, version}`); `read-now` takes no body and
+answers `ProofItemReadPayload` (`{ok, by}`, `harness` or `supervisor`); `discuss` writes a `note` to the
+goal's discussion file and answers `{ok, entry, path}`. Refusals: **404** for a goal with no plan or no
+such item; **409** for a plan that is not accepted, a `local` item read now, a goal with no live
+supervisor to ask, or (`discuss`) no `discussionsDir`; **400** for an edit that adds a problem the plan
+did not already have.
+
 ### `POST /api/issues/:number/watch/accept`
 
 No body. The operator's accept on the post-deploy watch the assessor wrote with `watch_plan`
@@ -1400,6 +1411,13 @@ for a search that failed (unless `unsearched: true`) or a tracker that refused t
 goal, or a 400 — stores that the error is not the goal's and answers
 `AppErrorDismissPayload` (`{ok, goalRef}`). It searches and files nothing, so it needs no tracker.
 Never a `WorldEvent`.
+
+### `POST /api/app-errors/snooze`, `POST /api/app-errors/unsnooze`
+
+**Snooze** and **Ignore** ([app-errors](app-errors.md#snooze-and-ignore)). `snooze` takes `{key, days}` —
+an `err:` key and a whole number of days from 1 to 365, or null to ignore for good, else a 400 — and
+answers `AppErrorSnoozePayload` (`{ok, snooze}`). `unsnooze` takes `{key}` and answers `{ok, snooze:
+null}`, or a 404 where nothing was held. Neither needs a tracker. Never a `WorldEvent`.
 
 ### `POST /api/app-errors/triage`
 
