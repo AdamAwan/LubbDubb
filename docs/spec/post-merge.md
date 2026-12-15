@@ -342,13 +342,14 @@ the page is `web/src/components/WatchPage.tsx`).
   address bar. A feature is drawn when one of its goals passes the filter, or, under _all_, when it
   has a check of its own. Goals in no feature come last.
 - **Copy for Teams / Slack** puts an overview of the released work, whatever the filter, on the
-  clipboard for the operator to paste to their team: a tally, then the goals grouped as _problems_
-  (regressed, not proven or failing a reading), _shown to work_ and _still being watched_, one line
-  each (where it arrived, day of the watch, checks passing), with each failing check under its goal.
-  It is news for the team, not the operator's to-do list, so it leaves out what has not arrived and
-  any sign-off or next-reading wording. It is written as HTML, which both chat tools keep as bold,
-  lists and links to the tracker, and as plain text for anywhere else (`watchSummary`). It sends
-  nothing itself; the person chooses where it goes.
+  clipboard for the operator to paste to their team whenever they want one between
+  [standups](standup.md): a tally, then the goals grouped as _problems_ (regressed, not proven or
+  failing a reading), _shown to work_ and _still being watched_, one line each (where it arrived,
+  day of the watch, checks passing, each failing check). It is news for the team, not the
+  operator's to-do list, so it leaves out what has not arrived and any sign-off wording. It reads
+  like the standup update so the two do not differ side by side: Markdown, bold headings, one line
+  per goal named `#<number> <title>` and linked to the tracker, copied as text the same way
+  (`watchSummary`). It sends nothing itself; the person chooses where it goes.
 
 ## Beside the proof plan
 

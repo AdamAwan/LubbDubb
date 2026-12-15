@@ -185,19 +185,6 @@ export function waitedFor(sinceIso: string, now: number): string {
   return hours >= 1 ? `${hours}h` : age(sinceIso, now);
 }
 
-export async function copyRich(text: string, html: string): Promise<void> {
-  try {
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        'text/plain': new Blob([text], { type: 'text/plain' }),
-        'text/html': new Blob([html], { type: 'text/html' }),
-      }),
-    ]);
-  } catch {
-    await copyText(text);
-  }
-}
-
 export async function copyText(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);

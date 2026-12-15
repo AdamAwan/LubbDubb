@@ -229,13 +229,12 @@ test('the Watch tab copies an overview for the team: problems, proven and watchi
   });
   const waiting = goal(2, { mergedAt: iso(NOW - DAY) });
   const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW)];
-  const { text, html } = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
-  assert.match(text, /1 with problems · 0 shown to work · 0 being watched/);
+  const text = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
+  assert.match(text, /^\*\*Released work\*\* — /);
+  assert.match(text, /\n1 with problems · 0 shown to work · 0 being watched\n/);
   assert.match(
     text,
-    /PROBLEMS\n❌ #1 Export <csv> — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing/,
+    /\n\*\*Problems\*\*\n- \[#1 Export <csv>\]\(https:\/\/example.test\/1\) — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing · failing: errors stay flat \(seen 3 · 12 new 500s\)$/,
   );
-  assert.match(text, / {4}✗ errors stay flat: seen 3 · 12 new 500s/);
   assert.doesNotMatch(text, /#2|Login|SHOWN TO WORK|sign off/);
-  assert.match(html, /<a href="https:\/\/example.test\/1">#1 Export &lt;csv&gt;<\/a>/);
 });
