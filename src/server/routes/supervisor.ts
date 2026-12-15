@@ -10,7 +10,9 @@ import type {
   SupervisorGoalPayload,
   SupervisorTranscriptPayload,
   TracePayload,
+  WakeBudgetResetPayload,
 } from '../../wire.js';
+import { resetWakeBudget } from '../../supervisor/wakeBudget.js';
 import { buildTrace } from '../trace.js';
 import { watchBoard } from '../watchBoard.js';
 import { evidenceCaptureSignerFor, localCaptureSignerFor } from './artifacts.js';
@@ -130,6 +132,8 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
     }),
   );
 
+  registerBudgetReset(app, { system, hub });
+
   app.get(
     '/api/trace',
     checked({ query: TraceQuery }, ({ query, reply }) => {
@@ -138,4 +142,14 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
       return trace;
     }),
   );
+}
+
+/** → docs/spec/supervisor.md#budget */
+function registerBudgetReset(app: FastifyInstance, { system, hub }: Pick<RouteContext, 'system' | 'hub'>): void {
+  app.post('/api/supervisor/budget/reset', () => {
+    const payload: WakeBudgetResetPayload = resetWakeBudget(system.supervisor.deps);
+    system.supervisor.desk.run();
+    hub.broadcast({ type: 'dirty' });
+    return payload;
+  });
 }

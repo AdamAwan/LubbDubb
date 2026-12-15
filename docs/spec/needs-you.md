@@ -521,7 +521,8 @@ Orchestrator's name and when its last cycle decided, then five readings, each a 
   Cycles, beside the supervisor tree.
 - **Offered, not picked** — the moves no supervisor has picked, and the oldest one's age. Opens
   Cycles.
-- **Wake budget** — the fleet's supervisor wakes this hour against `supervisor.fleetWakesPerHour`.
+- **Wake budget** — the fleet's supervisor wakes left of `supervisor.fleetWakesPerHour`, and how soon
+  the next spent one comes back ([supervisor](supervisor.md#budget)).
   Opens Cycles.
 - **Next look** — the goal whose timer is due soonest, and when. Opens Cycles.
 

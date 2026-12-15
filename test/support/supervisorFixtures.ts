@@ -218,6 +218,13 @@ function allTimers(now: number): SupervisorTimer[] {
   ].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
 }
 
+/** A burst of 40 wakes 51–56 minutes ago and 12 spread since, each back an hour after it was used. */
+function wakesBack(now: number): string[] {
+  const burst = Array.from({ length: 40 }, (_, i) => 3.5 + (5 * i) / 39);
+  const spread = Array.from({ length: 12 }, (_, i) => 22 + (30 * i) / 11);
+  return [...burst, ...spread].map((m) => new Date(now + m * 60_000).toISOString());
+}
+
 export function fixtureSupervisorSection(now: number): SupervisorSection {
   return {
     feed: rows(now),
@@ -230,7 +237,9 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
       maxWakes: 3,
       wakesPerHour: 6,
       fleetWakesPerHour: 60,
-      fleetWakesThisHour: 9,
+      fleetWakesThisHour: 52,
+      fleetWakesBack: wakesBack(now),
+      resetAt: null,
       featureWakesPerHour: 6,
       moduleWakesPerHour: 4,
       turnsPerSession: 40,

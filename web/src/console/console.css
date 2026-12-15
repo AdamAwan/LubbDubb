@@ -7994,6 +7994,73 @@ span.cn-gl-dot {
   height: 100%;
   background: var(--cn-accent);
 }
+.orc-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.orc-budget-next {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cn-green-ink);
+}
+.orc-budget-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 96px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--cn-line);
+}
+.orc-budget-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+}
+.orc-budget-col > i {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-xs);
+  background: var(--cn-accent);
+}
+.orc-budget-col > i.soon {
+  background: var(--cn-green);
+}
+.orc-budget-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--cn-fg-faint);
+}
+.orc-budget-steps {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 6px 18px;
+  margin: 0;
+  font-size: 13px;
+}
+.orc-budget-steps > div {
+  display: contents;
+}
+.orc-budget-steps dt {
+  color: var(--cn-fg-dim);
+}
+.orc-budget-steps dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cn-fg);
+}
+.orc-budget-steps .soon dd {
+  color: var(--cn-green-ink);
+}
+.orc-budget-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+}
 .orc-card {
   padding: 0;
 }

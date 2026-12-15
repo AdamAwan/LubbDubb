@@ -328,6 +328,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     label: 'Corrected a boss’s notes',
     blurb: 'A feature’s or a module’s supervisor notes were rewritten from the cockpit',
   },
+  'orchestrator.refresh': {
+    label: 'Reset the wake budget',
+    blurb: 'Every supervisor’s spent wakes were given back from the Orchestrator page',
+  },
   'work.view': { label: 'Opened Work', blurb: 'The tab of goals in flight, grouped by Feature, was reached' },
   'work.expand': {
     label: 'Opened a goal on Work',

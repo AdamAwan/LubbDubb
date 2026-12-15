@@ -76,8 +76,9 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   its last word (the newest `action`, `asked`, `decided`, `refused` or `error` row), and whether a
   module has its goal (`noModule`, [module-supervisor](module-supervisor.md)); the fleet's line, the
   feature and module supervisors' lines and the placed goals beside them; the wake budget — the
-  per-goal, fleet, feature and module wakes an hour, the turns a session, and the fleet's wakes in
-  the last hour; and the 20 soonest pending timers.
+  per-goal, fleet, feature and module wakes an hour, the turns a session, the fleet's wakes in
+  the last hour, when each of those comes back and the operator's last reset
+  ([supervisor](supervisor.md#budget)); and the 20 soonest pending timers.
   A reserved supervisor's rows have no goal, so its last word is found through its wake: the newest
   last-word row with no goal whose wake is one of that supervisor's (`supervisor_wakes.goal`;
   `listFeed`'s and `lastWord`'s `reserved`, which the caller sets from `isReserved`). A goalless row
@@ -135,9 +136,17 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`) shows what the harness decided and what each supervisor is doing. It holds only
 what the harness _does_: what it reads is on [Sources](inbox.md#the-sources-tab), and the daily
 update on [Home](needs-you.md#home). Over everything stand five readings: worker slots
-busy, supervisor turns running against `supervisor.maxWakes`, the fleet's wakes this hour against
-`supervisor.fleetWakesPerHour`, the picks waiting to run, and the moves offered and not picked with
-the oldest one's age.
+busy, supervisor turns running against `supervisor.maxWakes`, the fleet's wakes left of
+`supervisor.fleetWakesPerHour` and how soon the next comes back, the picks waiting to run, and the
+moves offered and not picked with the oldest one's age.
+
+Under the readings stands **the wake budget card** (`web/src/components/WakeBudgetCard.tsx`, read
+by `wakeRefill` in `web/src/view/wakeRefill.ts`). It answers "when do I get wakes back, and how
+many": the next hour drawn as a timeline with one square per spent wake, stacked in the minute it
+comes back (green within ten minutes), then the returns grouped — a run of returns with no gap over
+five minutes is one group, at most three, and the green ones never share a group with later ones — as "in 4–9 min +40", and when the last comes back. Its
+**Reset** button, shown while any wake is spent, after a confirm gives every spent wake back at once
+([supervisor](supervisor.md#budget)).
 
 Beside the page stands **the supervisor tree** (`supervisorTree`, `web/src/view/orchestrator.ts`),
 the supervisors as the team is: _All supervisors_, then _The fleet_, then each module with its

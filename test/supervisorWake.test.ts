@@ -10,12 +10,15 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { STRANDED_NOTE } from '../src/supervisor/stranded.js';
+import { buildApp } from '../src/server/app.js';
+import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 
 const GOAL = 7;
 
 function supervised(brain: ScriptedBrain, supervisor: Partial<Config['supervisor']> = {}, dbPath = ':memory:'): System {
   const base = loadConfig({ dbPath });
-  return buildSystem(loadConfig({ dbPath, supervisor: { ...base.supervisor, ...supervisor } }), {
+  const auth = { ...base.auth, enabled: false };
+  return buildSystem(loadConfig({ dbPath, auth, supervisor: { ...base.supervisor, ...supervisor } }), {
     worktrees: new FakeWorktreeManager(),
     supervisorBrain: brain,
   });
@@ -191,6 +194,42 @@ test('past the fleet’s hourly budget every goal’s events wait, with one refu
     brain.turns.map((t) => t.goal),
     [1, 2, 3],
   );
+});
+
+test('the operator’s reset gives every spent wake back at once, and says how many it freed', async () => {
+  const brain = new ScriptedBrain();
+  const system = supervised(brain, { fleetWakesPerHour: 2, maxWakes: 5 });
+  const { app } = await buildApp(system);
+  try {
+    for (const goal of [1, 2, 3]) enqueue(system, 'news', goal);
+    await wake(system);
+    await wake(system);
+    assert.equal(
+      buildStateSnapshot(system).supervisor.budget.fleetWakesBack.length,
+      2,
+      'each spent wake has its return',
+    );
+
+    const res = await app.inject({ method: 'POST', url: '/api/supervisor/budget/reset' });
+    assert.equal(res.statusCode, 200);
+    assert.equal((res.json() as { freed: number }).freed, 2);
+    await system.supervisor.desk.settled();
+    assert.deepEqual(
+      brain.turns.map((t) => t.goal),
+      [1, 2, 3],
+      'the queued goal wakes without waiting out the hour',
+    );
+    const { budget } = buildStateSnapshot(system).supervisor;
+    assert.equal(budget.fleetWakesThisHour, 1, 'only the wake since the reset counts');
+    assert.notEqual(budget.resetAt, null);
+    assert.ok(
+      system.store.supervisor
+        .listFeed({ limit: 50 })
+        .some((r) => /wake budget reset by the operator: 2 wakes freed/.test(r.text)),
+    );
+  } finally {
+    await app.close();
+  }
 });
 
 test('maxWakes bounds the turns that run at once across the fleet', async () => {

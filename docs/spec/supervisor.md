@@ -416,6 +416,17 @@ override cannot drop it. It is told, not enforced: a turn that skips it keeps no
   Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal
   says so, with no further one until the count falls back under the budget. It is what keeps a first
   boot on many watched tickets from spending a model turn on each at once.
+- "In any hour" is a rolling window: each wake counts for exactly 60 minutes after it started, then
+  comes back. Nothing resets on the clock hour or at boot, since the count is read from the table.
+  The state snapshot carries when each of the fleet's counted wakes comes back
+  (`budget.fleetWakesBack`, whose length is `fleetWakesThisHour`, one query for both), so the cockpit
+  can say when, and how many, and the operator's last reset while it is inside the hour (`resetAt`).
+- **The operator can reset the budget** (`POST /api/supervisor/budget/reset`, the Reset button on the
+  [Orchestrator tab](feed.md#the-orchestrator-tab)). A reset is the one row of `supervisor_budget_resets`,
+  replaced by the next, and no wake started before it counts against any budget, the fleet's or a
+  goal's. It survives a restart. It appends one `decided` feed row with no goal saying how many of
+  the fleet's wakes it freed, and runs the desk at once, so queued events wake without waiting for
+  the next event or cycle. It is the operator's call, never a supervisor's: no tool can reset it.
 - Three failed wakes in a row for one goal raise one card, _The supervisor for #N is not waking_ (an
   `answer_question` escalation whose context is `{ supervisor: { goal, kind: 'not_waking' } }`), and
   no further card until a wake succeeds. The first wake that succeeds after it settles it
