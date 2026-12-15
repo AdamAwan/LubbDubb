@@ -89,6 +89,7 @@ export type SupervisorEventKind =
   | 'plan_proposed'
   | 'goal_built'
   | 'review_departure'
+  | 'goal_decision'
   | 'local_queue';
 
 export interface SupervisorEvent {

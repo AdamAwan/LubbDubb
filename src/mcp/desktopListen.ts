@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { goalIssue, goalOfPr, issueAddress, prAddress } from '../asks/lines.js';
 import type { PrReadInputs } from '../asks/queue.js';
 import { prOnYouReasons } from '../listen/prsOnYou.js';
+import { listenSession, type ListenSession } from '../listen/featureSession.js';
 import { prSkillOf, type ListenPolicy } from '../listen/policy.js';
 import { prState } from '../pr/prHealth.js';
 import { knownPrs, prView, replyView } from './worldRead.js';
@@ -13,16 +14,36 @@ import { toolError, toolJson } from './protocol.js';
 
 // → docs/spec/needs-you.md
 
+const GOAL_CLOSING =
+  'The session decides nothing on its own and ends by ' +
+  'leaving a note on the goal with goal_instruct saying what was decided — that note is how the supervisor ' +
+  'hears the outcome. When the operator corrected something the supervisor should have known, the note ' +
+  'passes `gap` saying what was missing.';
+
 const WAIT_NEXT = {
   item: 'Start a session or fork for it running `skill`, titled `title`, then call ask_wait again at once.',
   goal:
     'Start a session or fork for it running `skill`, titled `title`, and give it `why` as its opening context: ' +
-    'the goal’s supervisor wants this talked through. The session decides nothing on its own and ends by ' +
-    'leaving a note on the goal with goal_instruct saying what was decided — that note is how the supervisor ' +
-    'hears the outcome. When the operator corrected something the supervisor should have known, the note ' +
-    'passes `gap` saying what was missing. Then call ask_wait again at once.',
+    `the goal’s supervisor wants this talked through. ${GOAL_CLOSING} Then call ask_wait again at once.`,
   none: 'Nothing was sent. Call ask_wait again, saying nothing.',
 };
+
+function featureNext(session: ListenSession, item: ListenItem): string {
+  const prefix = `Feature #${session.feature} ·`;
+  const what =
+    item.kind === 'goal'
+      ? `the \`skill\` line, with \`why\` as its opening context and this closing: ${GOAL_CLOSING}`
+      : 'the `skill` line';
+  return (
+    `This item is on Feature #${session.feature}’s work, so it goes to that feature’s one chat. Call ListAgents ` +
+    `and look for a session whose title starts \`${prefix}\`. One: SendMessage it ${what} — and say in one ` +
+    'line which chat took it. None: start a linked session titled `session.title` whose prompt is ' +
+    `\`/lubbdubb:feature ${session.feature} chat\` followed by the item as above. Two: send to neither, start ` +
+    'none, and say in one line that there are two, so the operator closes one. Where only a fork can be ' +
+    'started, fork for this item alone, running `skill`, titled `title`, as for any item. Then call ask_wait ' +
+    'again at once.'
+  );
+}
 
 const PR_TITLE: Record<AutoSendWhy | 'sent', string> = {
   review: 'Review',
@@ -44,15 +65,25 @@ export const askWait: DesktopToolFactory = (deps) => ({
     'supervisor wants talked through (`why`: the opening context), or a prompt (`prompt`) any other cockpit ' +
     'button sent. Returns at once when ' +
     'something is waiting; otherwise holds for up to ten minutes and returns `{ item: null }`, and the listen ' +
-    'loop calls it again. An item comes with the `skill` line to run and the `title` to give its session. A ' +
+    'loop calls it again. An item comes with the `skill` line to run and the `title` to give its session; an ' +
+    'item on a feature’s work also names `session`, the feature’s one chat it goes to. A ' +
     'newer ask_wait answers an older one with `superseded: true`. Each item is handed out once. Decides nothing.',
   inputSchema: toolSchema(z.object({})),
   handler: async () => {
     const result = await deps.listener.wait();
     if (result.superseded === true) return toolJson({ ...result, next: 'Another ask_wait took over. Stop here.' });
     if (result.item === null) return toolJson({ ...result, next: WAIT_NEXT.none });
-    const next = result.item.kind === 'goal' ? WAIT_NEXT.goal : WAIT_NEXT.item;
-    return toolJson({ ...result, ...itemSkill(result.item, deps.listen()), next });
+    const item = result.item;
+    const prs = deps.prInputs();
+    const session = listenSession(item, {
+      asks: item.kind === 'ask' ? deps.asks().queue : [],
+      prs,
+      issues: prs.world.issues,
+      features: deps.store.features,
+    });
+    const skill = itemSkill(item, deps.listen());
+    if (session !== null) return toolJson({ ...result, ...skill, session, next: featureNext(session, item) });
+    return toolJson({ ...result, ...skill, next: item.kind === 'goal' ? WAIT_NEXT.goal : WAIT_NEXT.item });
   },
 });
 

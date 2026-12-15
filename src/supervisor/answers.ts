@@ -4,10 +4,12 @@ import { supervisorMark } from '../escalation/context.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import { onGoalInstruction } from '../goalInstructions.js';
 import { onHumanTaskSettled } from '../humanTaskSettle.js';
-import { issueSubtreeNumber } from '../issueOrigins.js';
+import { issueOriginId, issueSubtreeNumber } from '../issueOrigins.js';
+import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
+import { liveFeatureOf } from './feature/features.js';
 
 // → docs/spec/reaching-the-operator.md#the-answer
 
@@ -19,47 +21,87 @@ const VERDICT_WORD: Record<HumanTask['status'], string> = {
 
 const PROMPT_MAX = 120;
 
+interface AnswerDeps {
+  store: Store;
+  config: Config;
+  events: SupervisorEvents;
+}
+
+interface Answered {
+  goal: number;
+  summary: string;
+  payload: Record<string, unknown> & { kind: string };
+  dedupeKey: string;
+}
+
+function wordsOf(payload: Record<string, unknown>): string | null {
+  for (const key of ['response', 'text', 'note']) {
+    const value = payload[key];
+    if (typeof value === 'string' && value.trim() !== '') return value.trim();
+  }
+  return null;
+}
+
+/** What the operator decided on a goal goes up to its live feature, and no further. → docs/spec/feature-supervisor.md#decisions-travel-up */
+function relayDecision(deps: AnswerDeps, answered: Answered): void {
+  const text = wordsOf(answered.payload);
+  if (text === null) return;
+  const context = answered.payload.context as Record<string, unknown> | undefined;
+  if (typeof context?.feature === 'number') return;
+  const feature = liveFeatureOf(deps, answered.goal);
+  if (feature === null || feature === answered.goal) return;
+  const part = typeof answered.payload.part === 'string' ? answered.payload.part : null;
+  deps.events.enqueue({
+    goal: feature,
+    kind: 'goal_decision',
+    summary: `#${answered.goal}${part === null ? '' : ` part ${part}`}: ${answered.summary}`,
+    payload: { goal: answered.goal, part, from: answered.payload.kind, text },
+    dedupeKey: `${answered.dedupeKey}:decision`,
+  });
+}
+
+function answered(deps: AnswerDeps, input: Answered): void {
+  deps.events.enqueue({ ...input, kind: 'operator_answered' });
+  relayDecision(deps, input);
+}
+
 /** An ask on the goal that is not the supervisor's own — a plan to approve, a worker's question. */
-function goalAskSettled(
-  store: Store,
-  events: SupervisorEvents,
-  escalation: Escalation,
-  how: 'answered' | 'dismissed',
-): void {
-  const task = escalation.taskId === null ? null : store.tasks.getTask(escalation.taskId);
-  const goal = issueSubtreeNumber(escalation.context.originRef ?? task?.originRef ?? null);
+function goalAskSettled(deps: AnswerDeps, escalation: Escalation, how: 'answered' | 'dismissed'): void {
+  const task = escalation.taskId === null ? null : deps.store.tasks.getTask(escalation.taskId);
+  const origin = escalation.context.originRef ?? task?.originRef ?? null;
+  const goal = issueSubtreeNumber(origin);
   if (goal === null) return;
+  const part = issueOriginId('part', origin)?.id ?? null;
   const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
-  events.enqueue({
+  answered(deps, {
     goal,
-    kind: 'operator_answered',
     summary:
       how === 'answered' ? `ask answered: "${asked}" — ${oneLine(escalation.response)}` : `ask dismissed: "${asked}"`,
-    payload: { kind: 'ask', type: escalation.type, escalation: escalation.id, response: escalation.response },
+    payload: {
+      kind: 'ask',
+      type: escalation.type,
+      escalation: escalation.id,
+      response: escalation.response,
+      ...(part === null ? {} : { part }),
+    },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
 }
 
-function escalationSettled(
-  store: Store,
-  events: SupervisorEvents,
-  escalation: Escalation,
-  how: 'answered' | 'dismissed',
-): void {
+function escalationSettled(deps: AnswerDeps, escalation: Escalation, how: 'answered' | 'dismissed'): void {
   const mark = supervisorMark(escalation.context);
   if (mark === null) {
-    goalAskSettled(store, events, escalation, how);
+    goalAskSettled(deps, escalation, how);
     return;
   }
-  events.enqueue({
+  answered(deps, {
     goal: mark.goal,
-    kind: 'operator_answered',
     summary: markSummary(mark.kind, escalation, how),
     payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
-  featureHears(events, escalation, mark.goal, how);
-  moduleHears(events, escalation, mark.goal, how);
+  featureHears(deps.events, escalation, mark.goal, how);
+  moduleHears(deps.events, escalation, mark.goal, how);
 }
 
 /** A question its module passed on: the module hears the operator's answer too. → docs/spec/module-supervisor.md#questions */
@@ -114,7 +156,8 @@ function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'di
   return how === 'answered' ? `${kind} answered: ${oneLine(escalation.response)}` : `${kind} dismissed`;
 }
 
-function outcomeSettled(store: Store, events: SupervisorEvents, task: HumanTask): void {
+function outcomeSettled(deps: AnswerDeps, task: HumanTask): void {
+  const { store } = deps;
   if (task.kind !== 'outcome') return;
   const goal = issueSubtreeNumber(task.originRef);
   if (goal === null) return;
@@ -125,21 +168,19 @@ function outcomeSettled(store: Store, events: SupervisorEvents, task: HumanTask)
       ref: `human_task:${task.id}:${task.resolvedAt ?? task.updatedAt}`,
       detail: task.resolution,
     });
-  events.enqueue({
+  answered(deps, {
     goal,
-    kind: 'operator_answered',
     summary: `verdict ${VERDICT_WORD[task.status]}: ${oneLine(task.resolution) || 'no note'}`,
     payload: { kind: 'outcome', task: task.id, status: task.status, note: task.resolution },
     dedupeKey: `human_task:${task.id}`,
   });
 }
 
-function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): void {
+function noteWritten(deps: AnswerDeps, instruction: IssueInstruction): void {
   const goal = issueSubtreeNumber(instruction.originRef);
   if (goal === null) return;
-  events.enqueue({
+  answered(deps, {
     goal,
-    kind: 'operator_answered',
     summary: `note: ${oneLine(instruction.text)}`,
     payload: { kind: 'note', instruction: instruction.id, text: instruction.text },
     dedupeKey: `instruction:${instruction.id}`,
@@ -147,16 +188,16 @@ function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): v
 }
 
 /** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
-export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
+export function wireOperatorAnswers(deps: AnswerDeps, escalations: EscalationInbox): void {
   escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
     if (routing === 'resolved_out_of_band' && supervisorMark(escalation.context)?.kind === 'not_waking') return;
     if (isLoginCard(escalation)) return;
-    escalationSettled(store, events, escalation, 'answered');
+    escalationSettled(deps, escalation, 'answered');
   });
   escalations.on('dismissed', (escalation: Escalation) => {
     if (isLoginCard(escalation)) return;
-    escalationSettled(store, events, escalation, 'dismissed');
+    escalationSettled(deps, escalation, 'dismissed');
   });
-  onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
-  onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
+  onHumanTaskSettled(deps.store, (task) => outcomeSettled(deps, task));
+  onGoalInstruction(deps.store, (instruction) => noteWritten(deps, instruction));
 }

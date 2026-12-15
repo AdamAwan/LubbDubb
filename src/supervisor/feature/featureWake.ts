@@ -81,6 +81,25 @@ export function sourceChangedLines(
   ];
 }
 
+/** What a goal_decision asks of the feature: who else needs it. → docs/spec/feature-supervisor.md#decisions-travel-up */
+function decisionLines(events: readonly SupervisorEvent[]): string[] {
+  const n = events.filter((e) => e.kind === 'goal_decision').length;
+  if (n === 0) return [];
+  return [
+    '## Decide who else needs this',
+    '',
+    `The operator decided something on a goal under this feature (${n} goal_decision above). You see every goal ` +
+      'under it; that goal does not. Decide who else it bears on:',
+    '',
+    '- Feature-wide: write it into your notes with notes_write, saying which goal it came from and that it is the ' +
+      'operator’s word. Every live goal is woken with it, and every part’s builder and reviewer is told your notes. ' +
+      'Where it belongs on a story’s ticket, suggest_change as well.',
+    '- Some goals: notify_goal each one it bears on.',
+    '- Only that goal: nothing — hold, saying so.',
+    '',
+  ];
+}
+
 function moduleLines(module: { name: string; doc: string; notes: string } | null): string[] {
   if (module === null) return [];
   const notes = module.notes.trim();
@@ -142,6 +161,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     ...eventLines(input.events),
     '',
     ...keepToldLines(input.events, 'feature'),
+    ...decisionLines(input.events),
     ...sourceChangedLines(input.events, input.sources !== null, 'feature'),
     '## Questions put to you',
     '',

@@ -311,7 +311,7 @@ export function wireSupervisor(
       upsertIssueComment: (input) => base.sink.upsertIssueComment(input),
     },
   });
-  wireOperatorAnswers(base.store, late.fleet.escalations, parts.events);
+  wireOperatorAnswers({ store: base.store, config: parts.deps.config, events: parts.events }, late.fleet.escalations);
   late.fleet.supervised.connect(late.harness, parts.events);
   wireSources(
     { store: base.store, config: parts.deps.config, events: parts.events, errors: base.errors },

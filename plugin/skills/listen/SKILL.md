@@ -42,7 +42,23 @@ item is worked the way its `skill` line says, and the operator answers.
    `gap` saying what was missing. If the
    operator decides nothing, the thread leaves no note and says "left open".
 
-   Use the first of these you can:
+   **An item with `session`** is on a Feature's work, and goes to that
+   Feature's one chat, `session.title` (`Feature #<n> · <title>`), not a thread
+   of its own:
+   - list the running sessions with `ListAgents` (load it and `SendMessage` with
+     `ToolSearch` if they are deferred) and look for one whose title starts
+     `Feature #<n> ·`;
+   - **one** — `SendMessage` it the `skill` line, and for a goal item `why` and
+     the `goal_instruct` closing, exactly as a new session would be given them.
+     Say in one line which chat took it;
+   - **none** — start a linked session as in **a** below, titled `session.title`,
+     whose prompt is `/lubbdubb:feature <n> chat` followed by the item as above;
+   - **two** — send to neither and start none; say in one line that there are
+     two chats for Feature #<n>, so the operator closes one;
+   - **only a fork can be started** — fork for this item alone, as in **b**.
+
+   Every other item — and one with `session` where neither list nor send is
+   available — gets a thread of its own. Use the first of these you can:
 
    **a. A linked session** — when `mcp__ccd_session__start_session` is available
    (if it is deferred, load it with `ToolSearch` `"select:mcp__ccd_session__start_session"`).

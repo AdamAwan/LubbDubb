@@ -100,7 +100,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `notes_corrected`                                                    | For a feature or module supervisor: the operator rewrote its notes from the cockpit ([feature-supervisor](feature-supervisor.md#correcting-the-notes)).                                                                          |
 | `doc_change_asked`                                                   | For a module supervisor only: the operator asked, from a finding, that its document say what it shows ([insights](insights.md#acting-on-a-finding)).                                                                             |
 | `source_changed`                                                     | For a feature or module supervisor: a signals refresh changed an entry it owns ([signals](signals.md#who-it-wakes)).                                                                                                             |
-| `goal_built`, `review_departure`                                     | For a feature supervisor only ([feature-supervisor](feature-supervisor.md#what-wakes-it)).                                                                                                                                       |
+| `goal_built`, `review_departure`, `goal_decision`                    | For a feature supervisor only ([feature-supervisor](feature-supervisor.md#what-wakes-it)).                                                                                                                                       |
 | `local_queue`                                                        | The goal's local-queue run was blocked, held, ended or taken out, or the environment supervisor told it something; for the environment supervisor, news of the queue ([local-queue](local-queue.md#the-environment-supervisor)). |
 
 An event may be **held**: written for the supervisor's next wake without causing one. A held event is
@@ -378,7 +378,9 @@ shows them (CI, unresolved threads), the workers active on it and its open asks.
 
 The notes are the supervisor's own memory of the goal, at most 4,000 characters, replaced whole by
 `notes_write`; a longer write is refused and changes nothing. They are what a renewed session starts from, so they hold what was decided and why,
-and the evidence for it, not a transcript. They never copy the goal's ticket or its feature's
+and the evidence for it, not a transcript. Every part's builder and reviewer is told them
+([feature-supervisor](feature-supervisor.md#building-to-the-ruling)), so a decision on one part
+that the others need goes here. They never copy the goal's ticket or its feature's
 ([feature-supervisor](feature-supervisor.md#the-record-and-the-notes)): the tracker is the record.
 
 ### Keeping what the operator said
@@ -386,7 +388,8 @@ and the evidence for it, not a transcript. They never copy the goal's ticket or 
 What the operator says to a supervisor — a card answered, a question passed on and answered, a verdict
 with a note, a note on the goal — is a decision nobody wrote down yet, and it must outlive the turn that
 heard it. So a goal's, a feature's or a module's wake that carries an `operator_answered` event with
-words in it (a `response`, `text` or `note`) is appended **Keep what the operator told you**
+words in it (a `response`, `text` or `note`), or a feature's that carries a `goal_decision`
+([feature-supervisor](feature-supervisor.md#decisions-travel-up)), is appended **Keep what the operator told you**
 (`keepToldLines`, `src/supervisor/keepTold.ts`): write what it settles into the notes with
 `notes_write` — what was asked, the answer, and that it is the operator's word — leaving out only what
 the notes or the ticket already say. A feature is also told to suggest onto a story's ticket, with

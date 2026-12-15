@@ -18,12 +18,12 @@ function cut(text: string): string {
 
 /**
  * What a worker building a part, or the fleet reviewer reading its pull request, is told the work must line up
- * with: the conflicts the plan declared, its feature supervisor's ruling, the feature's notes and the module's
- * conventions. Appended to the prompt, never interpolated; '' where there is nothing above the goal to align to.
+ * with: the conflicts the plan declared, its feature supervisor's ruling, the goal's and the feature's notes and the
+ * module's conventions. Appended to the prompt, never interpolated; '' where there is nothing to align to.
  */
 export function alignmentNoteFor(deps: Deps): (issue: number, audience: AlignmentAudience) => string {
   return (issue, audience) => {
-    const lines = [...planLines(deps, issue), ...aboveLines(deps, issue)];
+    const lines = [...planLines(deps, issue), ...goalLines(deps, issue), ...aboveLines(deps, issue)];
     if (lines.length === 0) return '';
     return ['', '', '## What this work must line up with', '', ...lines, CLOSE[audience]].join('\n');
   };
@@ -53,6 +53,12 @@ function planLines(deps: Deps, issue: number): string[] {
   if (ruled && review.feature !== null && note !== '')
     lines.push(`**Feature #${review.feature}’s supervisor ruled on the plan:**`, '', cut(note), '');
   return lines;
+}
+
+/** The goal's own supervisor's notes, under a feature or not: how a decision on one part reaches the others. */
+function goalLines(deps: Deps, issue: number): string[] {
+  const notes = deps.store.supervisor.get(issue)?.notes.trim() ?? '';
+  return notes === '' ? [] : [`**Goal #${issue}’s supervisor’s notes:**`, '', cut(notes), ''];
 }
 
 /** The goal's feature supervisor's notes and its module's conventions, where each is live. */

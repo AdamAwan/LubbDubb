@@ -67,6 +67,7 @@ button.
 - **The page reads `listener.state`; it never guesses.** `listening`, `busy` and `off` are the server's, off whether a wait is open. → [§](#is-a-chat-listening) · `test/needsYouPage.test.ts`
 - **A wait is bounded.** `ask_wait` returns by itself after `LISTEN_WAIT_MS` (10 minutes) with nothing, and the skill calls it again; a held call never outlives that bound. → [§](#the-wait) · `test/listener.test.ts`
 - **The listener tells the cockpit only when what it shows has changed**, and that is its own `listener` section — never a rebuild of the ask queue. → [§](#the-wait) · `test/listener.test.ts`
+- **An item on a feature's work goes to that feature's one chat**: `ask_wait` names it `session`, `Feature #<n> · <title>`, for an ask, a pull request or a goal whose goal is placed under a feature, and the loop sends the item to the running session of that name or starts it. An item on no feature, and every prompt item, gets a session of its own as before. → [§](#the-feature-chat) · `test/listenFeatureSession.test.ts`
 - **An item is handed out once.** A sent item leaves the queue the moment one `ask_wait` returns it; a second waiter never receives it too. → [§](#the-wait) · `test/listener.test.ts`
 - **The listen loop decides nothing.** `/lubbdubb:listen` hands each item to the same reading the `next` skill does; the operator answers. → [§](#the-listen-skill) · _no test_
 - **`ask_wait` names the skill line and the title; the skill only runs them.** Which skill a pull request is talked through with is `listen.prSkill`, read by the tool, never by the chat. → [§](#the-wait) · `test/listenAutoSend.test.ts`
@@ -716,6 +717,8 @@ An item comes back with two more fields, so the skill never works out what to ru
 - **`title`** — the thread's name: `Talk through ask <id>`; for a pull request `Review #<n>` or
   `Ready #<n>` when the harness [sent it by itself](#sending-by-itself), `Talk through #<n>` when a
   button did.
+- **`session`** — only for an item on a feature's work: `{ feature, title }`, the title
+  `Feature #<n> · <feature title>`. See [the feature chat](#the-feature-chat).
 
 `POST /api/listen/send` (`{ item: ListenItem }`) appends to the queue and answers the open waiter if
 there is one. Sending an item already queued or already on the chat is a no-op. A sent entry is
@@ -806,6 +809,45 @@ The loop decides nothing at any of the three: the item is a conversation the ope
 the thread it lands in — session, fork or this chat — only acts on the operator's word.
 
 The operator can press Esc to stop the wait and talk to the chat; `/lubbdubb:listen` starts it again.
+
+### The feature chat
+
+A feature's goals are worked across a day of separate conversations, and a session per item scatters
+them: the talk about goal #1's timezones sits beside an unrelated review, and the next talk about the
+same feature starts from nothing. So everything on one feature's work goes to **one chat for the
+feature**, which the operator talks to and which holds the day's thread of it. Single-goal work on no
+feature keeps a session per item; it has no cross-goal knowledge to lose.
+
+**Which items.** `listenSession` (`src/listen/featureSession.ts`, pure) reads the feature an item is
+on: for an ask, the feature its goal (`issueSubtreeNumber` of the standing ask's goal ref, else of its
+origin) is placed under (`store.features.featureOf`); for a pull request, the goal it delivers
+(`goalOfPr`), then the same; for a goal item, that goal's. For any of them a goal that is itself a
+feature (`store.features.isFeature`) is its own. An ask no longer standing, a goal on no feature, a
+feature the world baseline does not list, and every prompt item read none. Placement, not liveness: a feature whose supervisor retired
+still groups its talk.
+
+**Finding the chat.** The harness keeps no record of sessions: the desktop app owns them and the
+harness only hears from one when it calls a tool. The chat is found by its title. Where `ask_wait`
+returns a `session`, the listen skill:
+
+1. lists the running sessions (`ListAgents`) and looks for one whose title starts `Feature #<n> ·`;
+2. **found** — sends it the item with `SendMessage`: the `skill` line, and for a goal item `why` and the
+   `goal_instruct` closing, exactly as a new session would be given them; and says in one line which
+   chat took it;
+3. **not found** — starts a linked session titled `session.title`, whose prompt is
+   `/lubbdubb:feature <n> chat` followed by the item as above ([tool-channel](tool-channel.md#the-feature-chat));
+4. two running with that title — sends to neither, starts none, and says in one line that there are
+   two, so the operator closes one.
+
+A fork cannot be found again by title, so where only a fork can be started the item gets a fork of
+its own, as before; so does an item where `ListAgents` or `SendMessage` is not available. A message reaches the chat at its next tool round or once it is idle, never in the
+middle of a reply; that is the price of one door.
+
+Nothing is lost when either chat goes. The listen chat closing leaves the feature chat working and
+its notes reaching the harness; items queue until a listen loop waits again. The feature chat closing
+loses only its scroll-back: everything decided was written down as it was decided
+([tool-channel](tool-channel.md#the-feature-chat)), and the next item starts a new one, which reads the
+feature fresh.
 
 ## The pull request skill
 

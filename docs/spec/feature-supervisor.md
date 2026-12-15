@@ -53,7 +53,10 @@ supervisor_; personas for the levels are for later.
 - **A plan's approval ask waits on its live feature supervisor's review, for at most `REVIEW_WAIT_MS`**, in the rule itself, so a feature that never answers delays a plan by half an hour and never holds it. A plan whose goal is under no feature supervisor is not held at all. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **A review or check left open is passed on, never lost**: at the end of the turn it was woken for, after `REVIEW_WAIT_MS`, or at once where the feature has no live supervisor. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **A goal's whole is judged once, when its plan completes, and the judgement holds nothing back**: a miss is a card with the follow-up, and the goal is neither held open nor reopened. → [§](#the-whole) · `test/featureReviews.test.ts`
-- **The builder and the fleet reviewer are told the declared conflicts, the feature's ruling, its notes and the module's conventions, appended to their prompt**, and a review's departures from them reach the feature. → [§](#building-to-the-ruling) · `test/featureReviews.test.ts`
+- **The builder and the fleet reviewer are told the declared conflicts, the feature's ruling, the goal's and the feature's notes and the module's conventions, appended to their prompt**, and a review's departures from them reach the feature. → [§](#building-to-the-ruling) · `test/featureReviews.test.ts`
+- **Everything the operator decides on a goal under a live feature, or on one of its parts, reaches the feature supervisor as `goal_decision`**, by the harness, never by a goal's judgement that it was only local; a dismissal, or an answer the feature already hears, sends none. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
+- **A decision travels up as far as the feature and stops there**: no module supervisor and no other feature is ever told of it. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
+- **The feature supervisor decides who below it hears a decision**: its notes (every goal), `notify_goal` (one), or nothing; the harness tells no other goal by itself. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
 - **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
 - **A feature supervisor reaches a project source only through a tool listed in `sources.tools`**, under `--permission-mode dontAsk`, so any other tool on the project's servers is refused, not asked. A goal's supervisor and the fleet's get no project server. → [§](#sources) · `test/featureSources.test.ts`
@@ -115,6 +118,7 @@ marked.
 | `plan_proposed`     | A goal under it proposed a plan, which waits on its review ([the plan](#the-plan)).                                                                   |
 | `goal_built`        | Every part of a goal under it is done ([the whole](#the-whole)).                                                                                      |
 | `review_departure`  | The fleet review of a goal's pull request found it departing from the plan, the ruling or the module ([§](#building-to-the-ruling)).                  |
+| `goal_decision`     | The operator decided something on a goal under it, or on one of its parts ([decisions travel up](#decisions-travel-up)).                              |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -238,6 +242,57 @@ or a proposed label); where the question goes up to the module, it travels with 
 module's own replaces it. A question passed on with no judgement — the end of a turn, the wait, no
 live supervisor — records the gap it was passed up with, else `other` with its first line.
 
+## Decisions travel up
+
+A goal is short and contained; a feature is not. Goal #1 meets a timezone problem and the operator
+settles it with goal #1; goal #2 under the same feature never hears, or hears nothing and fixes the
+same thing another way. A decision belongs to its **owner**, and above a goal the owner is the
+feature. So everything the operator decides on a goal is sent up to the feature, and the feature —
+which sees every goal under it — decides who else needs it. The feature is the top: a module holds
+the product's direction, already decided, and is never moved by a decision made inside one feature;
+nothing crosses into another feature either.
+
+**The harness sends it, every time.** `relayDecision` (`src/supervisor/answers.ts`) runs beside
+`wireOperatorAnswers` ([reaching-the-operator](reaching-the-operator.md#the-answer)): each
+`operator_answered` event it writes for a goal that carries the operator's words — a card or a
+worker's ask answered (`response`), a note on the goal (`text`), a verdict with a note (`note`) — is
+also enqueued for the goal's live feature supervisor (`liveFeatureOf`) as **`goal_decision`**:
+
+- summary `#<goal>: <the goal's summary>`, or `#<goal> part <slug>: …` where the ask's origin is one of
+  the goal's parts (`issue:<n>:part:<slug>`);
+- payload `{ goal, part, from, text }` — `from` the kind of the event it came from (`card`, `ask`,
+  `note`, `outcome`, …), `text` the operator's words;
+- keyed by the goal's own dedupe key with `:decision`, so a replay tells the feature once.
+
+None is sent for a dismissal (no words), for a goal with no live feature supervisor, for an event
+written for the feature itself, or where the feature already hears the answer — a question it passed
+on, whose card carries `feature` ([questions](#questions)). Nothing is sent to a module: `goal_decision`
+is not among a module's kinds and nothing forwards it.
+
+It is not the goal's to decide whether a decision is only local. That judgement is exactly where it
+would go wrong, and it is the arrangement, not an agent's account, that is trusted
+([mission](../mission.md)).
+
+**The feature decides who hears it.** A wake that carries a `goal_decision` is appended **Decide who
+else needs this** (`decisionLines`, `src/supervisor/feature/featureWake.ts`) after **Keep what the
+operator told you** ([supervisor](supervisor.md#keeping-what-the-operator-said)), which a
+`goal_decision` triggers as `operator_answered` does. It names the three answers:
+
+- **Feature-wide** — write it into the notes with `notes_write`, saying which goal it came from and
+  that it is the operator's word. Every live goal is woken with `feature_note`, and every part's
+  builder and reviewer is told the notes ([building to the ruling](#building-to-the-ruling)). Where it
+  belongs on a ticket, `suggest_change` as well.
+- **Some goals** — `notify_goal` each one it bears on.
+- **Only that goal** — nothing, with `hold` saying so.
+
+Appended to the message, never a placeholder, so a prompt override cannot drop it.
+
+**Within a goal** the same rule is one level down: a decision on a part reaches the goal's supervisor
+already, as `operator_answered` carrying `part` ([reaching-the-operator](reaching-the-operator.md#the-answer)),
+and the goal's notes are told to every part's builder ([building to the ruling](#building-to-the-ruling)),
+so what the goal's supervisor keeps there reaches its other parts. A part already running hears neither
+until its next dispatch — not yet built.
+
 ## Inbox entries
 
 An entry the inbox writes into a discussion file is private until the operator shares it
@@ -327,8 +382,10 @@ approves every plan.
 
 `alignmentNoteFor` (`src/supervisor/feature/alignment.ts`) is appended to the `plan-part` prompt
 and to the `pr-review` prompt of a pull request whose issue is the goal: the conflicts the plan
-declared, the feature's ruling, its notes and the module's document and notes, each where there is
-one, and nothing at all where there is none; the review's prompt then carries the signal entries on
+declared, the feature's ruling, **the goal's own supervisor's notes**, the feature's notes and the
+module's document and notes, each where there is one, and nothing at all where there is none. The
+goal's notes are told whether or not the goal is under a feature: they are how a decision made on one
+part reaches the others ([decisions travel up](#decisions-travel-up)); the review's prompt then carries the signal entries on
 the feature and its module ([signals](signals.md#who-reads-them-at-review)). The builder is told to build to them and to `escalate`
 a disagreement it finds, which reaches the feature before the operator ([questions](#questions)).
 The reviewer is told to list each place the diff departs from them without saying why in
