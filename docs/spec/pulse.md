@@ -606,10 +606,10 @@ flowchart TD
     other bookkeeping and not in the dispatcher for `closeOuts`' reason.
 14. **Cache the Up next plan** — `plan.upcoming` becomes `harness.upcoming`, tagged with the cycle id
     and the world's `takenAt`. Null before the first cycle, since the plan is a per-pulse projection
-    rather than a persisted queue. The operator priority overrides are then reconciled:
-    `store.reconcilePriorityOverrides` refreshes every origin still queued in the plan or staffed by an
+    rather than a persisted queue. The operator's queue arrangements are then reconciled
+    (`reconcileArrangements`): `store.reconcilePriorityOverrides` refreshes every origin still queued in the plan or staffed by an
     active task and prunes any untracked longer than `upNextOverrideTtlMs`, so a stale override never
-    lingers forever.
+    lingers forever; profile overrides and pushes are swept the same way.
 15. **Record the rationale** — a `no_op` decision with outcome `skipped` and detail
     `` `[${source}] ${plan.rationale}` ``, so even an idle cycle leaves an audit row.
 16. **`executor.execute(cycleId, plan)`**.

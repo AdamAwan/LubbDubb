@@ -174,8 +174,9 @@ stored one stops applying at once. Its entries reach the dispatcher as
 (`src/dispatcher/priorityOverride.ts`) sorts:
 
 1. Manual jobs.
-2. Origins the ranking placed, in its order.
-3. The rest as before: flagged goals, then Up next overrides, then pipeline order.
+2. Pushed items ([dispatch](dispatch.md#pushing-one-item-through)).
+3. Origins the ranking placed, in its order.
+4. The rest as before: flagged goals, then Up next overrides, then pipeline order.
 
 The ranking changes order only. A hold lifts as it did before — for a flagged goal or an Up next
 override, never for a ranking — and the headroom cut is unchanged. Each Up next item the ranking
