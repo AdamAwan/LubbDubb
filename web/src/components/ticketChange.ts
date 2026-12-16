@@ -63,24 +63,28 @@ const BLOCK_BREAK: Record<string, string> = {
   '/th': '  ',
 };
 
-function untilStable(text: string, step: (t: string) => string): string {
-  let prev: string;
-  do {
-    prev = text;
-    text = step(text);
-  } while (text !== prev);
-  return text;
+const SKIPPED = new Set(['script', 'style']);
+
+function textOf(html: string): string {
+  let out = '';
+  let skipping: string | null = null;
+  for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>|[^<]+|</gi)) {
+    const name = m[2]?.toLowerCase();
+    if (name === undefined) {
+      if (skipping === null) out += m[0];
+    } else if (skipping !== null) {
+      if (m[1] === '/' && name === skipping) skipping = null;
+    } else if (m[1] === '' && SKIPPED.has(name)) skipping = name;
+    else {
+      const tag = `${m[1]}${name}`;
+      out += BLOCK_BREAK[tag] ?? (/^\/h[1-6]$/.test(tag) ? '\n\n' : '');
+    }
+  }
+  return out;
 }
 
 export function plainText(source: string): string {
-  const stripped = untilStable(source, (t) =>
-    t
-      .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '')
-      .replace(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi, (_, close: string, name: string) => {
-        const tag = `${close}${name.toLowerCase()}`;
-        return BLOCK_BREAK[tag] ?? (/^\/h[1-6]$/.test(tag) ? '\n\n' : '');
-      }),
-  ).replace(/\[\/?(?:b|i|u|s|code|quote|url|size|color|list|\*)(?:=[^\]]*)?\]/gi, '');
+  const stripped = textOf(source).replace(/\[\/?(?:b|i|u|s|code|quote|url|size|color|list|\*)(?:=[^\]]*)?\]/gi, '');
   return decodeEntities(stripped)
     .split('\n')
     .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())

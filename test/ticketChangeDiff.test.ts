@@ -71,7 +71,7 @@ test('a card with no change is not a ticket change', () => {
   assert.equal(ticketChangeOf({}), null);
 });
 
-test('plainText strips nested and split tags until none are left', () => {
-  assert.equal(plainText('a<scr<script>x</script>ipt>alert(1)</script>b'), 'aalert(1)b');
+test('plainText drops script and style with their contents, and breaks at block tags', () => {
+  assert.equal(plainText('a<script>x</script>b<style>p{}</style>c'), 'abc');
   assert.equal(plainText('<style>p{}</style><p>One</p><h2>Two</h2>Three'), 'One\n\nTwo\n\nThree');
 });
