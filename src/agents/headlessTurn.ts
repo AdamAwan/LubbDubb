@@ -46,7 +46,7 @@ export class HeadlessTurns {
 
   constructor(private readonly deps: HeadlessTurnDeps) {}
 
-  run(args: string[], message: string): Promise<TurnOutcome> {
+  run(args: string[], message: string, needs: readonly string[] = []): Promise<TurnOutcome> {
     let child: StreamChild;
     try {
       child = this.deps.spawn(this.deps.command, args, { cwd: this.deps.cwd, env: inheritableEnv() });
@@ -62,6 +62,7 @@ export class HeadlessTurns {
     return new OneTurn(child, (c) => this.terminate(c), {
       turnLimitMs: this.deps.turnLimitMs ?? TURN_LIMIT_MS,
       exitGraceMs: this.deps.exitGraceMs ?? EXIT_GRACE_MS,
+      needs,
     })
       .run(message)
       .finally(() => this.live.delete(child));
@@ -85,11 +86,12 @@ class OneTurn {
   private ended: TurnOutcome | null = null;
   private settle: (outcome: TurnOutcome) => void = () => {};
   private timers: NodeJS.Timeout[] = [];
+  private readonly present = new Set<unknown>();
 
   constructor(
     private readonly child: StreamChild,
     private readonly terminate: (child: StreamChild) => void,
-    private readonly limits: { turnLimitMs: number; exitGraceMs: number },
+    private readonly limits: { turnLimitMs: number; exitGraceMs: number; needs: readonly string[] },
   ) {}
 
   run(message: string): Promise<TurnOutcome> {
@@ -133,20 +135,34 @@ class OneTurn {
       this.buffer = this.buffer.slice(nl + 1);
       if (!line.trim()) continue;
       const ev = parseEventLine(line);
-      if (ev?.type === 'rate_limit_event') this.limit = rateLimitPark(ev.rate_limit_info) ?? this.limit;
+      if (ev?.type === 'system' && ev.subtype === 'init') this.listTools(ev);
+      else if (ev?.type === 'assistant') this.noteToolUse(ev);
+      else if (ev?.type === 'rate_limit_event') this.limit = rateLimitPark(ev.rate_limit_info) ?? this.limit;
       else if (ev?.type === 'result') this.onResult(ev);
     }
+  }
+
+  private listTools(ev: StreamEvent): void {
+    const raw = (ev as { tools?: unknown }).tools;
+    for (const tool of Array.isArray(raw) ? raw : []) this.present.add(tool);
+  }
+
+  private noteToolUse(ev: StreamEvent): void {
+    const content = (ev as { message?: { content?: unknown } }).message?.content;
+    for (const block of Array.isArray(content) ? content : [])
+      if ((block as { type?: unknown }).type === 'tool_use') this.present.add((block as { name?: unknown }).name);
   }
 
   private onResult(ev: StreamEvent): void {
     if (this.ended !== null) return;
     this.usage = resultUsage(ev);
     const isError = (ev as { is_error?: unknown }).is_error === true;
+    const missing = this.limits.needs.filter((t) => !this.present.has(t));
     const failed = isError || (ev.subtype ?? 'success') !== 'success';
-    const why = failed ? resultText(ev, isError) : '';
+    const why = failed ? resultText(ev, isError) : `the turn does not have ${missing.join(', ')}`;
     this.ended = this.limit
       ? { kind: 'limited', resetsAt: this.limit.resetsAt, usage: this.usage }
-      : !failed
+      : !failed && missing.length === 0
         ? { kind: 'ok', usage: this.usage, text: typeof ev.result === 'string' ? ev.result : '' }
         : LOGIN_REFUSED.test(why)
           ? { kind: 'unauthenticated', why, usage: this.usage }
