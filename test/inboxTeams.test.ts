@@ -13,6 +13,7 @@ import type { Issue, TeamsScanStatus } from '../src/types.js';
 import type { InboxPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
+import { FakeStreamSpawner, type FakeStreamChild } from './support/fakeStream.js';
 import { buildSystem, type System } from './support/system.js';
 
 // → docs/spec/inbox.md#teams, docs/spec/inbox.md#private-until-shared
@@ -52,7 +53,11 @@ function desk(system: System): TeamsScanDesk {
   return system.teams;
 }
 
-function build(scanner: TeamsScanner | undefined, teams: InboxTeamsConfig | undefined = TEAMS): System {
+function build(
+  scanner: TeamsScanner | undefined,
+  teams: InboxTeamsConfig | undefined = TEAMS,
+  spawner?: FakeStreamSpawner,
+): System {
   const root = mkdtempSync(join(tmpdir(), 'lubbdubb-teams-'));
   const repoRoot = join(root, 'widgets');
   mkdirSync(repoRoot);
@@ -73,6 +78,7 @@ function build(scanner: TeamsScanner | undefined, teams: InboxTeamsConfig | unde
       errorMirror: () => {},
       inboxBrain: brain,
       ...(scanner === undefined ? {} : { teamsScanner: scanner }),
+      ...(spawner === undefined ? {} : { supervisorSpawner: spawner.spawn }),
     },
   );
   system.store.world.setWorldBaseline({ takenAt: NOW, pullRequests: [], issues: ISSUES });
@@ -145,6 +151,54 @@ test('the Teams settings refuse a tool that is not an MCP tool', () => {
     );
   const good = teamsSettings({ mcpConfig: 'x', readTools: ['mcp__t__read'], chats: ['a'] });
   assert.ok(good !== null && 'ok' in good && good.ok.everyMinutes === 30);
+});
+
+const CONNECTOR_TEAMS: InboxTeamsConfig = {
+  readTools: ['mcp__claude_ai_Microsoft_365__list_chat_messages'],
+  chats: ['Checkout squad'],
+};
+
+async function startConnectorScan(): Promise<{ system: System; child: FakeStreamChild }> {
+  const spawner = new FakeStreamSpawner();
+  const system = build(undefined, CONNECTOR_TEAMS, spawner);
+  desk(system).scanNow();
+  await new Promise((r) => setImmediate(r));
+  return { system, child: spawner.last() };
+}
+
+test('connector-only read tools need no MCP config and launch without the strict flag, still read-only', async () => {
+  const { system, child } = await startConnectorScan();
+  assert.ok(!child.args.includes('--strict-mcp-config'));
+  assert.ok(!child.args.includes('--mcp-config'));
+  assert.equal(child.args[child.args.indexOf('--allowedTools') + 1], CONNECTOR_TEAMS.readTools![0]);
+  assert.equal(child.args[child.args.indexOf('--permission-mode') + 1], 'dontAsk');
+  assert.equal(child.args[child.args.indexOf('--setting-sources') + 1], '');
+  child.line({ type: 'system', subtype: 'init', tools: ['Read', ...CONNECTOR_TEAMS.readTools!] });
+  const answer = ONE_DROP() as { text: string };
+  child.result({ result: answer.text });
+  child.exit(0);
+  await desk(system).settled();
+  assert.equal(desk(system).status().failure, null);
+  assert.equal(system.inbox.list().length, 1);
+  system.store.close();
+});
+
+test('a scan whose read tools are not all in the turn fails, names them, and keeps the read-from point', async () => {
+  const { system, child } = await startConnectorScan();
+  child.line({ type: 'system', subtype: 'init', tools: ['Read'] });
+  child.result({ result: '{"drops":[]}' });
+  await desk(system).settled();
+  assert.match(desk(system).status().failure ?? '', /mcp__claude_ai_Microsoft_365__list_chat_messages/);
+  assert.equal(desk(system).status().lastScanAt, null);
+  assert.ok(child.killed);
+  system.store.close();
+});
+
+test('only connector read tools may go without an MCP config', () => {
+  const off = teamsSettings({ readTools: ['mcp__teams__read'], chats: ['a'] });
+  assert.ok(off !== null && 'off' in off && /mcpConfig/.test(off.off));
+  const mixed = teamsSettings({ readTools: ['mcp__teams__read', CONNECTOR_TEAMS.readTools![0]!], chats: ['a'] });
+  assert.ok(mixed !== null && 'off' in mixed, 'a local tool still needs its config');
 });
 
 test('the scan answer keeps only drops with text', () => {

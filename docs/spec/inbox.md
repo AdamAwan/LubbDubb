@@ -70,27 +70,41 @@ drop with neither text nor an image is refused. Saving a drop asks the sorter to
 
 Set up, the harness reads named Teams chats and saves what is worth keeping as drops, which are then
 sorted like any pasted drop (`TeamsScanDesk`, `src/inbox/teams.ts`). Teams is reached through an
-MCP server the operator configures — LubbDubb holds no Microsoft credential:
+MCP server the operator configures, or a claude.ai connector their Claude login already has (such as
+Microsoft 365) — LubbDubb holds no Microsoft credential:
 
-| Key                       | Meaning                                                                                                                                      |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                                 |
-| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`.                |
-| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                                     |
-| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                                    |
-| `inboxTeams.model`        | The scan's model; default `"sonnet"`, and an empty one is the default.                                                                       |
-| `inboxTeams.effort`       | The scan's effort; default `"low"`. Empty passes no `--effort` ([configuration](configuration.md#effort)); an unknown level turns Teams off. |
+| Key                       | Meaning                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. Optional when every `readTools` entry is a claude.ai connector's. `fileOnly`. |
+| `inboxTeams.readTools`    | The tools the scan may call, each `mcp__<server>__<tool>` — only reading ones; a connector's are `mcp__claude_ai_<Connector>__<tool>`. Anything else is refused. `fileOnly`.   |
+| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                                                                       |
+| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                                                                      |
+| `inboxTeams.model`        | The scan's model; default `"sonnet"`, and an empty one is the default.                                                                                                         |
+| `inboxTeams.effort`       | The scan's effort; default `"low"`. Empty passes no `--effort` ([configuration](configuration.md#effort)); an unknown level turns Teams off.                                   |
 
-- **Off** unless all three of `mcpConfig`, `readTools` and `chats` are set, and the inbox is on. A
+- **Off** unless `readTools` and `chats` are set, `mcpConfig` too unless every read tool is a
+  claude.ai connector's (`mcp__claude_ai_…`), and the inbox is on. A
   half-set block is recorded through `errors.record` and the Inbox page says what is missing; a
   `readTools` entry that is not one named MCP tool — a bare server (`mcp__teams`) or a `*` — turns
   it off the same way, since either would allow the server's sending tools too.
 - **The turn** is one headless `claude` turn on `inboxTeams.model` at `inboxTeams.effort`, with the `inbox-teams-scan`
-  template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). No
+  template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). When any
+  read tool is a connector's, the turn launches without `--strict-mcp-config` — that flag drops every
+  claude.ai connector — and passes `--mcp-config` only if a file is set; the other connectors then
+  load too, but their tools are refused like any tool outside `readTools`. No
   settings file is loaded (`--setting-sources ''`), so no allow rule or hook the operator keeps for
   their own sessions reaches it. Its allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
   `Read` and the web tools are refused. The user message names the chats and the time to read from:
   the start of the last scan that answered, or the last 24 hours on the first.
+- **Every read tool must be in the turn.** Before the answer counts, each `readTools` entry is looked
+  for in the turn's init event tool list (`HeadlessTurns.run`'s `needs`). One missing — a connector
+  not connected, a server that failed to start, a misspelt name — fails the scan with the missing
+  names as its reason and keeps the read-from point; a turn that never lists its tools fails the same
+  way. Without this a turn with no Teams tools answers `{ "drops": [] }`, which reads as "nothing
+  new" on every scan.
+- **Name only chat and channel tools.** A broad connector tool, such as one that reads any resource
+  by URI (mail, files, sites), reaches far more than chats; `readTools` should list only the tools
+  that read chats and channels.
 - **The answer** is one JSON object, `{ "drops": [{ chat, from, text, ids }] }` (`parseScan`), at most
   20 drops. Each becomes a drop carrying `teams: { chat }`. A drop whose every message id is already
   in `teams.json` is skipped; the last 2,000 ids are kept. An answer with more than 20 keeps the

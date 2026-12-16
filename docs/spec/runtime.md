@@ -539,6 +539,11 @@ written the moment `start()` returns, so a child that dies before reading its st
 `Could not write to <command>: <reason>` on the transcript and leaves the outcome to the child's exit,
 which carries the real code. `HeadlessTurns` listens for both events and settles its turn `failed`.
 
+**A headless turn can be told the tools it needs.** `HeadlessTurns.run`'s `needs` lists tools the
+turn must have; its init event's tool list is checked against it, and one missing — or no init event
+before the `result` — settles the turn `failed`, naming what was missing, before any answer counts.
+The [Teams scan](inbox.md#teams) passes its `readTools`; every other turn passes none.
+
 **A launch failure on a resumable runtime is retried like a crash.** It is the ordinary `failed`
 path, so [auto-resume](#auto-resume-on-a-mid-run-crash) relaunches it up to `agentResumeAttempts`
 times before the agent settles `failed`; a binary missing outright never gets that far, because

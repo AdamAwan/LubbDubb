@@ -41,17 +41,22 @@ export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: Teams
   const mcpConfig = config.mcpConfig?.trim() ?? '';
   const readTools = names(config.readTools);
   const chats = names(config.chats);
-  if (mcpConfig === '') return { off: 'inboxTeams.mcpConfig is not set' };
   if (readTools.length === 0) return { off: 'inboxTeams.readTools names no tool' };
   const bad = readTools.find((t) => !ONE_MCP_TOOL.test(t));
   if (bad !== undefined)
     return { off: `inboxTeams.readTools may name only single MCP tools, mcp__<server>__<tool>; "${bad}" is not one` };
+  if (mcpConfig === '' && !readTools.every(connectorTool))
+    return { off: 'inboxTeams.mcpConfig is not set, and not every read tool is a claude.ai connector’s' };
   if (chats.length === 0) return { off: 'inboxTeams.chats names no chat' };
   const every = config.everyMinutes ?? DEFAULT_EVERY_MINUTES;
   const everyMinutes = Number.isFinite(every) ? Math.max(5, every) : DEFAULT_EVERY_MINUTES;
   const turn = scanModel(config);
   if ('off' in turn) return turn;
   return { ok: { mcpConfig, readTools, chats, everyMinutes, ...turn } };
+}
+
+function connectorTool(name: string): boolean {
+  return name.startsWith('mcp__claude_ai_');
 }
 
 function scanModel(config: InboxTeamsConfig): { model: string; effort: string } | { off: string } {
@@ -75,9 +80,8 @@ function teamsScanArgs(systemPrompt: string, settings: TeamsSettings): string[] 
     ...STREAM_TRANSPORT_ARGS,
     '--append-system-prompt',
     systemPrompt,
-    '--mcp-config',
-    settings.mcpConfig,
-    '--strict-mcp-config',
+    ...(settings.mcpConfig === '' ? [] : ['--mcp-config', settings.mcpConfig]),
+    ...(settings.readTools.some(connectorTool) ? [] : ['--strict-mcp-config']),
     '--setting-sources',
     '',
     '--permission-mode',
@@ -107,7 +111,11 @@ export class ClaudeTeamsScanner implements TeamsScanner {
   }
 
   scan(input: { message: string }): Promise<TurnOutcome> {
-    return this.turns.run(teamsScanArgs(this.deps.systemPrompt(), this.deps.settings), input.message);
+    return this.turns.run(
+      teamsScanArgs(this.deps.systemPrompt(), this.deps.settings),
+      input.message,
+      this.deps.settings.readTools,
+    );
   }
 
   stop(): void {

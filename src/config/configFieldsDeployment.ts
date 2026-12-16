@@ -58,13 +58,13 @@ export const DEPLOYMENT_FIELDS: readonly ConfigField[] = [
     path: 'inboxTeams.mcpConfig',
     type: 'string',
     access: 'fileOnly',
-    why: 'An MCP config file naming the Teams MCP server the inbox reads chats through. Unset leaves Teams off.',
+    why: 'An MCP config file naming the Teams MCP server the inbox reads chats through. Unset leaves Teams off, unless every read tool is a claude.ai connector’s.',
   },
   {
     path: 'inboxTeams.readTools',
     type: 'stringList',
     access: 'fileOnly',
-    why: 'The Teams server’s reading tools the scan may call, as mcp__<server>__<tool>. Every other tool is refused, so the scan can never post.',
+    why: 'The reading tools the scan may call, as mcp__<server>__<tool>, or mcp__claude_ai_<Connector>__<tool> for a claude.ai connector. Every other tool is refused, so the scan can never post. Name only chat and channel tools.',
   },
   {
     path: 'inboxTeams.chats',

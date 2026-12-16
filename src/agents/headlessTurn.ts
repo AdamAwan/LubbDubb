@@ -46,7 +46,7 @@ export class HeadlessTurns {
 
   constructor(private readonly deps: HeadlessTurnDeps) {}
 
-  run(args: string[], message: string): Promise<TurnOutcome> {
+  run(args: string[], message: string, needs: readonly string[] = []): Promise<TurnOutcome> {
     let child: StreamChild;
     try {
       child = this.deps.spawn(this.deps.command, args, { cwd: this.deps.cwd, env: inheritableEnv() });
@@ -62,6 +62,7 @@ export class HeadlessTurns {
     return new OneTurn(child, (c) => this.terminate(c), {
       turnLimitMs: this.deps.turnLimitMs ?? TURN_LIMIT_MS,
       exitGraceMs: this.deps.exitGraceMs ?? EXIT_GRACE_MS,
+      needs,
     })
       .run(message)
       .finally(() => this.live.delete(child));
@@ -85,11 +86,12 @@ class OneTurn {
   private ended: TurnOutcome | null = null;
   private settle: (outcome: TurnOutcome) => void = () => {};
   private timers: NodeJS.Timeout[] = [];
+  private toolsChecked = false;
 
   constructor(
     private readonly child: StreamChild,
     private readonly terminate: (child: StreamChild) => void,
-    private readonly limits: { turnLimitMs: number; exitGraceMs: number },
+    private readonly limits: { turnLimitMs: number; exitGraceMs: number; needs: readonly string[] },
   ) {}
 
   run(message: string): Promise<TurnOutcome> {
@@ -133,13 +135,26 @@ class OneTurn {
       this.buffer = this.buffer.slice(nl + 1);
       if (!line.trim()) continue;
       const ev = parseEventLine(line);
-      if (ev?.type === 'rate_limit_event') this.limit = rateLimitPark(ev.rate_limit_info) ?? this.limit;
+      if (ev?.type === 'system' && ev.subtype === 'init') this.checkTools(ev);
+      else if (ev?.type === 'rate_limit_event') this.limit = rateLimitPark(ev.rate_limit_info) ?? this.limit;
       else if (ev?.type === 'result') this.onResult(ev);
     }
   }
 
+  private checkTools(ev: StreamEvent): void {
+    this.toolsChecked = true;
+    const raw = (ev as { tools?: unknown }).tools;
+    const has = new Set<unknown>(Array.isArray(raw) ? raw : []);
+    const missing = this.limits.needs.filter((t) => !has.has(t));
+    if (missing.length > 0) this.giveUp(`the turn does not have ${missing.join(', ')}`);
+  }
+
   private onResult(ev: StreamEvent): void {
     if (this.ended !== null) return;
+    if (this.limits.needs.length > 0 && !this.toolsChecked) {
+      this.giveUp('the turn never listed its tools, so its read tools could not be confirmed');
+      return;
+    }
     this.usage = resultUsage(ev);
     const isError = (ev as { is_error?: unknown }).is_error === true;
     const failed = isError || (ev.subtype ?? 'success') !== 'success';
@@ -173,9 +188,11 @@ class OneTurn {
   }
 
   private giveUp(why: string): void {
+    const outcome: TurnOutcome = { kind: 'failed', why, usage: this.usage };
+    this.ended ??= outcome;
     this.closeInput();
     this.terminate(this.child);
-    this.settle({ kind: 'failed', why, usage: this.usage });
+    this.settle(outcome);
   }
 
   private closeInput(): void {
