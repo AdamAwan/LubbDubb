@@ -993,3 +993,62 @@ test('the Ask tab meters readiness: workable, and on a placing tracker a feature
   assert.equal(unclear.reading, 'unclear');
   assert.equal(Math.round(unclear.done!), 67);
 });
+
+test('a part that is not moving says why, from what the harness already said about it', () => {
+  const state = buildFixtureState();
+  const issue = state.world.issues[0]!;
+  const ref = `issue:${issue.number}`;
+  const origin = (slug: string): string => `${ref}:part:${slug}`;
+  const parts = [
+    part({ id: 'p:1', slug: 'one', seq: 1, status: 'ready' }),
+    part({ id: 'p:2', slug: 'two', seq: 2, status: 'ready' }),
+    part({ id: 'p:3', slug: 'three', seq: 3, status: 'pending', dependsOn: ['four'] }),
+    part({ id: 'p:4', slug: 'four', seq: 4, status: 'ready' }),
+    part({ id: 'p:5', slug: 'five', seq: 5, status: 'dispatched' }),
+    part({ id: 'p:6', slug: 'six', seq: 6, status: 'blocked', blockedReason: 'ref collision' }),
+    part({ id: 'p:7', slug: 'seven', seq: 7, status: 'ready' }),
+  ];
+  const item = (slug: string, status: 'cooldown' | 'dispatching') => ({
+    origin: origin(slug),
+    rule: 'plan-part' as const,
+    title: slug,
+    kind: 'code' as const,
+    branch: null,
+    status,
+    reason: `reason for ${slug}`,
+  });
+  const page = buildGoalPage(
+    {
+      ...state,
+      planParts: parts,
+      plans: [plan(ref)],
+      upcoming: {
+        cycleId: 'c',
+        at: '2026-01-01T00:00:00.000Z',
+        items: [item('one', 'cooldown'), item('seven', 'dispatching')],
+        offered: [
+          {
+            key: 'k',
+            rule: 'plan-part',
+            type: 'dispatch_code_agent',
+            summary: 'start part two',
+            origin: origin('two'),
+            goal: issue.number,
+            since: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      },
+    },
+    ref,
+    [],
+  );
+  const says = Object.fromEntries((page?.parts ?? []).map((p) => [p.part.slug, p.stall?.says ?? null]));
+  assert.equal(says.one, 'Tried recently: waiting out its cooldown', 'the queue’s hold is said in words');
+  assert.equal(says.two, 'Offered to the goal’s supervisor, not picked yet');
+  assert.equal(says.three, 'Waits on four');
+  assert.equal(says.four, 'Nothing has offered this part this cycle', 'silence is said, never left blank');
+  assert.equal(says.five, 'Dispatched, but no agent is running and no pull request is open');
+  assert.equal(says.six, 'Blocked');
+  assert.equal(says.seven, null, 'a part starting this cycle is moving');
+  assert.equal(page?.parts[0]?.stall?.detail, 'reason for one', 'the queue’s own reason rides beside it');
+});

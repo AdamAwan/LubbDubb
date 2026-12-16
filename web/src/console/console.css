@@ -1994,6 +1994,13 @@ a.cn-qbody {
 .cn-part .cn-why {
   color: var(--cn-red-ink);
 }
+.cn-part .cn-why.is-stalled {
+  color: var(--cn-amber-ink);
+}
+.cn-part .cn-why-detail {
+  display: block;
+  color: var(--cn-fg-dim);
+}
 
 /* plan approval */
 .cn-dag {

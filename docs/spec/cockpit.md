@@ -2703,6 +2703,26 @@ read at any time and not only while the question is open.
 the world explains — a blocked part has no branch, no PR and no agent to read — so a paraphrase here
 would be the only account there is, and wrong ([planning](planning.md#the-ref-collision-guard)).
 
+#### What a part is waiting on
+
+**Every part that is not moving says why, on its card.** A part with no live agent, no open pull
+request and nothing starting this cycle was a title and a dependency line, and finding what held it
+meant asking somebody to go and look. `partStall` (`web/src/view/partStall.ts`) answers it on
+`GoalPartView.stall`, from readings the server already ships, first match wins:
+
+1. **Blocked** — the reconciler's `blockedReason`, verbatim (above). Red; every other stall is amber.
+2. **The dispatch queue** — an `upcoming.items` row for the part's origin or its pull request's
+   (read through `standsFor`), in words per status (`waiting` for a slot, `cooldown`, `capped`,
+   `unapproved`, `superseded`, `sequenced`, `questions`), with the rule's own reason beneath. A row
+   `dispatching` is moving and says nothing.
+3. **The supervisor's menu** — an `upcoming.offered` move for it: offered, not picked yet, since when,
+   and its hold where it has one.
+4. An open pull request says nothing more: its court chip already says whose turn it is.
+5. The plan awaiting approval; then dependencies with no pull request yet (`Waits on …`); then a part
+   `dispatched` with no agent and no pull request.
+6. Otherwise **`Nothing has offered this part this cycle`** — said, never left blank. A part nothing
+   accounts for is the gap worth seeing, and a blank card reads as fine.
+
 The segment track the PRs tab draws for a stack's goal (`Track`, in its stack block) is folded by `buildGoalTrack` off **the page's own groups**, not off
 `status` a second time, so a row and the page it opens cannot disagree about whether a part is held or
 merely not started.
