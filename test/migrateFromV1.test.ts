@@ -197,6 +197,11 @@ function boot(m: Migrated, overrides: Partial<Config> = {}): Booted {
       attachmentRoot: join(m.dir, 'attach'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 6,
+      // The fixture's rows are dated; no retention window may age them out as the calendar moves on.
+      mcpArgsRetentionDays: 36_500,
+      historyRetentionDays: 36_500,
+      decisionRetentionDays: 36_500,
+      recordingRetentionDays: 36_500,
       ...overrides,
     }),
     {
