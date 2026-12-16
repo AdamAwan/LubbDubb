@@ -93,7 +93,7 @@ export interface CockpitActions {
   decidePermission(id: string, allow: boolean, note?: string): Promise<void>;
   decideRecovery(taskId: string, verdict: RecoveryVerdict): Promise<void>;
 
-  replan(planId: string): Promise<void>;
+  replan(planId: string, fresh?: boolean): Promise<void>;
   acceptWatch(issueNumber: number): Promise<void>;
   sendBackWatch(issueNumber: number, words: string): Promise<void>;
   saveWatchCheck(issueNumber: number, check: GoalWatchDeclaration): Promise<string[]>;

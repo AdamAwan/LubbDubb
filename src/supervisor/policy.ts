@@ -21,6 +21,8 @@ export interface SupervisorPolicy {
   fleet: boolean;
   feature: boolean;
   featureWakesPerHour: number;
+  featureReplansPerDay: number;
+  stalePlanMerges: number;
   featureExtension: boolean;
   module: boolean;
   moduleWakesPerHour: number;
@@ -45,6 +47,8 @@ export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   fleet: true,
   feature: true,
   featureWakesPerHour: 6,
+  featureReplansPerDay: 2,
+  stalePlanMerges: 5,
   featureExtension: false,
   module: true,
   moduleWakesPerHour: 4,
@@ -62,6 +66,12 @@ const WHOLE_AT_LEAST_ONE = [
   'feedRetentionDays',
 ] as const;
 
+function validateZeroForNever(policy: SupervisorPolicy): void {
+  for (const key of ['featureReplansPerDay', 'stalePlanMerges'] as const)
+    if (!Number.isInteger(policy[key]) || policy[key] < 0)
+      throw new Error(`supervisor.${key}: must be a whole number, 0 for never. Got ${JSON.stringify(policy[key])}.`);
+}
+
 export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
   for (const key of WHOLE_AT_LEAST_ONE) {
     const value = policy[key];
@@ -77,6 +87,7 @@ export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
     throw new Error(
       `supervisor.shelveAfterMinutes: must be a whole number of minutes, 0 to never offer a shelf. Got ${JSON.stringify(policy.shelveAfterMinutes)}.`,
     );
+  validateZeroForNever(policy);
   if (typeof policy.fleet !== 'boolean')
     throw new Error(`supervisor.fleet: must be true or false. Got ${JSON.stringify(policy.fleet)}.`);
   for (const key of ['feature', 'featureExtension', 'module', 'moduleExtension'] as const)

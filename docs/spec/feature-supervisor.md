@@ -57,6 +57,8 @@ supervisor_; personas for the levels are for later.
 - **Everything the operator decides on a goal under a live feature, or on one of its parts, reaches the feature supervisor as `goal_decision`**, by the harness, never by a goal's judgement that it was only local; a dismissal, or an answer the feature already hears, sends none. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
 - **A decision travels up as far as the feature and stops there**: no module supervisor and no other feature is ever told of it. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
 - **The feature supervisor decides who below it hears a decision**: its notes (every goal), `notify_goal` (one), or nothing; the harness tells no other goal by itself. → [§](#decisions-travel-up) · `test/decisionsTravelUp.test.ts`
+- **A feature supervisor replans a goal from scratch only where nothing has started under its plan, at most once a day per plan and `supervisor.featureReplansPerDay` a day per feature**; the plan it draws is reviewed and approved like any other. → [§](#a-plan-the-code-has-moved-past) · `test/freshReplan.test.ts`
+- **A plan the default branch has moved past is raised to its feature supervisor, never replanned by the harness alone**: one `plan_stale` per `supervisor.stalePlanMerges` merges since it was written. → [§](#a-plan-the-code-has-moved-past) · `test/freshReplan.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
 - **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
 - **A feature supervisor reaches a project source only through a tool listed in `sources.tools`**, under `--permission-mode dontAsk`, so any other tool on the project's servers is refused, not asked. A goal's supervisor and the fleet's get no project server. → [§](#sources) · `test/featureSources.test.ts`
@@ -119,6 +121,7 @@ marked.
 | `goal_built`        | Every part of a goal under it is done ([the whole](#the-whole)).                                                                                      |
 | `review_departure`  | The fleet review of a goal's pull request found it departing from the plan, the ruling or the module ([§](#building-to-the-ruling)).                  |
 | `goal_decision`     | The operator decided something on a goal under it, or on one of its parts ([decisions travel up](#decisions-travel-up)).                              |
+| `plan_stale`        | The default branch moved on under a plan of one of its goals that nothing has started on ([§](#a-plan-the-code-has-moved-past)).                      |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -380,6 +383,37 @@ and one whose feature supervisor is gone are settled `passed` (`passOnUnreviewed
 `passOnStaleReviews`), and the ask goes out saying it was not reviewed and why. The operator still
 approves every plan.
 
+### A plan the code has moved past
+
+A plan written today and started next month was written against code that has since changed. An
+operator keeping the work in flight small leaves plans waiting on purpose, and when they come to one it
+should still be right. Amending it — the ordinary Replan — shows the planner the old plan, and a planner
+shown a plan tweaks it, carrying its stale assumptions forward. So the feature owns this: it is told
+when the code has moved under a plan nobody has started, and it may send it back to be **planned from
+scratch** ([planning](planning.md#replanning-from-scratch)).
+
+**It is told.** At the end of each cycle `flagStalePlans` (`src/supervisor/feature/stalePlans.ts`)
+counts, for each `awaiting_approval` or `active` plan of a goal under a live feature supervisor that
+`freshReplanRefusal` allows, the pull requests merged into `defaultBranch` since the plan was last
+written (its latest revision) — read off the world's closed-pull-request window
+([world-model](world-model.md)), so a merge older than the window is not counted. Each multiple of
+`supervisor.stalePlanMerges` raises one `plan_stale`, listing the merges, deduplicated on the plan, its
+revision and the multiple: told at five merges, again at ten, and never twice for the same reading.
+A fresh plan is a new revision, so the count starts again. `0` never tells it.
+
+**It decides.** Old is not wrong. The supervisor reads what merged — with `read_try`, the feature's
+notes and its sources — and holds where the plan still stands. Where it does not, `replan_goal { goal,
+why, reason }` sends it back from scratch, and `why` is what the planner is told changed. Each one
+spends a planner, so it is bounded twice: once a day per plan (`FRESH_REPLAN_COOLDOWN_MS`), and
+`supervisor.featureReplansPerDay` a day per feature (`featureReplanLimit`). It is refused for a goal not
+under this feature, a goal with no plan, and anything `freshReplanRefusal` refuses — above all a plan
+with a part started, where Replan amends around the work instead.
+
+**It does not approve.** The new plan comes back as `plan_proposed` for the feature's review and goes
+to the operator for approval like any other; a replan from scratch withdraws the old plan's approval
+ask, so nothing is approved that nobody read. The harness never replans on a count alone: the count
+wakes the owner, and the owner decides.
+
 ### Building to the ruling
 
 `alignmentNoteFor` (`src/supervisor/feature/alignment.ts`) is appended to the `plan-part` prompt
@@ -468,6 +502,7 @@ reads it.
 | `suggest_change`   | A card suggesting a new title, description or acceptance criteria for a story or the feature's own ticket ([§](#suggesting-a-change)).                                                                     |
 | `review_plan`      | Endorses a goal's plan, or raises concerns the operator ticks, ruling on its conflicts and listing the sources it searched ([the plan](#the-plan)).                                                        |
 | `judge_goal`       | Judges a goal's whole once its every part is done; a miss is a card with a follow-up ([the whole](#the-whole)).                                                                                            |
+| `replan_goal`      | Sends a goal's unstarted plan back to be planned from scratch, within its limits ([§](#a-plan-the-code-has-moved-past)).                                                                                   |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([module-supervisor](module-supervisor.md#questions)).                                                                                         |
 | `timer_set`        | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                                                                        |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                                |
@@ -571,16 +606,18 @@ history; only the card's drawing changes.
 
 ## Configuration
 
-| Key                              | Default | Meaning                                                                                   |
-| -------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `supervisor.feature`             | `true`  | Whether features get supervisors. Off, none is born and every question is a card.         |
-| `supervisor.featureWakesPerHour` | `6`     | Wakes one feature supervisor may have in any hour, in place of `wakesPerHour`.            |
-| `supervisor.featureExtension`    | `false` | Ask the `featureOf` slot which feature an item belongs to.                                |
-| `sources.mcpConfig`              | `""`    | Path, relative to `repoRoot`, of the MCP config naming the project's sources.             |
-| `sources.tools`                  | `[]`    | The tools on those servers a feature or module supervisor may call ([sources](#sources)). |
-| `sources.readsPerOwner`          | `10`    | Standing reads one supervisor may hold ([source-reads](source-reads.md#standing-reads)).  |
-| `sources.readsPerPulse`          | `20`    | Standing reads run in one pulse, oldest due first; the rest wait.                         |
-| `sources.minEveryMinutes`        | `15`    | The shortest cadence a standing read may have.                                            |
+| Key                               | Default | Meaning                                                                                                       |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `supervisor.feature`              | `true`  | Whether features get supervisors. Off, none is born and every question is a card.                             |
+| `supervisor.featureWakesPerHour`  | `6`     | Wakes one feature supervisor may have in any hour, in place of `wakesPerHour`.                                |
+| `supervisor.featureReplansPerDay` | `2`     | Goals it may send back to be planned from scratch in any day; 0 never.                                        |
+| `supervisor.stalePlanMerges`      | `5`     | Merges since an unstarted plan was written before it is told; 0 never ([§](#a-plan-the-code-has-moved-past)). |
+| `supervisor.featureExtension`     | `false` | Ask the `featureOf` slot which feature an item belongs to.                                                    |
+| `sources.mcpConfig`               | `""`    | Path, relative to `repoRoot`, of the MCP config naming the project's sources.                                 |
+| `sources.tools`                   | `[]`    | The tools on those servers a feature or module supervisor may call ([sources](#sources)).                     |
+| `sources.readsPerOwner`           | `10`    | Standing reads one supervisor may hold ([source-reads](source-reads.md#standing-reads)).                      |
+| `sources.readsPerPulse`           | `20`    | Standing reads run in one pulse, oldest due first; the rest wait.                                             |
+| `sources.minEveryMinutes`         | `15`    | The shortest cadence a standing read may have.                                                                |
 
 `sources` is deep-merged across layers. `mcpConfig` is a string; each entry of `tools` is a single
 MCP tool, `mcp__<server>__<tool>` with no wildcard, listed once and not on LubbDubb's own `lubbdubb`

@@ -40,7 +40,7 @@ function PlanView({
       now={view.now}
       refUrls={state.refUrls}
       onClose={() => actions.viewPlan(null)}
-      onReplan={(id) => actions.replan(id)}
+      onReplan={(id, fresh) => actions.replan(id, fresh)}
       onDecide={(id, verdict, note, acknowledged, answers) =>
         actions.decideProposal(id, verdict, note, acknowledged, answers)
       }

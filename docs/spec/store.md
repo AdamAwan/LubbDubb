@@ -1318,6 +1318,11 @@ diff, kept as a [text file](#the-files) under `plan-prototypes/` keyed by plan i
 so it never rides on `Plan` in a snapshot and the plan row stays small. `setPlanInterfaces` leaves
 either alone when its field is absent. → [planning](planning.md#the-prototype-and-the-interfaces)
 
+`setFreshReplan(id, fresh)` writes `plans.fresh_replan`, a JSON column read onto `Plan.freshReplan`:
+the last replan from scratch asked for, and whether its planner has written yet. Null — every plan from
+before the column — is a plan never replanned from scratch, so it needs no backfill.
+→ [planning](planning.md#replanning-from-scratch)
+
 `upsertPlanAtoms(planId, atoms)`, `listPlanAtoms(planId)` (ordered `seq ASC`, over
 `idx_plan_atoms_plan`) and `listAllPlanAtoms()` are the atom side. A reader that wants one plan's
 atoms asks for that plan's — filtering the whole table down to one plan reads every atom in the

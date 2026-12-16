@@ -18,9 +18,9 @@ import type {
   PlanRevision,
   PlanStatus,
   FeatureReviewStatus,
+  FreshReplan,
   WatchHint,
 } from '../types.js';
-import type { ColumnMigrations } from './migrate.js';
 import { labelsById, type StoreContext } from './context.js';
 import type { RowList } from './rowList.js';
 import {
@@ -45,46 +45,7 @@ import type { TextFiles } from './textFiles.js';
 
 // → docs/spec/store.md
 
-export const PLAN_COLUMNS: ColumnMigrations = {
-  plans: {
-    diagnosis: 'TEXT',
-    approach: 'TEXT',
-    risks: 'TEXT',
-    out_of_scope: 'TEXT',
-    alternatives: 'TEXT',
-    open_questions: 'TEXT',
-    verification: 'TEXT',
-    evidence: 'TEXT',
-    document: 'TEXT',
-    discussing: 'INTEGER NOT NULL DEFAULT 0',
-    watch_hint: 'TEXT',
-    conflicts: 'TEXT',
-    feature_review: 'TEXT',
-    feature_check: 'TEXT',
-    interfaces: 'TEXT',
-  },
-  plan_atoms: {
-    touches: 'TEXT',
-    acceptance: 'TEXT',
-    rejected: 'TEXT',
-  },
-  plan_parts: {
-    touches: 'TEXT',
-    atoms: 'TEXT',
-    rationale: 'TEXT',
-    acceptance: 'TEXT',
-    acceptance_met: 'TEXT',
-    size: 'TEXT',
-    expected_kind: 'TEXT',
-    profile: 'TEXT',
-    coverage: 'TEXT',
-    outcome_kind: 'TEXT',
-    outcome_ref: 'TEXT',
-    outcome_summary: 'TEXT',
-    blocked_reason: 'TEXT',
-    blocked_by: 'TEXT',
-  },
-};
+export { PLAN_COLUMNS } from './schema/plans.js';
 
 export class PlanStore {
   private readonly plans: RowList<Plan>;
@@ -474,7 +435,12 @@ export class PlanStore {
     if (!row) return null;
     const updatedAt = this.ctx.now();
     const next = reason ?? row.reason;
-    this.ctx.prep(`UPDATE plans SET status=?, reason=?, updated_at=? WHERE id=?`).run(status, next, updatedAt, id);
+    this.ctx
+      .prep(
+        `UPDATE plans SET status=?, reason=?, updated_at=?,
+           fresh_replan=json_set(fresh_replan, '$.pending', json('false')) WHERE id=?`,
+      )
+      .run(status, next, updatedAt, id);
     this.plans.changed(id);
     return { ...rowToPlan(row), status, reason: next, updatedAt };
   }
@@ -512,6 +478,12 @@ export class PlanStore {
   ): void {
     const column = which === 'review' ? 'feature_review' : 'feature_check';
     this.ctx.prep(`UPDATE plans SET ${column}=? WHERE id=?`).run(JSON.stringify({ ...review, at: this.ctx.now() }), id);
+    this.plans.changed(id);
+  }
+
+  /** Records a replan from scratch asked for (`pending`), or settles it once its planner has written. */
+  setFreshReplan(id: string, fresh: FreshReplan): void {
+    this.ctx.prep(`UPDATE plans SET fresh_replan=? WHERE id=?`).run(JSON.stringify(fresh), id);
     this.plans.changed(id);
   }
 

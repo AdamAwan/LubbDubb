@@ -112,7 +112,7 @@ function issueSettingActions(then: Then) {
 
 function planActions(then: Then) {
   return {
-    replan: (planId) => then(api.replan(planId)),
+    replan: (planId, fresh) => then(api.replan(planId, fresh)),
     setPartProfile: (planId, slug, profile) => then(api.setPartProfile(planId, slug, profile)),
     restartPart: (planId, slug) => then(api.restartPart(planId, slug)),
     regroupPlan: (planId, groups) => then(api.regroupPlan(planId, groups)),

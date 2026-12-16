@@ -26,6 +26,7 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'check_ended',
   'notes_corrected',
   'plan_proposed',
+  'plan_stale',
   'goal_built',
   'review_departure',
   'goal_decision',

@@ -1788,7 +1788,8 @@ The dispatcher's ids: `issue-plan`, `issue-replan`, `issue-plan-escalation`, `pl
 `app-error-ticket-body` and `local-validation-ticket-body`. The supervisors' and the operator-facing
 turns' ids are in the same registry and owned by their own specs. The filing ids are route-driven rather than dispatcher-driven — they are here
 because _how a ticket should be worded_ is the operator's opinion, which is what the book exists to
-make overridable.
+make overridable. A replan from scratch renders `issue-plan` with `freshReplanNote` appended, never `issue-replan`
+([planning](planning.md#replanning-from-scratch)).
 
 Not every entry is a prompt. `pr-title` is rendered straight onto a pull request, and
 `work-item-ticket-body`, `brief-ticket-body`, `app-error-ticket-body` and `local-validation-ticket-body` are written straight into the tracker: the harness files those items itself

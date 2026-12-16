@@ -375,6 +375,7 @@ function PlanFoot({
   ack,
 }: PlanModalProps & Derived) {
   const discuss = DISCUSS[plan.status === 'active' ? 'active' : 'awaiting'];
+  const fresh = plan.freshReplanRefusal === null;
   return (
     <div className="pm-foot">
       {decidable && (
@@ -404,45 +405,85 @@ function PlanFoot({
           onBackOut={onBackOut}
         />
       )}
-      {!decidable && (
+      {decidable && fresh && (
         <HeadRow className="pm-row">
-          <span className="muted small">
-            {spend === null
-              ? 'Nothing measured for this goal yet'
-              : `This goal has cost $${spend.costUsd.toFixed(2)} so far`}
-            {' · updated '}
-            {relTime(plan.updatedAt, now)}
-          </span>
           <span className="spacer" />
-          {/* Offered on both statuses `plan_amend` settles, and no others: it
-              rewrites an `awaiting_approval` plan and proposes against a running
-              one. A control that offered what the tool refuses is a session sent
-              to argue about a plan it cannot then change. */}
-          {(plan.status === 'awaiting_approval' || plan.status === 'active') && issueNumber !== null && (
-            <DesktopLink
-              usage="plan.open"
-              folder={desktopFolder}
-              prompt={discussPrompt(issueNumber)}
-              explain={discuss}
-            />
-          )}
-          {/* Never beside a verdict. On a decidable plan this is "Change something
-              first" with an empty note — the same route, the same outcome, and the
-              one an operator reaches for when they have nothing to say, which is
-              exactly the replan that re-runs the question that produced the plan
-              being refused. Here, where there is no verdict on offer, it is the
-              only way to ask a planner again. */}
-          <AsyncButton
-            usage="plan.reject"
-            ghost
-            title="Ask the planner again from the plan's current state. Nothing is torn down."
-            onClick={() => onReplan(plan.id)}
-          >
-            Replan
-          </AsyncButton>
+          <FreshReplan planId={plan.id} onReplan={onReplan} />
         </HeadRow>
       )}
+      {!decidable && (
+        <IdleRow
+          plan={plan}
+          spend={spend}
+          now={now}
+          desktopFolder={desktopFolder}
+          onReplan={onReplan}
+          issueNumber={issueNumber}
+          discuss={discuss}
+          fresh={fresh}
+        />
+      )}
     </div>
+  );
+}
+
+function IdleRow({
+  plan,
+  spend,
+  now,
+  desktopFolder,
+  onReplan,
+  issueNumber,
+  discuss,
+  fresh,
+}: Pick<PlanModalProps, 'plan' | 'spend' | 'now' | 'desktopFolder' | 'onReplan'> &
+  Pick<Derived, 'issueNumber'> & { discuss: (typeof DISCUSS)[keyof typeof DISCUSS]; fresh: boolean }) {
+  return (
+    <HeadRow className="pm-row">
+      <span className="muted small">
+        {spend === null
+          ? 'Nothing measured for this goal yet'
+          : `This goal has cost $${spend.costUsd.toFixed(2)} so far`}
+        {' · updated '}
+        {relTime(plan.updatedAt, now)}
+      </span>
+      <span className="spacer" />
+      {/* Offered on both statuses `plan_amend` settles, and no others: it
+          rewrites an `awaiting_approval` plan and proposes against a running
+          one. A control that offered what the tool refuses is a session sent
+          to argue about a plan it cannot then change. */}
+      {(plan.status === 'awaiting_approval' || plan.status === 'active') && issueNumber !== null && (
+        <DesktopLink usage="plan.open" folder={desktopFolder} prompt={discussPrompt(issueNumber)} explain={discuss} />
+      )}
+      {/* Never beside a verdict. On a decidable plan this is "Change something
+          first" with an empty note — the same route, the same outcome, and the
+          one an operator reaches for when they have nothing to say, which is
+          exactly the replan that re-runs the question that produced the plan
+          being refused. Here, where there is no verdict on offer, it is the
+          only way to ask a planner again. */}
+      <AsyncButton
+        usage="plan.reject"
+        ghost
+        title="Ask the planner again from the plan's current state. Nothing is torn down."
+        onClick={() => onReplan(plan.id)}
+      >
+        Replan
+      </AsyncButton>
+      {fresh && <FreshReplan planId={plan.id} onReplan={onReplan} />}
+    </HeadRow>
+  );
+}
+
+function FreshReplan({ planId, onReplan }: { planId: string; onReplan: PlanModalProps['onReplan'] }) {
+  return (
+    <AsyncButton
+      usage="plan.reject"
+      ghost
+      title="Plan this goal again from the ticket and the code as they are now. The planner is not shown this plan, so nothing out of date is carried over."
+      onClick={() => onReplan(planId, true)}
+    >
+      Replan from scratch
+    </AsyncButton>
   );
 }
 

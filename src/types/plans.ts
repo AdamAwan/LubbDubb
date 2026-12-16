@@ -35,9 +35,20 @@ export interface Plan {
   featureCheck: FeatureReview | null;
   /** What the parts meet on, pulled from the planner's prototype. → docs/spec/planning.md#the-prototype-and-the-interfaces */
   interfaces?: PlanInterface[];
+  /** The last replan from scratch asked for, and whether its planner has written yet. → docs/spec/planning.md#replanning-from-scratch */
+  freshReplan?: FreshReplan | null;
   statusCommentRef: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A replan from scratch: who asked, why, and whether the planner it dispatches has yet written a plan. */
+export interface FreshReplan {
+  at: string;
+  /** `operator`, or `feature #<n>` for a feature supervisor. */
+  by: string;
+  why: string;
+  pending: boolean;
 }
 
 /**

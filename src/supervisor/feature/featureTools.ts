@@ -32,6 +32,7 @@ import { parentFeature } from './featureOf.js';
 import { liveModuleOf, moduleContextFor } from '../module/modules.js';
 import { askModule, passOnQuestion } from '../module/questions.js';
 import { liveGoalsOf } from './features.js';
+import { replanGoal } from './replanGoal.js';
 import { changedFields, fieldList } from './storyChanges.js';
 import { judgeGoal, reviewPlan } from './featureReviewTools.js';
 
@@ -45,6 +46,7 @@ export const FEATURE_TOOL_NAMES = [
   'suggest_change',
   'review_plan',
   'judge_goal',
+  'replan_goal',
   'ask_operator',
   'timer_set',
   'read_try',
@@ -406,6 +408,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   suggest_change: suggestChange,
   review_plan: reviewPlan,
   judge_goal: judgeGoal,
+  replan_goal: replanGoal,
   ask_operator: featureAskOperator,
   timer_set: timerSet,
   read_try: readTry,

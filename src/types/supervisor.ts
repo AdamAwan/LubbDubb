@@ -91,6 +91,7 @@ export type SupervisorEventKind =
   | 'notes_corrected'
   | 'doc_change_asked'
   | 'plan_proposed'
+  | 'plan_stale'
   | 'goal_built'
   | 'review_departure'
   | 'goal_decision'

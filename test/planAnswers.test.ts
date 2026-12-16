@@ -71,12 +71,15 @@ test('the drawers are held until there are words, and each says where they go', 
   assert.match(source, /placeholder: 'Posted on the ticket as the closing comment'/);
 });
 
-test('Replan is never drawn beside a verdict', () => {
+test('Replan is never drawn beside a verdict; Replan from scratch is the one replan that is', () => {
   const foot = PLAN_MODAL.slice(PLAN_MODAL.indexOf('<div className="pm-foot">'));
-  const replan = foot.indexOf('Replan');
-  assert.ok(replan > 0, 'Replan left the sheet entirely');
-  const arm = foot.lastIndexOf('{!decidable && (', replan);
-  assert.ok(arm > 0 && arm < replan, 'Replan is drawn on a plan that is still awaiting a verdict');
+  const idle = foot.indexOf('<IdleRow');
+  assert.ok(idle > 0, 'the row that carries Replan left the sheet');
+  const arm = foot.lastIndexOf('{!decidable && (', idle);
+  assert.ok(arm > 0 && arm < idle, 'Replan is drawn on a plan that is still awaiting a verdict');
+  const row = PLAN_MODAL.slice(PLAN_MODAL.indexOf('function IdleRow('));
+  assert.ok(row.includes('onReplan(plan.id)}'), 'Replan left the idle row');
+  assert.match(PLAN_MODAL, /onReplan\(planId, true\)/, 'Replan from scratch asks for a fresh plan');
 });
 
 test('both surfaces draw the one component, rather than a row each', () => {

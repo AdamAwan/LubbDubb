@@ -6,6 +6,7 @@ import { prototypeNote } from '../../plans/interfaces.js';
 import { PLAN_FILE } from '../../plans/planDocument.js';
 import { issueOrigin, planBranch, planOrigin } from '../../plans/planning.js';
 import { currentPlanSummary } from '../../plans/parts.js';
+import { freshReplanNote } from '../../plans/freshReplan.js';
 import { relatedWorkNote } from '../../issueRelations.js';
 import { readOnlyDispatch, readOnlyNote } from './readOnlyDispatch.js';
 import { investigationNote, investigationStanding } from '../../intake/investigation.js';
@@ -34,6 +35,8 @@ function planHold(
 function planTemplate(s: StageContext, issue: Issue, branch: string, replanOf: Plan | null): string {
   const vars = { number: issue.number, title: issue.title, body: issue.body, branch, planFile: PLAN_FILE };
   if (!replanOf) return s.templates.render('issue-plan', vars);
+  const fresh = replanOf.freshReplan;
+  if (fresh?.pending) return s.templates.render('issue-plan', vars) + freshReplanNote(fresh);
   const parts = (s.ctx.planParts ?? []).filter((p) => p.planId === replanOf.id);
   return s.templates.render('issue-replan', { ...vars, current: currentPlanSummary(replanOf, parts, s.prRefStyle) });
 }
@@ -67,7 +70,9 @@ export function issuePlan(s: StageContext): void {
     const replan = existing !== null && existing.status === 'planning';
     const title = replan ? `Replan issue #${issue.number}` : `Plan issue #${issue.number}`;
     const reason = replan
-      ? `Issue #${issue.number} was sent back for replanning; plan it again from its current state.`
+      ? existing.freshReplan?.pending
+        ? `Issue #${issue.number} was sent back to be planned again from scratch: ${existing.freshReplan.why}`
+        : `Issue #${issue.number} was sent back for replanning; plan it again from its current state.`
       : `Open issue #${issue.number} has no plan yet; plan it before dispatching work.`;
     const hold = planHold(s, issue, reason, route.planner);
     s.candidates.push({

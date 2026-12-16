@@ -2,15 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { absentOr } from '../../schemaErrors.js';
 import { orderedProfiles } from '../../agents/modelPolicy.js';
-import { planAmendmentProposalRef, planProposalRef } from '../../proposals/proposals.js';
 import { acceptanceCriteria, planIssueNumber } from '../../plans/parts.js';
 import { partRestartRefusal, restartPlanPart } from '../../plans/partRestart.js';
 import { latestPlanDiff, proposedPlanDiff } from '../../plans/planDiff.js';
-import { amendPlanInPlace, amendmentWarnings, supersedePlanAmendments } from '../../plans/planAmendment.js';
+import { amendPlanInPlace, amendmentWarnings } from '../../plans/planAmendment.js';
+import { freshReplanRefusal } from '../../plans/freshReplan.js';
+import { replanPlan } from '../../plans/replan.js';
 import { regroupedDocument } from '../../plans/regroup.js';
 import { planNarrative, planPartInputs, validatePlanDocument } from '../../plans/planDocument.js';
 import type { PendingPlanAmendment, PlanHistory } from '../../wire.js';
-import type { PlanAmendment, PlanNarrative, PlanPartInput } from '../../types.js';
+import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput } from '../../types.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type { Store } from '../../store/store.js';
 import { AcceptanceBody, checked, IdParams, optionalText, requiredText } from '../validation.js';
@@ -39,6 +40,8 @@ const RegroupBody = z.object({
     )
     .min(1, 'a regrouped plan still needs at least one part'),
 });
+
+const ReplanBody = z.object({ fresh: z.boolean().optional(), why: optionalText('why') }).optional();
 
 const RestartPartBody = z.object({ slug: requiredText('slug is required — the part being restarted') });
 
@@ -70,21 +73,18 @@ function registerPlanRoutes(app: FastifyInstance, { system, hub }: RouteContext)
 
   app.post(
     '/api/plans/:id/replan',
-    checked({ params: IdParams }, async ({ params, reply }) => {
+    checked({ params: IdParams, body: ReplanBody }, async ({ params, body, reply }) => {
       const { id } = params;
       const plan = store.plans.getPlan(id);
       if (!plan) return reply.code(404).send({ error: 'plan not found' });
-      const next = store.plans.setPlanStatus(id, 'planning');
-      const ref = planProposalRef(plan.originRef);
-      const pending = store.escalations.pendingProposalFor('plan', ref);
-      if (pending) proposals.reject(pending.id, 'superseded by a replan');
-      const pendingAmendments = store.plans.listPlanAmendments(plan.id).filter((a) => a.status === 'pending');
-      supersedePlanAmendments(store, plan.id, 'A replan replaced the plan this amendment was written against.');
-      for (const amendment of pendingAmendments) {
-        const amendmentRef = planAmendmentProposalRef(amendment.id);
-        const card = store.escalations.pendingProposalFor('plan_amendment', amendmentRef);
-        if (card) proposals.reject(card.id, 'superseded by a replan');
+      let fresh: Omit<FreshReplan, 'pending'> | undefined;
+      if (body?.fresh === true) {
+        const refused = freshReplanRefusal(plan, store.plans.listPlanParts(plan.id));
+        if (refused !== null) return reply.code(409).send({ error: `Not replanned from scratch: ${refused}.` });
+        const why = body.why ?? 'no reason was given';
+        fresh = { by: 'operator', why, at: new Date().toISOString() };
       }
+      const next = replanPlan({ store, proposals }, plan, fresh);
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
       return { ok: true, plan: next };

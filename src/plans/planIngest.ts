@@ -47,6 +47,7 @@ export function ingestPlanDocument(
   if (hint) store.plans.setPlanWatchHint(upserted.id, hint);
   store.plans.setPlanInterfaces(upserted.id, { interfaces: doc.interfaces, prototype: doc.prototype });
   const plan = recordConflicts(store, upserted, doc, status);
+  settleFreshReplan(store, existingPlan);
   store.plans.recordPlanRevision(plan.id, { narrative, parts: declared });
   for (const part of retire) store.plans.updatePlanPart(part.id, { status: 'retired' });
   withdrawPartAsks(store, retire, AMENDED_PART_RESOLUTION);
@@ -73,6 +74,10 @@ export function ingestPlanDocument(
   const rolled = input.approved === true ? store.plans.rollUpPlanStatus(plan.id) : null;
 
   return { plan: rolled ?? plan, status: rolled?.status ?? status, retired: retire.map((p) => p.slug) };
+}
+
+function settleFreshReplan(store: Store, plan: Plan | null): void {
+  if (plan?.freshReplan?.pending) store.plans.setFreshReplan(plan.id, { ...plan.freshReplan, pending: false });
 }
 
 function ingestPlanValidation(

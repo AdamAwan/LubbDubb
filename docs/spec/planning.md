@@ -37,6 +37,7 @@ schema that does not exist yet.
 - **Declining a step for a person leaves its part `blocked`, never concluded.** Concluding it would satisfy `partSettled` and release every dependent of work nobody did. → [§](#declining-one-blocks-the-part-rather-than-concluding-it) · `test/humanTasks.test.ts`
 - **A flat `issue/<n>` branch parks every uncut code part `blocked` with one error naming the branch; human parts are outside the guard.** `issue/<n>` and `issue/<n>/<slug>` cannot coexist, so every part branch would otherwise fail to create. → [§](#the-ref-collision-guard) · `test/planReconcile.test.ts`
 - **A plan document that omits `interfaces` or `prototype` leaves the stored one as it is, and the prototype is never on `Plan`.** An amendment that never learned them must not erase what a part is building to; a diff on every plan in every snapshot would be the heaviest thing in it. → [§](#the-prototype-and-the-interfaces) · `test/planInterfaces.test.ts`
+- **A replan from scratch is refused where any part has started, and its planner is never shown the plan it replaces.** A cold plan over started work would orphan its branches; a planner shown the old plan amends it. → [§](#replanning-from-scratch) · `test/freshReplan.test.ts`
 - **An amendment writes nothing to `plans` or `plan_parts` until an operator accepts it, and a plan holds at most one pending amendment.** A plan that rewrote itself on an agent's say-so changes what running agents were dispatched against; two pending would let the older silently undo the newer. → [§](#amending-a-running-plan) · `test/planAmendment.test.ts`
 
 ## A plan is a list of parts
@@ -1501,7 +1502,7 @@ not made.
 ## Replan
 
 `POST /api/plans/:id/replan` flips the plan row to `planning`, withdraws any pending plan proposal,
-and kicks a cycle. That is all it does.
+and kicks a cycle. That is all it does. Asked `fresh`, it is a [replan from scratch](#replanning-from-scratch).
 
 The withdrawal is not optional: a pending verdict holds rule `plan-approval` off the plan,
 so the amended plan would never be put to anyone — and the stale card, if accepted, would
@@ -1520,6 +1521,41 @@ Three things make replan work rather than merely fire:
 2. `resolvePlanRoute` fails a spent replan back to `parts`, not to `escalated`.
 3. Ingestion does the amendment, and asks again — an amended plan is a new proposal: `partsToRetire` respects started work, so an amendment cannot withdraw a part that has
    a branch or a PR behind it.
+
+### Replanning from scratch
+
+Replan amends: the `issue-replan` prompt carries `currentPlanSummary` and says _do not start from
+scratch_, which is right for a plan with work under it, whose slugs must survive. It is wrong for a plan
+nobody has started that the code has since moved past: a planner shown the old plan tweaks it, and the
+stale assumptions come back. **A replan from scratch** plans the goal again as though no plan had been
+written.
+
+`replanPlan` (`src/plans/replan.ts`) is the one act behind Replan, both kinds — the route above and a
+feature supervisor's `replan_goal` ([feature-supervisor](feature-supervisor.md#a-plan-the-code-has-moved-past))
+call it. Asked fresh, it makes the same status write and withdrawals as any replan, and writes
+`plans.fresh_replan` — `{at, by, why, pending: true}` — after the status write.
+
+- **Only where nothing has started.** `freshReplanRefusal` (`src/plans/freshReplan.ts`) refuses a plan
+  already `planning`, a `complete` or `abandoned` one, and one with any live part that `partHasWork`.
+  Every part of an allowed plan is unstarted, so the parts the new plan does not declare are all retired
+  by `partsToRetire` at ingestion, and a coincidentally reused slug is only a refreshed declaration.
+- **The planner is not shown the old plan.** Rule `issue-plan` renders the cold `issue-plan` template for
+  a `planning` plan whose `freshReplan.pending` is set, with `freshReplanNote` **appended** — who asked,
+  why, and that the old plan is withheld on purpose. It is not a new template: a new prompt id an
+  operator's override never learned would be dropped, and the cold prompt is exactly what is wanted.
+- **Any status write or ingestion settles it.** `setPlanStatus` writes `pending: false` on every status
+  change, and `replanPlan` writes the request only _after_ its own status write; the next
+  `ingestPlanDocument` settles it too. `at`, `by` and `why` stay as the record the feature's limits count
+  from. So no other door into `planning` — a refusal, a shortfall, an ordinary Replan — can inherit a
+  fresh request that failed back to `parts` and plan cold by accident.
+
+A failed replan from scratch fails back to `parts` like any other: the old plan keeps scheduling. The
+new plan is a new proposal, reviewed by the feature and approved by the operator.
+
+On the plan sheet it is **Replan from scratch**, offered where `freshReplanRefusal` allows it — the
+snapshot ships its answer on each plan as `freshReplanRefusal` — on
+an `awaiting_approval` plan beside the four answers as well as on a running one beside Replan.
+→ [cockpit](cockpit.md#the-plan-sheet)
 
 ### The other three doors into `planning`
 
