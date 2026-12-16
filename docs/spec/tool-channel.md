@@ -1193,16 +1193,23 @@ account the session wrote itself, presented beside the harness's record, reads a
 
 `/lubbdubb:feature <n> chat` is the same skill held open as **the feature's one chat**: the session the
 listen loop sends everything on that feature's work to ([needs-you](needs-you.md#the-feature-chat)).
-It reads the feature once with `feature_read`, then works each item that arrives — the first in its
-prompt, the rest as messages from the listen chat — by running the item's `skill` line in this
-session, and goes back to waiting for the operator. It decides nothing, as every listen-loop thread.
+It reads the feature once with `feature_read`, then starts a **child chat** for each item that
+arrives — the first in its prompt, the rest as messages from the listen chat: a linked session under
+itself (a fork where only a fork can be started, the item worked in place where neither can), whose
+prompt is the item's `skill` line and whose background is what the feature chat knows that bears on
+it. It does not wait for the child; it keeps the child's one-line outcome and goes back to waiting for
+the operator. The feature chat is the feature's main chat and holds its day; the items' talk lives in
+the children, so a day of items does not fill one context. It decides nothing, as every listen-loop
+thread, and nor do its children.
 
 **What is decided is written as it is decided, never held in the chat.** The chat's memory helps the
 operator; no agent can read it, and a summary of it is lost when the context is compacted. So each
 decision is left at once with `goal_instruct` on the goal it is about, which reaches the goal's
 supervisor and, from there, the feature's ([feature-supervisor](feature-supervisor.md#decisions-travel-up));
 one about the feature as a whole, on the feature's own number, which reaches the feature supervisor
-directly. A gap the operator closed passes `gap`.
+directly. A gap the operator closed passes `gap`. A child chat is told the same rule in its prompt,
+and leaves its own notes; the `Stop` hook below is the feature skill's, so it does not hold in a child
+that runs another skill.
 
 The skill holds a `Stop` hook in its frontmatter (`plugin/skills/feature/SKILL.md`): a prompt hook
 that blocks the turn's end when the operator settled something this turn and no `goal_instruct` note
