@@ -86,6 +86,9 @@ const LIVE_ARMS: Readonly<Record<string, LiveArm>> = {
   featureBoard: (next, deps) => {
     deps.running.featureBoard = next.featureBoard;
   },
+  outcomesPage: (next, deps) => {
+    deps.running.outcomesPage = next.outcomesPage;
+  },
   'pets.visible': (next, deps) => {
     deps.running.pets.visible = next.pets.visible;
   },

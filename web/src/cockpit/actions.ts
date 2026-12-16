@@ -51,6 +51,7 @@ export type ConsoleTab =
   | 'inbox'
   | 'errors'
   | 'insights'
+  | 'outcomes'
   | 'watch'
   | 'local'
   | 'pets'
@@ -169,6 +170,8 @@ export interface CockpitActions {
   /** Board or one Feature at a time — a place, never a useState. */
   setFeatureMode(mode: FeatureMode): void;
   setWatchFilter(filter: WatchFilter): void;
+  /** Which outcome the Outcomes tab draws — a place, never a useState. */
+  pickOutcome(id: string | null): void;
   collapseFeature(issueNumber: number, collapsed: boolean): void;
   openGoalSection(section: string, open: boolean): void;
   /** Which pane of the goal page is open — a place, never a useState. Null hands it back to the lifecycle rule. */

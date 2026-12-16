@@ -55,6 +55,7 @@ import { register as registerSupervisor } from './routes/supervisor.js';
 import { register as registerPriorities } from './routes/priorities.js';
 import { register as registerStandups } from './routes/standups.js';
 import { register as registerSignals } from './routes/signals.js';
+import { register as registerOutcomes } from './routes/outcomes.js';
 import { register as registerSourceReads } from './routes/sourceReads.js';
 import { register as registerTickets } from './routes/tickets.js';
 import { register as registerUpgrade } from './routes/upgrade.js';
@@ -106,6 +107,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerPriorities,
   registerStandups,
   registerSignals,
+  registerOutcomes,
   registerSourceReads,
   registerTickets,
   registerUpgrade,

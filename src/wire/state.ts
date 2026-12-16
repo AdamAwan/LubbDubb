@@ -127,6 +127,8 @@ interface CockpitConfig {
   botPrs: boolean;
   /** Some environment declares an `errors` block, so the Errors tab has something to read. */
   appErrors: boolean;
+  /** `outcomesPage` is on, so the Outcomes tab is drawn. → docs/spec/outcomes.md#in-the-cockpit */
+  outcomes: boolean;
   areaPaths: string[];
   stateRules: { pickup: string[]; inProgress: string | null; inReview: string | null; returnsTo: string | null } | null;
 }

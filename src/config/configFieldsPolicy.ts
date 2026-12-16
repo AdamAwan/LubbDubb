@@ -8,6 +8,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Let rule `feature-summary` spend one desk agent per Feature whose work has moved, to write down where it has got to — the prose on the Features tab. The tab itself is drawn without it wherever the tracker has a container hierarchy. Turned on, every Feature is summarised once straight away.',
   },
   {
+    path: 'outcomesPage',
+    type: 'boolean',
+    access: 'plain',
+    why: "Draw the Outcomes tab: the team's outcomes, opportunities and solutions, read from the project's `research-tree` script and joined with the tracker. Read only; it changes no work.",
+  },
+  {
     path: 'planning.maxConcurrentPartsPerIssue',
     type: 'number',
     access: 'plain',
