@@ -357,3 +357,13 @@ test('a folded owner leaves a snoozed goal out of its train, as the open line do
     assert.equal(train?.asks.length, 0, 'the snoozed goal’s ask is not a stop');
   }
 });
+
+test('a part with an open pull request carries its gates; one without, and the goal’s own train, none', () => {
+  const goal = goalLine(view()).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal);
+  assert.equal(goal.gates, null);
+  const open = goal.parts.filter((p) => p.pr !== null && p.state !== 'done');
+  assert.ok(open.length > 0);
+  for (const part of open) assert.notEqual(part.gates, null, part.label);
+  for (const part of goal.parts.filter((p) => p.pr === null)) assert.equal(part.gates, null, part.label);
+});

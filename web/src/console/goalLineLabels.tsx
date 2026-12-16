@@ -3,6 +3,8 @@ import type { NeedRow } from '../view/needsYou.js';
 import { allAsks, type LineGoal, type LineTrain } from '../view/goalLine.js';
 import { BareButton } from '../components/button.js';
 import { Ref } from '../components/refs.js';
+import { Icon } from '../components/icons.js';
+import type { PrGates } from '../view/prGates.js';
 import { classes } from '../components/classes.js';
 import { fmtUsd } from '../components/util.js';
 import { snoozeWords } from '../view/snooze.js';
@@ -141,12 +143,34 @@ function GoalLabel({
   );
 }
 
+const GATE_ICON = { CI: 'flask', Review: 'review', Comments: 'chat' } as const;
+
+/** A part's pull request gates — CI, review, comments — as icons, then the first one holding it. */
+function Gates({ gates }: { gates: PrGates }): JSX.Element {
+  const said = gates.gates.map((g) => `${g.name}: ${g.said}`).join(' · ');
+  return (
+    <span className="cn-gl-gates" title={said} aria-label={said}>
+      {gates.gates.map((g) => (
+        <span key={g.name} className={`cn-gl-gate cn-gl-gate-${g.tone}`} aria-hidden="true">
+          <Icon name={GATE_ICON[g.name]} size={13} />
+        </span>
+      ))}
+      {gates.word !== null && (
+        <em className={`cn-gl-gate-word cn-gl-gate-${gates.tone}`} aria-hidden="true">
+          {gates.word}
+        </em>
+      )}
+    </span>
+  );
+}
+
 function PartLabel({ part, why, on }: { part: LineTrain; why: string | null; on: boolean }): JSX.Element {
   return (
     <div className={classes('cn-gl-label cn-gl-part', on && 'cn-on')} style={{ height: rowHeight(why) }}>
       <span className="cn-gl-line">
         <PartName part={part} />
-        <em>{STATE_WORD[part.state]}</em>
+        {(part.gates === null || part.state === 'stopped') && <em>{STATE_WORD[part.state]}</em>}
+        {part.gates !== null && <Gates gates={part.gates} />}
       </span>
       {why !== null && (
         <span className="cn-gl-line cn-gl-sub">

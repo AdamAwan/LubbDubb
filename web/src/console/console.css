@@ -7742,6 +7742,48 @@ span.cn-gl-dot {
 .cn-gl-signal.cn-on .cn-gl-dot {
   background: var(--cn-amber);
 }
+/* A part's pull request gates on its label. → docs/spec/needs-you.md#gate-icons */
+.cn-gl-gates {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.cn-gl-gate {
+  display: inline-flex;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-gate.cn-gl-gate-pass {
+  color: var(--cn-green);
+}
+.cn-gl-gate.cn-gl-gate-fail {
+  color: var(--cn-red);
+}
+.cn-gl-gate.cn-gl-gate-yours {
+  color: var(--cn-amber-ink);
+}
+.cn-gl-gate.cn-gl-gate-fleet {
+  color: var(--cn-blue-ink);
+}
+.cn-gl-gate-word {
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg-dim);
+}
+.cn-gl-gate-word.cn-gl-gate-pass {
+  color: var(--cn-green);
+}
+.cn-gl-gate-word.cn-gl-gate-fail {
+  color: var(--cn-red);
+}
+.cn-gl-gate-word.cn-gl-gate-yours {
+  color: var(--cn-amber-ink);
+}
+.cn-gl-gate-word.cn-gl-gate-fleet {
+  color: var(--cn-blue-ink);
+}
 .cn-gl-kind {
   font-family: var(--cn-mono);
   font-size: var(--label-size-sm);
