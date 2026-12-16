@@ -22,9 +22,16 @@ export function parseResearchRows(rows: readonly ReadRow[]): ParsedRows {
     }
     const kept = byId.get(node.id);
     if (kept === undefined) byId.set(node.id, node);
-    else kept.files += node.files;
+    else mergeCopy(kept, node);
   }
   return { nodes: [...byId.values()], dropped };
+}
+
+/** A second file with the same id: its links and parents are kept with the first's, never lost. */
+function mergeCopy(kept: ResearchNode, copy: ResearchNode): void {
+  kept.files += copy.files;
+  for (const p of copy.parents) if (!kept.parents.some((k) => k.id === p.id)) kept.parents.push(p);
+  for (const t of copy.tickets) if (!kept.tickets.some((k) => k.number === t.number)) kept.tickets.push(t);
 }
 
 function parseRow(row: Record<string, unknown>): ResearchNode | null {
@@ -42,10 +49,19 @@ function parseRow(row: Record<string, unknown>): ResearchNode | null {
     tickets: tickets(structured(row.tickets)),
     metric: kind === 'outcome' ? metric(structured(row.metric)) : null,
     status: text(row.status) ?? null,
-    link: text(row.link) ?? null,
+    link: safeLink(text(row.link)),
     updated: text(row.updated) ?? null,
     files: fileCount(row.files),
   };
+}
+
+const LINK_SCHEMES = ['http:', 'https:', 'obsidian:', 'file:'];
+
+/** The note's link, only where it opens a page or a note: never a script. */
+function safeLink(link: string | undefined): string | null {
+  if (link === undefined) return null;
+  const scheme = /^([a-z][a-z0-9+.-]*:)/i.exec(link)?.[1]?.toLowerCase();
+  return scheme !== undefined && LINK_SCHEMES.includes(scheme) ? link : null;
 }
 
 /** The vault's own word for a node, or null where it is only the kind's name. */

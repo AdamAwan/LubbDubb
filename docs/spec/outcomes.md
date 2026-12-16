@@ -29,7 +29,7 @@ mirror, and names the gaps between the two. It is behind a flag while it is trie
 ## Invariants
 
 - **Off, the tab is not drawn and its routes answer 404; the vault is never read.** → [§](#the-flag) · `test/outcomes.test.ts`
-- **The vault is read only by the project's `research-tree` script, at most once per its `freshMinutes`**, one run at a time; Read now runs it again. → [§](#the-read) · `test/outcomes.test.ts`
+- **The vault is read only by the project's `research-tree` script, at most once per its `freshMinutes`** whether it answered or not, one run at a time; Read now runs it again. A `personal` script's reading is never kept. → [§](#the-read) · `test/outcomes.test.ts`
 - **No script is `missing`, never an empty tree**, and a reading that did not answer is `unknown`, never "no research". → [§](#the-read) · `test/outcomes.test.ts`
 - **A row with no known kind, id or title is dropped and counted; a repeated id is one node**, its files added. → [§](#the-rows) · `test/outcomes.test.ts`
 - **A node with no parent, or a parent the vault does not hold, is drawn loose, never dropped.** → [§](#the-tree) · `test/outcomes.test.ts`
@@ -56,9 +56,10 @@ name is the contract; the script takes no arguments, and only a project script a
 an agent wrote at runtime does not).
 
 The desk (`src/outcomes/desk.ts`) reads it with `SourceReads.runUnrecorded`: the cockpit is not a
-supervisor and has no owner to record a run under. It keeps the last answered reading in memory and
-reuses it until the script's `freshMinutes` have passed. A `personal` script is read on every view,
-so note bodies that carry customer names are never kept. **Read now** (`POST /api/outcomes/read`)
+supervisor and has no owner to record a run under. It keeps the last reading in memory and
+reuses it until the script's `freshMinutes` have passed, a reading that did not answer included, so
+a failing script is not run again on every view and every poll. A `personal` script is read on every
+view and its reading is never kept, so note bodies that carry customer names stay nowhere. **Read now** (`POST /api/outcomes/read`)
 reads it again whatever its age. Two views at once share one run.
 
 The page's `status` is:
@@ -84,13 +85,13 @@ since a script's rows are flat.
 | `tickets` | Tracker items the node links to: numbers, `#n`, or `{number, level}` with the item's level as the tracker gives it. Optional on every kind.   |
 | `metric`  | On an outcome: the metric as the team wrote it, or `{text, owner, script}` with the script that reads it if there is one.                     |
 | `status`  | The vault's status, as written. Optional.                                                                                                     |
-| `link`    | The note's link, opened from the cockpit.                                                                                                     |
+| `link`    | The note's link, opened from the cockpit: `http`, `https`, `obsidian` or `file` only; any other scheme is dropped, never drawn as a link.     |
 | `updated` | When the note last changed.                                                                                                                   |
 | `files`   | How many files carry this id. Optional; a synced folder's conflict copies are one node.                                                       |
 
 A row whose `kind` is none of the six, or that has no `id` or `title`, is dropped and counted, never
-guessed at. The same id twice is one node, its `files` added, so a conflict copy is never a second
-opportunity. Kind is matched without case. A `label` that only repeats the kind is dropped.
+guessed at. The same id twice is one node, its `files` added and its parents and tickets joined, so a
+conflict copy is never a second opportunity and a link written only in the copy is not lost. Kind is matched without case. A `label` that only repeats the kind is dropped.
 
 What the shape carries, from looking at a real vault:
 
@@ -111,7 +112,7 @@ with the fit), so a node under two opportunities is one row, not two that drift 
 - **Loose nodes.** A node that is not an outcome and has no parent the vault holds is drawn under
   **Not placed yet**, never dropped: an opportunity no outcome holds yet, or a solution whose parent
   is still to be decided. Nodes left undrawn by a cycle are drawn there too.
-- **Empty layers.** A solution with no assumption or experiment under it is followed by "No
+- **Empty layers.** A solution with no assumption or experiment under it, through any of their parents, is followed by "No
   assumptions or experiments written yet. Not tested."; an assumption with no experiment by "No
   experiment yet. Not tested." Few notes in those layers is normal early on, and must not read as
   tested.
@@ -124,12 +125,12 @@ state and link. A ticket the mirror does not hold is still drawn, by number.
 The page names three, each as a line in its Gaps panel:
 
 - `no-reading`: an outcome whose metric names no script. Nothing can say whether it moved.
-- `no-work`: a solution with no ticket on itself or anything under it.
-- `no-why`: an open tracker container (a type in `issueContainerTypes`) that no node reaches, by
-  linking it or one of the stories under it.
+- `no-work`: a solution with no ticket on itself or anything under it, through any parent.
+- `no-why`: an open tracker container (a type in `issueContainerTypes`) that no node reaches.
 
-A link to a container **covers** the stories whose tracker parent it is: the join counts them, and
-a node linking a story reaches its Feature.
+A link to a container **covers** the stories whose tracker parent it is: the join counts them. A
+link **reaches** the item it names, every item below it and every item above it in the tracker, so
+a story linked under a Feature under an Epic reaches both.
 
 ## In the cockpit
 

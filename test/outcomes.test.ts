@@ -207,7 +207,9 @@ console.log(JSON.stringify({
 }));
 `;
 
-function bench(opts: { on: boolean; script?: boolean }) {
+const FAILING = `import { appendFileSync } from 'node:fs';\nappendFileSync(process.env.RUNS_FILE, 'x');\nprocess.exit(3);\n`;
+
+function bench(opts: { on: boolean; script?: boolean; failing?: boolean }) {
   const dir = tmpDir('lubbdubb-outcomes-');
   const runs = join(dir, 'runs.txt');
   writeFileSync(runs, '');
@@ -215,7 +217,7 @@ function bench(opts: { on: boolean; script?: boolean }) {
   if (opts.script !== false) {
     const folder = join(dir, '.claude/skills/lubbdubb-sources');
     mkdirSync(join(folder, 'scripts'), { recursive: true });
-    writeFileSync(join(folder, 'scripts/research-tree.mjs'), SCRIPT);
+    writeFileSync(join(folder, 'scripts/research-tree.mjs'), opts.failing === true ? FAILING : SCRIPT);
     writeFileSync(
       join(folder, 'sources.json'),
       JSON.stringify({
@@ -308,4 +310,54 @@ test('the script is read once per its freshMinutes and drawn; Read now runs it a
     await app.close();
     b.close();
   }
+});
+
+test('a reading that did not answer is kept for freshMinutes too, so a failing script is not rerun on every view', async () => {
+  const b = bench({ on: true, failing: true });
+  const { app } = await buildApp(b.sys);
+  try {
+    const page = (await app.inject({ method: 'GET', url: '/api/outcomes' })).json<OutcomesPage>();
+    assert.equal(page.status, 'unknown');
+    await app.inject({ method: 'GET', url: '/api/outcomes' });
+    assert.equal(b.runs(), 1);
+  } finally {
+    await app.close();
+    b.close();
+  }
+});
+
+test('a conflict copy keeps its links and parents; a link that is not a page or a note is dropped', () => {
+  const rows = [
+    { kind: 'opportunity', id: 'o1', title: 'A', parents: 'out', link: 'javascript:alert(1)' },
+    { kind: 'opportunity', id: 'o1', title: 'A (copy)', parents: '["out2"]', tickets: '[42]' },
+    { kind: 'opportunity', id: 'o2', title: 'B', link: 'obsidian://open?file=B' },
+  ] as ReadRow[];
+  const [o1, o2] = parseResearchRows(rows).nodes;
+  assert.deepEqual(
+    o1!.parents.map((p) => p.id),
+    ['out', 'out2'],
+  );
+  assert.deepEqual(
+    o1!.tickets.map((t) => t.number),
+    [42],
+  );
+  assert.equal(o1!.link, null);
+  assert.equal(o2!.link, 'obsidian://open?file=B');
+});
+
+test('work under a second parent counts for that parent; an Epic is reached through a story under its Feature', () => {
+  const nodes = [
+    node('s1', 'solution'),
+    node('s2', 'solution'),
+    node('a1', 'assumption', ['s1']),
+    node('e1', 'experiment', ['a1', 's2'], { tickets: [{ number: 30, level: null }] }),
+  ];
+  const items = [
+    item(10, { issueType: 'Epic' }),
+    item(20, { issueType: 'Feature', parent: { number: 10, title: 'Item 10' } }),
+    item(30, { parent: { number: 20, title: 'Item 20' } }),
+  ];
+  const drawn = drawOutcomes(nodes, { items, containerTypes: ['Epic', 'Feature'] });
+  assert.deepEqual(drawn.gaps, []);
+  assert.ok(!drawn.loose.some((r) => r.empty !== null && r.depth === 1), 's2 is tested through e1');
 });

@@ -19,6 +19,8 @@ interface Shape {
   byId: ReadonlyMap<string, ResearchNode>;
   primary: ReadonlyMap<string, string | null>;
   children: ReadonlyMap<string, readonly ResearchNode[]>;
+  /** Every node under each, through any of its parents: what tests a solution and what reaches work. */
+  under: ReadonlyMap<string, readonly ResearchNode[]>;
 }
 
 /** Draws the nodes as one tree per outcome and the loose ones apart, joins their tickets to the tracker mirror, and names the gaps. */
@@ -37,7 +39,7 @@ export function drawOutcomes(nodes: readonly ResearchNode[], tracker: Tracker): 
     nodes: joinTickets(nodes, tracker.items, covers),
     trees,
     loose,
-    gaps: [...nodeGaps(nodes, shape.children), ...featureGaps(nodes, tracker, covers)],
+    gaps: [...nodeGaps(nodes, shape.under), ...featureGaps(nodes, tracker, covers)],
   };
 }
 
@@ -49,14 +51,20 @@ function shapeOf(nodes: readonly ResearchNode[]): Shape {
     primary.set(n.id, n.kind === 'outcome' ? null : first);
   }
   const children = new Map<string, ResearchNode[]>();
+  const under = new Map<string, ResearchNode[]>();
   for (const n of nodes) {
     const parent = primary.get(n.id);
-    if (parent == null) continue;
-    const siblings = children.get(parent);
-    if (siblings === undefined) children.set(parent, [n]);
-    else siblings.push(n);
+    if (parent != null) append(children, parent, n);
+    for (const p of new Set(n.parents.map((x) => x.id)))
+      if (n.kind !== 'outcome' && byId.has(p) && p !== n.id) append(under, p, n);
   }
-  return { byId, primary, children };
+  return { byId, primary, children, under };
+}
+
+function append<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
+  if (list === undefined) map.set(key, [value]);
+  else list.push(value);
 }
 
 /** The rows of `root` and every node drawn under it that `drawn` does not hold yet. */
@@ -68,7 +76,7 @@ function drawFrom(root: ResearchNode, shape: Shape, drawn: Set<string>): Outcome
     rows.push(nodeRow(n, depth, shape));
     const kids = shape.children.get(n.id) ?? [];
     for (const kid of kids) visit(kid, depth + 1);
-    const empty = emptyLayer(n, kids);
+    const empty = emptyLayer(n, shape.under.get(n.id) ?? []);
     if (empty !== null) rows.push({ depth: depth + 1, id: null, empty, fit: null, alsoUnder: [] });
   };
   visit(root, 0);
@@ -98,12 +106,7 @@ function emptyLayer(n: ResearchNode, kids: readonly ResearchNode[]): string | nu
 /** Each tracker item's children in the tracker, by number: a link to a Feature covers its stories. */
 function coveredBy(items: readonly MirroredTicket[]): Map<number, number[]> {
   const covers = new Map<number, number[]>();
-  for (const t of items) {
-    if (t.parent == null) continue;
-    const stories = covers.get(t.parent.number);
-    if (stories === undefined) covers.set(t.parent.number, [t.number]);
-    else stories.push(t.number);
-  }
+  for (const t of items) if (t.parent != null) append(covers, t.parent.number, t.number);
   return covers;
 }
 
@@ -126,7 +129,7 @@ function joinTickets(
   return nodes.map((n) => ({ ...n, tickets: n.tickets.map(join) }));
 }
 
-function nodeGaps(nodes: readonly ResearchNode[], children: Shape['children']): Gap[] {
+function nodeGaps(nodes: readonly ResearchNode[], children: Shape['under']): Gap[] {
   const out: Gap[] = [];
   for (const n of nodes) {
     if (n.kind === 'outcome' && n.metric?.script == null) out.push(noReading(n));
@@ -150,22 +153,41 @@ function featureGaps(
   tracker: Tracker,
   covers: ReadonlyMap<number, readonly number[]>,
 ): Gap[] {
-  const reached = new Set<number>();
-  for (const t of nodes.flatMap((n) => n.tickets)) {
-    reached.add(t.number);
-    for (const c of covers.get(t.number) ?? []) reached.add(c);
-  }
+  const reached = reachedItems(
+    nodes.flatMap((n) => n.tickets.map((t) => t.number)),
+    tracker.items,
+    covers,
+  );
   const isOpenContainer = (item: MirroredTicket): boolean =>
     item.state === 'open' && isContainerType(item.issueType, tracker.containerTypes);
   return tracker.items
-    .filter(isOpenContainer)
-    .filter((item) => !reached.has(item.number) && !(covers.get(item.number) ?? []).some((s) => reached.has(s)))
+    .filter((item) => isOpenContainer(item) && !reached.has(item.number))
     .map((item) => ({
       kind: 'no-why',
       node: null,
       ticket: item.number,
       text: `${item.issueType ?? 'Item'} #${String(item.number)} “${item.title}” is reached by no node.`,
     }));
+}
+
+/** The linked items, every item above them in the tracker, and every item below them. */
+function reachedItems(
+  linked: readonly number[],
+  items: readonly MirroredTicket[],
+  covers: ReadonlyMap<number, readonly number[]>,
+): Set<number> {
+  const parentOf = new Map(items.flatMap((t) => (t.parent == null ? [] : [[t.number, t.parent.number] as const])));
+  const reached = new Set<number>();
+  const down = (n: number): void => {
+    if (reached.has(n)) return;
+    reached.add(n);
+    for (const c of covers.get(n) ?? []) down(c);
+  };
+  for (const n of linked) {
+    down(n);
+    for (let up = parentOf.get(n); up !== undefined && !reached.has(up); up = parentOf.get(up)) reached.add(up);
+  }
+  return reached;
 }
 
 function reachesTicket(n: ResearchNode, children: Shape['children'], seen = new Set<string>()): boolean {

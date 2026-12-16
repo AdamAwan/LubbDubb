@@ -41,13 +41,10 @@ export class OutcomesDesk {
     if (script === null || script.origin !== 'project')
       return empty('missing', `The project lists no \`${RESEARCH_SCRIPT}\` script in its sources.json.`);
     const now = this.now();
-    const kept = this.last;
+    const kept = script.personal ? null : this.last;
     const stale =
-      opts.fresh === true ||
-      script.personal ||
-      kept === null ||
-      now.getTime() - kept.at.getTime() >= script.freshMinutes * 60_000;
-    const { at, reading, parsed } = stale ? await this.read(now) : kept;
+      opts.fresh === true || kept === null || now.getTime() - kept.at.getTime() >= script.freshMinutes * 60_000;
+    const { at, reading, parsed } = stale ? await this.read(now, !script.personal) : kept;
     if (parsed === null)
       return { ...empty('unknown', reading.detail ?? reading.summary), readAt: at.toISOString(), seen: reading.seen };
     const drawn = drawOutcomes(parsed.nodes, {
@@ -64,13 +61,13 @@ export class OutcomesDesk {
     };
   }
 
-  private read(now: Date): Promise<Kept> {
+  private read(now: Date, keep: boolean): Promise<Kept> {
     this.running ??= this.deps.reads
       .runUnrecorded({ kind: 'script', script: RESEARCH_SCRIPT, args: {}, sinceMinutes: SINCE_MINUTES })
       .then((reading) => {
         const answered = reading.status === 'answered' && reading.rows !== null;
         const kept = { at: now, reading, parsed: answered ? parseResearchRows(reading.rows ?? []) : null };
-        if (answered) this.last = kept;
+        this.last = keep ? kept : null;
         return kept;
       })
       .finally(() => {
