@@ -119,8 +119,8 @@ number dropped on the page with no account of what it is for is a number nobody 
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
-page. There is no pool scope: the pool's digest is published and mirrored, and no page draws it
-([pool](pool.md#in-the-cockpit)).
+page. Every section also has a pool-wide reading: the same question, answered from every fleet in the
+pool ([across the pool](#across-the-pool)).
 
 `Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
@@ -1125,6 +1125,44 @@ The payload ships them as `records`, each a key, a title, its columns and its ro
 whichever it is sent, in that order, so a new record needs no cockpit change. Unfolded, each draws
 its first fifty rows with how many there are, and its `.csv` button writes every row, headed by the
 columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` exports are gone.
+
+## Across the pool
+
+> **Not yet built:** the whole of this section. Today the page counts this fleet alone, and the pool
+> carries only some of what it draws ([pool](pool.md#in-the-cockpit)).
+
+**Everything the page shows is available pool-wide too, and a section that is not is a named
+exception.** One fleet is one person; a reading of whether something works, or is used, or is worth
+asking, is only worth acting on once it is many people's. So each section answers its question twice:
+for this fleet, and for every fleet in the pool over the same window.
+
+- **Each section that draws a number needs a digest section that carries it**
+  ([pool](pool.md#the-digest-arm)), held to the pool's rules: counts and closed vocabularies, never
+  free text, never an identity, shares taken by the reader from summed counts.
+- **A pool-wide reading says how many fleets it is read from**, beside the number, so one busy fleet
+  is never read as the company.
+- **An exception is listed here, with its reason.** One is never an omission.
+
+| Section                               | Pool-wide today                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| Vitals                                | no                                                                       |
+| Where the time goes                   | no                                                                       |
+| Where the effort went, Spend by layer | in part — `byPhase` and `byRule` carry spend; nothing carries agent time |
+| What the feature layer adds           | no                                                                       |
+| What the supervisors cost             | no                                                                       |
+| Is the advice any good?               | in part — `byChoice` carries whose answer stood                          |
+| Review comments, review triage        | no                                                                       |
+| Does the prototype pay?, Trends       | in part — `byVersion` carries the release markers                        |
+| Usage (`byUsage`)                     | carried and mirrored; nothing reads it                                   |
+
+Faults are not on this page, and are wanted pool-wide all the same: which faults are common across
+fleets is one of the questions the pool is for. That needs a fixed fault code to count by, since a
+message is free text, and it reverses [the faults section](pool.md#the-faults-section)'s rule that
+`byFault` is never mirrored.
+
+Proposed exceptions, for the owner to confirm: **Labels to decide** and a finding's **actions**,
+because they act on this fleet's own record rather than read it, and **Records**, because they are
+this fleet's raw rows.
 
 ## What it replaces
 

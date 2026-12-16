@@ -31,6 +31,8 @@ already partitions spend by phase. Nothing here measures anything new. It moves 
 > and nothing folds them ([in the cockpit](#in-the-cockpit)). Where this document says what a reader
 > of the mirror does — shares from summed counts, `byCheck` read per project, the trend arithmetic,
 > the lessons' ranking and company-wide mark — it states what that reader must do when one is built.
+> The reader is Insights' pool-wide view: every section of that page answered from every fleet, each
+> exception named ([insights](insights.md#across-the-pool)).
 
 ## Invariants
 
@@ -678,6 +680,10 @@ The other sections measure the **work** or the person doing it, and all but the 
 rows [a fleet does not own](#only-a-slice-a-fleet-had-to-itself-may-cross) sum across fleets. `byFault` measures the **harness**: what the fleet's own error log
 ([observability](observability.md)) recorded, keyed by `ErrorLogEntry['source']` — `cycle`, `provider`, `agent`,
 `server`, `boot` — and counted per UTC day like everything else here.
+
+> **Planned to change:** faults are wanted pool-wide, counted by a fixed fault code rather than by
+> source, so the common ones across fleets can be read ([insights](insights.md#across-the-pool)).
+> Until then the rule below stands.
 
 **It goes into the file and no further.** Nothing mirrors it, nothing aggregates it, and nothing at any
 far end reads it back: `digestSections` in `src/store/pool.ts` names the sections the mirror stores and
