@@ -48,7 +48,7 @@ export class SupervisedDispatcher implements Dispatcher {
       new Set(config.supervisor.passThrough),
       config.issueContainerTypes,
       (goal) => (store.supervisor.get(goal)?.status ?? 'retired') !== 'retired',
-      (goal) => store.supervisor.reviewDecisions.newest(goal),
+      (goal) => store.reviewDecisions.newest(goal),
     );
     const ranked = config.priorities.enabled ? ctx : { ...ctx, priorityRanking: [] };
     const result = await this.deps.rules.decide(ranked, sort);

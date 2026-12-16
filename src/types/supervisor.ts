@@ -13,6 +13,9 @@ export interface Supervisor {
   lastWakeAt: string | null;
   watchStartedAt: string | null;
   watchLimitAt: string | null;
+  /** When the operator last moved the limit, and the note they gave. → docs/spec/post-merge.md#extending-the-maximum-watch */
+  watchExtendedAt: string | null;
+  watchExtensionNote: string | null;
   createdAt: string;
 }
 
@@ -62,6 +65,7 @@ export type SupervisorEventKind =
   | 'evidence'
   | 'timer'
   | 'watch_limit'
+  | 'watch_extended'
   | 'worker_waiting'
   | 'app_error'
   | 'fleet_stall'

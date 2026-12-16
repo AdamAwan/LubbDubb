@@ -31,6 +31,8 @@ export interface SupervisorRow {
   last_wake_at: string | null;
   watch_started_at: string | null;
   watch_limit_at: string | null;
+  watch_extended_at: string | null;
+  watch_extension_note: string | null;
   created_at: string;
 }
 
@@ -46,6 +48,8 @@ export function supervisorFrom(r: SupervisorRow): Supervisor {
     lastWakeAt: r.last_wake_at,
     watchStartedAt: r.watch_started_at,
     watchLimitAt: r.watch_limit_at,
+    watchExtendedAt: r.watch_extended_at,
+    watchExtensionNote: r.watch_extension_note,
     createdAt: r.created_at,
   };
 }

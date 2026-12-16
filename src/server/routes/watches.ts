@@ -4,9 +4,10 @@ import { watchWindowMs } from '../../environments/watchWindow.js';
 import { issueOrigin } from '../../plans/planning.js';
 import { WatchCheckSchema, watchCheckInput } from '../../validation/watchDocument.js';
 import { watchSourceRefusal } from '../../environments/watchSource.js';
-import { checked, IssueNumberParams } from '../validation.js';
+import { checked, IssueNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 import { editProofItem, readProofItemNow } from '../../supervisor/proofItems.js';
+import { extendWatch } from '../../supervisor/watch.js';
 import type { ProofItemEditPayload, ProofItemReadPayload } from '../../wire.js';
 
 // → docs/spec/http-api.md
@@ -47,6 +48,7 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
   registerAuthoredWatch(app, ctx);
   registerWatchAsks(app, ctx);
   registerProofItems(app, ctx);
+  registerWatchLimit(app, ctx);
 
   const ExtendParams = IssueNumberParams.extend({ environment: z.string().min(1, 'environment is required') });
 
@@ -66,6 +68,24 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
       if (window === null) return reply.code(404).send({ error: 'no watch window on that goal and environment' });
       hub.broadcast({ type: 'world:changed' });
       return { ok: true, window };
+    }),
+  );
+}
+
+const WatchLimitBody = z.object({
+  note: requiredText('note is required — say why this goal gets more time'),
+  environment: z.string().min(1).optional(),
+});
+
+/** A goal's maximum watch given more time. → docs/spec/post-merge.md#extending-the-maximum-watch */
+function registerWatchLimit(app: FastifyInstance, { system, hub }: RouteContext): void {
+  app.post(
+    '/api/issues/:number/watch-limit/extend',
+    checked({ params: IssueNumberParams, body: WatchLimitBody }, ({ params, body, reply }) => {
+      const extended = extendWatch(system.supervisor.deps, params.number, body);
+      if (!extended.ok) return reply.code(extended.status).send({ error: extended.error });
+      hub.broadcast({ type: 'world:changed' });
+      return { ok: true, watchLimitAt: extended.watchLimitAt };
     }),
   );
 }

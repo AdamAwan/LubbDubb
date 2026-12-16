@@ -907,6 +907,16 @@ would leave the operator believing they had extended something. **409** where th
 no `watch`: a window re-opened there would run to its new end reading nothing at all.
 → [post-merge](post-merge.md#closing)
 
+### `POST /api/issues/:number/watch-limit/extend`
+
+Body `{note, environment?}`. Gives one goal's **maximum watch** more time when production arrived late:
+the new limit is `supervisor.maxWatchMs` from now, or from the goal's arrival in `environment`. `note` is
+required and non-blank (400), as for the environment-gate release. It drops an undelivered `watch_limit`
+event so one is raised again at the new limit, wakes the supervisor with `watch_extended`, and answers `{ok, watchLimitAt}`. **404** for a goal
+with no supervisor or no arrival in the named environment; **409** for a watch not yet started, a
+limit that would already have ended, or one not later than the current limit. It is a different path from `…/watch/:environment/extend` so no
+environment's name can shadow it. → [post-merge](post-merge.md#extending-the-maximum-watch)
+
 ### `POST /api/watch-asks/:id/answer`
 
 Body `{answer, presence?}`: what a person's run of a `watch_reading` ask returned — the rows as JSON, or a

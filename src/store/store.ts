@@ -20,6 +20,7 @@ import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
 import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
+import { ReviewDecisionStore } from './reviewDecisions.js';
 import { FeatureSupervisorStore, FEATURE_SUPERVISOR_COLUMNS } from './featureSupervisors.js';
 import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
@@ -266,7 +267,7 @@ function openContext(
 }
 
 export class Store {
-  private readonly db: Database.Database;
+  private readonly ctx: StoreContext;
   readonly tasks: TaskStore;
   readonly jobs: JobStore;
   readonly schedules: JobScheduleStore;
@@ -346,7 +347,7 @@ export class Store {
 
   constructor(dbPath: string, clock: Clock = systemClock, reads?: ReadObserver) {
     const { ctx, files } = openContext(dbPath, clock, reads);
-    this.db = ctx.db;
+    this.ctx = ctx;
     this.tasks = new TaskStore(ctx, files.prompts);
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
@@ -423,6 +424,15 @@ export class Store {
     this.prDescriptions = new PrDescriptionStore(ctx);
     this.upgrades = new UpgradeStore(ctx);
     this.pets = new PetStore(ctx);
+  }
+
+  /** Each goal's decisions on the review across its pull requests. → docs/spec/review-across-parts.md */
+  get reviewDecisions(): ReviewDecisionStore {
+    return new ReviewDecisionStore(this.ctx);
+  }
+
+  private get db(): Database.Database {
+    return this.ctx.db;
   }
 
   get open(): boolean {

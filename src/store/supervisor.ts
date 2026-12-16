@@ -7,7 +7,6 @@ import type {
   ProofItem,
   ProofPlan,
   ProofPlanStatus,
-  ReviewDecision,
   Supervisor,
   SupervisorEvent,
   SupervisorEventKind,
@@ -37,9 +36,7 @@ import {
   type FeedDbRow,
   type WakeRow,
   type ProofPlanRow,
-  reviewDecisionFrom,
   type EvidenceRow,
-  type ReviewDecisionRow,
 } from './rows/supervisor.js';
 import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
@@ -48,6 +45,10 @@ import type { ColumnMigrations } from './migrate.js';
 // → docs/spec/supervisor.md, docs/spec/moves.md, docs/spec/post-merge.md, docs/spec/feed.md
 
 export const SUPERVISOR_COLUMNS: ColumnMigrations = {
+  supervisors: {
+    watch_extended_at: 'TEXT',
+    watch_extension_note: 'TEXT',
+  },
   supervisor_wakes: {
     ended_at: 'TEXT',
     outcome: 'TEXT',
@@ -70,12 +71,7 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
 };
 
 export class SupervisorStore {
-  /** Each goal's decisions on the review across its pull requests. → docs/spec/review-across-parts.md */
-  readonly reviewDecisions: ReviewDecisionStore;
-
-  constructor(private readonly ctx: StoreContext) {
-    this.reviewDecisions = new ReviewDecisionStore(ctx);
-  }
+  constructor(private readonly ctx: StoreContext) {}
 
   get(goal: number): Supervisor | null {
     const row = this.ctx.prep(`SELECT * FROM supervisors WHERE goal = ?`).get(goal) as SupervisorRow | undefined;
@@ -154,6 +150,24 @@ export class SupervisorStore {
     this.ctx
       .prep(`UPDATE supervisors SET watch_started_at = ?, watch_limit_at = ? WHERE goal = ?`)
       .run(startedAt, limitAt, goal);
+  }
+
+  /** Moves a started watch's limit: drops an undelivered `watch_limit` event and frees the key of a delivered one. */
+  extendWatch(goal: number, limitAt: string, note: string): void {
+    this.ctx.db.transaction(() => {
+      this.ctx
+        .prep(
+          `UPDATE supervisors SET watch_limit_at = ?, watch_extended_at = ?, watch_extension_note = ? WHERE goal = ?`,
+        )
+        .run(limitAt, this.ctx.now(), note, goal);
+      this.ctx
+        .prep(
+          `DELETE FROM supervisor_events
+           WHERE goal = ? AND kind = 'watch_limit' AND delivered_at IS NULL`,
+        )
+        .run(goal);
+      this.ctx.prep(`UPDATE supervisor_events SET dedupe_key = NULL WHERE goal = ? AND kind = 'watch_limit'`).run(goal);
+    })();
   }
 
   retire(goal: number): void {
@@ -558,30 +572,5 @@ export class SupervisorStore {
     const row = this.ctx.prep(`SELECT capture FROM goal_evidence WHERE goal = ? AND id = ?`).get(goal, id) as
       { capture: string | null } | undefined;
     return row?.capture ?? null;
-  }
-}
-
-// → docs/spec/review-across-parts.md#deciding
-
-export class ReviewDecisionStore {
-  constructor(private readonly ctx: StoreContext) {}
-
-  record(input: { goal: number; decisions: string; covers: readonly string[]; reason: string }): ReviewDecision {
-    const decidedAt = this.ctx.now();
-    const result = this.ctx
-      .prep(`INSERT INTO review_decisions (goal, decisions, covers, reason, decided_at) VALUES (?,?,?,?,?)`)
-      .run(input.goal, input.decisions, JSON.stringify(input.covers), input.reason, decidedAt);
-    return { id: Number(result.lastInsertRowid), ...input, covers: [...input.covers], decidedAt };
-  }
-
-  newest(goal: number): ReviewDecision | null {
-    const row = this.ctx.prep(`SELECT * FROM review_decisions WHERE goal=? ORDER BY id DESC LIMIT 1`).get(goal) as
-      ReviewDecisionRow | undefined;
-    return row === undefined ? null : reviewDecisionFrom(row);
-  }
-
-  list(): ReviewDecision[] {
-    const rows = this.ctx.prep(`SELECT * FROM review_decisions ORDER BY id ASC`).all() as ReviewDecisionRow[];
-    return rows.map(reviewDecisionFrom);
   }
 }

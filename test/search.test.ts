@@ -171,7 +171,7 @@ function build(): System {
     capture: 'durian only in the capture',
     byAgent: null,
   } as Parameters<typeof store.supervisor.recordEvidence>[0]);
-  store.supervisor.reviewDecisions.record({ goal: 12, decisions: 'Keep the tamarind', covers: [], reason: 'r' });
+  store.reviewDecisions.record({ goal: 12, decisions: 'Keep the tamarind', covers: [], reason: 'r' });
   store.scratch.recordRetrospective({
     originRef: 'issue:12',
     summary: 's',

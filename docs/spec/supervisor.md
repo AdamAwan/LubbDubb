@@ -59,7 +59,7 @@ on `issue:<n>` (`src/supervisor/retire.ts`). It writes a `decided` row, then `re
 A supervisor row (`src/store/supervisor.ts`, table `supervisors`) holds the goal (issue number), the
 session id, the status (`idle`, `waking`, `retired`), the notes, the turn count overall and in the
 current session, the failed wakes in a row, the last wake, and the start and limit of the goal's
-watch ([post-merge](post-merge.md#the-maximum-watch)). Each wake started is a row in `supervisor_wakes`,
+watch, and when and why the operator last extended it ([post-merge](post-merge.md#extending-the-maximum-watch)). Each wake started is a row in `supervisor_wakes`,
 which is what the hourly budget counts. The row names the session the wake ran in, so a goal's
 sessions, renewals included, can be listed and read ([feed](feed.md#the-transcript)).
 
@@ -83,6 +83,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `timer`                                                              | A timer the supervisor set came due.                                                                                                                                                                                             |
 | `plan_proposed`                                                      | For a goal: its plan is on the operator's card, awaiting its sign-off ([moves](moves.md#a-plan-goes-straight-to-the-operator)); for a feature, a plan to review ([feature-supervisor](feature-supervisor.md#the-plan)).          |
 | `watch_limit`                                                        | The maximum watch was reached ([post-merge](post-merge.md#the-maximum-watch)).                                                                                                                                                   |
+| `watch_extended`                                                     | The operator gave the goal's maximum watch more time ([post-merge](post-merge.md#extending-the-maximum-watch)).                                                                                                                  |
 | `worker_waiting`                                                     | A worker has waited long on the operator while work queues ([shelving](shelving.md)).                                                                                                                                            |
 | `app_error`                                                          | An app error was put on the goal ([post-merge](post-merge.md#an-error-on-the-goal)).                                                                                                                                             |
 | `fleet_note`                                                         | The fleet supervisor told this goal's supervisor something ([fleet-supervisor](fleet-supervisor.md#tools)).                                                                                                                      |
@@ -115,7 +116,7 @@ enqueued: work that belongs to no goal passes through ([moves](moves.md#pass-thr
 
 Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
 ([moves](moves.md)), `operator_answered` by `wireOperatorAnswers` ([reaching-the-operator](reaching-the-operator.md#the-answer)),
-`arrived`, `timer` and `watch_limit` by the timer desk, `read_matched`, `read_failing` and `read_ended`
+`arrived`, `timer` and `watch_limit` by the timer desk, `watch_extended` by `extendWatch`, `read_matched`, `read_failing` and `read_ended`
 by the standing-read desk ([source-reads](source-reads.md#standing-reads)), `question_answered` by
 `ReadQuestions` ([source-reads](source-reads.md#questions)), `evidence` by `evidence_record`
 ([post-merge](post-merge.md)) and by a proof-plan check read ([source-reads](source-reads.md#proof-plans)),
