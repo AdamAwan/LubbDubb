@@ -28,7 +28,7 @@ import type {
 } from '../types.js';
 import type { PartGroup } from '../types.js';
 import { PART_GROUP } from './partGroups.js';
-import { partStall, type PartStall } from './partStall.js';
+import { partStall, stallIndex, type PartStall } from './partStall.js';
 import type { NeedKind, NeedRow } from './needsYou.js';
 import { orphanOf } from './orphanGoal.js';
 import { isProposed } from './watchChecks.js';
@@ -215,6 +215,7 @@ function goalParts(
   planParts: readonly PlanPart[],
   { goalAgents, originOf }: GoalStaffing,
 ): GoalPartView[] {
+  const index = stallIndex(state);
   return planParts
     .flatMap<GoalPartView>((part) => {
       const group = PART_GROUP[part.status];
@@ -223,7 +224,7 @@ function goalParts(
       const on = goalAgents.filter((a) => origins.has(originOf(a) ?? ''));
       const agent = on.find((a) => a.endedAt === null) ?? on[0];
       const agentLive = agent !== undefined && agent.endedAt === null;
-      const stall = partStall(state, plan, part, group, agentLive, planParts, origins);
+      const stall = partStall(state, index, plan, part, agentLive, planParts, origins);
       return [{ part, group, agentId: agent?.id ?? null, agentLive, stall }];
     })
     .sort((a, b) => a.part.seq - b.part.seq);

@@ -1,6 +1,6 @@
 import type { AppState, OfferedMove, PlanPart, PlanView, QueueItem } from '../types.js';
-import type { PartGroup } from '../types.js';
 import { standsFor } from './goalRefs.js';
+import { PART_GROUP } from './partGroups.js';
 
 // → docs/spec/cockpit.md#what-a-part-is-waiting-on
 
@@ -10,63 +10,72 @@ export interface PartStall {
   detail: string | null;
   /** Since when, where the reading has a start. */
   since: string | null;
-  /** The reconciler blocked it: nothing will move it until something changes. */
-  blocked: boolean;
 }
 
-const QUEUE_SAYS: Record<Exclude<QueueItem['status'], 'dispatching'>, string> = {
-  waiting: 'Queued: waiting for a free agent slot',
-  cooldown: 'Tried recently: waiting out its cooldown',
-  capped: 'Held: at its limit',
-  unapproved: 'Held: the plan waits on your approval',
-  superseded: 'Held: another move on this goal goes first',
-  sequenced: 'Held: waits on an earlier part or story',
-  questions: 'Held: waits on open questions to you',
-};
+type Hold = Exclude<QueueItem['status'], 'dispatching' | 'waiting'> | 'review';
 
-const OFFER_HELD: Record<string, string> = {
-  cooldown: 'it is waiting out a cooldown',
-  capped: 'it is at its limit',
+const HOLD: Record<Hold, string> = {
+  cooldown: 'tried recently, waiting out its cooldown',
+  capped: 'at its limit',
   unapproved: 'the plan waits on your approval',
   superseded: 'another move on this goal goes first',
-  sequenced: 'it waits on an earlier part or story',
-  questions: 'it waits on open questions to you',
+  sequenced: 'waits on an earlier part or story',
+  questions: 'waits on open questions to you',
   review: 'the supervisor has to decide the review across the goal’s pull requests first',
 };
 
-function settled(part: PlanPart): boolean {
-  return part.status === 'merged' || part.status === 'concluded';
+function holdWords(held: string): string {
+  return HOLD[held as Hold] ?? held;
+}
+
+/** The queue's and the menu's rows, each keyed by the work it stands for — built once per page. */
+export interface StallIndex {
+  queued: Map<string, QueueItem>;
+  offered: Map<string, OfferedMove>;
+  at: string | null;
+}
+
+export function stallIndex(state: AppState): StallIndex {
+  const key = (origin: string): string => standsFor(state, origin) ?? origin;
+  const queued = new Map<string, QueueItem>();
+  for (const q of state.upcoming?.items ?? []) if (!queued.has(key(q.origin))) queued.set(key(q.origin), q);
+  const offered = new Map<string, OfferedMove>();
+  for (const o of state.upcoming?.offered ?? [])
+    if (o.origin !== undefined && !offered.has(key(o.origin))) offered.set(key(o.origin), o);
+  return { queued, offered, at: state.upcoming?.at ?? null };
 }
 
 function stall(says: string, detail: string | null = null, since: string | null = null): PartStall {
-  return { says, detail, since, blocked: false };
+  return { says, detail, since };
 }
 
-/** What the dispatch queue or the supervisor's menu says about it; `null` where it is starting now. */
-function harnessStall(state: AppState, origins: ReadonlySet<string>): PartStall | null | undefined {
-  const ours = (origin: string | undefined): boolean =>
-    origin !== undefined && origins.has(standsFor(state, origin) ?? origin);
+function first<T>(map: Map<string, T>, origins: ReadonlySet<string>): T | undefined {
+  for (const origin of origins) {
+    const found = map.get(origin);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
 
-  const queued: QueueItem | undefined = (state.upcoming?.items ?? []).find((q) => ours(q.origin));
-  if (queued?.status === 'dispatching') return null;
-  if (queued) return stall(QUEUE_SAYS[queued.status], queued.reason, state.upcoming?.at ?? null);
+function queueStall(item: QueueItem, at: string | null): PartStall {
+  const says = item.status === 'waiting' ? 'Queued: waiting for a free agent slot' : `Held: ${holdWords(item.status)}`;
+  return stall(says, item.reason, at);
+}
 
-  const offered: OfferedMove | undefined = (state.upcoming?.offered ?? []).find((o) => ours(o.origin));
-  if (!offered) return undefined;
-  const held = offered.held === undefined ? null : (OFFER_HELD[offered.held] ?? offered.held);
+function offerStall(move: OfferedMove): PartStall {
   return stall(
     'Offered to the goal’s supervisor, not picked yet',
-    held === null ? offered.summary : `${offered.summary} — held: ${held}`,
-    offered.since,
+    move.held === undefined ? move.summary : `${move.summary} — held: ${holdWords(move.held)}`,
+    move.since,
   );
 }
 
 /** What the plan itself says: its approval, the parts it stacks on, a dispatch nothing is working. */
 function planStall(plan: PlanView | null, part: PlanPart, siblings: readonly PlanPart[]): PartStall {
-  if (plan !== null && plan.status === 'awaiting_approval') return stall('Held: the plan waits on your approval');
+  if (plan !== null && plan.status === 'awaiting_approval') return stall(`Held: ${HOLD.unapproved}`);
   const open = part.dependsOn.filter((slug) => {
     const dep = siblings.find((p) => p.slug === slug);
-    return dep !== undefined && !settled(dep) && dep.prNumber === null;
+    return dep !== undefined && PART_GROUP[dep.status] !== 'merged' && dep.prNumber === null;
   });
   if (open.length > 0) return stall(`Waits on ${open.join(', ')}`);
   if (part.status === 'dispatched')
@@ -79,23 +88,20 @@ function planStall(plan: PlanView | null, part: PlanPart, siblings: readonly Pla
 
 export function partStall(
   state: AppState,
+  index: StallIndex,
   plan: PlanView | null,
   part: PlanPart,
-  group: PartGroup,
   agentLive: boolean,
   siblings: readonly PlanPart[],
   origins: ReadonlySet<string>,
 ): PartStall | null {
-  if (group === 'merged' || agentLive) return null;
-  if (group === 'held')
-    return {
-      says: 'Blocked',
-      detail: part.blockedReason ?? 'nothing recorded why',
-      since: part.updatedAt,
-      blocked: true,
-    };
-  const said = harnessStall(state, origins);
-  if (said !== undefined) return said;
+  const group = PART_GROUP[part.status];
+  if (group === null || group === 'merged' || agentLive) return null;
+  if (group === 'held') return stall('Blocked', part.blockedReason ?? 'nothing recorded why', part.updatedAt);
+  const queued = first(index.queued, origins);
+  if (queued !== undefined) return queued.status === 'dispatching' ? null : queueStall(queued, index.at);
+  const offered = first(index.offered, origins);
+  if (offered !== undefined) return offerStall(offered);
   if (part.prNumber !== null && state.world.pullRequests.some((pr) => pr.number === part.prNumber)) return null;
   return planStall(plan, part, siblings);
 }

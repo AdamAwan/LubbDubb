@@ -2712,14 +2712,15 @@ meant asking somebody to go and look. `partStall` (`web/src/view/partStall.ts`) 
 
 1. **Blocked** — the reconciler's `blockedReason`, verbatim (above). Red; every other stall is amber.
 2. **The dispatch queue** — an `upcoming.items` row for the part's origin or its pull request's
-   (read through `standsFor`), in words per status (`waiting` for a slot, `cooldown`, `capped`,
+   (read through `standsFor`, indexed once per page), in words per status (`waiting` for a slot, `cooldown`, `capped`,
    `unapproved`, `superseded`, `sequenced`, `questions`), with the rule's own reason beneath. A row
    `dispatching` is moving and says nothing.
 3. **The supervisor's menu** — an `upcoming.offered` move for it: offered, not picked yet, since when,
    and its hold where it has one.
 4. An open pull request says nothing more: its court chip already says whose turn it is.
 5. The plan awaiting approval; then dependencies with no pull request yet (`Waits on …`); then a part
-   `dispatched` with no agent and no pull request.
+   `dispatched` with no agent and no pull request. These are the cockpit's own inference, not a
+   reading: the plan-part rule decides why a ready part gets no candidate and does not say so yet.
 6. Otherwise **`Nothing has offered this part this cycle`** — said, never left blank. A part nothing
    accounts for is the gap worth seeing, and a blank card reads as fine.
 

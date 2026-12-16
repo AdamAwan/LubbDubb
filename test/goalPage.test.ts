@@ -1043,7 +1043,7 @@ test('a part that is not moving says why, from what the harness already said abo
     [],
   );
   const says = Object.fromEntries((page?.parts ?? []).map((p) => [p.part.slug, p.stall?.says ?? null]));
-  assert.equal(says.one, 'Tried recently: waiting out its cooldown', 'the queue’s hold is said in words');
+  assert.equal(says.one, 'Held: tried recently, waiting out its cooldown', 'the queue’s hold is said in words');
   assert.equal(says.two, 'Offered to the goal’s supervisor, not picked yet');
   assert.equal(says.three, 'Waits on four');
   assert.equal(says.four, 'Nothing has offered this part this cycle', 'silence is said, never left blank');

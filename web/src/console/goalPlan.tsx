@@ -210,7 +210,6 @@ function PlanBoard({
               group="retired"
               agentId={null}
               agentLive={false}
-              stall={null}
               pr={part.prNumber === null ? null : (prs.get(part.prNumber) ?? null)}
               prRail={prRail}
               view={view}
@@ -228,7 +227,7 @@ interface PartProps {
   group: PartGroup | 'retired';
   agentId: string | null;
   agentLive: boolean;
-  stall: PartStall | null;
+  stall?: PartStall | null;
   pr: PartPr | null;
   prRail: readonly PanelRowModel[];
   view: CockpitView;
@@ -276,7 +275,7 @@ function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, action
           {part.seq} · {part.title}
         </b>
       )}
-      {stall !== null && <PartStallLine stall={stall} now={view.now} />}
+      {stall != null && <PartStallLine stall={stall} held={group === 'held'} now={view.now} />}
       {part.scope !== '' && <p>{part.scope}</p>}
       {pr !== null && <PartPrRow pr={pr} rail={prRail} view={view} actions={actions} />}
       {/* The description's standing, said on the part it belongs to: the board is
@@ -311,9 +310,9 @@ function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, action
   );
 }
 
-function PartStallLine({ stall, now }: { stall: PartStall; now: number }): JSX.Element {
+function PartStallLine({ stall, held, now }: { stall: PartStall; held: boolean; now: number }): JSX.Element {
   return (
-    <p className={stall.blocked ? 'cn-why' : 'cn-why is-stalled'}>
+    <p className={held ? 'cn-why' : 'cn-why is-stalled'}>
       {stall.says}
       {stall.since !== null && <small>{` · ${relTime(stall.since, now)}`}</small>}
       {stall.detail !== null && <small className="cn-why-detail">{stall.detail}</small>}
