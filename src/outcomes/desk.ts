@@ -2,7 +2,8 @@ import type { Config } from '../config/config.js';
 import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
 import type { Reading } from '../types.js';
-import type { OutcomesPage } from '../wire.js';
+import type { OutcomeModule, OutcomesPage } from '../wire.js';
+import type { MirroredTicket } from '../store/tickets.js';
 import { drawOutcomes } from './outline.js';
 import { parseResearchRows } from './rows.js';
 
@@ -15,7 +16,7 @@ const SINCE_MINUTES = 60 * 24 * 365;
 interface OutcomesDeps {
   reads: SourceReads;
   store: Store;
-  config: Pick<Config, 'issueContainerTypes'>;
+  config: Pick<Config, 'issueContainerTypes' | 'supervisor'>;
   now?: () => Date;
 }
 
@@ -47,9 +48,11 @@ export class OutcomesDesk {
     const { at, reading, parsed } = stale ? await this.read(now, !script.personal) : kept;
     if (parsed === null)
       return { ...empty('unknown', reading.detail ?? reading.summary), readAt: at.toISOString(), seen: reading.seen };
+    const items = this.deps.store.tickets.listTrackerItems();
     const drawn = drawOutcomes(parsed.nodes, {
-      items: this.deps.store.tickets.listTrackerItems(),
+      items,
       containerTypes: this.deps.config.issueContainerTypes,
+      ...(this.deps.config.supervisor.moduleExtension ? { placed: placer(this.deps.store, items) } : {}),
     });
     return {
       status: 'answered',
@@ -75,6 +78,34 @@ export class OutcomesDesk {
       });
     return this.running;
   }
+}
+
+/** Reads the placements `ModuleDesk` recorded, never asks: a ticket's own, else its Feature's, else a goal's. → docs/spec/outcomes.md#in-the-cockpit */
+function placer(store: Store, items: readonly MirroredTicket[]): (ticket: number) => OutcomeModule {
+  const { modules, features } = store;
+  const parentOf = new Map(items.flatMap((t) => (t.parent == null ? [] : [[t.number, t.parent.number] as const])));
+  const asFeature = (id: number | null): OutcomeModule => {
+    if (id === null) return { known: true, name: null };
+    const m = modules.get(id);
+    return m === null ? { known: false } : { known: true, name: m.name };
+  };
+  const seen = new Map<number, OutcomeModule>();
+  const place = (ticket: number): OutcomeModule => {
+    const own = modules.moduleOf(ticket);
+    if (own !== undefined) return asFeature(own.module);
+    const ups = [parentOf.get(ticket), features.featureOf(ticket)?.feature ?? undefined];
+    for (const up of ups) {
+      const held = up === undefined ? undefined : modules.moduleOf(up);
+      if (held !== undefined) return asFeature(held.module);
+    }
+    const goal = ups.every((up) => up === undefined) ? modules.goalModuleOf(ticket) : undefined;
+    return goal === undefined ? { known: false } : { known: true, name: goal.module };
+  };
+  return (ticket) => {
+    const held = seen.get(ticket) ?? place(ticket);
+    seen.set(ticket, held);
+    return held;
+  };
 }
 
 function empty(status: OutcomesPage['status'], detail: string): OutcomesPage {

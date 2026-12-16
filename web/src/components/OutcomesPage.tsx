@@ -1,5 +1,5 @@
 import { useState, type JSX } from 'react';
-import type { OutcomeNode, OutcomeRow, OutcomesPage as Reading } from '../types.js';
+import type { OutcomeModule, OutcomeModules, OutcomeNode, OutcomeRow, OutcomesPage as Reading } from '../types.js';
 import { getOutcomes, readOutcomesNow } from '../apiOutcomes.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
@@ -86,7 +86,9 @@ function OutcomesReading({ view, actions }: { view: CockpitView; actions: Cockpi
       <OutcomeChips outcomes={outcomes} on={tree?.outcome ?? null} actions={actions} />
       <div className="oc-cols">
         <div className="oc-main">
-          {tree !== null && byId.has(tree.outcome) && <OutcomeHead outcome={byId.get(tree.outcome)!} />}
+          {tree !== null && byId.has(tree.outcome) && (
+            <OutcomeHead outcome={byId.get(tree.outcome)!} modules={tree.modules} />
+          )}
           <section className="oc-card">
             <h2 className="oc-card-head">Tree, as the vault keeps it</h2>
             {tree === null || tree.rows.length <= 1 ? (
@@ -176,7 +178,7 @@ function Gaps({ gaps }: { gaps: Reading['gaps'] }): JSX.Element {
   );
 }
 
-function OutcomeHead({ outcome }: { outcome: OutcomeNode }): JSX.Element {
+function OutcomeHead({ outcome, modules }: { outcome: OutcomeNode; modules: OutcomeModules | null }): JSX.Element {
   const facts = [
     outcome.metric?.owner == null ? null : `Owner: ${outcome.metric.owner}`,
     outcome.status === null ? null : `status: ${outcome.status}`,
@@ -201,6 +203,7 @@ function OutcomeHead({ outcome }: { outcome: OutcomeNode }): JSX.Element {
           </>
         )}
       </p>
+      {modules !== null && <p className="oc-meta">{modulesText(modules)}</p>}
       {outcome.link !== null && <NoteLink href={outcome.link} />}
     </section>
   );
@@ -244,6 +247,7 @@ function Rows({
                     {t.level !== null && ` ${t.level}`}
                     {t.title !== null && ` · ${t.title}`}
                     {t.covers > 0 && ` · covers ${String(t.covers)}`}
+                    {t.module !== null && ` · ${moduleText(t.module)}`}
                   </span>
                 ))}
                 {node.files > 1 && <span className="oc-note">{node.files} files, counted once</span>}
@@ -260,6 +264,20 @@ function Rows({
       })}
     </ol>
   );
+}
+
+function moduleText(m: OutcomeModule): string {
+  if (!m.known) return 'module not known';
+  return m.name === null ? 'In no module' : `module: ${m.name}`;
+}
+
+function modulesText(m: OutcomeModules): string {
+  const parts = [
+    m.names.length === 0 ? null : `Its tickets fall in ${m.names.join(', ')}`,
+    m.inNoModule === 0 ? null : `${plural(m.inNoModule, 'ticket')} in no module`,
+    m.notKnown === 0 ? null : `${plural(m.notKnown, 'ticket')} whose module is not known`,
+  ].filter((p) => p !== null);
+  return parts.length === 0 ? 'No tickets, so no modules.' : `${parts.join(' · ')}.`;
 }
 
 function NoteLink({ href }: { href: string }): JSX.Element {

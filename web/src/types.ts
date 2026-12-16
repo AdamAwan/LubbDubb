@@ -11,6 +11,8 @@ export type {
   StandupsPage,
   SignalsPage,
   OutcomesPage,
+  OutcomeModule,
+  OutcomeModules,
   OutcomeNode,
   OutcomeRow,
   SourceReadsPage,

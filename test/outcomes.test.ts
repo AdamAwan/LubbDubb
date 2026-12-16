@@ -201,7 +201,7 @@ console.log(JSON.stringify({
   rows: [
     { kind: 'outcome', id: 'out', title: 'Corrections fall', metric: JSON.stringify({ text: 'a week', script: 'reads-it' }) },
     { kind: 'opportunity', id: 'o1', title: 'Agents miss decisions', parents: 'out' },
-    { kind: 'solution', id: 's1', title: 'Call notes', parents: 'o1', tickets: '[7]' },
+    { kind: 'solution', id: 's1', title: 'Call notes', parents: 'o1', tickets: '[7, 8, 9]' },
     { kind: 'experiment', id: 'e1', title: 'Interviews', parents: 's1' },
   ],
 }));
@@ -306,6 +306,46 @@ test('the script is read once per its freshMinutes and drawn; Read now runs it a
     assert.equal(b.runs(), 1, 'a second view inside freshMinutes is drawn from the kept reading');
     await app.inject({ method: 'POST', url: '/api/outcomes/read' });
     assert.equal(b.runs(), 2);
+  } finally {
+    await app.close();
+    b.close();
+  }
+});
+
+test('each ticket shows the module the harness recorded, a story by its Feature’s; never placed is not known; off, none is drawn', async () => {
+  const b = bench({ on: true });
+  const { store } = b.sys;
+  const fact = (number: number, issueType: string, parent: { number: number; title: string } | null = null) => ({
+    number,
+    labels: [],
+    workItemState: null,
+    issueType,
+    parent,
+  });
+  store.tickets.recordSweep(
+    '2026-12-01T00:00:00.000Z',
+    [item(20), item(7), item(9)],
+    [fact(20, 'Feature'), fact(7, 'Story', { number: 20, title: 'Item 20' }), fact(9, 'Feature')],
+  );
+  const { module } = store.modules.upsert('billing', 'docs/billing.md');
+  store.modules.setModuleOf(20, module.id);
+  store.modules.setModuleOf(9, null);
+  const { app } = await buildApp(b.sys);
+  try {
+    const off = (await app.inject({ method: 'GET', url: '/api/outcomes' })).json<OutcomesPage>();
+    assert.equal(off.trees[0]!.modules, null, 'with supervisor.moduleExtension off nothing module-related is drawn');
+    assert.ok(off.nodes.every((n) => n.tickets.every((t) => t.module === null)));
+    b.sys.config.supervisor = { ...b.sys.config.supervisor, moduleExtension: true };
+    const on = (await app.inject({ method: 'POST', url: '/api/outcomes/read' })).json<OutcomesPage>();
+    assert.deepEqual(
+      on.nodes.find((n) => n.id === 's1')!.tickets.map((t) => [t.number, t.module]),
+      [
+        [7, { known: true, name: 'billing' }],
+        [8, { known: false }],
+        [9, { known: true, name: null }],
+      ],
+    );
+    assert.deepEqual(on.trees[0]!.modules, { names: ['billing'], inNoModule: 1, notKnown: 1 });
   } finally {
     await app.close();
     b.close();
