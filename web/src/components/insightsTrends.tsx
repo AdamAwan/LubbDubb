@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth, money, share } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#trends
 
@@ -277,6 +278,10 @@ export function TrendsSection({ trends }: { trends: Trends }): JSX.Element {
       <h3 className="cn-ins-h">
         Trends <small>12 weeks, a week a point · the last 4 weeks against the 4 before</small>
       </h3>
+      <HowToRead>
+        Twelve weeks, one point a week, to tell a bad week from a real change. The pill compares the last four weeks
+        with the four before.
+      </HowToRead>
       <div className="cn-ins-grid3">
         <GoalTimeTrend trend={trends.agentMsPerShippedGoal} />
         <MergedCleanTrend trend={trends.mergedClean} />

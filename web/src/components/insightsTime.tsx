@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#where-the-time-goes
 
@@ -201,6 +202,10 @@ export function TimeSection({ time }: { time: Time }): JSX.Element {
             : `average of ${time.goals} goal${time.goals === 1 ? '' : 's'} shipped, first task to an environment`}
         </small>
       </h3>
+      <HowToRead>
+        How long a shipped goal took, from its first task to its release, split by stage. The biggest stage is where
+        goals spend longest, so it is the one to shorten.
+      </HowToRead>
       {time.goals === 0 || total.now === null ? (
         <p className="cn-ins-quiet">No goal merged this week, so there is no clock to split.</p>
       ) : (

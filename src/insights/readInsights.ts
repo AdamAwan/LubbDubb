@@ -200,6 +200,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       const goal = issueSubtreeNumber(a.goalRef);
       return goal === null ? [] : [{ goal, at: Date.parse(a.arrivedAt) }];
     }),
+    owners: ownerFacts(store, new Date(now - 2 * WINDOW_MS).toISOString()),
     ...adviceAndProof(store, escalations, merges, now),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
@@ -213,6 +214,16 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       : [],
     checks: store.findings.latestChecks(),
     ownerName: (owner) => (owner === null ? 'LubbDubb' : filerOf(store, owner, issues).named.name),
+  };
+}
+
+/** What the feature supervisors settled for their goals since `since`. */
+function ownerFacts(store: Store, since: string): InsightsPageInput['owners'] {
+  return {
+    underFeature: new Set(store.features.goalsUnderFeatures()),
+    questions: store.features.questionsSince(since).map((q) => ({ status: q.status, at: Date.parse(q.createdAt) })),
+    rulings: store.features.rulingsSince(since).map((r) => ({ ...r, at: Date.parse(r.at) })),
+    departures: store.supervisor.eventTimesSince('review_departure', since).map((at) => Date.parse(at)),
   };
 }
 

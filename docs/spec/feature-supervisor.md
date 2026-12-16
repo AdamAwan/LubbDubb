@@ -578,6 +578,10 @@ in full, wakes this hour against `featureWakesPerHour`, its goals as references,
 waiting on it, answerable there ([module-supervisor](module-supervisor.md#waiting-questions)). `SupervisorSection.features` carries them; `SupervisorSection.supervisors`
 lists goals only. The demo cockpit's fixture world has one.
 
+Whether the layer earns its keep is on Insights, under **What the feature layer adds**
+([insights](insights.md#what-the-feature-layer-adds)): the questions it answered, the plans it
+ruled on, the goals it checked once built, and the drift review found, against the week before.
+
 ### Correcting the notes
 
 **Correct** under the notes (`BossNotes`, `web/src/components/bossNotes.tsx`) opens them for editing,

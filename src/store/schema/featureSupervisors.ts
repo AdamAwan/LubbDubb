@@ -33,5 +33,16 @@ CREATE TABLE IF NOT EXISTS feature_questions (
   operator_only INTEGER, -- 1 where the goal said only the operator can settle it
   recommend_why TEXT     -- why the asker recommends its pick
 );
+
+-- Every ruling a feature supervisor settled on a plan or its whole, kept when a replan overwrites
+-- plans.feature_review or feature_check. → docs/spec/insights.md#what-the-feature-layer-adds
+CREATE TABLE IF NOT EXISTS feature_rulings (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id  TEXT NOT NULL,
+  which    TEXT NOT NULL,             -- review | check
+  status   TEXT NOT NULL,             -- endorsed | concerns | aligned | misaligned | passed | none
+  at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS feature_rulings_at ON feature_rulings (at);
 CREATE INDEX IF NOT EXISTS feature_questions_open ON feature_questions (feature, id) WHERE status = 'open';
 `;

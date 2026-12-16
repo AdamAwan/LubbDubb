@@ -23,7 +23,8 @@ what it drew had nothing they could do about it. The overseer is the constraint
 works against that.
 
 **Insights** is one page headed **What should you change?** over a fixed seven days. It draws five
-vitals, where the fleet's effort went, whether the supervisors' advice is taken, whether review
+vitals, where the fleet's effort went, what the feature supervisors catch for their goals, whether
+the supervisors' advice is taken, whether review
 triage points at the faults, the **findings** the overseer can act on ranked by what they
 cost, what was checked and is fine, and the raw records one click down. It replaces every earlier tab, window and
 scope and the routes behind them ([what it replaces](#what-it-replaces)).
@@ -42,6 +43,8 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one; a check whose failures the CI policy ignores is no finding, read at each count and never at recording. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Spend by layer counts every dollar of the window once, by who spent it, and overhead is everything but the workers over the workers**: null, never infinite, where no worker spent. A goal's row sets only its own supervisor against its own workers. → [§](#spend-by-layer) · `test/insightsLayerSpend.test.ts`
+- **What the feature layer adds counts only what the store recorded a feature settling for its goals**, each in the week it happened, never both weeks; a goal is counted once however often it woke. → [§](#what-the-feature-layer-adds) · `test/insightsOwnerLayer.test.ts`
+- **Every group on the page says what question it answers, and every section how to read it.** → [§](#the-page) · `test/insightsPage.test.ts`
 - **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
 - **A goal's kind of work is its appraiser's reading where it has one**; the tracker type and labels decide only for a goal with none, and a goal with neither is a new feature. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
@@ -77,30 +80,42 @@ in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/ins
 in `web/src/api.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
 `InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
 `src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
-to bottom:
+to bottom, in seven groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
+heading and one line saying what question it answers; each section in it has a **how to read** line
+(`HowToRead`) under its heading, saying what its numbers show and what a high or low one means. A
+number dropped on the page with no account of what it is for is a number nobody acts on.
 
 1. **What should you change?** — the heading, with the window's dates and when it was counted.
-2. **Vitals** — five tiles ([vitals](#vitals)).
-3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
-   change this week.
-4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
-   ([labels](#labels)); not drawn when there is none and no finding sends you there.
-5. **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
-6. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-7. **Spend by layer** — the window's money by who spent it, and each goal's supervisor against its
-   workers ([§](#spend-by-layer)); not drawn when nothing spent this week.
-8. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
-   no supervisor woke in either week.
-9. **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
-   ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
-10. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
-11. **Did review triage point the right way?** — bug and security threads against where the answers
-    said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
-    not drawn when there was no such thread in either fortnight.
-12. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-13. **Checked and fine** — one line per check that ran and did not trip, then each open or held
-    [before and after](#after-you-act).
-14. **Records** — folded shut ([records](#records)).
+2. **This week at a glance** — the five vitals ([vitals](#vitals)).
+3. **What to change**
+   - **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
+     change this week.
+   - **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
+     ([labels](#labels)); not drawn when there is none and no finding sends you there.
+4. **Where the time and money went**
+   - **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
+   - **Where the effort went** — three bars ([§](#where-the-effort-went)).
+   - **Spend by layer** — the window's money by who spent it, and each goal's supervisor against its
+     workers ([§](#spend-by-layer)); not drawn when nothing spent this week.
+5. **Are the owners earning their keep?**
+   - **What the feature layer adds** — what feature supervisors settled for the goals under them
+     ([§](#what-the-feature-layer-adds)).
+   - **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+     no supervisor woke in either week.
+   - **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
+     ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
+6. **Is review looking in the right place?**
+   - **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
+   - **Did review triage point the right way?** — bug and security threads against where the answers
+     said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
+     not drawn when there was no such thread in either fortnight.
+7. **Is it getting better?**
+   - **Does the prototype pay?** ([§](#does-the-prototype-pay)).
+   - **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+8. **Nothing to do here**
+   - **Checked and fine** — one line per check that ran and did not trip, then each open or held
+     [before and after](#after-you-act).
+   - **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -364,6 +379,44 @@ each other instead of getting work done. This section makes that share a number
   overhead, or a goal's ratio, above 1 — supervision costing more than the work — is in the
   attention tone, as is a goal with no worker spend.
 - Like the section below, it raises no finding and offers no action: it says where to look.
+
+## What the feature layer adds
+
+A goal's supervisor runs one piece of work: it picks moves, starts agents, follows the pull request
+and the release. A feature's supervisor owns what the feature is for and never starts work
+([feature-supervisor](feature-supervisor.md)). Cost alone cannot say whether that second layer earns
+its keep, and neither can a goal's own account: what it adds is each time it knew something its goal
+did not, or caught the goal going wrong. This section counts those times (`buildOwnerLayer`,
+`src/insights/ownerLayer.ts`, from the page's own wakes and label uses, and `ownerFacts` in
+`src/insights/readInsights.ts` for the rest), this week against the week before, each fact in the
+week it happened. Each is counted from a record that is never overwritten, so a plan reviewed twice
+keeps both rulings and a pull request reviewed twice keeps both departures:
+
+- **Goals** — goals whose supervisor woke, and of them those placed under a feature that has a
+  supervisor (`feature_goals` against `feature_supervisors`, as each stands now).
+- **Questions asked up** — each `feature_questions` row by when it was asked: `answered` by the
+  feature, `passed_up` to its module, `forwarded` to the operator, still `open`
+  ([questions](feature-supervisor.md#questions)).
+- **Plans reviewed** — each `feature_rulings` row of `which = 'review'`: `endorsed`, `concerns`, or
+  `passed` unreviewed. `rule` (`src/supervisor/feature/featureReviews.ts`) writes a row for every
+  ruling a feature settles or passes on, beside the `plans.feature_review` a replan overwrites
+  ([the plan](feature-supervisor.md#the-plan)).
+  The **hidden doubts** are `send_back` label uses on a `plan:<id>` subject, which only `review_plan`'s
+  `undeclared` writes.
+- **Goals checked once built** — each `feature_rulings` row of `which = 'check'`: `aligned`,
+  `misaligned`, or `passed` unchecked ([the whole](feature-supervisor.md#the-whole)).
+- **Drift** — each `review_departure` event, one per fleet review that found departures and was told
+  to a live feature ([building to the ruling](feature-supervisor.md#building-to-the-ruling)). Not
+  `pr_reviews`, which keeps only each pull request's latest review.
+
+**Drawn** (`OwnersSection`, `web/src/components/insightsOwners.tsx`) first in its group: the goals
+under a feature in the heading, a line on what each layer does, then four tiles — each its headline
+number, the rest of its counts, the week before and how to read it — and a card, **Is the feature
+layer worth it?**, with three fixed readings: high counts mean goals are guessing and the feature is
+catching it; all near zero means it added little beyond its cost (its row in [what the supervisors
+cost](#what-the-supervisors-cost)); most questions passed on to the operator means a missing source,
+not a missing layer. With no goal under a feature in either week it says so in one line instead.
+Like the cost, it draws numbers and fixed guidance, never a computed verdict, and raises no finding.
 
 ## What the supervisors cost
 

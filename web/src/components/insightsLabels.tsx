@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#labels
 
@@ -143,6 +144,10 @@ export function LabelsSection({
       <h3 className="cn-ins-h">
         Labels to decide <small>rejecting one relabels every use of it</small>
       </h3>
+      <HowToRead>
+        Supervisors sort gaps and review comments into labels so they can be counted. Approve a new label, or fold it
+        into one that exists so the counts stay meaningful.
+      </HowToRead>
       <div className="cn-ins-card cn-ins-labels">
         {labels.length === 0 && (
           <p className="cn-ins-none">

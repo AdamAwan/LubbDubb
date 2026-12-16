@@ -6,7 +6,7 @@ import { sourcesFor } from '../../sources/sources.js';
 import { raiseCard } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
-import { pendingPlan } from './featureReviews.js';
+import { pendingPlan, rule } from './featureReviews.js';
 
 // → docs/spec/feature-supervisor.md#the-plan, docs/spec/feature-supervisor.md#the-whole
 
@@ -93,7 +93,7 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
       return refuse(ctx, 'review_plan', 'a plan with unknowns only a person can settle is not endorsed; say concerns');
     const status = verdict === 'endorse' ? 'endorsed' : 'concerns';
     const ruling = rulingText(note, undeclared?.line, unknowns, searched);
-    deps.store.plans.setFeatureReview(plan.id, 'review', { status, feature: caller.goal, note: ruling });
+    rule(deps, plan.id, 'review', { status, feature: caller.goal, note: ruling });
     if (undeclared !== undefined)
       deps.store.labels.use({
         question: 'send_back',
@@ -166,7 +166,7 @@ export const judgeGoal: SupervisorToolFactory = (ctx) => {
       const found = pendingPlan(deps, caller.goal, goal, 'check');
       if (!found.ok) return refuse(ctx, 'judge_goal', found.why);
       if (aligned) {
-        deps.store.plans.setFeatureReview(found.plan.id, 'check', { status: 'aligned', feature: caller.goal, note });
+        rule(deps, found.plan.id, 'check', { status: 'aligned', feature: caller.goal, note });
         feedRow(ctx, 'decided', `#${goal} as built is what the feature needed: ${oneLine(note)} — ${reason}`);
         return done({ judged: goal, aligned: true });
       }
@@ -191,7 +191,7 @@ export const judgeGoal: SupervisorToolFactory = (ctx) => {
         feedText: `#${goal} as built misses the feature: ${oneLine(note)}`,
       });
       if (!card.ok) return card.result;
-      deps.store.plans.setFeatureReview(found.plan.id, 'check', { status: 'misaligned', feature: caller.goal, note });
+      rule(deps, found.plan.id, 'check', { status: 'misaligned', feature: caller.goal, note });
       const label = checked === null ? null : settleChoice(labels, checked.value.choice);
       recordGap(
         deps.store,

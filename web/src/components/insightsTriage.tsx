@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#did-review-triage-point-the-right-way
 
@@ -23,6 +24,10 @@ export function TriageSection({ triage }: { triage: Triage }): JSX.Element | nul
           </span>
         </small>
       </h3>
+      <HowToRead>
+        Each bug or security comment, against where the pull request said to read closely. Inside means triage sent the
+        reviewer to the right place.
+      </HowToRead>
       <div className="cn-ins-grid2">
         <div className="cn-ins-card cn-ins-rs-card">
           {aimed === 0 ? (

@@ -49,6 +49,7 @@ import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
 import { buildLayerSpend } from './layerSpend.js';
 import { buildAdviceSplit } from './advice.js';
+import { buildOwnerLayer, type OwnerFacts } from './ownerLayer.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
 
@@ -95,6 +96,8 @@ export interface InsightsPageInput extends ChecksIgnored {
   described: ReadonlyMap<string, number>;
   /** Each goal's arrivals in an environment. */
   arrivals: readonly { goal: number; at: number }[];
+  /** What the feature supervisors settled for their goals since the week before the window. */
+  owners: OwnerFacts;
   /** Every suggestion a supervisor put to a person since the week before the window. */
   advice: readonly AdviceRecord[];
   /** When each goal's post-merge readings were recorded, and whether proof plans are written at all. */
@@ -329,12 +332,8 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       WEEK_MS,
     ),
     layers: layersOf(input, byGoal, window, before),
-    supervisors: buildSupervisorSpend(
-      input.wakes,
-      (level) => input.filings.filter((f) => f.filedBy === level).length,
-      window,
-      before,
-    ),
+    supervisors: supervisorsOf(input, window, before),
+    owners: ownersOf(input, window, before),
     advice: buildAdviceSplit(input.advice, window, before),
     triage: buildTriageAim(basis.aimed, now),
     prototype: buildPrototypePays({ ...input, ...input.prototype }),
@@ -344,6 +343,17 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+function supervisorsOf(input: InsightsPageInput, window: Span, before: Span) {
+  const filed = (level: SupervisorLevel): number => input.filings.filter((f) => f.filedBy === level).length;
+  return buildSupervisorSpend(input.wakes, filed, window, before);
+}
+
+/** What the feature supervisors added for their goals. */
+function ownersOf(input: InsightsPageInput, window: Span, before: Span) {
+  const read = { wakes: input.wakes, labelUses: input.labelUses, owners: input.owners };
+  return buildOwnerLayer(read, window, before);
 }
 
 /** Spend by layer, from the window's worker cost on each goal. */

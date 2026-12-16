@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/planning.md#whether-it-pays
 
@@ -25,6 +26,10 @@ export function PrototypeSection({ prototype }: { prototype: Pays }): JSX.Elemen
       <h3 className="cn-ins-h">
         Does the prototype pay? <small>plans of more than one part, with a prototype and without</small>
       </h3>
+      <HowToRead>
+        Plans of more than one part, with a prototype built first and without. If the prototype side isn&apos;t quicker
+        or cleaner, the prototype isn&apos;t paying for itself.
+      </HowToRead>
       <div className="cn-ins-grid2">
         <Side title="With a prototype" group={prototype.with} />
         <Side title="Without one" group={prototype.without} />
