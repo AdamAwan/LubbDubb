@@ -48,16 +48,39 @@ function sectionsOf(body: string): { description: string; acceptanceCriteria: st
   };
 }
 
+const BLOCK_BREAK: Record<string, string> = {
+  br: '\n',
+  li: '\n• ',
+  '/p': '\n\n',
+  '/ul': '\n\n',
+  '/ol': '\n\n',
+  '/table': '\n\n',
+  '/pre': '\n\n',
+  '/blockquote': '\n\n',
+  '/div': '\n',
+  '/tr': '\n',
+  '/td': '  ',
+  '/th': '  ',
+};
+
+function untilStable(text: string, step: (t: string) => string): string {
+  let prev: string;
+  do {
+    prev = text;
+    text = step(text);
+  } while (text !== prev);
+  return text;
+}
+
 export function plainText(source: string): string {
-  const stripped = source
-    .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '\n• ')
-    .replace(/<\/(p|h[1-6]|ul|ol|table|pre|blockquote)>/gi, '\n\n')
-    .replace(/<\/(div|tr)>/gi, '\n')
-    .replace(/<\/t[dh]>/gi, '  ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\[\/?(?:b|i|u|s|code|quote|url|size|color|list|\*)(?:=[^\]]*)?\]/gi, '');
+  const stripped = untilStable(source, (t) =>
+    t
+      .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '')
+      .replace(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi, (_, close: string, name: string) => {
+        const tag = `${close}${name.toLowerCase()}`;
+        return BLOCK_BREAK[tag] ?? (/^\/h[1-6]$/.test(tag) ? '\n\n' : '');
+      }),
+  ).replace(/\[\/?(?:b|i|u|s|code|quote|url|size|color|list|\*)(?:=[^\]]*)?\]/gi, '');
   return decodeEntities(stripped)
     .split('\n')
     .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())

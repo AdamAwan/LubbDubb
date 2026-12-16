@@ -70,3 +70,8 @@ test('long unchanged runs fold to a count', () => {
 test('a card with no change is not a ticket change', () => {
   assert.equal(ticketChangeOf({}), null);
 });
+
+test('plainText strips nested and split tags until none are left', () => {
+  assert.equal(plainText('a<scr<script>x</script>ipt>alert(1)</script>b'), 'aalert(1)b');
+  assert.equal(plainText('<style>p{}</style><p>One</p><h2>Two</h2>Three'), 'One\n\nTwo\n\nThree');
+});
