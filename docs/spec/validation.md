@@ -1677,7 +1677,14 @@ question with no goal number in it is that job. **Filing is the one job that sta
 and it is the reason a wish with no number in it — "we should fix the export" — is a job here at all
 rather than a conversation: nothing in LubbDubb works from a sentence said at this keyboard, and the
 ticket is what starts it. The `file` skill reads `ticket_target` before it drafts, states the rubric
-in its own words, drafts the whole ticket and waits, and files through `job_create` — never a `gh` or
+in its own words, drafts the ticket, then goes over the acceptance criteria with the operator
+as a step of its own — taking their loose words ("consistency", "use the component library") and,
+against the open repository, turning each into a criterion that names what it must match — because
+whatever the criteria leave unsaid the building agent decides alone. In the same step it asks how the operator would
+judge the change once live, adds what it would look at itself, and writes both under _How we'll know
+it worked_: not a check against the proof plan the planner writes later, but the operator's view put
+where the planner reads it, so each side can add what the other missed. It shows the whole ticket and
+waits, and files through `job_create` — never a `gh` or
 `az` command, which is the one mistake a session with a shell and a repository open is most likely
 to make and the one that cannot be seen afterwards
 ([jobs-and-tickets](jobs-and-tickets.md#filing-one-from-the-desktop-channel)). The rubric — _What a ticket has

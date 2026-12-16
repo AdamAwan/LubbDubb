@@ -79,4 +79,8 @@ test('the skill sends the filing job at ticket_target first and at job_create to
   assert.match(filing, /What a ticket has to say/);
   assert.ok(filing.indexOf('ticket_target') < filing.indexOf('job_create'), 'the read comes before the write');
   assert.match(filing, /gh issue create/, 'and it names the command it must not reach for');
+  assert.ok(
+    filing.indexOf('acceptance criteria with them') < filing.indexOf('Show them the whole thing'),
+    'the acceptance criteria are gone over before the ticket is shown for a yes',
+  );
 });

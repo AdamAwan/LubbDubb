@@ -20,16 +20,44 @@ is read, ignored, and looks exactly like a fleet that has decided not to answer.
    item has to be in to be picked up. A non-empty `blockers` means nothing can be
    filed from this deployment at all: say that, and stop. `cautions` are the things
    that would keep a filed ticket from being worked — read them now, not after.
-2. **Work out what they actually want**, against
+2. **Draft the ticket**, against
    [what a ticket has to say](#what-a-ticket-has-to-say). You have the repository
    open: where a question can be settled by reading the code, propose the answer
    and let them confirm it rather than sending them away to find it; where it is a
    product decision, ask. Every gap you leave here comes back as a hold on the
    ticket and they end up in `/lubbdubb:clarify` for the same answers.
-3. **Show them the whole thing and wait.** Title, type and body, in their words and the
-   tracker's own formatting. Filing writes to a shared tracker under the harness's
-   credential and puts work in front of a fleet — it happens when they say yes.
-4. **File it with `job_create`, `kind: "code"`.** Never `gh issue create`, never
+3. **Then stop and go over the acceptance criteria with them — always, as its own
+   step.** This is the part that gets skimmed, and it is where the next agent makes
+   its own decisions: anything the criteria do not say, the agent that builds it
+   invents. Even when the conversation already covered most of it, ask.
+   - **Ask for a brain dump.** Tell them single words and half-thoughts are fine —
+     "consistency", "use the component library", "same as the export page",
+     "mobile", "no new endpoints". Do not make them write criteria; that is your job.
+   - **Turn each one into a criterion someone could check.** Read the code to make it
+     concrete. "Consistency" is not a criterion; "the filter bar uses the same
+     `FilterChip` component and spacing as `web/src/…/List.tsx`" is. Name the file,
+     component, pattern or behaviour it must match, and say what done looks like.
+     If a word could mean two things, offer both and let them pick.
+   - **Prompt for what they did not say.** Look at the sibling features this touches
+     and suggest the decisions an agent would otherwise make alone: should it match
+     an existing pattern, reuse a component, follow the same empty, loading and error
+     states, the same naming and wording? Offer these as yes/no, not essays.
+   - **Show the list back, each criterion next to the word it came from**, and let
+     them edit it. Keep going until they say it is right. If they say there is
+     nothing to add, offer your two or three best suggestions once, then move on.
+   - **Ask how they would know it worked once it is live.** Same brain dump: "fewer
+     support tickets about X", "export errors drop", "people actually use the new
+     filter". Turn each into something that could be read — which log, metric, page
+     or number, and what would count as good. Add what you would look at too, and
+     say which came from whom. This is not a contest with the plan the harness writes
+     later: it is so the two views overlap, and each can catch what the other missed.
+     Put it in the ticket under its own heading, **How we'll know it worked**, so the
+     planner reads it when it writes the proof plan.
+4. **Show them the whole thing and wait.** Title, type and body — the acceptance
+   criteria and how we'll know it worked included — in their words and the tracker's own formatting. Filing writes
+   to a shared tracker under the harness's credential and puts work in front of a
+   fleet — it happens when they say yes.
+5. **File it with `job_create`, `kind: "code"`.** Never `gh issue create`, never
    `az boards work-item update`, and never the repository this session happens to be
    open on. The harness resolves the tracker, the watch tag, the type and the
    assignee per call; each of those, left to a command line, fails by producing a
@@ -38,7 +66,7 @@ is read, ignored, and looks exactly like a fleet that has decided not to answer.
    project calls it, spelled exactly as the project spells it; left off, it is filed
    as `storyType`. Hand back the number the
    call returns, the tracker it names, and the tag it carried.
-5. **Say what happens next, precisely.** Nothing was dispatched by that call. The
+6. **Say what happens next, precisely.** Nothing was dispatched by that call. The
    harness appraises the ticket on its next pass and decides its own order. If the
    goal check holds it, a comment on the ticket lists what is missing, and
    `/lubbdubb:clarify <n>` is the way back.
