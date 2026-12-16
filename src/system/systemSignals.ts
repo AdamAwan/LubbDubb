@@ -4,7 +4,9 @@ import type { Harness } from '../harness.js';
 import type { SignalsBrain } from '../signals/brain.js';
 import { signalsNeededSoon } from '../signals/needsSoon.js';
 import { ClaudeSignalsBrain } from '../signals/runner.js';
+import type { ScriptKeptSignal, SignalScripts } from '../signals/scriptSignals.js';
 import { SignalsDesk } from '../signals/signalsDesk.js';
+import type { SourceReads } from '../sources/reads.js';
 import type { SupervisorEvents } from '../supervisor/events.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { LoginPort } from '../supervisor/loginGate.js';
@@ -19,7 +21,7 @@ export function buildSignals(
   opts: Pick<BuildOptions, 'signalsBrain'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: {
-    supervisor: { feed: SupervisorFeed; events: SupervisorEvents; login: LoginPort };
+    supervisor: { feed: SupervisorFeed; events: SupervisorEvents; login: LoginPort; deps: { reads: SourceReads } };
     harness: Harness;
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
@@ -45,6 +47,7 @@ export function buildSignals(
         now,
       }),
     owners: () => liveOwners({ store, config }),
+    scripts: signalScripts(wiring.supervisor.deps.reads),
     entriesChanged: (refreshId, changed) =>
       tellSourceChanged({ store, config, events: wiring.supervisor.events }, refreshId, changed),
   });
@@ -52,6 +55,21 @@ export function buildSignals(
   wiring.harness.on('cycle:end', () => desk.run());
   wiring.supervisor.login.on('retry', () => desk.run());
   return desk;
+}
+
+/** The project scripts `sources.json` declares a signal for. → docs/spec/signals.md#a-signal-a-script-keeps */
+function signalScripts(reads: SourceReads): SignalScripts {
+  return {
+    list: () => {
+      const byName = new Map<string, ScriptKeptSignal>();
+      for (const s of reads.scripts())
+        if (s.origin === 'project' && s.signal !== null && !byName.has(s.signal.name))
+          byName.set(s.signal.name, { script: s.name, signal: s.signal });
+      return [...byName.values()];
+    },
+    run: ({ script, signal }) =>
+      reads.runSignalScript({ kind: 'script', script, args: signal.args, sinceMinutes: signal.sinceMinutes }),
+  };
 }
 
 function realBrain(

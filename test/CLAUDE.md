@@ -37,6 +37,10 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   `streamSpawner: spawner.spawn` and scripts it — `print`, `wait`, `finish`, `exit`, `rateLimit`;
   `writes` holds each message sent to it, the task prompt first. `test/defaultTransport.test.ts`
   refuses a test that imports the product's `buildSystem`. → [runtime](../docs/spec/runtime.md#fakes)
+- **A test that injects `signalsBrain` points `repoRoot` at a temp directory.** With a brain the signals
+  desk runs every project script whose `sources.json` entry declares a `signal`, and this repo's own
+  declares `live-bugs`: on the default `repoRoot` the test runs `recent-errors.mjs` against your real
+  instance database and wakes supervisors from its rows. → [signals](../docs/spec/signals.md#a-signal-a-script-keeps)
 - **Tests build a whole `System`** with fakes injected (`streamSpawner`, `sink`, `gitObserver`,
   `worktrees`, `errorMirror`) and `dbPath: ':memory:'`. Prefer that seam. New tests go in
   `test/*.test.ts`; do not edit unrelated test files.

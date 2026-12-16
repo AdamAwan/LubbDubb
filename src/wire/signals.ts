@@ -5,6 +5,8 @@ import type { ProjectSignal, SignalRefresh } from '../types.js';
 /** A stored signal, with whether it was past its fresh-until time when read. */
 interface SignalReading extends ProjectSignal {
   stale: boolean;
+  /** The project script that keeps it on the pulse; null where the signals turn keeps it. */
+  script: string | null;
 }
 
 /** `GET /api/signals`: every stored signal, and the newest refreshes, newest first. */

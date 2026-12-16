@@ -28,4 +28,6 @@ export interface SignalRefresh {
   /** The turn's one-line summary once `ok`; why it failed otherwise. */
   summary: string | null;
   costUsd: number | null;
+  /** The script that kept a signal on the pulse; null for a model turn. → docs/spec/signals.md#a-signal-a-script-keeps */
+  script: string | null;
 }

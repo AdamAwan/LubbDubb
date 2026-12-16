@@ -26,7 +26,7 @@ import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
 import { RankingStore } from './rankings.js';
 import { StandupStore } from './standups.js';
-import { SignalStore } from './signals.js';
+import { SIGNAL_COLUMNS, SignalStore } from './signals.js';
 import { SourceReadStore } from './sourceReads.js';
 import { ReadQuestionStore } from './readQuestions.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
@@ -205,6 +205,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     SHELF_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
+    SIGNAL_COLUMNS,
     SUPERVISOR_COLUMNS,
     MODULE_SUPERVISOR_COLUMNS,
     FEATURE_SUPERVISOR_COLUMNS,

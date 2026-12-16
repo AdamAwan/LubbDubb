@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scriptArgValues } from '../../sources/library.js';
 import type { ReadSpec } from '../../types.js';
 
 // → docs/spec/source-reads.md#a-read
@@ -8,8 +9,7 @@ const MAX_SINCE_MINUTES = 30 * 24 * 60;
 export const readField = z
   .object({
     script: z.string().trim().min(1).optional().describe('A script by name. Give a script or a query, not both.'),
-    args: z
-      .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    args: scriptArgValues
       .optional()
       .describe('The script’s arguments, by name. Each reaches it as a variable’s value, never as command text.'),
     source: z.string().trim().min(1).optional().describe('For a query: the environment source it reads, by name.'),

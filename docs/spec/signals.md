@@ -67,6 +67,11 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
 - **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · `test/fleetReadingTurns.test.ts`
 - **The project's MCP servers are reachable only when the operator names their file in `sources.mcpConfig`.** → [§](#the-turn) · `test/fleetReadingTurns.test.ts`
+- **A signal a project script declares is kept by running that script, never by the turn**: the turn is told to leave it out, what it answers for it anyway is dropped, and a script's staleness never wakes a turn. → [§](#a-signal-a-script-keeps) · `test/scriptSignals.test.ts`
+- **A script refresh costs no turn**: it is not counted against `signals.wakesPerHour`, and runs only while a consumer needs the signals soon, or on the operator's ask. → [§](#a-signal-a-script-keeps) · `test/scriptSignals.test.ts`
+- **A script that fails keeps the old summary, is said once until it answers again, and is retried after `signals.minFreshMinutes`.** → [§](#a-signal-a-script-keeps) · `test/scriptSignals.test.ts`
+- **Only a project script that is not `personal` keeps a signal**, and a bad declaration keeps the script as a read and is reported once. → [§](#a-signal-a-script-keeps) · `test/scriptSignals.test.ts`
+- **A script run that gives its signal back unchanged does not wake the ranking turn.** → [§](#a-signal-a-script-keeps) · `test/scriptSignals.test.ts`
 
 ## When it wakes
 
@@ -95,12 +100,74 @@ The turn runs beside the cycle and is never awaited by it.
 
 ### Asking for a refresh
 
-`POST /api/signals/refresh` (`SignalsDesk.refreshNow`) starts a turn at once and answers
-`202 { id }`, whatever the summaries' freshness, whether a consumer needs them soon, the hourly
+`POST /api/signals/refresh` (`SignalsDesk.refreshNow`) starts a turn at once, runs every
+[script signal](#a-signal-a-script-keeps), and answers `202 { id }`, whatever the summaries' freshness, whether a consumer needs them soon, the hourly
 budget or `signals.enabled` — the operator asked. Its wake message says the operator asked for
 every signal, and asks for the fresh ones too. It is refused with `409` and why while a signals turn
 runs, while refreshes are paused on a usage limit, while the Claude login is refused ([supervisor](supervisor.md#a-login-that-has-expired)), or where there is no brain. The turn it starts
 counts against `signals.wakesPerHour` for the turns the desk starts itself.
+
+## A signal a script keeps
+
+Most signals need a model: they are read through an MCP server and summarised. Some are one script's
+answer — a count of errors, a usage table — and a turn spent on those buys nothing a script does
+not. So a **project** script ([source-reads](source-reads.md#scripts)) may declare a `signal` in
+`sources.json`, and that signal is kept by running the script on the pulse, with no model turn:
+
+```json
+{
+  "name": "recent-errors",
+  "kind": "lookup",
+  "signal": {
+    "name": "live-bugs",
+    "freshForMinutes": 60,
+    "sinceMinutes": 10080,
+    "args": { "match": "" },
+    "entriesBy": "module"
+  }
+}
+```
+
+| Field             | Meaning                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `name`            | The signal's name; the script's when left out.                                                   |
+| `freshForMinutes` | How long its summary stays fresh, clamped as a turn's answer is.                                 |
+| `sinceMinutes`    | How far back `LUBBDUBB_SINCE` reaches; a day when left out.                                      |
+| `args`            | The script's arguments, held to its declared ones as any read's are.                             |
+| `entriesBy`       | `feature` or `module`: the row field its rows are split into entries by; none, a headline alone. |
+
+A local script (`script_write`) keeps none: a signal is the project's, reviewed in its repository. A
+`personal` one keeps none either, since summaries are stored and shown. A `personal` script's
+declaration, or one that does not parse, is recorded in the error log once per message — the library
+is listed every pulse — and the script stays a read like any other, keeping no signal. Where two scripts name one signal, the first by script name keeps it.
+
+`SignalsDesk` runs the due ones at the end of every cycle, one at a time, beside the cycle and never
+awaited by it (`src/signals/scriptSignals.ts`). One is due when it is missing or stale and a consumer
+needs the signals soon ([when it wakes](#when-it-wakes)); the operator's ask
+([below](#asking-for-a-refresh)) runs every one, fresh or not. The run is `SourceReads.runSignalScript`
+— the same refusals, runner and output contract as any read, recorded here and not in the reads'
+record.
+
+- **Answered**: the script's `summary` is the headline. With `entriesBy`, its rows are grouped by
+  that field — a feature as a whole number, a module as a name — each entry the group's `text`s
+  joined by `; `, in the order its scope first appears; a row without the field, or without `text`,
+  is in no entry. The limits are a turn's ([the answer](#the-answer)). The entries that changed wake
+  their owners as a turn's do ([who it wakes](#who-it-wakes)). A run that gives back the same summary
+  and entries leaves the time the signal last changed alone, so it does not wake the ranking turn
+  ([priorities](priorities.md#what-it-is-shown)); a script that keeps a signal answers a summary that
+  changes only when what it says does — no clock, no count that grows every run.
+- **`unknown`** — a refusal, a non-zero exit, a wrong shape, nothing seen: the old summary stands, the
+  signal is retried after `signals.minFreshMinutes`, and one `error` feed row says why, until it
+  answers again.
+
+Each run is a `signal_refreshes` row naming its script, with no cost. It is not counted against
+`signals.wakesPerHour` and is not the last turn the day's rule reads ([when it wakes](#when-it-wakes)).
+A feed row is written only when an entry changed, when it fails, or when it answers again after
+failing, so a quiet signal writes nothing.
+
+The turn's freshness test leaves the script signals out: a stale one wakes no turn. Its wake message
+lists them under **Kept by a script, not by you** and leaves them out of the signals it shows, and a
+signal of theirs in its answer is dropped, so the two never write over each other.
 
 ## What it is shown
 
@@ -198,7 +265,12 @@ and leaves the others as they were; a failed or limited one writes none. A signa
 refresh leaves out while it is already stale — its source could not be reached — keeps its summary
 and fetched time, but its fresh-until time moves to `signals.minFreshMinutes` from then, in the same
 transaction: a dead source is retried on the freshness schedule, not every time the hourly budget
-allows.
+allows. A signal a script keeps is left alone by this: its retry is its own
+([a signal a script keeps](#a-signal-a-script-keeps)).
+
+`changed_at` is when a refresh last changed the signal: a turn's always does; a script's run only
+when its summary or entries differ (null on a row from before the column, read as `fetched_at`). The
+ranking turn's "refreshed since your order" test reads the newest of them (`lastFetchedAt`).
 
 Table `signal_entries`: one row per signal and scope (`feature:<n>`, `module:<name>` or `everyone`),
 with its feature or module, its summary and its place in the answer. A signal a successful refresh
@@ -210,7 +282,8 @@ a signal no refresh has returned for `signals.dropAfterDays` days is removed, so
 taken out of the skill does not linger.
 
 Table `signal_refreshes`: an id, when it started and ended, its status (`running`, `ok`, `failed`,
-`unauthenticated`, `limited`; an `unauthenticated` one is left out of the hourly budget, [supervisor](supervisor.md#a-login-that-has-expired)), the summary or why it failed, and its cost. Rows older than
+`unauthenticated`, `limited`; an `unauthenticated` one is left out of the hourly budget, [supervisor](supervisor.md#a-login-that-has-expired)), the summary or why it failed, its cost, and the `script` that ran it — null for a turn, a column
+added in place on an older database. Rows older than
 `supervisor.feedRetentionDays` are removed on the feed's window, except one still `running`. On
 boot, a refresh a restart left `running` is marked `failed`.
 
@@ -278,14 +351,15 @@ it splits by feature or module what a reviewer would want ([project-knowledge](p
 
 `GET /api/signals?limit=<1..50>` answers `{ signals, refreshes, available }` (`SignalsPage`,
 `src/wire/signals.ts`): every stored signal by name with its summary, its entries, fetched and
-fresh-until times and `stale`, worked out by the server when it answers; the newest refreshes, newest first (ten by
-default); and whether a signals turn can launch here at all.
+fresh-until times, `stale`, worked out by the server when it answers, and the `script` that keeps
+it, or null; the newest turns' refreshes, newest first (ten by default) — a script's runs are
+left out, so a busy script never pushes the last turn off the list, and are seen in the feed; and whether a signals turn can launch here at all.
 
 The Sources tab's **Signals** view (`web/src/components/SignalsView.tsx`,
 [inbox](inbox.md#the-sources-tab)) reads it every 30 seconds. It draws each signal's name, its
 summary, its entries each under its scope (the feature as a reference, the module by name, or
-_Everyone_), how long ago it was fetched, and a **stale** badge or when it goes stale; above them, the
-newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
+_Everyone_), the script that keeps it where one does, how long ago it was fetched, and a **stale**
+badge or when it goes stale; above them, the newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
 A **Refresh now** button asks for every signal ([above](#asking-for-a-refresh)); it reads
 _Refreshing…_ while a turn runs, and a refusal is shown beside it with the server's reason.
 

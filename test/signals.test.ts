@@ -85,6 +85,7 @@ function fleet(brain: SignalsBrain, overrides: Partial<Config> = {}): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
+      repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -93,7 +94,12 @@ function fleet(brain: SignalsBrain, overrides: Partial<Config> = {}): System {
       standup: { enabled: false } as never,
       ...overrides,
     }),
-    { worktrees: new FakeWorktreeManager(), errorMirror: () => {}, signalsBrain: brain },
+    {
+      worktrees: new FakeWorktreeManager(),
+      projectConfigFile: join(dir, 'absent.json'),
+      errorMirror: () => {},
+      signalsBrain: brain,
+    },
   );
 }
 

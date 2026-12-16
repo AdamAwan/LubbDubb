@@ -128,14 +128,15 @@ the owner and stop nothing. What matters is that it is tracked: written with `sc
 
 Each script declares:
 
-| Field          | Meaning                                                                            |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `name`         | Kebab-case; how a supervisor names it.                                             |
-| `description`  | What it answers, for the supervisor choosing it.                                   |
-| `kind`         | `check` (the [07 contract](project-knowledge.md#the-script-contract)) or `lookup`. |
-| `args`         | Name, type (`string`, `number`, `boolean`) and description of each argument.       |
-| `personal`     | It may return a person's details. A lookup only.                                   |
-| `freshMinutes` | How long an answer may be reused; `0` never. 15 by default.                        |
+| Field          | Meaning                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `name`         | Kebab-case; how a supervisor names it.                                                                           |
+| `description`  | What it answers, for the supervisor choosing it.                                                                 |
+| `kind`         | `check` (the [07 contract](project-knowledge.md#the-script-contract)) or `lookup`.                               |
+| `args`         | Name, type (`string`, `number`, `boolean`) and description of each argument.                                     |
+| `personal`     | It may return a person's details. A lookup only.                                                                 |
+| `freshMinutes` | How long an answer may be reused; `0` never. 15 by default.                                                      |
+| `signal`       | A project script only: the project signal it keeps with no turn ([signals](signals.md#a-signal-a-script-keeps)). |
 
 ### Running a script
 
@@ -477,6 +478,4 @@ and a run outside them is invisible); and a model judging each reading.
   machines has a set on each until one is promoted.
 - **Budget per source**: a standing read costs no tokens but does cost the source; a cap per source
   per hour, beside the per-owner and per-pulse caps.
-- **Script-backed signals**: a signal whose source is a fixed query could be a script with no turn
-  ([signals](signals.md)).
 - **The fleet's sources**: it hears only of [failing reads](#health) and reads none itself.

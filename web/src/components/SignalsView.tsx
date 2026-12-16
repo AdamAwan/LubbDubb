@@ -113,6 +113,11 @@ export function SignalsView({ now }: { now: number }): JSX.Element {
             <header className="su-head">
               <code>{s.name}</code>
               <span className="sf-faint">
+                {s.script !== null && (
+                  <>
+                    Kept by the <code>{s.script}</code> script ·{' '}
+                  </>
+                )}
                 Fetched {relAge(s.fetchedAt, now)}{' '}
                 {s.stale ? <Tag tone="amber">stale</Tag> : <>· stale {timeLeft(s.freshUntil, now)}</>}
               </span>

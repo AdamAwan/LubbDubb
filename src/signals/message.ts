@@ -16,6 +16,8 @@ export interface SignalsView {
   /** Asked for by the operator: every signal, the fresh ones too. */
   all?: boolean;
   owners: SignalOwners;
+  /** Signals a project script keeps, which the turn leaves out. → docs/spec/signals.md#a-signal-a-script-keeps */
+  keptByScripts?: readonly string[];
 }
 
 export function isStale(signal: ProjectSignal, now: Date): boolean {
@@ -101,6 +103,16 @@ export function renderSignalsMessage(view: SignalsView): string {
   const freshSuffix = view.all === true ? '' : ', leave it out';
   for (const s of view.signals)
     lines.push(...signalBlock(s, view.now, freshSuffix, entryLines(s, view.now, view.all === true)), '');
+  const scripted = view.keptByScripts ?? [];
+  if (scripted.length > 0) {
+    const them = scripted.length === 1 ? 'it' : 'them';
+    lines.push(
+      `## Kept by a script, not by you`,
+      '',
+      `A project script keeps ${scripted.map((n) => `\`${n}\``).join(', ')} on the pulse. Leave ${them} out of your answer, even where your skill names ${them}: what you give for ${them} is dropped.`,
+      '',
+    );
+  }
   lines.push(
     ...ownerLines(view.owners),
     view.all === true
