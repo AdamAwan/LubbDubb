@@ -25,6 +25,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
         freshUntil: ago(now, -24 * 60 + 95),
         refreshId: 'sig-0412',
         stale: false,
+        script: null,
       },
       {
         name: 'support-inbox',
@@ -39,6 +40,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
         freshUntil: ago(now, -6 * 60 + 95),
         refreshId: 'sig-0412',
         stale: false,
+        script: null,
       },
       {
         name: 'payment-disputes',
@@ -50,6 +52,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
         freshUntil: ago(now, 24 * 60),
         refreshId: 'sig-0398',
         stale: true,
+        script: null,
       },
       {
         name: 'distributor-feed',
@@ -63,6 +66,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
         freshUntil: ago(now, -2 * 60),
         refreshId: 'sig-0409',
         stale: false,
+        script: null,
       },
     ],
     refreshes: (
@@ -74,6 +78,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
           status: 'ok',
           summary: 'Refreshed weekly-sales and support-inbox for the morning ranking turn.',
           costUsd: 0.21,
+          script: null,
         },
         {
           id: 'sig-0410',
@@ -82,6 +87,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
           status: 'failed',
           summary: 'The support desk’s export answered 503 twice',
           costUsd: 0.04,
+          script: null,
         },
         {
           id: 'sig-0409',
@@ -90,6 +96,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
           status: 'ok',
           summary: 'Refreshed distributor-feed for the standup.',
           costUsd: 0.09,
+          script: null,
         },
         {
           id: 'sig-0405',
@@ -98,6 +105,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
           status: 'limited',
           summary: 'The account hit its five-hour usage limit',
           costUsd: null,
+          script: null,
         },
         {
           id: 'sig-0398',
@@ -106,6 +114,7 @@ export function fixtureSignals(now: number, limit: number): SignalsPage {
           status: 'ok',
           summary: 'Refreshed every signal for the weekly ranking.',
           costUsd: 0.38,
+          script: null,
         },
       ] satisfies SignalsPage['refreshes']
     ).slice(0, limit),

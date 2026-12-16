@@ -16,8 +16,11 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
     '/api/signals',
     checked({ query: SignalsQuery }, ({ query }): SignalsPage => {
       const now = new Date();
+      const scripts = system.signals?.scriptsBySignal() ?? new Map<string, string>();
       return {
-        signals: system.store.signals.listSignals().map((s) => ({ ...s, stale: isStale(s, now) })),
+        signals: system.store.signals
+          .listSignals()
+          .map((s) => ({ ...s, stale: isStale(s, now), script: scripts.get(s.name) ?? null })),
         refreshes: system.store.signals.listRefreshes(query.limit ?? 10),
         available: system.signals !== null,
       };

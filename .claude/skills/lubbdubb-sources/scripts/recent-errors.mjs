@@ -26,8 +26,8 @@ db.close();
 const errors = found.reduce((n, r) => n + Number(r.times), 0);
 answer({
   seen: pulses,
-  summary: `${errors} errors${match ? ` containing "${match}"` : ''} in ${found.length} kinds over ${pulses} pulses since ${since}`,
-  rows: found.map((r) => ({ ...r, text: `[${r.source}] ${r.message} (${r.times}×, last ${r.last})` })),
+  summary: `${errors} errors${match ? ` containing "${match}"` : ''} in ${found.length} kinds`,
+  rows: found.map((r) => ({ ...r, module: r.source, text: `${r.message} (${r.times}×)` })),
   errors,
   pulses,
 });

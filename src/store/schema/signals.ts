@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS project_signals (
   summary     TEXT NOT NULL,
   fetched_at  TEXT NOT NULL,
   fresh_until TEXT NOT NULL,
-  refresh_id  TEXT NOT NULL
+  refresh_id  TEXT NOT NULL,
+  changed_at  TEXT
 );
 
 -- A signal's entries, each naming the feature or module it concerns, or neither (scope 'everyone').
@@ -26,7 +27,8 @@ CREATE TABLE IF NOT EXISTS signal_refreshes (
   ended_at   TEXT,
   status     TEXT NOT NULL,
   summary    TEXT,
-  cost_usd   REAL
+  cost_usd   REAL,
+  script     TEXT
 );
 CREATE INDEX IF NOT EXISTS signal_refreshes_started ON signal_refreshes (started_at);
 `;

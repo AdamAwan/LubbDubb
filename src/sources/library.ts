@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import type { ScriptArg, ScriptKind, SourceScript } from '../types.js';
+import type { ScriptArg, ScriptKind, ScriptSignal, SourceScript } from '../types.js';
 
 // → docs/spec/source-reads.md#scripts
 
@@ -17,6 +17,17 @@ export const scriptArgSchema = z.object({
   description: z.string().trim().min(1),
 });
 
+/** A script's arguments by name: what reaches it as `LUBBDUBB_ARG_<NAME>`. */
+export const scriptArgValues = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
+
+const signalDeclaration = z.object({
+  name: z.string().regex(SCRIPT_NAME).max(64).optional(),
+  freshForMinutes: z.number().int().min(1),
+  sinceMinutes: z.number().int().min(1).default(1440),
+  args: scriptArgValues.default({}),
+  entriesBy: z.enum(['feature', 'module']).nullable().default(null),
+});
+
 const manifestEntry = z.object({
   name: z.string().regex(SCRIPT_NAME).max(64),
   description: z.string().trim().min(1),
@@ -28,6 +39,7 @@ const manifestEntry = z.object({
   reason: z.string().nullable().default(null),
   writtenAt: z.string().nullable().default(null),
   path: z.string().optional(),
+  signal: z.unknown().optional(),
 });
 
 type ManifestEntry = z.output<typeof manifestEntry>;
@@ -49,6 +61,9 @@ export interface ScriptDraft {
  * `sources.json` in `sources.folder`. A project script replaces a local one of its name.
  */
 export class ScriptLibrary {
+  /** A bad `signal` declaration is reported once per message: the library is listed on every pulse. */
+  private readonly reportedSignals = new Set<string>();
+
   constructor(
     private readonly scriptsDir: string,
     private readonly repoRoot: string,
@@ -78,7 +93,7 @@ export class ScriptLibrary {
     writeFileSync(join(this.scriptsDir, `${draft.name}.mjs`), code.endsWith('\n') ? code : `${code}\n`);
     const manifest: ManifestEntry = { ...rest, writtenAt: now };
     writeFileSync(join(this.scriptsDir, `${draft.name}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
-    return { ...manifest, origin: 'local', path: join(this.scriptsDir, `${draft.name}.mjs`) };
+    return { ...manifest, origin: 'local', path: join(this.scriptsDir, `${draft.name}.mjs`), signal: null };
   }
 
   /** The code of a script, for promotion. */
@@ -100,7 +115,7 @@ export class ScriptLibrary {
         this.onBad(`${join(this.scriptsDir, file)} names no script beside it`);
         continue;
       }
-      out.push({ ...entry, origin: 'local', path });
+      out.push({ ...entry, origin: 'local', path, signal: null });
     }
     return out;
   }
@@ -130,9 +145,30 @@ export class ScriptLibrary {
         this.onBad(`${file}: ${entry.name} names no script inside ${folder}`);
         continue;
       }
-      out.push({ ...entry, author: null, origin: 'project', path });
+      out.push({ ...entry, author: null, origin: 'project', path, signal: this.signalOf(file, entry) });
     }
     return out;
+  }
+
+  /** Only a project script that may be stored and shown keeps a signal. → docs/spec/signals.md#a-signal-a-script-keeps */
+  private signalOf(file: string, entry: ManifestEntry): ScriptSignal | null {
+    if (entry.signal === undefined) return null;
+    if (entry.personal) return this.badSignal(`${file}: ${entry.name} is personal, so it keeps no signal`);
+    const parsed = signalDeclaration.safeParse(entry.signal);
+    if (!parsed.success)
+      return this.badSignal(
+        `${file}: ${entry.name}'s signal: ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`,
+      );
+    const { name, ...rest } = parsed.data;
+    return { name: name ?? entry.name, ...rest };
+  }
+
+  private badSignal(what: string): null {
+    if (!this.reportedSignals.has(what)) {
+      this.reportedSignals.add(what);
+      this.onBad(what);
+    }
+    return null;
   }
 
   private parse(file: string, read: () => unknown): ManifestEntry | null {

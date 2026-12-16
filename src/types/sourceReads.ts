@@ -30,6 +30,19 @@ export interface SourceScript {
   writtenAt: string | null;
   /** The file it runs, absolute. */
   path: string;
+  /** The project signal it keeps, where `sources.json` declares one; null for a local script. → docs/spec/signals.md#a-signal-a-script-keeps */
+  signal: ScriptSignal | null;
+}
+
+/** A project signal a script keeps on the pulse, with no model turn. */
+export interface ScriptSignal {
+  name: string;
+  freshForMinutes: number;
+  /** How far back `LUBBDUBB_SINCE` reaches. */
+  sinceMinutes: number;
+  args: Record<string, ReadArgValue>;
+  /** The row field each entry is split by, or null for a headline alone. */
+  entriesBy: 'feature' | 'module' | null;
 }
 
 export type ReadArgValue = string | number | boolean;

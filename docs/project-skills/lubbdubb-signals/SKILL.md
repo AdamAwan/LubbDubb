@@ -27,6 +27,11 @@ operator named in `sources.mcpConfig`; nothing else is loaded.
 | `customer-value` | <customer insights MCP>                  | <field: ARR, seats>                      | 7 days    | <the accounts that matter most, by label>      |
 | `release-dates`  | <release calendar>                       | <how to tell what ships next>            | 1 day     | <the next release, its date and what is in it> |
 
+A signal one script reads in full needs no turn: declare it as the script's `signal` in
+`lubbdubb-sources/sources.json` (`{ "name", "freshForMinutes", "sinceMinutes", "args", "entriesBy" }`)
+and LubbDubb runs the script on the pulse instead, its `summary` the headline and its rows, split
+by their `feature` or `module` field, the entries. The turn is told to leave it out.
+
 Answer `freshForMinutes` from the "Fresh for" column: a day is 1440, a week 10080.
 
 ## Splitting a signal by feature or module

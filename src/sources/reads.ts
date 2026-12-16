@@ -112,6 +112,13 @@ export class SourceReads {
     return { run, cached: false, rows: reading.rows };
   }
 
+  /** A script the signals desk keeps a signal with: guarded as any read, and recorded as a signals refresh, not here. → docs/spec/signals.md#a-signal-a-script-keeps */
+  runSignalScript(spec: ScriptRead): Promise<Reading> {
+    const refusal = this.refusal(spec);
+    if (refusal !== null) return Promise.resolve(unknownReading(refusal));
+    return this.read(spec, this.deps.library.get(spec.script), this.deps.now());
+  }
+
   private read(spec: ReadSpec, script: SourceScript | null, now: Date): Promise<Reading> {
     const until = now.toISOString();
     const since = new Date(now.getTime() - spec.sinceMinutes * 60_000).toISOString();

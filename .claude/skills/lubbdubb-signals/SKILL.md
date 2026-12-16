@@ -23,6 +23,10 @@ operator named in `sources.mcpConfig`; nothing else is loaded.
 | `tool-usage`    | The `tool-usage` script (`lubbdubb-sources`)    | `tool` empty, the last 7 days                   | 1 day     | The most-called tools, and any with more than 10% refused      |
 | `live-bugs`     | The `recent-errors` script (`lubbdubb-sources`) | `match` empty, the last 7 days                  | 1 hour    | Each kind of error with how many times it came                 |
 
+`live-bugs` is kept by its script, not by you: `sources.json` declares it on `recent-errors`, so
+LubbDubb runs the script on the pulse with no model turn, and your wake message lists it under
+**Kept by a script**. Leave it out of your answer. Run by hand, read it as the row above says.
+
 LubbDubb has no customers' accounts and no release calendar: it is merged to `v2` when ready, and
 its one user is its operator. So there is no `customer-value` or `release-dates` signal.
 
