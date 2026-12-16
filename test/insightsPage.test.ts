@@ -263,6 +263,8 @@ test('the page is grouped, each group says what it is for, and the feature layer
     'This week at a glance',
     'What to change',
     'Are your asks worth your time?',
+    'What keeps going wrong?',
+    'What are you using?',
     'Where the time and money went',
     'Are the owners earning their keep?',
     'Is review looking in the right place?',

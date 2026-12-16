@@ -47,6 +47,7 @@ function envelopeDoc(over: Partial<PoolDigestDocument> = {}): PoolDigestDocument
     byRule: [],
     byVersion: [],
     lessons: [],
+    week: null,
     unaccounted: [],
     unmeasured: [],
     byUsage: [],
@@ -119,10 +120,10 @@ test('the digest buckets by UTC day and marks the current one partial', () => {
   assert.equal(POOL_RETENTION_DAYS, 90, 'a stated constant, never a config key');
 });
 
-test('the digest counts faults by source per day, and carries no cost for one', () => {
+test('the digest counts faults by fault code per day, and carries no cost for one', () => {
   const s = store();
-  s.errors.recordError({ source: 'provider', message: 'github snapshot failed' });
-  s.errors.recordError({ source: 'provider', message: 'github snapshot failed again' });
+  s.errors.recordError({ source: 'provider', message: 'github snapshot failed: API rate limit exceeded' });
+  s.errors.recordError({ source: 'provider', message: 'listing PR 12 failed', detail: 'HTTP 429 Too Many Requests' });
   s.errors.recordError({ source: 'agent', message: 'spawn failed' });
 
   const document = buildDigestDocument(s, {
@@ -136,8 +137,8 @@ test('the digest counts faults by source per day, and carries no cost for one', 
   assert.deepEqual(
     document.byFault.map((r) => [r.key, r.count, r.costUsd]),
     [
-      ['agent', 1, null],
-      ['provider', 2, null],
+      ['agent.agent-exit', 1, null],
+      ['provider.rate-limit', 2, null],
     ],
   );
   assert.ok(document.byFault.every((r) => r.day === utcDay(NOW) && r.partial));
@@ -155,35 +156,23 @@ test('the digest counts faults by source per day, and carries no cost for one', 
   );
 });
 
-test('a fleet’s faults are never mirrored, whatever its document carries', () => {
+test('a fleet’s faults are mirrored by fault code, and a key that is no code is dropped', () => {
   const s = store();
-  s.pool.replaceFleetDigest('bob@acme-api', 'acme-api', {
-    pool: POOL_SCHEMA_VERSION,
-    kind: 'digest',
-    fleetId: 'bob@acme-api',
-    project: 'acme-api',
-    publishedAt: NOW,
-    harnessVersion: '0.1.0',
-    byPhase: [{ day: '2026-08-23', key: 'build', count: 1, costUsd: 1, partial: false }],
-    byCause: [],
-    byCheck: [],
-    unaccounted: [],
-    unmeasured: [],
-    byUsage: [],
-    byThroughput: [],
-    poolableThroughput: ['reply-sent'],
-    byFault: [{ day: '2026-08-23', key: 'provider', count: 40, costUsd: null, partial: false }],
-    byChoice: [],
-    byRule: [],
-    byVersion: [],
-    lessons: [],
-  });
+  s.pool.replaceFleetDigest(
+    'bob@acme-api',
+    'acme-api',
+    envelopeDoc({
+      byFault: [
+        { day: '2026-08-23', key: 'provider.rate-limit', count: 40, costUsd: null, partial: false },
+        { day: '2026-08-23', key: 'provider', count: 7, costUsd: null, partial: false },
+      ],
+    }),
+  );
 
-  const mirrored = s.pool.listDigestRows('acme-api');
-  assert.ok(mirrored.length > 0, 'the rest of the document did land');
+  const faults = s.pool.listDigestRows('acme-api').filter((r) => r.section === 'fault');
   assert.deepEqual(
-    mirrored.filter((r) => r.key === 'provider'),
-    [],
+    faults.map((r) => [r.key, r.count]),
+    [['provider.rate-limit', 40]],
   );
 });
 
@@ -458,4 +447,51 @@ test("a publish clears what a retired kind left in this fleet's own namespace, a
   );
 
   await transport.publish(envelopeDoc({ fleetId: 'alice@acme-api', publishedAt: '2026-01-02T00:00:00.000Z' }));
+});
+
+test('a publish clears whatever an older build left in this fleet’s own directory, and nobody else’s', async () => {
+  const remote = poolRemote();
+  const writer = mkdtempSync(join(tmpdir(), 'lubbdubb-pool-leftover-'));
+  execFileSync('git', ['clone', '-q', '--branch', 'main', remote, writer]);
+  for (const [fleet, file] of [
+    ['alice@acme-api', 'claims.json'],
+    ['alice@acme-api', 'packs/old.json'],
+    ['bob@acme-api', 'claims.json'],
+  ] as const) {
+    mkdirSync(join(writer, 'fleets', fleet, 'packs'), { recursive: true });
+    writeFileSync(join(writer, 'fleets', fleet, ...file.split('/')), '{}', 'utf8');
+  }
+  execFileSync('git', ['add', '-A'], { cwd: writer });
+  execFileSync('git', ['commit', '-q', '-m', 'old layout'], { cwd: writer });
+  execFileSync('git', ['push', '-q', 'origin', 'main'], { cwd: writer });
+
+  const root = join(mkdtempSync(join(tmpdir(), 'lubbdubb-pool-own-')), 'pool');
+  const transport = new GitPoolTransport({ root, remote, branch: 'main', path: '', fleetId: 'alice@acme-api' });
+  await transport.publish(envelopeDoc({ fleetId: 'alice@acme-api' }));
+
+  assert.equal(remoteFile(remote, 'fleets/alice@acme-api/claims.json'), null);
+  assert.equal(remoteFile(remote, 'fleets/alice@acme-api/packs/old.json'), null);
+  assert.notEqual(remoteFile(remote, 'fleets/alice@acme-api/digest.json'), null);
+  assert.notEqual(remoteFile(remote, 'fleets/alice@acme-api/digest.md'), null);
+  assert.equal(
+    remoteFile(remote, 'fleets/bob@acme-api/claims.json'),
+    '{}',
+    'another fleet’s files are its own to clear',
+  );
+});
+
+test('a document on an older schema is listed as behind, and nothing of it is mirrored', async () => {
+  const s = store();
+  s.pool.replaceFleetDigest('bob@acme-api', 'acme-api', envelopeDoc());
+  const transport = new FakePoolTransport().seedText('bob@acme-api', poolDocumentPath('bob@acme-api', 'digest'), {
+    addressedTo: 'bob@acme-api',
+    text: JSON.stringify({ ...envelopeDoc(), pool: POOL_SCHEMA_VERSION - 1 }),
+  });
+
+  await desk(s, transport).run();
+
+  const bob = s.pool.listPoolFleets().find((f) => f.fleetId === 'bob@acme-api');
+  assert.equal(bob?.behind, true);
+  assert.equal(bob?.project, 'acme-api');
+  assert.deepEqual(s.pool.listDigestRows(null), [], 'the rows its last current document left are gone');
 });

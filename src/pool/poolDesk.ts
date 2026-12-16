@@ -1,7 +1,8 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { WorldScope } from '../integrations/registry.js';
 import type { Store } from '../store/store.js';
-import type { PoolClockDocument, PoolClockKind } from '../types.js';
+import type { PoolClockDocument, PoolClockKind, PoolDigestDocument, PoolInsights, PoolWeek } from '../types.js';
+import { buildPoolInsights } from './poolInsights.js';
 import { buildDigestDocument, POOL_RETENTION_DAYS, type PoolLessonContext } from './digestArm.js';
 import { utcDay } from '../primitives.js';
 import { parsePoolDocument, poolContentHash, poolStaleBefore } from './document.js';
@@ -16,6 +17,8 @@ export class PoolDesk {
 
   private build: string | null = null;
 
+  private derived: PoolDigestDocument | null = null;
+
   constructor(
     private readonly deps: {
       store: Store;
@@ -28,6 +31,8 @@ export class PoolDesk {
       digestIntervalMs: number;
       worldScope: WorldScope;
       lessons?: PoolLessonContext;
+      /** This fleet's Insights week as it reads now; without it the digest carries none. */
+      week?: (now: string) => PoolWeek;
       errors?: ErrorRecorder;
     },
   ) {}
@@ -38,6 +43,19 @@ export class PoolDesk {
     await this.recordHarnessDay();
     if (this.deps.transport.canRead) await this.poll();
     await this.publishKind('digest', boot);
+  }
+
+  /** Insights from every fleet counted, this one from the document it last derived: what the pool sees of it. Null before the first derive. */
+  insights(): PoolInsights | null {
+    if (this.derived === null) return null;
+    const { pool } = this.deps.store;
+    return buildPoolInsights({
+      own: this.derived,
+      fleets: pool.listPoolFleets(),
+      rows: pool.listDigestRows(null),
+      weeks: pool.listPoolWeeks(),
+      now: this.deps.now(),
+    });
   }
 
   status(): PoolStatus {
@@ -64,18 +82,20 @@ export class PoolDesk {
     for (const entry of fetched) {
       const parsed = parsePoolDocument(entry.text, entry.addressedTo ?? undefined);
       if (!parsed.ok) {
-        if (parsed.reason === 'ahead') {
-          if (parsed.fleetId !== null) {
-            this.deps.store.pool.recordFleetReading({
-              fleetId: parsed.fleetId,
-              project: null,
-              digestAt: null,
-              ahead: true,
-            });
-          }
+        if (parsed.reason === 'malformed' || parsed.reason === 'mismatched-fleet') {
+          this.record(`Skipped a pool document: ${parsed.detail}`, null);
           continue;
         }
-        this.record(`Skipped a pool document: ${parsed.detail}`, null);
+        if (parsed.fleetId !== null && parsed.fleetId !== this.deps.fleetId) {
+          this.deps.store.pool.dropFleetDigest(parsed.fleetId);
+          this.deps.store.pool.recordFleetReading({
+            fleetId: parsed.fleetId,
+            project: parsed.project,
+            digestAt: null,
+            ahead: parsed.reason === 'ahead',
+            behind: parsed.reason === 'behind',
+          });
+        }
         continue;
       }
       this.land(parsed.document, staleBefore);
@@ -98,6 +118,7 @@ export class PoolDesk {
         project: document.project,
         digestAt: document.publishedAt,
         ahead: false,
+        behind: false,
       });
     } catch (error) {
       this.record(`Could not land ${document.fleetId}'s ${document.kind} document`, error);
@@ -144,6 +165,7 @@ export class PoolDesk {
       this.record(`Could not derive this fleet's ${kind} document`, error);
       return;
     }
+    this.derived = document;
     const hash = poolContentHash(document);
     if (hash === publication.contentHash) {
       this.deps.store.pool.recordPoolChecked(kind);
@@ -166,6 +188,7 @@ export class PoolDesk {
       now,
       scope: this.deps.worldScope,
       lessons: this.deps.lessons,
+      week: this.deps.week,
     };
     return buildDigestDocument(this.deps.store, context);
   }

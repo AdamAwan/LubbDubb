@@ -33,6 +33,7 @@ function digest(fleetId: string, publishedAt: string): PoolDigestDocument {
     byRule: [],
     byVersion: [],
     lessons: [],
+    week: null,
   };
 }
 
@@ -174,6 +175,7 @@ test("a digest stamp an older build left on this fleet's own row is cleared, not
     project: 'acme-api',
     digestAt: '2026-08-24T09:00:00.000Z',
     ahead: false,
+    behind: false,
   });
   transport.seed(digest('alice@acme-api', '2026-09-01T09:00:00.000Z'));
   advance(8);

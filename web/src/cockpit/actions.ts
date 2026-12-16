@@ -12,7 +12,7 @@ import type {
   InvestigationResolution,
   ListenItem,
 } from '../types.js';
-import type { FeatureMode, Place, WatchFilter } from './place.js';
+import type { FeatureMode, InsightsScope, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
@@ -170,6 +170,8 @@ export interface CockpitActions {
   /** Board or one Feature at a time — a place, never a useState. */
   setFeatureMode(mode: FeatureMode): void;
   setWatchFilter(filter: WatchFilter): void;
+  /** Insights for this fleet or the pool — a place, never a useState. */
+  setInsightsScope(scope: InsightsScope): void;
   /** Which outcome the Outcomes tab draws — a place, never a useState. */
   pickOutcome(id: string | null): void;
   collapseFeature(issueNumber: number, collapsed: boolean): void;

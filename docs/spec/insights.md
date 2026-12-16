@@ -39,7 +39,9 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **A shipped goal's clock runs from its first task to its first arrival in an environment, or to its merge where it has none, and every moment of it is given to exactly one stage.** → [§](#where-the-time-goes) · `test/insightsStageTime.test.ts`
 - **Where the time goes is averaged, not a median**, so the stages add up to the goal's whole clock; it is not drawn as a finding, and it offers no action. → [§](#where-the-time-goes) · `test/insightsPage.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
-- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
+- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control; its one scope is fleet or pool. → [§](#the-page) · `test/cockpitPlace.test.ts`
+- **The pool view counts this fleet from its own document and every other fleet from the mirror, only those not stale, ahead or behind, and says how many fleets each figure is read from.** → [§](#across-the-pool) · `test/poolInsights.test.ts`
+- **A fault is counted by its code, never its message.** → [§](#what-keeps-going-wrong) · `test/faultCodes.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one; a check whose failures the CI policy ignores is no finding, read at each count and never at recording. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
@@ -80,7 +82,7 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 `?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
 in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
 in `web/src/apiInsights.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
-`InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
+`InsightsPagePayload { page: InsightsPage; pool: PoolInsights | null }` (`src/wire/insights.ts`, the page's shape in
 `src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
 to bottom, in eight groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
 heading and one line saying what question it answers; each section in it has a **how to read** line
@@ -97,6 +99,9 @@ number dropped on the page with no account of what it is for is a number nobody 
 4. **Are your asks worth your time?**
    - **By kind of ask** and **Longest waits** ([§](#are-your-asks-worth-your-time)); not drawn when
      no ask was settled this week or is open.
+   - **What keeps going wrong?** — the week's faults by code ([§](#what-keeps-going-wrong)); not drawn
+     when none was logged.
+   - **What are you using?** — each feature's uses this week ([§](#what-are-people-using)).
 5. **Where the time and money went**
    - **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
    - **Where the effort went** — three bars ([§](#where-the-effort-went)).
@@ -127,11 +132,12 @@ a finding needs a week to mean anything, and two people reading two windows are 
 page. Every section also has a pool-wide reading: the same question, answered from every fleet in the
 pool ([across the pool](#across-the-pool)).
 
-`Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,
-`poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
+`Place` keeps `tab: 'insights'` and `insightsScope` (`fleet` or `pool`, `?scope=pool`; the head's
+**This fleet / Pool · N fleets** toggle), and drops `insightsView`, `insightsWindow`, `poolProject` and
+`poolStep`. An old `?view=`, `?win=`, `?step=` or `?project=`, or a `?scope=` other than `pool`, on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` on opening the records'
-fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `reject` on its _Dismiss_, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
+fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `reject` on its _Dismiss_, `send` on a CSV download, `create` on **Run the fleet's look now**, `filter` on the fleet/pool toggle; there is no `pool` subject
 (`src/usage/events.ts`).
 
 What the page draws, as built:
@@ -1174,51 +1180,65 @@ columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` e
 
 ## Across the pool
 
-> **Not yet built:** the whole of this section. Today the page counts this fleet alone, and the pool
-> carries only some of what it draws ([pool](pool.md#in-the-cockpit)).
-
 **Everything the page shows is available pool-wide too, and a section that is not is a named
 exception.** One fleet is one person; a reading of whether something works, or is used, or is worth
-asking, is only worth acting on once it is many people's. So each section answers its question twice:
-for this fleet, and for every fleet in the pool over the same window.
+asking, is only worth acting on once it is many people's. So the page answers its questions twice:
+for this fleet, and for every fleet in the pool over the same seven days. The head's toggle picks
+which (`?scope=pool`); with no pool configured, the pool view says so and nothing else.
 
-- **Each section that draws a number needs a digest section that carries it**
-  ([pool](pool.md#the-digest-arm)), held to the pool's rules: counts and closed vocabularies, never
-  free text, never an identity, shares taken by the reader from summed counts.
+- **Each number needs a digest section that carries it** ([pool](pool.md#the-digest-arm)), held to
+  the pool's rules: counts and closed vocabularies, never free text, never an identity. What the day
+  rows cannot rebuild is carried in [the week](pool.md#the-week), a snapshot of this page.
 - **A pool-wide reading says how many fleets it is read from**, beside the number, so one busy fleet
-  is never read as the company.
-- **An exception is listed here, with its reason.** One is never an omission.
+  is never read as the company. A fleet on an older or newer build is named in the heading as not
+  counted.
+- **A reading taken per fleet is the middle fleet's, with the spread**; a share is summed counts over
+  summed wholes. This fleet's own figure is drawn beside each as **you**.
+- **The fleet view compares too.** Each vital says **pool X** under it — the pool's figure for the same
+  number — so one fleet's week is never read with nothing to read it against.
 
-| Section                               | Pool-wide today                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| Vitals                                | no                                                                       |
-| Where the time goes                   | no                                                                       |
-| Where the effort went, Spend by layer | in part — `byPhase` and `byRule` carry spend; nothing carries agent time |
-| What the feature layer adds           | no                                                                       |
-| What the supervisors cost             | no                                                                       |
-| Is the advice any good?               | in part — `byChoice` carries whose answer stood                          |
-| Review comments, review triage        | no                                                                       |
-| Does the prototype pay?, Trends       | in part — `byVersion` carries the release markers                        |
-| Usage (`byUsage`)                     | carried and mirrored; nothing reads it                                   |
+The pool view (`PoolReading`, `web/src/components/insightsPool.tsx`; built by `buildPoolInsights`,
+`src/pool/poolInsights.ts`) draws, in order:
 
-Faults are not on this page, and are wanted pool-wide all the same: which faults are common across
-fleets is one of the questions the pool is for. That needs a fixed fault code to count by, since a
-message is free text, and it reverses [the faults section](pool.md#the-faults-section)'s rule that
-`byFault` is never mirrored.
+1. **This week at a glance** — asks' wait, how many fleets ran out of allowance before the reset,
+   merged without a send-back, agent time and cost per shipped goal, shipped with proof.
+2. **What keeps going wrong?** — each fault code, times, fleets hit and yours; sorted by fleets hit.
+3. **What are people using?** — each feature's uses and fleets using it, the top twelve, then the
+   ones nobody used this week.
+4. **Are the asks worth anyone's time?** — each kind of ask, taken as suggested, the wait's middle and
+   spread.
+5. **Are the supervisors worth it?** — each level's wakes, share that acted, cost and idle cost.
+6. **Where the money went** — spend by phase.
+7. **Not shown across the pool** — the exceptions, below.
 
-Proposed exceptions, for the owner to confirm: **Labels to decide** and a finding's **actions**,
-because they act on this fleet's own record rather than read it, and **Records**, because they are
-this fleet's raw rows.
+**The exceptions:** **Findings**, **Labels to decide** and a finding's actions, because they act on
+this fleet's own record rather than read it; **Records**, because they are this fleet's raw rows; and
+**Where the time goes**, **What the feature layer adds**, **review comments and triage**, **Does the
+prototype pay?** and **Trends**, which no digest section carries yet.
+
+### What keeps going wrong?
+
+The fleet's error log over the week, counted by **fault code** ([observability](observability.md#fault-codes)),
+not by message: `buildFaultCounts` (`src/insights/featureUse.ts`), each code with its count, when it
+last happened and one example message. The example is this fleet's only — a message never crosses the
+pool. Across the pool, a code many fleets hit is the product's problem; one fleet's is probably its
+setup.
+
+### What are people using?
+
+Each [usage subject](usage-metrics.md)'s count of feature events over the week (`buildFeatureUse`),
+from the same surface reach the usage records hold. Across the pool it is read from `byUsage`, with
+the number of fleets that used each. A feature nobody used is ceremony, or hard to find.
 
 ## What it replaces
 
 Removed: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
-Usage tabs, the pool scope and the window bar; the routes `/api/spend`, `/api/spend/trend`,
+Usage tabs, v1's pool scope (the fleet/pool toggle is its replacement, [across the pool](#across-the-pool)) and the window bar; the routes `/api/spend`, `/api/spend/trend`,
 `/api/reliability`, `/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage`,
 `/api/api-errors` and `/api/pool/insights`; their payload types and the builders only they used,
 with the insights window those builders shared. In the cockpit that is the tab components, their
 charts and format helpers, the per-tab data hook, the pool's own status panel and the getters in
-`web/src/api.ts`; `Place` has no Insights fields. The hosted demo answers `/api/insights` alone
+`web/src/api.ts`; `Place` keeps only `insightsScope`. The hosted demo answers `/api/insights` alone
 (`test/support/demoInsights.ts`).
 
 What stays: `POST /api/usage/events` and the cockpit's usage logging; the Config page's MCP tab;

@@ -46,12 +46,11 @@ An item is ticked only when every box is true:
 4. **Prove better matching on a real `claude`.** Built: a match turn judges which Later items
    belong with a goal, keeps its verdict in `matches.json`, and the goal page shows its reason,
    tested against a fake. Left: one real match turn. → [inbox](spec/inbox.md#the-match-turn)
-5. **Insights across the pool.** Built: the daily digest is published, mirrored and stored. Left:
-   anything that reads the mirror. Every Insights section gets a pool-wide reading, or is a named
-   exception; first the harness-usage questions — common faults (by a fixed fault code, not by
-   message), which features are used, which asks are settled as suggested or wait longest, and
-   whether supervisors are worth their cost. → [insights](spec/insights.md#across-the-pool),
-   [pool](spec/pool.md#in-the-cockpit), [usage-metrics](spec/usage-metrics.md#the-digest-section)
+5. **Insights across the pool.** Built: the fleet/pool toggle, with faults by code, feature use,
+   asks, supervisors, spend and the vitals read pool-wide, and the pool's figure beside each fleet
+   vital. Left: the sections still listed as exceptions for want of a digest section — where the time
+   goes, the feature layer, review, the prototype and trends. → [insights](spec/insights.md#across-the-pool),
+   [pool](spec/pool.md#the-week)
 6. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
    → [inbox](spec/inbox.md#not-built-yet)
 

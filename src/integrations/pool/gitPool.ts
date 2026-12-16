@@ -11,13 +11,7 @@ import {
 import { dirname, join, posix, resolve } from 'node:path';
 import { runGit } from '../../git/gitCli.js';
 import { poolCompanion } from '../../pool/companion.js';
-import {
-  POOL_CLOCK_KINDS,
-  poolDocumentAddress,
-  poolRetiredDirs,
-  poolRetiredPaths,
-  serialisePoolDocument,
-} from '../../pool/document.js';
+import { POOL_CLOCK_KINDS, poolDocumentAddress, serialisePoolDocument } from '../../pool/document.js';
 import type { PoolFetchedDocument, PoolTransport } from '../../pool/transport.js';
 import type { PoolDocument } from '../../types.js';
 
@@ -51,21 +45,22 @@ export class GitPoolTransport implements PoolTransport {
       mkdirSync(dirname(absolute), { recursive: true });
       writeFileSync(absolute, file.text, 'utf8');
     }
-    await this.commit([...paths, ...this.clearRetired()], `pool: ${this.deps.fleetId} ${document.kind}`);
+    const cleared = await this.clearOwnLeftovers(new Set(paths));
+    await this.commit([...paths, ...cleared], `pool: ${this.deps.fleetId} ${document.kind}`);
   }
 
-  private clearRetired(): string[] {
+  /* The fleet owns its directory, so whatever it tracked there and did not just write
+     is left over from an older build — a retired kind, an old layout — and goes in the
+     same commit. Only this fleet's own directory is ever listed. → docs/spec/pool.md */
+  private async clearOwnLeftovers(keep: ReadonlySet<string>): Promise<string[]> {
+    const own = this.prefixed(`fleets/${this.deps.fleetId}/`);
+    const tracked = await runGit(this.deps.root, ['ls-files', '-z', '--', own]);
     const cleared: string[] = [];
-    for (const relative of poolRetiredPaths(this.deps.fleetId).map((path) => this.prefixed(path))) {
+    for (const relative of tracked.stdout.split('\0').filter((path) => path !== '')) {
+      if (keep.has(relative) || !relative.startsWith(own)) continue;
       const absolute = join(this.deps.root, ...relative.split('/'));
-      if (!existsSync(absolute)) continue;
-      unlinkSync(absolute);
+      if (existsSync(absolute)) unlinkSync(absolute);
       cleared.push(relative);
-    }
-    for (const relative of poolRetiredDirs(this.deps.fleetId).map((path) => this.prefixed(path))) {
-      const absolute = join(this.deps.root, ...relative.split('/'));
-      for (const name of listFiles(absolute)) cleared.push(posix.join(relative, name));
-      rmSync(absolute, { recursive: true, force: true });
     }
     return cleared;
   }
@@ -161,16 +156,6 @@ function listDirectories(path: string): string[] {
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
-  } catch {
-    return [];
-  }
-}
-
-function listFiles(path: string): string[] {
-  try {
-    return readdirSync(path, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name);
   } catch {
     return [];
   }

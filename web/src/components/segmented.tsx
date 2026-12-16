@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
+import type { ControlUsage } from '../types.js';
 import { BareButton, Button } from './button.js';
 
 export interface Segment<T extends string> {
@@ -15,18 +16,20 @@ export function Segmented<T extends string>({
   segments,
   value,
   onPick,
+  usage = 'orchestrator.filter',
 }: {
   label: string;
   segments: readonly Segment<T>[];
   value: T | null;
   onPick: (value: T) => void;
+  usage?: ControlUsage;
 }): JSX.Element {
   return (
     <span className="orc-seg" role="group" aria-label={label}>
       {segments.map((s) => (
         <BareButton
           key={s.value}
-          usage="orchestrator.filter"
+          usage={usage}
           className={s.value === value ? 'cn-on' : undefined}
           aria-pressed={s.value === value}
           title={s.title}

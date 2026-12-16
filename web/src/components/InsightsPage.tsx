@@ -25,20 +25,30 @@ import { relTime } from './util.js';
 import { parts, VitalTiles } from './insightsVitals.js';
 import { findingAct, FindingsSection, type FindingActHandler } from './insightsFindings.js';
 import { Page } from './Page.js';
+import { Segmented } from './segmented.js';
+import { FleetFaultsAndUse, PoolReading, poolBlurb } from './insightsPool.js';
+import type { InsightsScope } from '../cockpit/place.js';
 
 // → docs/spec/insights.md#the-page
 
 type Reading = InsightsPagePayload['page'];
+type PoolReadingData = InsightsPagePayload['pool'];
 type Effort = Reading['effort'];
 type RecordTable = Reading['records'][number];
 
 const REFRESH_MS = 5 * 60_000;
 const RECORD_ROWS = 50;
 
-const loadInsights = (): Promise<Reading> => api.getInsights().then((payload) => payload.page);
+const loadInsights = (): Promise<InsightsPagePayload> => api.getInsights();
 
-export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Element {
-  const { reading, failed, reload } = usePolled(loadInsights, REFRESH_MS);
+const SCOPES = [
+  { value: 'fleet', label: 'This fleet' },
+  { value: 'pool', label: 'Pool' },
+] as const;
+
+export function InsightsPage({ scope, actions }: { scope: InsightsScope; actions: CockpitActions }): JSX.Element {
+  const { reading: payload, failed, reload } = usePolled(loadInsights, REFRESH_MS);
+  const reading = payload?.page ?? null;
   const now = useNow(60_000);
   const onAct = findingAct(actions, reload, () =>
     document.getElementById(LABELS_ID)?.scrollIntoView({ behavior: 'smooth' }),
@@ -47,7 +57,31 @@ export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Elem
     await api.decideLabel(label.question, label.name, into);
     reload();
   };
-  if (reading !== null) return <InsightsReading page={reading} now={now} onAct={onAct} onDecide={onDecide} />;
+  const toggle = (
+    <Segmented
+      label="Whose week"
+      usage="insights.filter"
+      segments={SCOPES.map((s) => ({
+        ...s,
+        label: s.value === 'pool' && payload?.pool != null ? `Pool · ${payload.pool.fleets} fleets` : s.label,
+      }))}
+      value={scope}
+      onPick={actions.setInsightsScope}
+    />
+  );
+  if (reading !== null && scope === 'pool')
+    return <PoolPage page={reading} pool={payload?.pool ?? null} toggle={toggle} />;
+  if (reading !== null)
+    return (
+      <InsightsReading
+        page={reading}
+        pool={payload?.pool ?? null}
+        toggle={toggle}
+        now={now}
+        onAct={onAct}
+        onDecide={onDecide}
+      />
+    );
   return (
     <Page title="What should you change?" className="cn-ins">
       <p className="empty">{failed ? 'Insights could not be read.' : 'Counting the week…'}</p>
@@ -55,13 +89,52 @@ export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Elem
   );
 }
 
+function PoolPage({ page, pool, toggle }: { page: Reading; pool: PoolReadingData; toggle: ReactNode }): JSX.Element {
+  return (
+    <Page
+      title="What should you change?"
+      className="cn-ins cn-plainrefs"
+      actions={toggle}
+      blurb={
+        pool === null
+          ? 'Every fleet in the pool'
+          : `${dayMonth(page.window.from)} – ${dayMonth(page.window.to)} · ${poolBlurb(pool)}`
+      }
+    >
+      {pool === null ? (
+        <p className="empty">
+          This fleet is in no pool, or has not published yet. A pool is set up in lubbdubb.project.json, with a fleetId
+          for each machine.
+        </p>
+      ) : (
+        <PoolReading pool={pool} />
+      )}
+    </Page>
+  );
+}
+
+function GlanceGroup({ vitals, pool }: { vitals: Reading['vitals']; pool: PoolReadingData }): JSX.Element {
+  return (
+    <InsightsGroup
+      title="This week at a glance"
+      why={`Five numbers that say whether work is shipping, gets checked, and isn't stuck waiting on you${pool === null ? '' : ", each with the pool's middle fleet beside it"}. Worse marks a number that slipped against the week before.`}
+    >
+      <VitalTiles vitals={vitals} pool={pool?.vitals ?? null} />
+    </InsightsGroup>
+  );
+}
+
 export function InsightsReading({
   page,
+  pool = null,
+  toggle,
   now,
   onAct,
   onDecide,
 }: {
   page: Reading;
+  pool?: PoolReadingData;
+  toggle?: ReactNode;
   now: number;
   onAct: FindingActHandler;
   onDecide: LabelDecideHandler;
@@ -70,14 +143,10 @@ export function InsightsReading({
     <Page
       title="What should you change?"
       className="cn-ins cn-plainrefs"
+      actions={toggle}
       blurb={`${dayMonth(page.window.from)} – ${dayMonth(page.window.to)} · against the week before · counted ${relTime(page.countedAt, now)}`}
     >
-      <InsightsGroup
-        title="This week at a glance"
-        why="Five numbers that say whether work is shipping, gets checked, and isn't stuck waiting on you. Worse marks a number that slipped against the week before."
-      >
-        <VitalTiles vitals={page.vitals} />
-      </InsightsGroup>
+      <GlanceGroup vitals={page.vitals} pool={pool} />
       <InsightsGroup
         title="What to change"
         why="Problems LubbDubb counted from its own records, each with something you can do about it."
@@ -96,6 +165,7 @@ export function InsightsReading({
       >
         <AsksSection asks={page.asks} />
       </InsightsGroup>
+      <FleetFaultsAndUse page={page} />
       <InsightsGroup
         title="Where the time and money went"
         why="Where agents spent the week, and how much of it was the work itself. The longest bar is where a fix saves the most."

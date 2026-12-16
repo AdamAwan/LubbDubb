@@ -55,6 +55,7 @@ function digest(fleetId: string, project: string, lessons: PoolLessonRow[], publ
     byRule: [],
     byVersion: [],
     lessons,
+    week: null,
   };
 }
 
@@ -223,7 +224,7 @@ test('two fleets publishing one lesson are one row, read from the newer digest',
       'acme-api',
       digest(fleetId, 'acme-api', [lesson({ before: { misses, returns: 10 } })], publishedAt),
     );
-    s.pool.recordFleetReading({ fleetId, project: 'acme-api', digestAt: publishedAt, ahead: false });
+    s.pool.recordFleetReading({ fleetId, project: 'acme-api', digestAt: publishedAt, ahead: false, behind: false });
   }
   const rows = s.pool.listPoolLessons();
   assert.equal(rows.length, 1);

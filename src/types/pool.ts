@@ -1,5 +1,6 @@
 import type { LessonFix, LessonPeriod } from './lessons.js';
 import type { RemedyCause, RemedyKind } from './remedies.js';
+import type { SupervisorLevel } from './insights.js';
 
 export type PoolClockKind = 'digest';
 
@@ -38,6 +39,51 @@ export interface PoolDigestDocument extends PoolEnvelope {
   byRule: PoolDigestRow[];
   byVersion: PoolDigestRow[];
   lessons: PoolLessonRow[];
+  /* This fleet's Insights week as it read at publishing, for the figures a day's
+     count cannot rebuild: medians, and per-level supervisor cost. Read per fleet
+     and set side by side, or summed where it is a count. → docs/spec/pool.md#the-week */
+  week: PoolWeek | null;
+}
+
+export interface PoolWeek {
+  /** The end of the seven days it was counted over. */
+  to: string;
+  vitals: PoolWeekVitals;
+  asks: PoolWeekAsk[];
+  supervisors: PoolWeekSupervisor[];
+}
+
+interface PoolWeekVitals {
+  askWaitMs: number | null;
+  asksSettled: number;
+  merged: number;
+  mergedClean: number;
+  agentMsPerShippedGoal: number | null;
+  costPerShippedGoalUsd: number | null;
+  due: number;
+  checked: number;
+  /** Null where the allowance had no reading. */
+  runsOutBeforeReset: boolean | null;
+}
+
+export interface PoolWeekAsk {
+  /** An ask kind's key: a Needs you card, `supervisor:<mark>`, `supervisor` or `other`. */
+  key: string;
+  settled: number;
+  suggested: number;
+  taken: number;
+  medianMs: number | null;
+  slowMs: number | null;
+  open: number;
+}
+
+export interface PoolWeekSupervisor {
+  level: SupervisorLevel;
+  supervisors: number;
+  wakes: number;
+  acted: number;
+  costUsd: number;
+  idleCostUsd: number;
 }
 
 /* An adopted repo lesson as the pool carries it: counts over closed vocabularies
@@ -64,6 +110,8 @@ export interface PoolFleetReading {
   project: string | null;
   digestAt: string | null;
   ahead: boolean;
+  /** It published with an older schema than this build reads, so nothing of it is counted. */
+  behind: boolean;
   seenAt: string;
   stale: boolean;
 }

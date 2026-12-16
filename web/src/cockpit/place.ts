@@ -69,6 +69,8 @@ export interface Place extends OrchPlace {
   errorsShow: ErrorsShow;
   /** The text the Errors table is narrowed to, or null for none. */
   errorsText: string | null;
+  /** Whether Insights answers for this fleet or every fleet in the pool. → docs/spec/insights.md#across-the-pool */
+  insightsScope: InsightsScope;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
   /** Which goals the Watch tab draws. */
@@ -121,6 +123,9 @@ const ERRORS_SORTS: readonly ErrorsSort[] = ['state', 'count', 'last', 'first'];
 /** `ticketless` is no open ticket under the key; `goalless` is a link that names no goal, or none. */
 export type ErrorsShow = 'all' | 'ticketless' | 'goalless';
 export const ERRORS_SHOWS: readonly ErrorsShow[] = ['all', 'ticketless', 'goalless'];
+
+export type InsightsScope = 'fleet' | 'pool';
+const INSIGHTS_SCOPES: readonly InsightsScope[] = ['fleet', 'pool'];
 
 export type FeatureSort = 'wants-you' | 'moved' | 'done' | 'spend';
 export const FEATURE_SORTS: readonly FeatureSort[] = ['wants-you', 'moved', 'done', 'spend'];
@@ -247,6 +252,7 @@ export const NOWHERE: Place = {
   errorsSort: 'state',
   errorsShow: 'all',
   errorsText: null,
+  insightsScope: 'fleet',
   ...ORCH_NOWHERE,
   needsAsk: null,
   needsFolded: false,
@@ -423,6 +429,7 @@ export function readPlace(search: string): Place {
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
+    insightsScope: INSIGHTS_SCOPES.find((s) => s === param(query, 'scope')) ?? 'fleet',
     ...readOrch(query),
     ...readNeeds(query),
     prsOpen: readPrNumber(query.get('popen')),
@@ -574,6 +581,7 @@ export function placeQuery(place: Place): string {
   writeSheetAndFolds(query, place);
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
+  if (place.insightsScope !== 'fleet') query.set('scope', place.insightsScope);
   writeErrors(query, place);
   writeOrch(query, place);
   writeNeeds(query, place);

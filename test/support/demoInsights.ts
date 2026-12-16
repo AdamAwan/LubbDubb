@@ -4,6 +4,7 @@ import type {
   Finding,
   FindingAction,
   InsightsPage,
+  PoolInsights,
   StackPoint,
   StageHolder,
   StageKey,
@@ -606,6 +607,36 @@ export function demoInsightsPage(now: number): InsightsPage {
         ),
       },
     },
+    faults: [
+      demoFault(
+        'provider.rate-limit',
+        'Rate limited',
+        38,
+        now - 2 * 3_600_000,
+        'listing PR checks failed: API rate limit exceeded',
+      ),
+      demoFault(
+        'agent.auth',
+        'Not signed in, or the credentials were refused',
+        6,
+        now - 26 * 3_600_000,
+        'claude is not logged in',
+      ),
+      demoFault(
+        'cycle.push-rejected',
+        'A push was rejected: the branch moved',
+        5,
+        now - 3 * 86_400_000,
+        'pushing issue/31 failed: non-fast-forward',
+      ),
+    ],
+    usage: [
+      demoUse('plan', 'Plan', 41, now - 3_600_000),
+      demoUse('goal', 'Goal', 33, now - 2 * 3_600_000),
+      demoUse('pr-description', 'PR description', 12, now - 2 * 86_400_000),
+      demoUse('insights', 'Insights', 3, now - 5 * 86_400_000),
+      demoUse('inbox', 'Inbox', 0, null),
+    ],
     fine: [
       { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
       { key: 'review_kind', line: 'One kind of review comment rising three weeks running.' },
@@ -661,7 +692,18 @@ export function demoInsightsPage(now: number): InsightsPage {
   };
 }
 
-const insights = (_url: URL, now: number): InsightsPagePayload => ({ page: demoInsightsPage(now) });
+function demoFault(code: string, label: string, times: number, at: number, example: string) {
+  return { code, label, times, lastAt: iso(at), example };
+}
+
+function demoUse(subject: string, label: string, uses: number, at: number | null) {
+  return { subject, label, uses, lastAt: at === null ? null : iso(at) };
+}
+
+const insights = (_url: URL, now: number): InsightsPagePayload => ({
+  page: demoInsightsPage(now),
+  pool: demoPoolInsights(),
+});
 
 export const demoInsightsRoutes: DemoRoutes = {
   '/api/insights': insights,
@@ -691,5 +733,104 @@ function askKind(
     slowMs: slowMin * min,
     open,
     oldestOpenMs: oldestOpenMin === null ? null : oldestOpenMin * min,
+  };
+}
+
+function spread(median: number | null, low: number | null, high: number | null, fleets: number, you: number | null) {
+  return { median, low, high, fleets, you };
+}
+
+/** Nine fleets on four projects, the mockup's numbers. */
+function demoPoolInsights(): PoolInsights {
+  const fault = (code: string, label: string, times: number, fleets: number, you: number) => ({
+    code,
+    label,
+    times,
+    fleets,
+    you,
+  });
+  const feature = (subject: string, label: string, uses: number, fleets: number, you: number) => ({
+    subject,
+    label,
+    uses,
+    fleets,
+    you,
+  });
+  return {
+    fleetId: 'adam@lubbdubb',
+    fleets: 9,
+    projects: 4,
+    behind: 1,
+    ahead: 0,
+    stale: 0,
+    vitals: {
+      askWaitMs: spread(110 * MINUTE, 40 * MINUTE, 6 * HOUR, 9, 190 * MINUTE),
+      mergedClean: { part: 104, whole: 153, fleets: 9, you: { part: 12, whole: 17 } },
+      agentMsPerShippedGoal: spread(108 * MINUTE, 50 * MINUTE, 4 * HOUR, 9, 125 * MINUTE),
+      costPerShippedGoalUsd: spread(12.6, 6.1, 31.2, 9, 14.2),
+      shippedChecked: { part: 61, whole: 97, fleets: 8, you: { part: 9, whole: 12 } },
+      runsOut: { part: 3, whole: 9, fleets: 9, you: { part: 1, whole: 1 } },
+    },
+    faults: [
+      fault('provider.rate-limit', 'Rate limited', 214, 8, 38),
+      fault('agent.auth', 'Not signed in, or the credentials were refused', 47, 7, 6),
+      fault('cycle.push-rejected', 'A push was rejected: the branch moved', 29, 4, 5),
+      fault('provider.network', 'Could not reach the host', 18, 3, 0),
+      fault('cycle.other', 'Not yet given a code', 12, 1, 0),
+    ],
+    features: [
+      feature('plan', 'Plan', 388, 9, 41),
+      feature('goal', 'Goal', 301, 9, 33),
+      feature('pr-description', 'PR description', 74, 6, 12),
+      feature('insights', 'Insights', 19, 4, 3),
+      feature('inbox', 'Inbox', 2, 1, 0),
+      feature('standup', 'Standup', 0, 0, 0),
+    ],
+    asks: [
+      {
+        key: 'supervisor:proof_plan',
+        label: 'Proof plan',
+        settled: 83,
+        suggested: 80,
+        taken: 73,
+        wait: spread(190 * MINUTE, 40 * MINUTE, 9 * HOUR, 8, 4 * HOUR),
+        you: { settled: 9, suggested: 9, taken: 8 },
+      },
+      {
+        key: 'supervisor:card',
+        label: 'Supervisor card',
+        settled: 176,
+        suggested: 150,
+        taken: 107,
+        wait: spread(80 * MINUTE, 20 * MINUTE, 5 * HOUR, 9, 100 * MINUTE),
+        you: { settled: 19, suggested: 16, taken: 11 },
+      },
+    ],
+    supervisors: [
+      {
+        level: 'goal',
+        fleets: 9,
+        wakes: 1840,
+        acted: 1490,
+        costUsd: 402,
+        idleCostUsd: 76,
+        you: { wakes: 212, acted: 165, costUsd: 48.1, idleCostUsd: 10.6 },
+      },
+      {
+        level: 'feature',
+        fleets: 6,
+        wakes: 470,
+        acted: 291,
+        costUsd: 151,
+        idleCostUsd: 57,
+        you: { wakes: 61, acted: 36, costUsd: 19.6, idleCostUsd: 8 },
+      },
+    ],
+    spend: [
+      { phase: 'build', label: 'Build', costUsd: 1840, runs: 610, you: 212 },
+      { phase: 'deliberation', label: 'Deliberation', costUsd: 957, runs: 402, you: 97 },
+      { phase: 'ci', label: 'CI', costUsd: 644, runs: 233, you: 64 },
+    ],
+    unmeasured: 41,
   };
 }

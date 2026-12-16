@@ -270,6 +270,7 @@ function placeActions(go: Go) {
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setFeatureMode: (featureMode) => go({ featureMode }),
     setWatchFilter: (watchFilter) => go({ watchFilter }),
+    setInsightsScope: (insightsScope) => go({ insightsScope }),
     pickOutcome: (outcome) => go({ outcome }),
     collapseFeature: (issueNumber, collapsed) =>
       go((current) => ({

@@ -21,6 +21,8 @@ import { UnwatchedChildDesk } from '../features/unwatchedDesk.js';
 import { ValidationAskDesk } from '../validation/askDesk.js';
 import { ValidationReadyDesk } from '../validation/readyDesk.js';
 import { SpendBurnDesk } from '../insights/spendBurnDesk.js';
+import { readInsightsPage } from '../insights/readInsights.js';
+import { poolWeekOf } from '../pool/week.js';
 import { RunwayDesk } from '../supply/runwayDesk.js';
 import { BranchReapDesk } from '../pr/branchReapDesk.js';
 import { EnvironmentDesk } from '../environments/environmentDesk.js';
@@ -472,6 +474,7 @@ function buildPool(
           digestIntervalMs: config.pool?.digestIntervalMs ?? 60 * 60 * 1000,
           worldScope: worldScope(config.integrations, { store, config, now, errors }),
           lessons: { ...lessonReading, refUrl: (ref) => connector.resolveRefUrl(ref) },
+          week: (at) => poolWeekOf(readInsightsPage(store, config, Date.parse(at), false)),
           errors,
         });
   return pool;
