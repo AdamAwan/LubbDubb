@@ -259,6 +259,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'profile.reject': { label: 'Kept the profile', blurb: 'The appraisal’s proposed profile was declined' },
   'priority.create': { label: 'Prioritised work', blurb: 'A goal or Feature was put first in the queue' },
   'priority.undo': { label: 'Dropped a priority', blurb: 'The queue went back to its natural order' },
+  'push.create': { label: 'Pushed one item through', blurb: 'One part or pull request was started over every cap' },
+  'push.undo': { label: 'Dropped a push', blurb: 'The item went back to waiting its turn' },
   'snooze.create': { label: 'Snoozed a goal', blurb: 'A goal and its asks were set aside for now' },
   'snooze.undo': { label: 'Woke a goal', blurb: 'A snoozed goal’s asks came back to Needs you' },
   'cooldown.waive': { label: 'Lifted a cooldown', blurb: 'A held move was let run before its cooldown was up' },

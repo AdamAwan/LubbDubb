@@ -1,3 +1,4 @@
+import { pushCovers } from '../dispatcher/push.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Store } from '../store/store.js';
@@ -203,14 +204,14 @@ export class ActionExecutor {
     const branchHeld =
       action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch, action.shelf?.id ?? null) : null;
     if (branchHeld) return branchHeld;
-    return this.headroomRefusal(liveCount);
+    return this.headroomRefusal(liveCount, action.pushed === true);
   }
 
-  private headroomRefusal(liveCount: number): AdmissionRefusal | null {
+  private headroomRefusal(liveCount: number, pushed: boolean): AdmissionRefusal | null {
     const { runtime } = this.deps;
     if (runtime.paused)
       return { outcome: 'deferred', detail: `Deferred: dispatch is paused; will retry when resumed.` };
-    if (liveCount >= runtime.cap)
+    if (liveCount >= runtime.cap && !pushed)
       return {
         outcome: 'deferred',
         detail: `Deferred: concurrency cap ${runtime.cap} reached; will retry next cycle.`,
@@ -269,6 +270,7 @@ export class ActionExecutor {
     if (action.jobId) store.jobs.markJobDispatched(action.jobId, taskId);
     if (action.type === 'dispatch_desk_agent' && action.botPrRiskRun)
       store.botPrRisks.claimRun(action.botPrRiskRun.id, taskId);
+    if (action.pushed === true && action.originRef) clearPushes(store, action.originRef);
     if (action.type !== 'dispatch_code_agent') return;
     if (action.partId) store.plans.markPartDispatched(action.partId, taskId, action.branch);
     const local = action.localValidation;
@@ -543,4 +545,10 @@ function safeJson(v: unknown): string {
   } catch {
     return String(v);
   }
+}
+
+/** One push, one start: the pushes covering work that just started are spent. → docs/spec/dispatch.md#pushing-one-item-through */
+function clearPushes(store: Store, origin: string): void {
+  for (const p of store.priority.listPushes())
+    if (pushCovers(p.origin, origin)) store.priority.setPush(p.origin, false);
 }

@@ -145,7 +145,9 @@ runtime change takes effect immediately.
 ### 4. Cap gate — `deferred`
 
 `live.count >= runtime.cap` → `Deferred: concurrency cap N reached; will retry next cycle.` The harness
-also advertises zero headroom while paused, so this is belt and braces.
+also advertises zero headroom while paused, so this is belt and braces. An action carrying `pushed: true`
+skips this gate, the operator's push over the cap ([dispatch](dispatch.md#pushing-one-item-through)), and
+starting one spends the pushes that cover its origin.
 
 ### 5. Spawn
 

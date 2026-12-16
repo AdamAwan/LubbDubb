@@ -150,7 +150,7 @@ it was closed, and the wake that made it. Every decision the executor makes for 
 ## The arbiter
 
 Each cycle `SupervisedDispatcher` hands the rule pipeline's own ranking the candidates that are
-picked or pass through, and nothing else: manual jobs first, then the priorities ranking
+picked, pushed or pass through, and nothing else: manual jobs first, then pushed items, then the priorities ranking
 ([priorities](priorities.md#applying-the-order)), then expedited goals, then the operator's overrides, then
 pipeline order, then the headroom cut. Free dispatches are added as
 candidates of rule `supervisor-run` right after the `plan-part` stage runs, so in pipeline order they
@@ -162,6 +162,15 @@ calls it after each stage and once before ranking.
 server sends the queue, so the cockpit can show what a supervisor has not yet chosen and for how
 long. `since` is the cycle time at which the menu board first offered the item; the board keeps it
 while the item stays on the goal's menu and forgets it when the item leaves or the harness restarts.
+
+### A pushed item
+
+A candidate the operator pushed ([dispatch](dispatch.md#pushing-one-item-through)) is still put on its
+goal's menu, so the supervisor sees it, but `MoveSort` admits it **without a pick** (a pick the supervisor made for the same move is still claimed and settled with it), and a review move
+is admitted without waiting on the goal's review decisions (it carries them where the round has
+them). The operator's instruction is above the supervisor's, and a push that waited on a pick would
+be the supervisor deciding whether to do what the operator just asked. The rank puts pushed work first
+after `manual-job`, above the priorities ranking.
 
 ## Pass-through
 

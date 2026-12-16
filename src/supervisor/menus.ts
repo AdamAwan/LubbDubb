@@ -53,7 +53,11 @@ function menuKey(goal: number, key: string | null): string {
 /** Up next with each goal's unpicked menu beside it. → docs/spec/moves.md#the-arbiter */
 export function withOffered(plan: UpcomingPlan | null, store: Store): UpcomingPlan | null {
   if (plan === null) return plan;
-  return { ...plan, offered: supervisorMenus(store).offered(store.supervisor.pendingPicks()) };
+  return {
+    ...plan,
+    offered: supervisorMenus(store).offered(store.supervisor.pendingPicks()),
+    pushed: store.priority.listPushes(),
+  };
 }
 
 const boards = new WeakMap<Store, SupervisorMenus>();

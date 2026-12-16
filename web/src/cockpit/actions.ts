@@ -234,6 +234,8 @@ export interface CockpitActions {
   setIssueWatched(issueNumber: number, watched: boolean): Promise<void>;
   setIssueState(issueNumber: number, state: string): Promise<void>;
   setGoalPriority(issueNumber: number, priority: boolean): Promise<void>;
+  /** Pushes one part or pull request through every cap, or drops the push. → docs/spec/dispatch.md#pushing-one-item-through */
+  setPush(origin: string, pushed: boolean): Promise<void>;
   /** Snoozes a goal until `until`, or until woken where null; `snoozed` false wakes it. → docs/spec/snooze.md */
   snoozeGoal(issueNumber: number, snoozed: boolean, until: string | null): Promise<void>;
   liftCooldown(issueNumber: number, origins: string[]): Promise<void>;

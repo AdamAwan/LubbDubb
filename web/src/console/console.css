@@ -2121,6 +2121,17 @@ a.cn-qbody {
 /* The way into a part's agent. It sits inside the dependency line, so it keeps
    that line's mono and says "control" by colour alone — a filled button here
    would outweigh the part's own title, which is what the row is for. */
+.cn-part .cn-push {
+  display: block;
+  color: var(--cn-accent);
+  font-weight: 600;
+}
+.cn-part .cn-push.is-on {
+  color: var(--cn-amber-ink);
+}
+.cn-part .cn-push:hover {
+  text-decoration: underline;
+}
 .cn-part .cn-openagent {
   color: var(--cn-accent);
 }

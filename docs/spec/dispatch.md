@@ -31,6 +31,7 @@ for a goal is sorted onto that goal's menu, and only what its supervisor picks i
 - **`issue-appraisal` and `issue-investigate` run before the stages that read `appraising` / `investigating`, and a writer adds the issue while its own deliberation is pending or in flight.** Moved below its readers, or written only on the proposing pulse, the hold silently lapses and two agents work one issue. → [§](#where-a-rules-body-lives) · `test/dispatchPipeline.test.ts`
 - **A desk or sweep that writes a table `buildDispatchInputs` reads must run above `decide`.** Those rows are read once, below the last sweep phase, on the stated promise that nothing between writes them. → [§](#assembling-the-context) · _no test_
 - **Every agent dispatch goes through the candidate list, and a held candidate is queued with its reason and never dispatched, whatever the headroom.** An inline `raw.push` of a `dispatch_*` action bypasses both the headroom cut and Up next — "nothing happened and nobody can say why". → [§](#rank-then-slice) · `test/upNext.test.ts`
+- **A pushed item is never held by a cap or a wait: not the headroom, the executor's concurrency cap, a cooldown, the part cap, sequencing, open questions or a missing supervisor pick, and a push is spent the moment its work starts.** A push that still waited on a cap would tell the operator the harness was too busy to do the one thing they asked for. → [§](#pushing-one-item-through) · `test/pushThrough.test.ts`
 - **Only executed dispatches count as attempts, and a spent attempt cap escalates once and then holds silently.** A deferred dispatch never ran, and re-escalating every pulse would flood the inbox. → [§](#the-re-dispatch-cooldown) · `test/dispatchCooldown.test.ts`
 - **A re-dispatch inherits only a `done` agent's conversation, at most once per transcript, on a new task and agent row.** Every other ending has an owner a re-attach would race, and reusing a row would migrate one attempt's spend onto another. → [§](#a-re-dispatch-inherits-the-last-agents-conversation) · `test/retryResume.test.ts`
 - **A concern on a branch whose agent is queued, starting or waiting is held — no note, no dispatch.** Injecting into a waiting agent flips it to running and derails the human escalation it is waiting on. → [§](#one-agent-per-branch) · `test/ruleDispatcher.test.ts`
@@ -808,17 +809,52 @@ no candidate at all, which is exactly when the flag must still be there — so i
 `POST /api/issues/:number/priority` and by nothing else, and it is a boolean on the goal page rather
 than a queue arrangement that decays.
 
+### Pushing one item through
+
+A flag says _this goal first_ and still waits its turn at every cap. The operator also needs to say
+_get on with this one thing now_: one part, or one pull request's next piece of work (address the
+comment, fix the build), so it can land and come off their list. That is a **push**.
+
+It is stored in `pushed_items` keyed on what it names, reaches the dispatcher as
+`DispatchContext.pushes`, and is matched by `pushCovers` (`src/dispatcher/push.ts`): a push covers the
+origin it names, and a `pr:<n>` push covers every `pr:<n>:…` origin, because which concern a pull
+request raises next (`pr:<n>:comments`, `pr:<n>:ci`) is not the operator's question. A part with no pull
+request yet is pushed as `issue:<n>:part:<slug>`.
+
+**A push lifts every cap and every wait.** A pushed candidate's `cooldown`, `capped`, `sequenced` or
+`questions` hold is lifted (`PUSH_LIFTS`, `src/dispatcher/admission.ts`); it ranks first after
+`manual-job`; it is dispatched even when headroom is spent; its action carries `pushed: true`, so the
+executor skips `maxConcurrentAgents` for it; and the supervised gate admits it without a supervisor
+pick and without waiting on the goal's review decisions ([moves](moves.md#a-pushed-item)). The operator
+asked, and being told _no, too much else is running_ is the answer they pushed to avoid.
+
+**It does not lift what is not a cap.** An unapproved plan is the operator's own unanswered question;
+a superseded candidate gives way to another move asking about the same issue; a paused dispatch is the
+operator's own stop; a busy branch would put two agents in one worktree; a usage limit is the
+account's. Those stay, and the part's line says which one is in the way
+([cockpit](cockpit.md#pushing-a-part-through)). A spent cooldown attempt cap drops the candidate
+altogether, so a push on it finds nothing to start and says so.
+
+**One push, one start.** A push starts one piece of work over the cap per pulse (`pushStarts`): a
+second origin it covers waits for headroom like anything else. The executor spends the push the moment
+the work it covers starts (`clearPushes` in `src/executor/actionExecutor.ts`), so a start that ends
+quickly is not started again, and work already running when the push was made does not spend it. A
+start that fails leaves the push in place to try again. Each pulse, `reconcileArrangements`
+(`src/dispatcher/arrangements.ts`) drops a push that covered nothing tracked for
+`upNextOverrideTtlMs`. A push never has to be remembered and cleared, unlike the flag.
+
 ## `QueueItem`
 
 ```ts
-{ origin, rule, title, kind, branch, status: 'dispatching' | HeldReason, reason, expedited? }
+{ origin, rule, title, kind, branch, status: 'dispatching' | HeldReason, reason, expedited?, pushed? }
 ```
 
 `status` is `dispatching` or one of the held reasons in [Admission](#admission) — `waiting`,
 `cooldown`, `capped`, `unapproved`, `superseded`, `sequenced`, `questions`. `rule` is always the rule that **proposed** the
 candidate; what held it is the status. `expedited` is present only on a row whose goal the operator marked a
 priority ([above](#marking-a-goal-a-priority)) — the ordering's own explanation, shipped as a fact so
-the cockpit does not re-derive it.
+the cockpit does not re-derive it. `pushed` is present only on a row a push covers
+([above](#pushing-one-item-through)).
 
 `Harness` caches the last plan as `harness.upcoming` (`{cycleId, at, items}`), and
 `buildStateSnapshot` ships it as `upcoming`. It is a **per-pulse projection recomputed from the world

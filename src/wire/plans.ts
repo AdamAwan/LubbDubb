@@ -7,6 +7,7 @@ import type {
   PlanAmendmentAuthor,
   PlanPart,
   PlanRevision,
+  PushedItem,
   ValidationCheck,
   ValidationResource,
 } from '../types.js';
@@ -87,4 +88,6 @@ export interface UpcomingPlan {
   items: QueueItem[];
   /** Each goal's menu items no pick has chosen. → docs/spec/moves.md#the-arbiter */
   offered?: OfferedMove[];
+  /** What the operator pushed through and has not started yet. → docs/spec/dispatch.md#pushing-one-item-through */
+  pushed?: PushedItem[];
 }

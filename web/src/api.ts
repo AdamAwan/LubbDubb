@@ -440,6 +440,8 @@ export const api = {
     return post<{ ok: true }>(`${base}/reset`);
   },
   reorderUpNext: (origins: string[]) => post<{ ok: true }>('/api/upnext/order', { origins }),
+  setPush: (origin: string, pushed: boolean) =>
+    post<{ ok: true; pushed: boolean }>('/api/upnext/push', { origin, pushed }),
   setUpNextProfile: (origin: string, profile: string | null) =>
     post<{ ok: true }>('/api/upnext/profile', { origin, profile: profile ?? '' }),
   launchJob: (job: {

@@ -106,6 +106,8 @@ export interface DispatchContext {
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];
+  /** Items the operator pushed through. → docs/spec/dispatch.md#pushing-one-item-through */
+  pushes?: string[];
   /** The current priorities ranking's entries. → docs/spec/priorities.md#applying-the-order */
   priorityRanking?: RankingEntry[];
   goalPauses?: GoalPause[];
@@ -137,6 +139,8 @@ export interface QueueItem {
   status: QueueStatus;
   reason: string;
   expedited?: boolean;
+  /** The operator pushed this item through. → docs/spec/dispatch.md#pushing-one-item-through */
+  pushed?: boolean;
   profile?: string | null;
   profileSource?: ProfileSource;
   override?: string;

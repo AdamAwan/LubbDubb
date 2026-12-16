@@ -52,7 +52,7 @@ is about.
 | `routes/humanTasks.ts`                                      | Work only a person can do: filing one, and the ways it settles                                                                                                                                                        |
 | `routes/issues.ts`                                          | One goal's verbs: watch, state, profile, parent and area path, priority, conclusion, instructions, delivered, the environment gate, shortfall, appraisal, investigation, bug, dismiss-run, snooze, and its older runs |
 | `routes/upstreamFiling.ts`                                  | `/api/issues/filing-target` and `POST /api/issues` — filing an issue on the LubbDubb project's own tracker                                                                                                            |
-| `routes/jobs.ts`                                            | `/api/jobs`, `/api/jobs/:id/cancel`, `/api/upnext/order`, `/api/upnext/profile`                                                                                                                                       |
+| `routes/jobs.ts`                                            | `/api/jobs`, `/api/jobs/:id/cancel`, `/api/upnext/order`, `/api/upnext/push`, `/api/upnext/profile`                                                                                                                   |
 | `routes/plans.ts`                                           | Plan history, replan, acceptance ticks, part model pins, regrouping, restarting a part                                                                                                                                |
 | `routes/validation.ts`                                      | One validation check's current reading — result, defer, waive, reset, pass, handover ([validation](validation.md))                                                                                                    |
 | `routes/schedules.ts`                                       | Recurring briefs: write, edit, run now, delete                                                                                                                                                                        |
@@ -1791,6 +1791,14 @@ duplicate. Replaces the whole override set (ranked `0..n-1`), broadcasts `world:
 cycle so the new order takes effect immediately. It only re-orders — it never un-holds a held item,
 and `manual-job` items stay first regardless — so this is safe to run inline. Returns `{ ok: true }`.
 
+### `POST /api/upnext/push`
+
+Push one item through, or drop the push. Body `{origin: string, pushed: boolean}`: `origin` is a
+dispatch origin, or `pr:<n>` for whatever that pull request needs next. Pushed work starts over every
+cap ([dispatch](dispatch.md#pushing-one-item-through)), and the push clears once it starts. **400** when
+`origin` is empty or `pushed` is not a boolean. Broadcasts `world:changed` and runs a cycle inline, so
+the push takes effect at once. Returns `{ok: true, pushed}`.
+
 ### `POST /api/upnext/profile`
 
 Price one queued row. Body `{origin: string, profile?: string}` — which `agentModels`
@@ -2423,7 +2431,9 @@ Four properties hold it together:
   proposed watch check exactly as the window pass does
   ([post-merge](post-merge.md#the-operator-accepts-the-set)), and `prOnYouReasons` and `sameItem`
   (`src/listen/`), so the Needs you page and the listener read one table of why a pull request is on
-  the operator ([needs-you](needs-you.md#pull-requests)).
+  the operator ([needs-you](needs-you.md#pull-requests)), and `pushCovers` (`src/dispatcher/push.ts`),
+  so a pushed part's line names the same work the dispatcher starts
+  ([dispatch](dispatch.md#pushing-one-item-through)).
 - **Domain types are reused, never re-declared.** A wire type either _is_ the server's type or
   `extends` it. A widened copy loses the check exactly where the cockpit compares against a literal;
   a re-declared one silently narrows when a member is added server-side.
