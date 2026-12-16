@@ -603,6 +603,7 @@ test('a held part quotes the reconciler’s own reason rather than inventing one
       group: 'held',
       agentId: null,
       agentLive: false,
+      stall: { says: 'Blocked', detail: 'waits on staging credentials', since: null },
     },
   ];
 

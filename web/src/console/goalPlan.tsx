@@ -11,6 +11,8 @@ import { closedPrRow, prRow } from './prRow.js';
 import { NeedsBand } from './NeedsBand.js';
 import { AgentOnIt } from '../components/AgentOnIt.js';
 import { BareButton } from '../components/button.js';
+import { relTime } from '../components/util.js';
+import type { PartStall } from '../view/partStall.js';
 
 // → docs/spec/cockpit.md
 
@@ -172,6 +174,7 @@ function PlanBoard({
               group={p.group}
               agentId={p.agentId}
               agentLive={p.agentLive}
+              stall={p.stall}
               pr={p.part.prNumber === null ? null : (prs.get(p.part.prNumber) ?? null)}
               prRail={prRail}
               view={view}
@@ -219,25 +222,19 @@ function PlanBoard({
   );
 }
 
-function Part({
-  part,
-  group,
-  agentId,
-  agentLive,
-  pr,
-  prRail,
-  view,
-  actions,
-}: {
+interface PartProps {
   part: PlanPart;
   group: PartGroup | 'retired';
   agentId: string | null;
   agentLive: boolean;
+  stall?: PartStall | null;
   pr: PartPr | null;
   prRail: readonly PanelRowModel[];
   view: CockpitView;
   actions: CockpitActions;
-}): JSX.Element {
+}
+
+function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, actions }: PartProps): JSX.Element {
   /* A part is a pull request, and the pull request's own page is where everything
      about it is — the threads, the checks, and the description an operator writes.
      So the card is a way *there* rather than a way to a panel of its own: the board
@@ -278,7 +275,7 @@ function Part({
           {part.seq} · {part.title}
         </b>
       )}
-      {group === 'held' && part.blockedReason !== null && <p className="cn-why">{part.blockedReason}</p>}
+      {stall != null && <PartStallLine stall={stall} held={group === 'held'} now={view.now} />}
       {part.scope !== '' && <p>{part.scope}</p>}
       {pr !== null && <PartPrRow pr={pr} rail={prRail} view={view} actions={actions} />}
       {/* The description's standing, said on the part it belongs to: the board is
@@ -310,6 +307,16 @@ function Part({
         )}
       </span>
     </div>
+  );
+}
+
+function PartStallLine({ stall, held, now }: { stall: PartStall; held: boolean; now: number }): JSX.Element {
+  return (
+    <p className={held ? 'cn-why' : 'cn-why is-stalled'}>
+      {stall.says}
+      {stall.since !== null && <small>{` · ${relTime(stall.since, now)}`}</small>}
+      {stall.detail !== null && <small className="cn-why-detail">{stall.detail}</small>}
+    </p>
   );
 }
 

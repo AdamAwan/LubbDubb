@@ -28,6 +28,7 @@ import type {
 } from '../types.js';
 import type { PartGroup } from '../types.js';
 import { PART_GROUP } from './partGroups.js';
+import { partStall, stallIndex, type PartStall } from './partStall.js';
 import type { NeedKind, NeedRow } from './needsYou.js';
 import { orphanOf } from './orphanGoal.js';
 import { isProposed } from './watchChecks.js';
@@ -52,6 +53,8 @@ export interface GoalPartView {
   group: PartGroup;
   agentId: string | null;
   agentLive: boolean;
+  /** Why it is not moving; null while it is. → docs/spec/cockpit.md#what-a-part-is-waiting-on */
+  stall: PartStall | null;
 }
 
 interface GoalAgentView {
@@ -148,7 +151,7 @@ export function buildGoalPage(
   const staffing = goalStaffing(state, ref, history);
   const plan = (state.plans ?? []).find((p) => p.originRef === ref) ?? null;
   const planParts = (state.planParts ?? []).filter((p) => plan !== null && p.planId === plan.id);
-  const parts = goalParts(ref, planParts, staffing);
+  const parts = goalParts(state, ref, plan, planParts, staffing);
   const retiredParts = planParts.filter((p) => p.status === 'retired').sort((a, b) => a.seq - b.seq);
 
   const partPrs = new Set(
@@ -206,10 +209,13 @@ function goalStaffing(state: AppState, ref: string, history: GoalAgentsPayload |
 }
 
 function goalParts(
+  state: AppState,
   ref: string,
+  plan: PlanView | null,
   planParts: readonly PlanPart[],
   { goalAgents, originOf }: GoalStaffing,
 ): GoalPartView[] {
+  const index = stallIndex(state);
   return planParts
     .flatMap<GoalPartView>((part) => {
       const group = PART_GROUP[part.status];
@@ -217,7 +223,9 @@ function goalParts(
       const origins = new Set([`${ref}:part:${part.slug}`, ...(part.prNumber === null ? [] : [`pr:${part.prNumber}`])]);
       const on = goalAgents.filter((a) => origins.has(originOf(a) ?? ''));
       const agent = on.find((a) => a.endedAt === null) ?? on[0];
-      return [{ part, group, agentId: agent?.id ?? null, agentLive: agent !== undefined && agent.endedAt === null }];
+      const agentLive = agent !== undefined && agent.endedAt === null;
+      const stall = partStall(state, index, plan, part, agentLive, planParts, origins);
+      return [{ part, group, agentId: agent?.id ?? null, agentLive, stall }];
     })
     .sort((a, b) => a.part.seq - b.part.seq);
 }
