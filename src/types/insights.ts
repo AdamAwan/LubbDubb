@@ -442,6 +442,10 @@ export interface InsightsPage {
   prototype: PrototypePays;
   trends: Trends;
   reviewSplit: ReviewSplit;
+  /** What went wrong this week, by fault code. → docs/spec/insights.md#what-keeps-going-wrong */
+  faults: FaultCount[];
+  /** Which features a person reached for this week. → docs/spec/insights.md#what-are-people-using */
+  usage: FeatureUse[];
   fine: FineCheck[];
   /** Before-and-after checks still open, and those that held, for a week after they closed. */
   beforeAfter: BeforeAfterLine[];
@@ -523,4 +527,113 @@ export interface FindingTrip {
   owner: number | null;
   trippedAt: string;
   clearedAt: string | null;
+}
+
+/** One fault code's count over the window. The example is this fleet's own message and never leaves it. */
+export interface FaultCount {
+  code: string;
+  label: string;
+  times: number;
+  lastAt: string;
+  example: string;
+}
+
+/** A usage subject: one feature, every verb a person did to it summed. */
+export interface FeatureUse {
+  subject: string;
+  label: string;
+  uses: number;
+  lastAt: string | null;
+}
+
+/** A figure each fleet has one of, set side by side: the middle one, the spread and yours. */
+export interface PoolSpread {
+  median: number | null;
+  low: number | null;
+  high: number | null;
+  /** Fleets that had a figure. */
+  fleets: number;
+  you: number | null;
+}
+
+/** A count summed across the pool, out of a count summed the same way, with yours. */
+export interface PoolShare {
+  part: number;
+  whole: number;
+  fleets: number;
+  you: { part: number; whole: number } | null;
+}
+
+interface PoolVitals {
+  askWaitMs: PoolSpread;
+  mergedClean: PoolShare;
+  agentMsPerShippedGoal: PoolSpread;
+  costPerShippedGoalUsd: PoolSpread;
+  shippedChecked: PoolShare;
+  /** Fleets whose allowance runs out before its reset, of those with a reading. */
+  runsOut: PoolShare;
+}
+
+export interface PoolFaultRow {
+  code: string;
+  label: string;
+  times: number;
+  fleets: number;
+  you: number;
+}
+
+export interface PoolFeatureRow {
+  subject: string;
+  label: string;
+  uses: number;
+  fleets: number;
+  you: number;
+}
+
+export interface PoolAskRow {
+  key: string;
+  label: string;
+  settled: number;
+  suggested: number;
+  taken: number;
+  wait: PoolSpread;
+  you: { settled: number; suggested: number; taken: number } | null;
+}
+
+export interface PoolSupervisorRow {
+  level: SupervisorLevel;
+  fleets: number;
+  wakes: number;
+  acted: number;
+  costUsd: number;
+  idleCostUsd: number;
+  you: { wakes: number; acted: number; costUsd: number; idleCostUsd: number } | null;
+}
+
+export interface PoolSpendRow {
+  phase: string;
+  label: string;
+  costUsd: number;
+  runs: number;
+  you: number | null;
+}
+
+/** Insights answered from every fleet in the pool. → docs/spec/insights.md#across-the-pool */
+export interface PoolInsights {
+  fleetId: string;
+  /** Fleets counted: this one and every mirrored fleet not stale, ahead or behind. */
+  fleets: number;
+  projects: number;
+  /** Listed and not counted: on an older schema, a newer one, or silent for a week. */
+  behind: number;
+  ahead: number;
+  stale: number;
+  vitals: PoolVitals;
+  faults: PoolFaultRow[];
+  features: PoolFeatureRow[];
+  asks: PoolAskRow[];
+  supervisors: PoolSupervisorRow[];
+  spend: PoolSpendRow[];
+  /** Runs that reported no usage, summed: what the spend leaves out. */
+  unmeasured: number;
 }

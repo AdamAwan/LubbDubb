@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS pool_digest_rows (
   fleet_id TEXT NOT NULL,
   project  TEXT NOT NULL,
   day      TEXT NOT NULL,            -- a UTC day, YYYY-MM-DD. Never local midnight.
-  section  TEXT NOT NULL,            -- phase | cause | check | unaccounted | unmeasured | usage | throughput | choice | rule | version
+  section  TEXT NOT NULL,            -- phase | cause | check | unaccounted | unmeasured | usage | throughput | choice | rule | version | fault
   key      TEXT NOT NULL,            -- the section's own key; empty for the two totals
   count    INTEGER NOT NULL,         -- runs, or accounts, or dispatches — the section says which
   cost_usd REAL,                     -- null where a window measured nothing; never 0.00 for it
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS pool_fleets (
   project       TEXT,
   digest_at     TEXT,                -- publishedAt of its digest document, or null
   ahead         INTEGER NOT NULL,    -- 1 when it wrote a schema version this build skips
+  behind        INTEGER NOT NULL DEFAULT 0, -- 1 when it wrote an older schema version: listed, never counted
   seen_at       TEXT NOT NULL
 );
 
@@ -82,6 +83,18 @@ CREATE TABLE IF NOT EXISTS pool_lessons (
   after_misses        INTEGER,         -- null until 30 days after the merge
   after_returns       INTEGER,
   PRIMARY KEY (fleet_id, pr_url)
+);
+
+-- Everybody else's Insights week, from the digest's week section: the figures a
+-- day's count cannot rebuild (medians, per-level supervisor cost). One row per
+-- fleet, replaced and expired with its digest rows. The body is rebuilt field by
+-- field on parse, so it holds counts, closed keys and durations and nothing else.
+-- → docs/spec/pool.md#the-week
+CREATE TABLE IF NOT EXISTS pool_weeks (
+  fleet_id  TEXT PRIMARY KEY,
+  project   TEXT NOT NULL,
+  week_to   TEXT NOT NULL,           -- the end of the seven days it was counted over
+  body      TEXT NOT NULL            -- a PoolWeek, as JSON
 );
 
 CREATE INDEX IF NOT EXISTS idx_pool_digest_project ON pool_digest_rows(project, day);

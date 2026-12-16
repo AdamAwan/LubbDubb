@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isThroughputMeasure } from '../insights/throughputMeasures.js';
 import { CAUSES_BY_KIND } from '../remedies/remedies.js';
 import { LESSON_FIXES } from '../lessons/fixes.js';
+import { isAskSortKey } from '../insights/askRecords.js';
 import type {
   LessonPeriod,
   PoolClockDocument,
@@ -9,12 +10,16 @@ import type {
   PoolDigestDocument,
   PoolDocument,
   PoolLessonRow,
+  PoolWeek,
+  PoolWeekAsk,
+  PoolWeekSupervisor,
   RemedyKind,
+  SupervisorLevel,
 } from '../types.js';
 
 // → docs/spec/pool.md
 
-export const POOL_SCHEMA_VERSION = 1;
+export const POOL_SCHEMA_VERSION = 2;
 
 export const POOL_CLOCK_KINDS: readonly PoolClockKind[] = ['digest'];
 
@@ -22,16 +27,6 @@ export const POOL_STALE_DAYS = 7;
 
 export function poolStaleBefore(now: string): string {
   return new Date(new Date(now).getTime() - POOL_STALE_DAYS * 24 * 60 * 60 * 1000).toISOString();
-}
-
-const POOL_RETIRED_CLOCK_KINDS: readonly string[] = ['claims'];
-
-export function poolRetiredPaths(fleetId: string): string[] {
-  return POOL_RETIRED_CLOCK_KINDS.flatMap((kind) => [`fleets/${fleetId}/${kind}.json`, `fleets/${fleetId}/${kind}.md`]);
-}
-
-export function poolRetiredDirs(fleetId: string): string[] {
-  return [`fleets/${fleetId}/packs`];
 }
 
 export function serialisePoolDocument(document: PoolDocument): string {
@@ -45,10 +40,19 @@ export function poolContentHash(document: PoolDocument): string {
     .digest('hex');
 }
 
+interface PoolVersionSkip {
+  ok: false;
+  version: number;
+  fleetId: string | null;
+  project: string | null;
+}
+
 type PoolParse =
   | { ok: true; document: PoolClockDocument }
-  | { ok: false; reason: 'ahead'; version: number; fleetId: string | null }
-  | { ok: false; reason: 'malformed' | 'mismatched-fleet'; detail: string };
+  | (PoolVersionSkip & { reason: 'ahead' })
+  | (PoolVersionSkip & { reason: 'behind' })
+  | { ok: false; reason: 'malformed'; detail: string }
+  | { ok: false; reason: 'mismatched-fleet'; detail: string };
 
 export function parsePoolDocument(text: string, expectFleetId?: string): PoolParse {
   let parsed: unknown;
@@ -64,7 +68,8 @@ export function parsePoolDocument(text: string, expectFleetId?: string): PoolPar
   const version = typeof raw.pool === 'number' ? raw.pool : null;
   if (version === null) return { ok: false, reason: 'malformed', detail: 'no "pool" schema version on the envelope' };
   const fleetId = typeof raw.fleetId === 'string' ? raw.fleetId : null;
-  if (version > POOL_SCHEMA_VERSION) return { ok: false, reason: 'ahead', version, fleetId };
+  const skip = versionSkip(raw, version, fleetId);
+  if (skip !== null) return skip;
   const kind = raw.kind;
   if (kind !== 'digest') {
     return { ok: false, reason: 'malformed', detail: `unknown document kind ${JSON.stringify(kind)}` };
@@ -78,6 +83,15 @@ export function parsePoolDocument(text: string, expectFleetId?: string): PoolPar
     };
   }
   return readDigest(raw);
+}
+
+/** A document on another schema than this build's: listed, never read. A version inside the body would let one early adopter empty the pool. */
+function versionSkip(raw: Record<string, unknown>, version: number, fleetId: string | null): PoolParse | null {
+  if (version === POOL_SCHEMA_VERSION) return null;
+  const project = typeof raw.project === 'string' && raw.project !== '' ? raw.project : null;
+  return version > POOL_SCHEMA_VERSION
+    ? { ok: false, reason: 'ahead', version, fleetId, project }
+    : { ok: false, reason: 'behind', version, fleetId, project };
 }
 
 function readDigest(raw: Record<string, unknown>): PoolParse {
@@ -108,8 +122,75 @@ function readDigest(raw: Record<string, unknown>): PoolParse {
     byRule: readRows(raw.byRule),
     byVersion: readRows(raw.byVersion),
     lessons: readLessons(raw.lessons),
+    week: readPoolWeek(raw.week),
   };
   return { ok: true, document };
+}
+
+const SUPERVISOR_LEVELS: readonly SupervisorLevel[] = ['goal', 'feature', 'module', 'fleet'];
+
+/* Rebuilt field by field, like a lesson: an ask kind this build does not know, or a
+   level it has no word for, is dropped rather than mirrored under a name nothing
+   can label. → docs/spec/pool.md#the-week */
+export function readPoolWeek(raw: unknown): PoolWeek | null {
+  if (!isRecord(raw) || !isRecord(raw.vitals)) return null;
+  const to = readTimestamp(raw.to);
+  if (to === null) return null;
+  const v = raw.vitals;
+  return {
+    to,
+    vitals: {
+      askWaitMs: durationOf(v.askWaitMs),
+      asksSettled: countOf(v.asksSettled),
+      merged: countOf(v.merged),
+      mergedClean: countOf(v.mergedClean),
+      agentMsPerShippedGoal: durationOf(v.agentMsPerShippedGoal),
+      costPerShippedGoalUsd: usdOf(v.costPerShippedGoalUsd),
+      due: countOf(v.due),
+      checked: countOf(v.checked),
+      runsOutBeforeReset: typeof v.runsOutBeforeReset === 'boolean' ? v.runsOutBeforeReset : null,
+    },
+    asks: (Array.isArray(raw.asks) ? raw.asks : []).filter(isRecord).flatMap((a): PoolWeekAsk[] =>
+      typeof a.key === 'string' && isAskSortKey(a.key)
+        ? [
+            {
+              key: a.key,
+              settled: countOf(a.settled),
+              suggested: countOf(a.suggested),
+              taken: countOf(a.taken),
+              medianMs: durationOf(a.medianMs),
+              slowMs: durationOf(a.slowMs),
+              open: countOf(a.open),
+            },
+          ]
+        : [],
+    ),
+    supervisors: (Array.isArray(raw.supervisors) ? raw.supervisors : [])
+      .filter(isRecord)
+      .flatMap((s): PoolWeekSupervisor[] => {
+        const level = SUPERVISOR_LEVELS.find((l) => l === s.level);
+        return level === undefined
+          ? []
+          : [
+              {
+                level,
+                supervisors: countOf(s.supervisors),
+                wakes: countOf(s.wakes),
+                acted: countOf(s.acted),
+                costUsd: usdOf(s.costUsd) ?? 0,
+                idleCostUsd: usdOf(s.idleCostUsd) ?? 0,
+              },
+            ];
+      }),
+  };
+}
+
+function durationOf(raw: unknown): number | null {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
+}
+
+function usdOf(raw: unknown): number | null {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.round(raw * 100) / 100 : null;
 }
 
 /* Another fleet's claim about what may be summed, checked against this build's own

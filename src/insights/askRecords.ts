@@ -192,6 +192,18 @@ function markSort(mark: string): AskSort {
     : { key: `supervisor:${mark}`, label };
 }
 
+/** Whether a key names a kind of ask this build sorts asks into: the pool's word for one. */
+export function isAskSortKey(key: string): boolean {
+  return askSortLabel(key) !== null;
+}
+
+export function askSortLabel(key: string): string | null {
+  if (key === 'other') return 'Other';
+  if (key === 'supervisor') return 'Other supervisor ask';
+  if (key.startsWith('supervisor:')) return MARK_LABEL[key.slice('supervisor:'.length)] ?? null;
+  return Object.hasOwn(CARDS, key) ? CARDS[key as keyof typeof CARDS].label : null;
+}
+
 function wordCount(...parts: (string | null | undefined)[]): number {
   return parts.reduce((n, p) => n + (p?.split(/\s+/).filter(Boolean).length ?? 0), 0);
 }

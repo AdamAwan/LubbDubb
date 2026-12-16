@@ -39,7 +39,11 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
   registerFleetLook(app, system);
   app.get(
     '/api/insights',
-    async () => ({ page: readInsightsPage(system.store, system.config, Date.now()) }) satisfies InsightsPagePayload,
+    async () =>
+      ({
+        page: readInsightsPage(system.store, system.config, Date.now()),
+        pool: system.pool?.insights() ?? null,
+      }) satisfies InsightsPagePayload,
   );
 
   app.post(

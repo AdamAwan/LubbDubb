@@ -352,15 +352,23 @@ test('a hand-edited fold list drops a section that does not exist', () => {
 test('an old Insights link lands on the one page and writes none of its old parameters', () => {
   for (const search of [
     '?tab=insights&view=causes',
-    '?tab=insights&scope=pool&view=trend&step=pr-review-comment',
+    '?tab=insights&view=trend&step=pr-review-comment',
     '?tab=insights&win=24h',
-    '?tab=insights&scope=pool&project=acme-api',
+    '?tab=insights&project=acme-api',
     '?tab=insights&view=pool',
+    '?tab=insights&scope=project',
   ]) {
     const place = readPlace(search);
     assert.equal(place.tab, 'insights', search);
     assert.equal(placeQuery(place), '?tab=insights', search);
   }
+});
+
+test('Insights read across the pool is a place, kept in the address and dropped back to this fleet by default', () => {
+  const pool = readPlace('?tab=insights&scope=pool&step=pr-review-comment');
+  assert.equal(pool.insightsScope, 'pool');
+  assert.equal(placeQuery(pool), '?tab=insights&scope=pool');
+  assert.equal(readPlace('?tab=insights').insightsScope, 'fleet');
 });
 
 test('the Tickets layout survives a move to Insights', () => {

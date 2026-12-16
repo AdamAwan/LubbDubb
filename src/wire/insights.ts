@@ -3,6 +3,7 @@ import type {
   AssessedBotPr,
   FindingActed,
   InsightsPage,
+  PoolInsights,
   BotPrRiskStanding,
   BotPrsReading,
   PoolFleetReading,
@@ -31,6 +32,8 @@ export interface PoolStatePayload {
 
 export interface InsightsPagePayload {
   page: InsightsPage;
+  /** The same questions answered from every fleet in the pool; null where this fleet is in none, or has not yet published. */
+  pool: PoolInsights | null;
 }
 
 export interface FindingActedPayload {

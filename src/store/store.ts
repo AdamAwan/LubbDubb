@@ -12,7 +12,7 @@ import {
   tableExists,
   type RetiredShape,
 } from './migrate.js';
-import { POOL_RETIRED_TABLES, PoolStore } from './pool.js';
+import { POOL_COLUMNS, POOL_RETIRED_TABLES, PoolStore } from './pool.js';
 import { backfillTaskDispatchKind, TaskStore, TASK_REBUILDS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
@@ -210,6 +210,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     SUPERVISOR_COLUMNS,
     MODULE_SUPERVISOR_COLUMNS,
     FEATURE_SUPERVISOR_COLUMNS,
+    POOL_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }

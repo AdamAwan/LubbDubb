@@ -33,6 +33,7 @@ function digestDoc(over: Partial<PoolDigestDocument> = {}): PoolDigestDocument {
     byRule: [],
     byVersion: [],
     lessons: [],
+    week: null,
     ...over,
   };
 }

@@ -1,4 +1,6 @@
-import { poolStaleBefore } from '../pool/document.js';
+import { poolStaleBefore, readPoolWeek } from '../pool/document.js';
+import { isFaultCode } from '../insights/faultCodes.js';
+import type { ColumnMigrations } from './migrate.js';
 import type {
   LessonFix,
   PoolDigestDocument,
@@ -7,6 +9,7 @@ import type {
   PoolFleetReading,
   PoolLessonRow,
   PoolPublication,
+  PoolWeek,
   RemedyCause,
   RemedyKind,
 } from '../types.js';
@@ -15,6 +18,10 @@ import type { StoreContext } from './context.js';
 // → docs/spec/store.md
 
 export const POOL_RETIRED_TABLES: readonly string[] = ['pool_claims'];
+
+export const POOL_COLUMNS: ColumnMigrations = {
+  pool_fleets: { behind: 'INTEGER NOT NULL DEFAULT 0' },
+};
 
 export class PoolStore {
   constructor(private readonly ctx: StoreContext) {}
@@ -54,33 +61,59 @@ export class PoolStore {
           row.after?.returns ?? null,
         );
       }
+      this.ctx.prep(`DELETE FROM pool_weeks WHERE fleet_id=?`).run(fleetId);
+      if (document.week !== null) {
+        this.ctx
+          .prep(`INSERT INTO pool_weeks (fleet_id, project, week_to, body) VALUES (?, ?, ?, ?)`)
+          .run(fleetId, project, document.week.to, JSON.stringify(document.week));
+      }
     });
     write();
+  }
+
+  /** Everything mirrored of one fleet, as for a fleet whose document this build does not count. */
+  dropFleetDigest(fleetId: string): void {
+    const write = this.ctx.db.transaction(() => {
+      for (const table of ['pool_digest_rows', 'pool_lessons', 'pool_weeks']) {
+        this.ctx.prep(`DELETE FROM ${table} WHERE fleet_id=?`).run(fleetId);
+      }
+    });
+    write();
+  }
+
+  listPoolWeeks(): PoolWeekMirrorRow[] {
+    const rows = this.ctx.prep(`SELECT * FROM pool_weeks ORDER BY fleet_id ASC`).all() as WeekRow[];
+    return rows.flatMap((r) => {
+      const week = readPoolWeek(JSON.parse(r.body) as unknown);
+      return week === null ? [] : [{ fleetId: r.fleet_id, project: r.project, week }];
+    });
   }
 
   recordFleetReading(reading: Omit<PoolFleetReading, 'seenAt' | 'stale'>): void {
     this.ctx
       .prep(
-        `INSERT INTO pool_fleets (fleet_id, project, digest_at, ahead, seen_at)
-         VALUES (@fleetId, @project, @digestAt, @ahead, @seenAt)
+        `INSERT INTO pool_fleets (fleet_id, project, digest_at, ahead, behind, seen_at)
+         VALUES (@fleetId, @project, @digestAt, @ahead, @behind, @seenAt)
          ON CONFLICT(fleet_id) DO UPDATE SET
            project = excluded.project,
            digest_at = COALESCE(excluded.digest_at, pool_fleets.digest_at),
            ahead = excluded.ahead,
+           behind = excluded.behind,
            seen_at = excluded.seen_at`,
       )
-      .run({ ...reading, ahead: reading.ahead ? 1 : 0, seenAt: this.ctx.now() });
+      .run({ ...reading, ahead: reading.ahead ? 1 : 0, behind: reading.behind ? 1 : 0, seenAt: this.ctx.now() });
   }
 
   recordOwnFleetReading(fleetId: string, project: string | null): void {
     this.ctx
       .prep(
-        `INSERT INTO pool_fleets (fleet_id, project, digest_at, ahead, seen_at)
-         VALUES (@fleetId, @project, NULL, 0, @seenAt)
+        `INSERT INTO pool_fleets (fleet_id, project, digest_at, ahead, behind, seen_at)
+         VALUES (@fleetId, @project, NULL, 0, 0, @seenAt)
          ON CONFLICT(fleet_id) DO UPDATE SET
            project = excluded.project,
            digest_at = NULL,
            ahead = 0,
+           behind = 0,
            seen_at = excluded.seen_at`,
       )
       .run({ fleetId, project, seenAt: this.ctx.now() });
@@ -94,6 +127,7 @@ export class PoolStore {
       project: r.project,
       digestAt: r.digest_at,
       ahead: r.ahead === 1,
+      behind: r.behind === 1,
       seenAt: r.seen_at,
       stale: (r.digest_at ?? r.seen_at) < before,
     }));
@@ -106,16 +140,12 @@ export class PoolStore {
         `SELECT f.fleet_id AS fleet_id FROM pool_fleets f
           WHERE f.digest_at IS NOT NULL AND f.digest_at < ?
             AND (EXISTS (SELECT 1 FROM pool_digest_rows r WHERE r.fleet_id = f.fleet_id)
-              OR EXISTS (SELECT 1 FROM pool_lessons l WHERE l.fleet_id = f.fleet_id))`,
+              OR EXISTS (SELECT 1 FROM pool_lessons l WHERE l.fleet_id = f.fleet_id)
+              OR EXISTS (SELECT 1 FROM pool_weeks w WHERE w.fleet_id = f.fleet_id))`,
       )
       .all(before) as { fleet_id: string }[];
     const write = this.ctx.db.transaction(() => {
-      const drop = this.ctx.prep(`DELETE FROM pool_digest_rows WHERE fleet_id=?`);
-      const dropLessons = this.ctx.prep(`DELETE FROM pool_lessons WHERE fleet_id=?`);
-      for (const row of rows) {
-        drop.run(row.fleet_id);
-        dropLessons.run(row.fleet_id);
-      }
+      for (const row of rows) this.dropFleetDigest(row.fleet_id);
     });
     write();
     return rows.map((r) => r.fleet_id);
@@ -235,7 +265,17 @@ export class PoolStore {
 }
 
 type PoolDigestSection =
-  'phase' | 'cause' | 'check' | 'unaccounted' | 'unmeasured' | 'usage' | 'throughput' | 'choice' | 'rule' | 'version';
+  | 'phase'
+  | 'cause'
+  | 'check'
+  | 'unaccounted'
+  | 'unmeasured'
+  | 'usage'
+  | 'throughput'
+  | 'choice'
+  | 'rule'
+  | 'version'
+  | 'fault';
 
 export interface PoolDigestMirrorRow {
   fleetId: string;
@@ -246,6 +286,19 @@ export interface PoolDigestMirrorRow {
   count: number;
   costUsd: number | null;
   partial: boolean;
+}
+
+export interface PoolWeekMirrorRow {
+  fleetId: string;
+  project: string;
+  week: PoolWeek;
+}
+
+interface WeekRow {
+  fleet_id: string;
+  project: string;
+  week_to: string;
+  body: string;
 }
 
 export interface PoolLessonMirrorRow extends PoolLessonRow {
@@ -285,6 +338,7 @@ interface FleetRow {
   project: string | null;
   digest_at: string | null;
   ahead: number;
+  behind: number;
   seen_at: string;
 }
 
@@ -308,6 +362,7 @@ function digestSections(document: PoolDigestDocument): [PoolDigestSection, reado
     ['choice', document.byChoice],
     ['rule', document.byRule],
     ['version', document.byVersion],
+    ['fault', document.byFault.filter((row) => isFaultCode(row.key))],
     // Only the measures the publishing fleet declared its own reach the mirror: a
     // slice its provider did not filter to it is the repository's, seen by every
     // fleet watching that repository, and summed it would count watchers rather than

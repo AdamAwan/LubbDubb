@@ -61,6 +61,23 @@ function ignoredChecks(config: Config): (check: string) => boolean {
   };
 }
 
+function allowanceBoth(readings: Parameters<typeof allowanceRunway>[0], now: number): InsightsPageInput['allowance'] {
+  const beforeAt = now - WINDOW_MS;
+  return {
+    now: allowanceRunway(readings, now),
+    before: allowanceRunway(
+      readings.filter((r) => Date.parse(r.capturedAt) <= beforeAt),
+      beforeAt,
+    ),
+  };
+}
+
+/** The fault log and the usage stamps over the window: what the faults and usage sections count. */
+function windowFeeds(store: Store, now: number): Pick<InsightsPageInput, 'errors' | 'reach'> {
+  const since = new Date(now - WINDOW_MS).toISOString();
+  return { errors: store.errors.listErrorsSince(since), reach: store.surfaceReach.listSurfaceReachSince(since) };
+}
+
 /** The page as counted now; without filings, LubbDubb's count alone, as a supervisor's filing is checked against. */
 export function readInsightsPage(store: Store, config: Config, now: number, filings = true): InsightsPage {
   return buildInsightsPage(insightsInput(store, config, now, filings));
@@ -146,7 +163,6 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
   const weekReadings = store.rateLimits.listRateLimitReadingsSince(
     new Date(now - WINDOW_MS - RUNWAY_LOOKBACK_MS).toISOString(),
   );
-  const beforeAt = now - WINDOW_MS;
   const firstSpan = store.agentSpans.firstSpanAt();
   const acts = store.findings.latestActs();
   const escalations = store.escalations.listEscalations();
@@ -160,6 +176,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     tasks,
     nodes,
     usageEvents: store.agents.listUsageEventsSince(EPOCH),
+    ...windowFeeds(store, now),
     merges,
     sendBacks: store.sendBacks.list(),
     asks: askRecords({
@@ -170,13 +187,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       snoozes: snoozeStretches(store.pauses.listGoalPauseSpans(), world?.issues ?? [], config.issueContainerTypes),
     }),
     facts: goalFacts(store, config, issues),
-    allowance: {
-      now: allowanceRunway(weekReadings, now),
-      before: allowanceRunway(
-        weekReadings.filter((r) => Date.parse(r.capturedAt) <= beforeAt),
-        beforeAt,
-      ),
-    },
+    allowance: allowanceBoth(weekReadings, now),
     threadLabels: store.prThreadLabels.listThreadLabelsSince(trendsFrom),
     reviewAreas: config.reviewAreas,
     botAuthors: config.review.machineAuthors,

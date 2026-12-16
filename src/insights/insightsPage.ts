@@ -2,9 +2,12 @@ import { buildPrototypePays, type PrototypePaysInput } from './prototypePays.js'
 import type { ReviewAreaRule } from '../config/config.js';
 import { areasForPath } from '../review/areas.js';
 import { authorKind } from '../review/authors.js';
+import { buildFaultCounts, buildFeatureUse } from './featureUse.js';
 import type {
   Agent,
   AdviceRecord,
+  ErrorLogEntry,
+  SurfaceReach,
   AgentSpan,
   BeforeAfterCheck,
   CheckVerdict,
@@ -75,6 +78,8 @@ export interface InsightsPageInput extends ChecksIgnored {
   tasks: readonly TaskSummary[];
   nodes: readonly { ref: string; parentRef: string | null }[];
   usageEvents: readonly UsageEvent[];
+  errors: readonly ErrorLogEntry[];
+  reach: readonly SurfaceReach[];
   merges: readonly Merge[];
   sendBacks: readonly SendBack[];
   asks: readonly AskRecord[];
@@ -341,6 +346,8 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     prototype: buildPrototypePays({ ...input, ...input.prototype }),
     trends,
     reviewSplit: buildReviewSplit(input),
+    faults: buildFaultCounts(input.errors, window),
+    usage: buildFeatureUse(input.reach, window),
     fine: counted.fine,
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),

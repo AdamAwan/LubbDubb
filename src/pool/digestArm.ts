@@ -26,7 +26,8 @@ import { isDispatchRule } from '../insights/ruleNames.js';
 import { DAY_MS, utcDay } from '../primitives.js';
 import { lessonGuardCounts } from '../lessons/evidence.js';
 import { readLessonInsights, type LessonReadingContext } from '../lessons/lessonReading.js';
-import type { PoolLessonRow } from '../types.js';
+import type { PoolLessonRow, PoolWeek } from '../types.js';
+import { faultCodeOf } from '../insights/faultCodes.js';
 
 // → docs/spec/pool.md
 
@@ -41,6 +42,7 @@ export function buildDigestDocument(
     now: string;
     scope: WorldScope;
     lessons?: PoolLessonContext;
+    week?: (now: string) => PoolWeek;
   },
 ): PoolDigestDocument {
   const since = retentionStart(context.now);
@@ -85,6 +87,7 @@ export function buildDigestDocument(
     byRule: perRun(usage, agents, ruleOfAgent, since, today),
     byVersion: byVersion(store.pool.listHarnessDaysSince(utcDay(since)), today),
     lessons: context.lessons === undefined ? [] : poolLessons(store, context.lessons, since, context.now),
+    week: context.week?.(context.now) ?? null,
   };
 }
 
@@ -245,7 +248,7 @@ function byThroughput(events: readonly WorldEvent[], replies: readonly PrReplySe
 
 function byFault(errors: readonly ErrorLogEntry[], today: string): PoolDigestRow[] {
   const rows = new Bucket();
-  for (const error of errors) rows.add(utcDay(error.createdAt), error.source, { count: 1 });
+  for (const error of errors) rows.add(utcDay(error.createdAt), faultCodeOf(error), { count: 1 });
   return rows.rows(today);
 }
 

@@ -46,6 +46,7 @@ const SUPERVISOR_TABLES = [
   'module_questions',
   'modules',
   'owner_cases',
+  'pool_weeks',
   'pr_answers',
   'previews',
   'priority_ranking_asks',

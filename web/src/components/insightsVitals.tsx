@@ -5,6 +5,18 @@ import { agentTime, dayAndTime, money, share } from './insightsText.js';
 // → docs/spec/insights.md#vitals
 
 type Vitals = InsightsPagePayload['page']['vitals'];
+type PoolVitals = NonNullable<InsightsPagePayload['pool']>['vitals'];
+
+/** The pool's middle fleet beside this fleet's own number: the comparison, on the tile it compares. */
+function poolSays(pool: PoolVitals | null, pick: (p: PoolVitals) => string | null): string | null {
+  if (pool === null) return null;
+  const said = pick(pool);
+  return said === null ? null : `pool ${said}`;
+}
+
+function poolShare(s: PoolVitals['mergedClean']): string | null {
+  return s.whole === 0 ? null : share(s.part / s.whole);
+}
 
 function Tile({
   label,
@@ -33,7 +45,7 @@ export function parts(...items: (string | null | false)[]): string {
   return items.filter((s): s is string => typeof s === 'string' && s !== '').join(' · ');
 }
 
-function askTile(v: Vitals['askWaitMs']): JSX.Element {
+function askTile(v: Vitals['askWaitMs'], pool: PoolVitals | null): JSX.Element {
   return (
     <Tile
       label="Asks wait on you"
@@ -43,6 +55,7 @@ function askTile(v: Vitals['askWaitMs']): JSX.Element {
         v.now !== null && `median of ${v.answered}`,
         v.before !== null && `was ${agentTime(v.before)}`,
         v.oldestOpenMs !== null && `oldest open ${agentTime(v.oldestOpenMs)}`,
+        poolSays(pool, (p) => (p.askWaitMs.median === null ? null : agentTime(p.askWaitMs.median))),
       )}
     />
   );
@@ -53,30 +66,38 @@ function runOut(at: string | null, beforeReset: boolean | null): string {
   return dayAndTime(at);
 }
 
-function allowanceTile(v: Vitals['allowanceRunsOut']): JSX.Element {
+function allowanceTile(v: Vitals['allowanceRunsOut'], pool: PoolVitals | null): JSX.Element {
   const value = v.now === null && v.beforeReset === null ? 'no reading' : runOut(v.now, v.beforeReset);
   return (
     <Tile
       label="Allowance runs out"
       value={value.charAt(0).toUpperCase() + value.slice(1)}
       worse={v.worse}
-      was={parts(v.resetsAt !== null && `resets ${dayAndTime(v.resetsAt)}`, `was ${runOut(v.before, null)}`)}
+      was={parts(
+        v.resetsAt !== null && `resets ${dayAndTime(v.resetsAt)}`,
+        `was ${runOut(v.before, null)}`,
+        poolSays(pool, (p) => (p.runsOut.whole === 0 ? null : `${p.runsOut.part} of ${p.runsOut.whole} run out first`)),
+      )}
     />
   );
 }
 
-function mergedTile(v: Vitals['mergedClean']): JSX.Element {
+function mergedTile(v: Vitals['mergedClean'], pool: PoolVitals | null): JSX.Element {
   return (
     <Tile
       label="Merged without a send-back"
       value={v.merged === 0 ? 'nothing merged' : `${v.clean} of ${v.merged}`}
       worse={v.worse}
-      was={parts(v.now !== null && share(v.now), v.before !== null && `was ${share(v.before)}`)}
+      was={parts(
+        v.now !== null && share(v.now),
+        v.before !== null && `was ${share(v.before)}`,
+        poolSays(pool, (p) => poolShare(p.mergedClean)),
+      )}
     />
   );
 }
 
-function goalTimeTile(v: Vitals['agentMsPerShippedGoal']): JSX.Element {
+function goalTimeTile(v: Vitals['agentMsPerShippedGoal'], pool: PoolVitals | null): JSX.Element {
   return (
     <Tile
       label="Agent time per shipped goal"
@@ -86,30 +107,37 @@ function goalTimeTile(v: Vitals['agentMsPerShippedGoal']): JSX.Element {
         v.now !== null && `median of ${v.shipped}`,
         v.before !== null && `was ${agentTime(v.before)}`,
         v.costUsd !== null && `${money(v.costUsd)} each`,
+        poolSays(pool, (p) =>
+          p.agentMsPerShippedGoal.median === null ? null : agentTime(p.agentMsPerShippedGoal.median),
+        ),
       )}
     />
   );
 }
 
-function checkedTile(v: Vitals['shippedChecked']): JSX.Element {
+function checkedTile(v: Vitals['shippedChecked'], pool: PoolVitals | null): JSX.Element {
   return (
     <Tile
       label="Shipped with proof"
       value={v.due === 0 ? 'nothing due' : `${v.checked} of ${v.due}`}
       worse={v.worse}
-      was={parts(v.now !== null && share(v.now), v.before !== null && `was ${share(v.before)}`)}
+      was={parts(
+        v.now !== null && share(v.now),
+        v.before !== null && `was ${share(v.before)}`,
+        poolSays(pool, (p) => poolShare(p.shippedChecked)),
+      )}
     />
   );
 }
 
-export function VitalTiles({ vitals }: { vitals: Vitals }): JSX.Element {
+export function VitalTiles({ vitals, pool = null }: { vitals: Vitals; pool?: PoolVitals | null }): JSX.Element {
   return (
     <div className="cn-ins-vitals">
-      {askTile(vitals.askWaitMs)}
-      {allowanceTile(vitals.allowanceRunsOut)}
-      {mergedTile(vitals.mergedClean)}
-      {goalTimeTile(vitals.agentMsPerShippedGoal)}
-      {checkedTile(vitals.shippedChecked)}
+      {askTile(vitals.askWaitMs, pool)}
+      {allowanceTile(vitals.allowanceRunsOut, pool)}
+      {mergedTile(vitals.mergedClean, pool)}
+      {goalTimeTile(vitals.agentMsPerShippedGoal, pool)}
+      {checkedTile(vitals.shippedChecked, pool)}
     </div>
   );
 }

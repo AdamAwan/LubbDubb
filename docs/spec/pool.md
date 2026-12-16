@@ -27,10 +27,13 @@ adopted, as counts and a link ([the lessons section](#the-lessons-section)).
 the `remedies` records already say why the fleet came back and what it cost ([observability](observability.md#the-remedies-record)); `src/insights/spendInsights.ts`
 already partitions spend by phase. Nothing here measures anything new. It moves what exists.
 
-> **Not yet built:** any read of the mirror. The rows land in `pool_digest_rows` and `pool_lessons`,
-> and nothing folds them ([in the cockpit](#in-the-cockpit)). Where this document says what a reader
-> of the mirror does — shares from summed counts, `byCheck` read per project, the trend arithmetic,
-> the lessons' ranking and company-wide mark — it states what that reader must do when one is built.
+**The reader is Insights' pool view** (`buildPoolInsights`, `src/pool/poolInsights.ts`): every section of
+that page answered from every counted fleet, with this fleet's own figure beside each pool figure
+([insights](insights.md#across-the-pool), [in the cockpit](#in-the-cockpit)).
+
+> **Not yet built:** a reader of `byCheck`, the trend sections or the lessons. Where this document says
+> what one does — `byCheck` read per project, the trend arithmetic, the lessons' ranking and
+> company-wide mark — it states what that reader must do when one is built.
 
 ## Invariants
 
@@ -38,7 +41,9 @@ already partitions spend by phase. Nothing here measures anything new. It moves 
 - **The schema version is on the envelope, so a document from a newer harness is skipped per document, never per fetch.** A version inside the body lets one early adopter empty the pool for everybody. → [§](#the-envelope) · `test/crossFleetPool.test.ts`
 - **The `git` transport's clone is the root's own repository, checked by `--show-toplevel` against the root, never by an enclosing `--git-dir`.** Otherwise the pool document is committed into the operator's own checkout, under their name, on a schedule. → [§](#the-clone-and-its-root) · `test/crossFleetPool.test.ts`
 - **The write set is exactly `<path>/fleets/<fleetId>/`, staged by name, and a rejected push is pulled and retried, never forced.** In a shared wiki a broad stage commits other people's files and `--force` destroys their work. → [§](#living-in-somebody-elses-repository) · _no test_
-- **A kind that leaves the union leaves `fetch` in the same change, and its files are cleared by the fleet that wrote them.** A stale kind still fetched records a parse error every pulse for as long as the file exists. → [§](#what-a-retired-kind-leaves-behind) · `test/crossFleetPool.test.ts`
+- **A kind that leaves the union leaves `fetch` in the same change, and a fleet's publish removes every tracked file under its own `fleets/<fleetId>/` that it did not just write.** A stale kind still fetched records a parse error every pulse for as long as the file exists, and only the fleet that wrote a file may delete it. → [§](#what-a-retired-kind-leaves-behind) · `test/crossFleetPool.test.ts`
+- **A document on an older schema is recorded as `behind`, its fleet's mirrored rows are dropped, and it is counted nowhere.** Read as current, a missing section reads as a fleet that had none of it. → [§](#the-envelope) · `test/crossFleetPool.test.ts`
+- **The week snapshot carries closed keys and numbers only, rebuilt field by field on parse.** It is the one section a pool reader takes whole, so prose in it would cross the pool unread. → [§](#the-week) · `test/poolInsights.test.ts`
 - **`PoolDesk` lands its own fleet's document as a reading only, never as digest rows or a digest stamp.** Mirrored, it folds this fleet's own numbers into the aggregate as another fleet's and looks exactly like the pool working. → [§](#a-mirrored-fleet-expires-after-a-week) · `test/poolExpiry.test.ts`
 - **The digest buckets by UTC day and marks the current day partial, for a reader to count in totals and never in averages.** Local midnights split one afternoon across two days, and an unfinished day drags every average down. → [§](#the-period-is-a-utc-day) · `test/crossFleetPool.test.ts`
 - **Only the throughput measures a fleet declared as its own are mirrored, and the cut is at the mirror.** An unnarrowed slice is the repository's, and four fleets on one project would sum the same merges four times. → [§](#only-a-slice-a-fleet-had-to-itself-may-cross) · `test/poolThroughputSection.test.ts`
@@ -262,7 +267,11 @@ in every property that matters.
 `pool` (schema version), `kind`, `fleetId`, `project`, `publishedAt`, `harnessVersion`.
 
 **The version is on the envelope and never inside the body.** A document written by a newer harness is
-skipped _per document_, recorded, and drawn on the page as a fleet that is ahead of you. A version
+skipped _per document_, recorded, and drawn on the page as a fleet that is ahead of you. One written by
+an older harness is skipped the same way and recorded as `behind` (`pool_fleets.behind`): its mirrored
+rows are dropped and the pool view names it as on an older build, not counted. The schema is `2`; `1`
+had no [week](#the-week) and keyed faults by source, so summing it beside `2` would read its fleet as
+having no asks, no supervisors and no faults. A version
 inside the body fails the whole fetch and takes every other fleet's contribution down with it — one
 early adopter silently emptying the pool for everybody.
 
@@ -279,24 +288,19 @@ fetches its own stale copy, fails to parse it, and records `unknown document kin
 as long as the file exists — nothing broken, nothing red, an error log filling with one sentence about
 a document nobody publishes. `claims` is the retired kind.
 
-**The files themselves are cleared by the fleet that wrote them, on its next publish**
-(`POOL_RETIRED_CLOCK_KINDS`, `poolRetiredPaths`). Nobody else can: one writer per namespace cuts both
+**The files themselves are cleared by the fleet that wrote them, on its next publish.** The `git`
+transport lists what git tracks under `fleets/<fleetId>/` and removes every file the publish did not
+just write, in the publish's own commit — so no list of retired kinds or directories is kept, and
+`claims.json`, the old `packs/` and anything a later change retires go the same way. Nobody else can: one writer per namespace cuts both
 ways, and another fleet's leftovers are not this fleet's to delete — so a pool heals as its fleets
 upgrade, each clearing its own document and its own companion. The companion matters as much as the
 document, because a wiki that keeps a page about an arm that is gone describes a harness nobody is
 running.
 
-Two properties keep that safe. **Only paths that are actually there** are unlinked and staged — `git
-add` on a path that never existed is a fatal pathspec error, so a deployment that predates nothing
-would otherwise fail every publish. And the removal rides along on the publish's own commit, inside
-the write set that is already exactly `<path>/fleets/<fleetId>/`. A retired kind is **added** to the
-retired list and never removed from it afterwards: the deployment that has not published since the
-retirement is exactly the one still holding the file.
-
-**A retired directory is cleared the same way** (`poolRetiredDirs`, beside `poolRetiredPaths`).
-`fleets/<fleetId>/packs/` is the retired directory; the fleet's next publish removes every file under
-it, staged by name in the same commit. Nothing ever fetched from there — `fetch` names
-`digest.json` — so the directory is cleared for the person browsing the pool, not for a parser.
+Two properties keep that safe. **Only tracked paths are removed** — the list comes from `git ls-files`,
+so nothing that is not there is staged, and an untracked file the operator left is not touched. And
+the removal stays inside the write set that is already exactly `<path>/fleets/<fleetId>/`: another
+fleet's directory is never listed, however stale.
 
 ## The human-readable companion
 
@@ -676,15 +680,15 @@ itself.
 
 The other sections measure the **work** or the person doing it, and all but the throughput
 rows [a fleet does not own](#only-a-slice-a-fleet-had-to-itself-may-cross) sum across fleets. `byFault` measures the **harness**: what the fleet's own error log
-([observability](observability.md)) recorded, keyed by `ErrorLogEntry['source']` — `cycle`, `provider`, `agent`,
-`server`, `boot` — and counted per UTC day like everything else here.
+([observability](observability.md)) recorded, keyed by **fault code** — `<source>.<cause>`, such as
+`provider.rate-limit` ([observability](observability.md#fault-codes)) — and counted per UTC day like
+everything else here.
 
-**It goes into the file and no further.** Nothing mirrors it, nothing aggregates it, and nothing at any
-far end reads it back: `digestSections` in `src/store/pool.ts` names the sections the mirror stores and
-this is deliberately not among them. A fault is this harness failing on this operator's machine —
-comparable to nothing on anybody else's, and answering no question a company page asks. What it is for
-is a person opening the fleet's own `digest.md` in the pool repository and seeing what has been going
-wrong, which is the one place the harness's faults are readable without a cockpit in front of you.
+**It is mirrored, as `fault`, and only rows whose key is a fault code cross** (`isFaultCode`). The code
+is the point: two fleets' wording of one failure differs, and the code is the same, so the pool view
+can say how many fleets hit it. A fault every fleet hits is the product's problem; one fleet's is
+probably its setup — which is the question [Insights](insights.md#what-keeps-going-wrong) asks of it.
+The message never crosses: a code and a count are all that leave the fleet.
 
 So it is in the document rather than only in the markdown, and the reason is
 [the companion's](#the-human-readable-companion): `renderPoolMarkdown` is a pure function of the
@@ -701,6 +705,16 @@ drops the whole table ([observability](observability.md)) — it is a list an op
 record anything decides on — so an operator who clears the log publishes a fleet that had no faults this
 quarter. Unstated, an empty table reads as a clean quarter, which is the one way this section can lie.
 Stated where a person reads it, it is a reading like every other number here.
+
+### The week
+
+`week` is the one section that is not a per-day row: a snapshot of this fleet's own [Insights](insights.md)
+page over the seven days to `week.to`, taken at publish (`poolWeekOf`, `src/pool/week.ts`). It carries
+what the page answers and the day rows cannot rebuild — the five vitals' counts and medians, each kind
+of ask (settled, taken as suggested, median and slow waits, still open, keyed by `askSortKey`), and each
+supervisor level's wakes, acts, cost and idle cost. It is closed keys and numbers only, and
+`readPoolWeek` rebuilds it field by field, dropping an ask key or level it does not know. It is mirrored
+whole into `pool_weeks`, one row per fleet, replaced and expired with the fleet's digest.
 
 ### The lessons section
 
@@ -979,11 +993,14 @@ no swallowed catches.
 
 ## In the cockpit
 
-**The pool is drawn nowhere.** The digest is published and mirrored, and no cockpit page reads it
-([insights](insights.md#the-page)). `GET /api/pool` answers this fleet's pool status — what it has
-published and when, when it last polled, whether the last poll failed — and the mirrored fleets, each
-with its `stale` and whether it is ahead of this build; nothing in the cockpit calls it. Nothing folds
-the mirror's rows: there is no reader of them yet.
+**Insights' pool view draws it** ([insights](insights.md#across-the-pool)). `GET /api/insights` carries
+`pool`, built by `PoolDesk.insights()` from this fleet's last derived document and the mirror: the
+counted fleets are this one plus every mirrored fleet that is not stale, ahead or behind, read over the
+seven UTC days to now. This fleet's own figures come from its own document, never the mirror, and are
+drawn beside each pool figure as "you". Pool figures for a reading taken per fleet are the middle
+fleet's and the spread; shares are summed counts over summed wholes. `GET /api/pool` answers this
+fleet's pool status and the mirrored fleets, each with its `stale`, `ahead` and `behind`; nothing in
+the cockpit calls it.
 
 ## What nothing does
 
@@ -996,8 +1013,6 @@ the mirror's rows: there is no reader of them yet.
   the person who can act on them, and neither moves anything. A fleet a week past its last digest has its
   rows expired out of the sums ([above](#a-mirrored-fleet-expires-after-a-week)) and is still only
   listed — nothing is dispatched, held or ranked by it, and nothing is deleted from the pool.
-- **Nothing reads another fleet's faults.** `byFault` is published and never mirrored and never
-  summed — see [the faults section](#the-faults-section).
 
 ## Persistence
 
@@ -1010,14 +1025,14 @@ fleet already holds, and the envelope carries the project name.
 week, read at the moment the row is read — a stored flag would be a second copy of the clock that goes
 wrong the minute nothing polls. → [above](#a-mirrored-fleet-expires-after-a-week)
 
-`pool_digest_rows`, `pool_lessons`, `pool_fleets` and this fleet's own `pool_publications` and
-`pool_harness_days` are the five tables. `pool_digest_rows` and `pool_lessons` are derived — replaced
+`pool_digest_rows`, `pool_lessons`, `pool_weeks`, `pool_fleets` and this fleet's own `pool_publications` and
+`pool_harness_days` are the six tables. `pool_digest_rows`, `pool_lessons` and `pool_weeks` are derived — replaced
 with their fleet's digest, expired with it, rewritten whole on every poll and re-derivable from the
 pool by construction, which is the test for dropping a table safely, not "nothing reads it".
 `pool_harness_days` is **not** derived. It is this fleet's own record of which version ran on which
 day, nothing else holds it, and dropping it loses the release markers it feeds. Each is created whole
 by `CREATE TABLE IF NOT EXISTS` on any database that lacks one; the first column added to any of them
-later belongs in `ColumnMigrations` ([store](store.md#migrations)).
+later belongs in `ColumnMigrations` ([store](store.md#migrations)). `pool_fleets.behind` is the first (`POOL_COLUMNS`).
 
 **`pool_claims` is dropped on boot** (`POOL_RETIRED_TABLES`, [store](store.md#retiring-a-table)): it was
 a mirror, derived by the same test.

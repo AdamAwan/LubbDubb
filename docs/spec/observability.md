@@ -72,11 +72,12 @@ thing a clear can lose is a row nobody had read. The other three tables have no 
 every one of them is read back by something a decision depends on. Clearing stops nothing: the next
 failure records as usual.
 
-**One thing does read it back, and it decides nothing.** The pool's digest arm counts the log per
-`source` per UTC day into the `byFault` section of the fleet's published digest, so a person opening
-the fleet's `digest.md` in the pool repository can see what has been going wrong without a cockpit in
-front of them ([pool](pool.md#the-faults-section)). It is a reading and never a trigger,
-it is never mirrored to any other fleet, and a clear therefore costs it exactly what it costs the
+**Two things read it back, and neither decides anything.** Insights counts the week's entries by
+fault code ([insights](insights.md#what-keeps-going-wrong)), and the pool's digest arm counts them per
+code per UTC day into the `byFault` section of the fleet's published digest, which other fleets mirror
+so the pool can say which faults are common ([pool](pool.md#the-faults-section)). Only the code and the
+count leave the fleet, never the message. Each is a reading and never a trigger, and a clear therefore
+costs it exactly what it costs the
 panel — which is why the published table says under itself that a quiet quarter may be a cleared one,
 rather than the clear button acquiring a warning about a file somewhere else.
 
@@ -91,6 +92,16 @@ rows an hour of one standing fact into the one list whose shape means "something
 one record an operator clears. What the log does get is the fleet-wide consequence, once: the
 [stalled-fleet watch](pulse.md#when-the-fleet-stops-dispatching) writes one entry per
 episode of work waiting, room free and nothing started, however many refusals it spans.
+
+### Fault codes
+
+A fault's **code** is `<source>.<cause>` (`faultCodeOf`, `src/insights/faultCodes.ts`): the entry's
+`source`, then the first cause its message and detail match, in a fixed order — `rate-limit`, `auth`,
+`disk-full`, `network`, `timeout`, `server-error`, `push-rejected`, `database`, `permission`,
+`not-found`, `git`, `parse`, `agent-exit`, `event-loop`, else `other`. Two wordings of one failure get
+one code, so it can be counted across days and across fleets. The list is closed: a new cause is added
+to it, never invented at a call site, and `other` is the list's gap made visible ("Not yet given a
+code").
 
 ### Who records what
 

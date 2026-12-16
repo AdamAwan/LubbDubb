@@ -90,6 +90,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     blurb: 'A proof item was read now rather than on its schedule',
   },
   'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
+  'insights.filter': {
+    label: 'Switched Insights between fleet and pool',
+    blurb: 'This fleet’s week, or every fleet in the pool',
+  },
   'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
   'insights.reject': { label: 'Dismissed a finding', blurb: 'A finding was hidden for four weeks' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },

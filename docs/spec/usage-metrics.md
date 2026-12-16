@@ -332,7 +332,7 @@ nothing. **A count of events and a count of fleets are both shipped and are neve
 operator amending forty plans and forty operators amending one each are the same event count and
 opposite findings. A reader keeps the summed count and the number of fleets carrying the key apart,
 reads the second against the fleets publishing at all in the window, and never sums the two together;
-no reader is built yet ([pool](pool.md#in-the-cockpit)).
+Insights' pool view is that reader ([insights](insights.md#what-are-people-using)).
 
 ### It carries the `ui` half of the registry, by declaration
 
