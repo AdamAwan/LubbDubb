@@ -25,10 +25,7 @@ import type {
   WakeBudgetResetPayload,
   AgentFilesPayload,
   GoalAgentsPayload,
-  InsightsPagePayload,
   WatchPayload,
-  FindingActedPayload,
-  LabelDecidedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
@@ -78,6 +75,7 @@ import type {
   TracePayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
+import { insightsApi } from './apiInsights.js';
 
 export { UnauthorizedError } from './apiTransport.js';
 export type { WsClient } from './apiSocket.js';
@@ -154,15 +152,8 @@ export const api = {
     authFetch(`/api/retrospectives/${encodeURIComponent(ref)}`).then((r) => json<RetrospectivePayload>(r)),
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
-  getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  ...insightsApi,
   getWatch: () => authFetch('/api/watch').then((r) => json<WatchPayload>(r)),
-  actOnFinding: (subject: string, action: string) =>
-    post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
-  decideLabel: (question: string, name: string, into: string | null) =>
-    post<LabelDecidedPayload>(
-      '/api/insights/labels/decide',
-      into === null ? { question, name, decision: 'approve' } : { question, name, decision: 'reject', into },
-    ),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',

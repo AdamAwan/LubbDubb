@@ -128,6 +128,14 @@ export class EscalationStore {
     return rows.map(rowToEscalation);
   }
 
+  /** The escalations answered at or after `since`, oldest first. */
+  listAnsweredEscalationsSince(since: string): Escalation[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM escalations WHERE answered_at >= ? ORDER BY answered_at, rowid`)
+      .all(since) as EscalationRow[];
+    return rows.map(rowToEscalation);
+  }
+
   /** When each answered escalation was answered: two columns, so no prompt or context is read or parsed. */
   answeredEscalationTimes(): { id: string; answeredAt: string }[] {
     const rows = this.ctx.prep(`SELECT id, answered_at FROM escalations WHERE answered_at IS NOT NULL`).all() as {

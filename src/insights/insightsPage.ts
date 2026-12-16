@@ -49,6 +49,7 @@ import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
 import { buildLayerSpend } from './layerSpend.js';
 import { buildAdviceSplit } from './advice.js';
+import { buildAskKinds } from './askKinds.js';
 import { buildOwnerLayer, type OwnerFacts } from './ownerLayer.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
@@ -335,6 +336,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     supervisors: supervisorsOf(input, window, before),
     owners: ownersOf(input, window, before),
     advice: buildAdviceSplit(input.advice, window, before),
+    asks: buildAskKinds(input.asks, window),
     triage: buildTriageAim(basis.aimed, now),
     prototype: buildPrototypePays({ ...input, ...input.prototype }),
     trends,
@@ -533,7 +535,7 @@ function asksTable(asks: readonly AskRecord[], inWindow: (iso: string | null) =>
     rows: asks
       .filter((a) => inWindow(a.openedAt) || inWindow(a.settledAt) || (a.open && Date.parse(a.openedAt) <= to))
       .map((a) => [
-        a.kind,
+        a.sort?.label ?? a.kind,
         a.title,
         a.openedAt,
         a.settledAt,

@@ -12,6 +12,7 @@ owns:
   - src/server/routes/insights.ts
   - web/src/components/InsightsPage.tsx
   - web/src/components/insights*.{ts,tsx}
+  - web/src/apiInsights.ts
 ---
 
 # Insights
@@ -24,7 +25,7 @@ works against that.
 
 **Insights** is one page headed **What should you change?** over a fixed seven days. It draws five
 vitals, where the fleet's effort went, what the feature supervisors catch for their goals, whether
-the supervisors' advice is taken, whether review
+the supervisors' advice is taken, which asks are worth the overseer's time, whether review
 triage points at the faults, the **findings** the overseer can act on ranked by what they
 cost, what was checked and is fine, and the raw records one click down. It replaces every earlier tab, window and
 scope and the routes behind them ([what it replaces](#what-it-replaces)).
@@ -65,6 +66,7 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **A source is only ever recorded beside a gap or a review-comment kind**, on the same subject; one with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **Review comments are counted for people and bots apart, over the fortnight**: a person's share is picky (`naming`, `style`, `docs`) or not; a bot's is the threads whose source is anything but `nowhere`. Only labelled threads count. → [§](#people-and-bots) · `test/insightsReviewSplit.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
+- **An ask is settled as suggested only where it suggested something** — a card's recommended answer, a story or document change, a proof plan, a proposal — and a kind reads _maybe stop asking_ or _worth asking_ only on at least five such; the longest waits' clues come from the ask as it was raised, never from what the operator looked at. → [§](#are-your-asks-worth-your-time) · `test/insightsAskKinds.test.ts`
 - **A suggestion counts in the window it is accepted or declined in, or the window it goes a week unanswered in**, never twice; a card is advice only when it recommends an answer. → [§](#is-the-advice-any-good) · `test/insightsAdvice.test.ts`
 - **A shipped goal is checked only by a reading that answered — `pass` or `fail` — recorded after its first merge**, and is counted only once the grace after its arrival, or its merge where it has none, has run; with no proof plan ever written nothing is counted. → [§](#shipped-and-checked) · `test/insightsShippedChecked.test.ts`
 - **Whether a review thread was pointed at is recorded when the thread is answered**, against the pull request's answers as they stand then; a thread on no file, or on a pull request whose answers named nowhere, is neither inside nor outside. → [§](#did-review-triage-point-the-right-way) · `test/insightsTriageAim.test.ts`
@@ -77,10 +79,10 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 
 `?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
 in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
-in `web/src/api.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
+in `web/src/apiInsights.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
 `InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
 `src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
-to bottom, in seven groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
+to bottom, in eight groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
 heading and one line saying what question it answers; each section in it has a **how to read** line
 (`HowToRead`) under its heading, saying what its numbers show and what a high or low one means. A
 number dropped on the page with no account of what it is for is a number nobody acts on.
@@ -92,27 +94,30 @@ number dropped on the page with no account of what it is for is a number nobody 
      change this week.
    - **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
      ([labels](#labels)); not drawn when there is none and no finding sends you there.
-4. **Where the time and money went**
+4. **Are your asks worth your time?**
+   - **By kind of ask** and **Longest waits** ([§](#are-your-asks-worth-your-time)); not drawn when
+     no ask was settled this week or is open.
+5. **Where the time and money went**
    - **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
    - **Where the effort went** — three bars ([§](#where-the-effort-went)).
    - **Spend by layer** — the window's money by who spent it, and each goal's supervisor against its
      workers ([§](#spend-by-layer)); not drawn when nothing spent this week.
-5. **Are the owners earning their keep?**
+6. **Are the owners earning their keep?**
    - **What the feature layer adds** — what feature supervisors settled for the goals under them
      ([§](#what-the-feature-layer-adds)).
    - **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
      no supervisor woke in either week.
    - **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
      ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
-6. **Is review looking in the right place?**
+7. **Is review looking in the right place?**
    - **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
    - **Did review triage point the right way?** — bug and security threads against where the answers
      said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
      not drawn when there was no such thread in either fortnight.
-7. **Is it getting better?**
+8. **Is it getting better?**
    - **Does the prototype pay?** ([§](#does-the-prototype-pay)).
    - **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-8. **Nothing to do here**
+9. **Nothing to do here**
    - **Checked and fine** — one line per check that ran and did not trip, then each open or held
      [before and after](#after-you-act).
    - **Records** — folded shut ([records](#records)).
@@ -214,7 +219,8 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
 - **Asks wait on you** — the median time from raised to settled of the asks settled in the window,
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
-  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
+  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A proposal
+  asked through an escalation is that one ask, never two. A
   declined ask counts as settled. Time its goal spent snoozed is not a wait
   ([snooze](snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
@@ -466,6 +472,46 @@ A suggestion is counted in the window it was settled in, or, still open, the win
 in (`buildAdviceSplit`). The section draws, per kind, a bar split accepted, declined and stale, with
 the share accepted and the week before; and the same bar per level that had any. It raises the
 [advice finding](#findings).
+
+## Are your asks worth your time?
+
+The vital says how long asks wait on the whole ([vitals](#vitals)); this says **which** — the
+[mission](../mission.md#principles)'s _fewer, better asks_ needs to know which kinds the overseer
+settles as suggested every time, and which sit longest. `buildAskKinds`
+(`src/insights/askKinds.ts`) reads the same ask records as the vital, so the snooze rule and the
+definition of settled are the same.
+
+**The kind** is the one Needs you files the ask under (`AskRecord.sort`,
+`src/insights/askRecords.ts`): the inbox's own `kindOf`, `TASK_KIND` and `PROPOSAL_KIND`
+(`src/asks/inboxAsks.ts`), named by that card's label, so the table and Needs you never disagree on
+what an ask is. One split is finer: a supervisor's escalation, which Needs you draws as a question,
+is split by its mark — _Supervisor card_, _Story change_, _Document change_, _Proof plan_, else
+_Other supervisor ask_ — because whether its suggestion is taken is the point of the reading. The
+records table's asks name the kind the same way.
+
+**By kind of ask** is a table, a row per kind settled in the window or open now, slowest first:
+
+- **Settled** — settled in the window, a declined proposal or task included. An escalation
+  dismissed rather than answered is counted nowhere here, as in the vital: `dismissEscalation` stamps
+  no time, so the window it was settled in is unknown.
+- **As suggested** — of those that suggested an answer, the share settled as it suggested. A card
+  is read by `adviceTaken` (`src/insights/advice.ts`), the same test [the advice](#is-the-advice-any-good)
+  uses: the recommended answer, _accept_ for a story or document change, the plan of that version for
+  a proof plan. A proposal suggested itself, so accepted is as suggested and rejected is not. A human
+  task, and a card with no recommendation, suggests nothing and reads _suggests nothing_.
+- **Reading** — on at least five that suggested: _Maybe stop asking_ at nine in ten or more,
+  _Worth asking_ under six in ten, else _Mostly as suggested_; fewer reads _too few to say_.
+- **Typical wait**, **Slowest 10%** — the median and ninetieth percentile of the settled ones'
+  waits; **Open now** and **Oldest open**.
+
+**Longest waits** are the five longest of the asks settled in the window or open now, each with its
+title, its goal as a ref, its kind, its wait (_still open_ where it is) and its **clues**: what it
+looked like when raised, which may be why it waited. The cockpit draws when it was raised, in the
+operator's own day and time; the payload adds `others_open` (three or more other asks were open
+then), `no_recommendation` (a supervisor card that recommended nothing) and `long` (150 words or
+more to read, its prompt and situation or its title and detail; a proposal's note is the operator's
+reply, so a proposal is never `long`). A clue is a hint to look, not a
+cause, so it raises no finding.
 
 ## Trends
 
@@ -1117,7 +1163,7 @@ sweep every week (catches most, but spends agent time on modules where nothing c
 ## Records
 
 Folded shut. Each is a table over the window with a CSV download: agent runs (goal, kind, agent time,
-cost), asks (raised, answered, wait), send-backs (goal, kind, detail, label, line), labels (question,
+cost), asks (kind, raised, answered, wait), send-backs (goal, kind, detail, label, line), labels (question,
 label, line, goal, what it labels, by, when), merges, and every supervisor turn's cost, and every
 trend's weekly points.
 
