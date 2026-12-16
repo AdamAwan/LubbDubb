@@ -259,7 +259,7 @@ no card and records no gap: the gap is recorded when a question is passed on to 
 
 `suggest_doc_change { text, source, reason }` puts the module document's whole new text to the
 operator as a card, marked `{ goal: <key>, kind: 'doc_change' }`, with the options **Accept** and
-**Decline** and the change — module, path, text, source, reason — in its context. It carries no
+**Decline** and the change — module, path, the text as it read when suggested (`before`), the new text, source, reason — in its context. It carries no
 `originRef`: a module is not a tracker item. It is refused where the document already reads that way,
 and counts toward the module's three open cards.
 
@@ -267,6 +267,11 @@ A supervisor may not commit, so **accepting writes nothing**: the card says the 
 text themselves, and the module hears the answer. This is decided, not a gap: the module document is
 the team's record, and a person keeps its writes ([mission](../mission.md#principles)). Since the document is read fresh on every wake, the
 module sees the change once it lands.
+
+The card draws the change as a line diff of the document as it read against the new text, as a
+suggested ticket change is drawn ([feature-supervisor](feature-supervisor.md#tools)), but on the raw
+markdown, since that is what the operator commits; the whole new text sits folded beneath it to copy. A
+card raised before `before` was kept shows its prompt as it always did.
 
 ## Tools
 

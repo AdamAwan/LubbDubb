@@ -483,6 +483,11 @@ test('the module’s tools refuse a feature or question outside its module, and 
   assert.ok(card);
   assert.equal(card.context.originRef, undefined, 'a module is not a tracker item');
   assert.deepEqual(card.context.options, ['Accept', 'Decline']);
+  assert.match(
+    String((card.context.docChange as { before: string }).before),
+    /payment client/,
+    'the card keeps the text as it reads now',
+  );
   system.escalations.answer(card.id, 'Accept');
   assert.match(readFileSync(join(system.config.repoRoot, DOC), 'utf8'), /payment client/, 'nothing was written');
   assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.kind === 'operator_answered'));

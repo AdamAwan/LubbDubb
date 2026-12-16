@@ -14,12 +14,30 @@ export interface TicketChange {
   why: string;
   source: string;
   parts: ChangePart[];
+  /** A module document's whole new text, which the operator commits themselves. */
+  commit: { doc: string; text: string } | null;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 export function ticketChangeOf(context: Escalation['context']): TicketChange | null {
-  const change = context.change;
+  return storyChangeOf(context.change) ?? docChangeOf(context.docChange);
+}
+
+function docChangeOf(change: unknown): TicketChange | null {
+  if (typeof change !== 'object' || change === null) return null;
+  const c = change as Record<string, unknown>;
+  const [doc, before, text] = [str(c.doc), str(c.before), str(c.text)];
+  if (doc === null || before === null || text === null) return null;
+  return {
+    why: str(c.reason) ?? '',
+    source: str(c.source) ?? '',
+    parts: [{ label: doc, lines: foldSame(diffLines(before.trim(), text.trim())) }],
+    commit: { doc, text },
+  };
+}
+
+function storyChangeOf(change: unknown): TicketChange | null {
   if (typeof change !== 'object' || change === null) return null;
   const c = change as Record<string, unknown>;
   const sections = sectionsOf(str(c.before) ?? '');
@@ -33,7 +51,7 @@ export function ticketChangeOf(context: Escalation['context']): TicketChange | n
     after === null ? [] : [{ label, lines: foldSame(diffLines(plainText(before), plainText(after))) }],
   );
   if (parts.length === 0) return null;
-  return { why: str(c.reason) ?? '', source: str(c.source) ?? '', parts };
+  return { why: str(c.reason) ?? '', source: str(c.source) ?? '', parts, commit: null };
 }
 
 /** An Azure work item's composed body, split back into the parts a change names. */

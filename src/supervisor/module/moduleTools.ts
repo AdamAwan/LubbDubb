@@ -303,7 +303,14 @@ const suggestDocChange: SupervisorToolFactory = (ctx) => ({
       context: {
         supervisor: { goal: caller.goal, kind: 'doc_change' },
         options: ['Accept', 'Decline'],
-        docChange: { module: module.name, doc: module.doc, text, source, reason },
+        docChange: {
+          module: module.name,
+          doc: module.doc,
+          before: now.kind === 'read' ? now.text : '',
+          text,
+          source,
+          reason,
+        },
       },
     });
     feedRow(ctx, 'asked', `suggested a change to ${module.doc}: ${oneLine(reason)} (source: ${oneLine(source)})`);
