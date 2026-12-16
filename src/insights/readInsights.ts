@@ -222,7 +222,8 @@ function ownerFacts(store: Store, since: string): InsightsPageInput['owners'] {
   return {
     underFeature: new Set(store.features.goalsUnderFeatures()),
     questions: store.features.questionsSince(since).map((q) => ({ status: q.status, at: Date.parse(q.createdAt) })),
-    departures: store.prReviews.departuresSince(since).map((at) => Date.parse(at)),
+    rulings: store.features.rulingsSince(since).map((r) => ({ ...r, at: Date.parse(r.at) })),
+    departures: store.supervisor.eventTimesSince('review_departure', since).map((at) => Date.parse(at)),
   };
 }
 

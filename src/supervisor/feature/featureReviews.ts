@@ -2,7 +2,7 @@ import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { REVIEW_WAIT_MS } from '../../plans/featureReview.js';
 import { planIssueNumber } from '../../plans/parts.js';
-import type { Plan, PlanPart, SupervisorEvent } from '../../types.js';
+import type { FeatureReviewStatus, Plan, PlanPart, SupervisorEvent } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { liveFeatureOf, featureLive } from './features.js';
 import { issueForPr } from '../../pr/prIssue.js';
@@ -19,9 +19,20 @@ function goalOf(plan: Plan): number | null {
   return planIssueNumber(plan.originRef);
 }
 
+/** Settles a feature's ruling on a plan or its whole, and keeps it beyond the next replan. */
+export function rule(
+  deps: Pick<Deps, 'store'>,
+  planId: string,
+  which: Which,
+  review: { status: FeatureReviewStatus; feature: number | null; note: string | null },
+): void {
+  deps.store.plans.setFeatureReview(planId, which, review);
+  deps.store.features.recordRuling(planId, which, review.status);
+}
+
 function settle(deps: Deps, plan: Plan, which: Which, status: 'none' | 'passed', why: string): void {
   const held = which === 'review' ? plan.featureReview : plan.featureCheck;
-  deps.store.plans.setFeatureReview(plan.id, which, { status, feature: held?.feature ?? null, note: why });
+  rule(deps, plan.id, which, { status, feature: held?.feature ?? null, note: why });
   const goal = goalOf(plan);
   if (status === 'passed' && held?.feature !== undefined && held.feature !== null)
     deps.feed.append({

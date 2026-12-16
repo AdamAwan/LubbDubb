@@ -9,8 +9,8 @@ import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildOwnerLayer } from '../src/insights/ownerLayer.js';
+import { rule } from '../src/supervisor/feature/featureReviews.js';
 import type { InsightsPagePayload } from '../src/wire.js';
-import type { Plan } from '../src/types.js';
 
 // → docs/spec/insights.md#what-the-feature-layer-adds
 
@@ -50,10 +50,10 @@ test('GET /api/insights counts what the feature supervisors settled for their go
   ask('Still thinking');
 
   const endorsed = store.plans.upsertPlan({ originRef: 'issue:12', title: 'One', status: 'awaiting_approval' });
-  store.plans.setFeatureReview(endorsed.id, 'review', { status: 'endorsed', feature: FEATURE, note: null });
-  store.plans.setFeatureReview(endorsed.id, 'check', { status: 'misaligned', feature: FEATURE, note: 'misses' });
+  rule(system, endorsed.id, 'review', { status: 'endorsed', feature: FEATURE, note: null });
+  rule(system, endorsed.id, 'check', { status: 'misaligned', feature: FEATURE, note: 'misses' });
   const doubted = store.plans.upsertPlan({ originRef: 'issue:16', title: 'Two', status: 'awaiting_approval' });
-  store.plans.setFeatureReview(doubted.id, 'review', { status: 'concerns', feature: FEATURE, note: 'clash' });
+  rule(system, doubted.id, 'review', { status: 'concerns', feature: FEATURE, note: 'clash' });
   store.labels.use({
     question: 'send_back',
     label: 'misread',
@@ -62,23 +62,15 @@ test('GET /api/insights counts what the feature supervisors settled for their go
     subject: `plan:${doubted.id}`,
     by: 'feature #30',
   });
-  store.prReviews.recordPrReview({
-    prNumber: 77,
-    headSha: null,
-    verdict: 'findings',
-    summary: 'Export',
-    findings: ['Departs from the plan: commas'],
-    departures: ['commas'],
-    agentId: null,
-  });
-  store.prReviews.recordPrReview({
-    prNumber: 78,
-    headSha: null,
-    verdict: 'clear',
-    summary: 'Fine',
-    findings: [],
-    agentId: null,
-  });
+  store.plans.setFeatureReview(doubted.id, 'review', { status: 'due', feature: FEATURE, note: null });
+  rule(system, doubted.id, 'review', { status: 'endorsed', feature: FEATURE, note: 'fixed' });
+  for (const at of ['1', '2'])
+    store.supervisor.enqueueEvent({
+      goal: FEATURE,
+      kind: 'review_departure',
+      summary: 'PR #77 departs from the plan',
+      dedupeKey: `review_departure:77:${at}`,
+    });
 
   const { app } = await buildApp(system);
   const res = await app.inject({ method: 'GET', url: '/api/insights' });
@@ -87,9 +79,13 @@ test('GET /api/insights counts what the feature supervisors settled for their go
   assert.equal(now.goals, 2);
   assert.equal(now.underFeature, 1, 'goal #14 is under no feature');
   assert.deepEqual([now.answered, now.forwarded, now.passedUp, now.open], [1, 1, 0, 1]);
-  assert.deepEqual([now.endorsed, now.concerns, now.unreviewed, now.undeclared], [1, 1, 0, 1]);
+  assert.deepEqual(
+    [now.endorsed, now.concerns, now.unreviewed, now.undeclared],
+    [2, 1, 0, 1],
+    'a replanned plan keeps the concern its first review raised',
+  );
   assert.deepEqual([now.aligned, now.misaligned, now.unchecked], [0, 1, 0]);
-  assert.equal(now.departures, 1, 'a review with no departures is not counted');
+  assert.equal(now.departures, 2, 'each review that departed counts, though both were of one pull request');
   assert.equal(before.answered + before.endorsed + before.departures + before.goals, 0);
 
   await app.close();
@@ -101,22 +97,19 @@ test('buildOwnerLayer counts each fact in the week it happened, never both', () 
   const before = { from: 0, to: 100 };
   const wake = (owner: number, at: number) =>
     ({ level: 'goal', owner, at, costUsd: 1, failed: false, acted: true }) as const;
-  const iso = (at: number): string => new Date(at).toISOString();
   const layer = buildOwnerLayer(
     {
       wakes: [wake(1, 150), wake(1, 160), wake(2, 50), { ...wake(30, 150), level: 'feature' }],
-      plans: [
-        {
-          featureReview: { status: 'passed', feature: 30, note: null, at: iso(190) },
-          featureCheck: { status: 'passed', feature: 30, note: null, at: iso(20) },
-        } as Plan,
-      ],
       labelUses: [],
       owners: {
         underFeature: new Set([1, 2]),
         questions: [
           { status: 'answered', at: 100 },
           { status: 'passed_up', at: 120 },
+        ],
+        rulings: [
+          { which: 'review', status: 'passed', at: 190 },
+          { which: 'check', status: 'passed', at: 20 },
         ],
         departures: [300],
       },

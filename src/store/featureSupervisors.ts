@@ -1,4 +1,4 @@
-import type { FeatureQuestion, FeatureQuestionStatus } from '../types.js';
+import type { FeatureQuestion, FeatureQuestionStatus, FeatureReviewStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -167,6 +167,22 @@ export class FeatureSupervisorStore {
         .prep(`SELECT goal FROM feature_goals WHERE feature IN (SELECT feature FROM feature_supervisors)`)
         .all() as { goal: number }[]
     ).map((r) => r.goal);
+  }
+
+  /** Keeps a ruling a feature settled, which the plan's own column loses on a replan. */
+  recordRuling(planId: string, which: 'review' | 'check', status: FeatureReviewStatus): void {
+    this.ctx
+      .prep(`INSERT INTO feature_rulings (plan_id, which, status, at) VALUES (?, ?, ?, ?)`)
+      .run(planId, which, status, this.ctx.now());
+  }
+
+  /** Every ruling a feature settled on a plan or its whole since `since`, oldest first. */
+  rulingsSince(since: string): { which: 'review' | 'check'; status: FeatureReviewStatus; at: string }[] {
+    return this.ctx.prep(`SELECT which, status, at FROM feature_rulings WHERE at >= ? ORDER BY id`).all(since) as {
+      which: 'review' | 'check';
+      status: FeatureReviewStatus;
+      at: string;
+    }[];
   }
 
   /** Every question asked since `since`, oldest first. */

@@ -1,4 +1,4 @@
-import type { FeatureQuestionStatus, LabelUse, OwnerCounts, OwnerLayer, Plan } from '../types.js';
+import type { FeatureQuestionStatus, FeatureReviewStatus, LabelUse, OwnerCounts, OwnerLayer } from '../types.js';
 import { within } from './agentTime.js';
 import type { WakeFact } from './supervisorSpend.js';
 
@@ -8,7 +8,9 @@ export interface OwnerFacts {
   /** Goals placed under a feature that has a supervisor. */
   underFeature: ReadonlySet<number>;
   questions: readonly { status: FeatureQuestionStatus; at: number }[];
-  /** When each fleet review that found departures was written. */
+  /** Every ruling a feature settled on a plan (`review`) or its whole (`check`), each kept when a later one replaces it. */
+  rulings: readonly { which: 'review' | 'check'; status: FeatureReviewStatus; at: number }[];
+  /** When each fleet review that found departures was told to its feature. */
   departures: readonly number[];
 }
 
@@ -19,7 +21,6 @@ interface Span {
 
 interface Read {
   wakes: readonly WakeFact[];
-  plans: readonly Plan[];
   labelUses: readonly LabelUse[];
   owners: OwnerFacts;
 }
@@ -34,11 +35,11 @@ function countIn(read: Read, span: Span): OwnerCounts {
   const inSpan = (at: string | number): boolean =>
     within(typeof at === 'number' ? at : Date.parse(at), span.from, span.to);
   const goals = new Set(read.wakes.flatMap((w) => (w.level === 'goal' && inSpan(w.at) ? [w.owner] : [])));
-  const settled = (pick: 'featureReview' | 'featureCheck') =>
-    tally(read.plans.flatMap((p) => (p[pick] !== null && inSpan(p[pick].at) ? [p[pick].status] : [])));
+  const settled = (which: 'review' | 'check') =>
+    tally(read.owners.rulings.flatMap((x) => (x.which === which && inSpan(x.at) ? [x.status] : [])));
   const q = tally(read.owners.questions.flatMap((x) => (inSpan(x.at) ? [x.status] : [])));
-  const r = settled('featureReview');
-  const c = settled('featureCheck');
+  const r = settled('review');
+  const c = settled('check');
   return {
     goals: goals.size,
     underFeature: [...goals].filter((g) => read.owners.underFeature.has(g)).length,

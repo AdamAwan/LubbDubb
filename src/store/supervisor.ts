@@ -234,6 +234,15 @@ export class SupervisorStore {
       .all(goal) as SupervisorSession[];
   }
 
+  /** When each event of `kind` since `since` was written. */
+  eventTimesSince(kind: string, since: string): string[] {
+    return (
+      this.ctx.prep(`SELECT created_at FROM supervisor_events WHERE kind = ? AND created_at >= ?`).all(kind, since) as {
+        created_at: string;
+      }[]
+    ).map((r) => r.created_at);
+  }
+
   countUndeliveredEvents(goal: number): number {
     const row = this.ctx
       .prep(`SELECT COUNT(*) AS n FROM supervisor_events WHERE goal = ? AND delivered_at IS NULL`)

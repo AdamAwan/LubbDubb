@@ -387,21 +387,27 @@ and the release. A feature's supervisor owns what the feature is for and never s
 ([feature-supervisor](feature-supervisor.md)). Cost alone cannot say whether that second layer earns
 its keep, and neither can a goal's own account: what it adds is each time it knew something its goal
 did not, or caught the goal going wrong. This section counts those times (`buildOwnerLayer`,
-`src/insights/ownerLayer.ts`, from the page's own wakes, plans and label uses, and `ownerFacts` in
-`src/insights/readInsights.ts` for the questions, departures and which goals sit under a feature), this week
-against the week before, each fact in the week it happened:
+`src/insights/ownerLayer.ts`, from the page's own wakes and label uses, and `ownerFacts` in
+`src/insights/readInsights.ts` for the rest), this week against the week before, each fact in the
+week it happened. Each is counted from a record that is never overwritten, so a plan reviewed twice
+keeps both rulings and a pull request reviewed twice keeps both departures:
 
 - **Goals** — goals whose supervisor woke, and of them those placed under a feature that has a
   supervisor (`feature_goals` against `feature_supervisors`, as each stands now).
 - **Questions asked up** — each `feature_questions` row by when it was asked: `answered` by the
   feature, `passed_up` to its module, `forwarded` to the operator, still `open`
   ([questions](feature-supervisor.md#questions)).
-- **Plans reviewed** — each plan's `feature_review` by when it was settled: `endorsed`, `concerns`,
-  or `passed` unreviewed; and the **hidden doubts** — `send_back` label uses on a `plan:<id>` subject,
-  which only `review_plan`'s `undeclared` writes ([the plan](feature-supervisor.md#the-plan)).
-- **Goals checked once built** — each plan's `feature_check`: `aligned`, `misaligned`, or `passed`
-  unchecked ([the whole](feature-supervisor.md#the-whole)).
-- **Drift** — fleet reviews with any `departures` ([building to the ruling](feature-supervisor.md#building-to-the-ruling)).
+- **Plans reviewed** — each `feature_rulings` row of `which = 'review'`: `endorsed`, `concerns`, or
+  `passed` unreviewed. `rule` (`src/supervisor/feature/featureReviews.ts`) writes a row for every
+  ruling a feature settles or passes on, beside the `plans.feature_review` a replan overwrites
+  ([the plan](feature-supervisor.md#the-plan)).
+  The **hidden doubts** are `send_back` label uses on a `plan:<id>` subject, which only `review_plan`'s
+  `undeclared` writes.
+- **Goals checked once built** — each `feature_rulings` row of `which = 'check'`: `aligned`,
+  `misaligned`, or `passed` unchecked ([the whole](feature-supervisor.md#the-whole)).
+- **Drift** — each `review_departure` event, one per fleet review that found departures and was told
+  to a live feature ([building to the ruling](feature-supervisor.md#building-to-the-ruling)). Not
+  `pr_reviews`, which keeps only each pull request's latest review.
 
 **Drawn** (`OwnersSection`, `web/src/components/insightsOwners.tsx`) first in its group: the goals
 under a feature in the heading, a line on what each layer does, then four tiles — each its headline

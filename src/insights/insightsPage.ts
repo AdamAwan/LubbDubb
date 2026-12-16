@@ -352,7 +352,7 @@ function supervisorsOf(input: InsightsPageInput, window: Span, before: Span) {
 
 /** What the feature supervisors added for their goals. */
 function ownersOf(input: InsightsPageInput, window: Span, before: Span) {
-  const read = { wakes: input.wakes, plans: input.prototype.plans, labelUses: input.labelUses, owners: input.owners };
+  const read = { wakes: input.wakes, labelUses: input.labelUses, owners: input.owners };
   return buildOwnerLayer(read, window, before);
 }
 

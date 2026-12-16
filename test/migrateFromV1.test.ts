@@ -29,6 +29,7 @@ const SUPERVISOR_TABLES = [
   'environment_deploys',
   'feature_goals',
   'feature_questions',
+  'feature_rulings',
   'feature_supervisors',
   'finding_checks',
   'finding_filings',
