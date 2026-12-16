@@ -84,3 +84,14 @@ test('the skill sends the filing job at ticket_target first and at job_create to
     'the acceptance criteria are gone over before the ticket is shown for a yes',
   );
 });
+
+test("clarify carries the file skill's acceptance-criteria step word for word", () => {
+  const skills = pluginSkills();
+  const step = (name: string) => {
+    const text = skills.find((s) => s.name === name)?.text ?? '';
+    const start = text.indexOf('   - **Ask for a brain dump.**');
+    return text.slice(start, text.indexOf('planner reads it when it writes the proof plan.', start));
+  };
+  assert.ok(step('file').length > 0);
+  assert.equal(step('clarify'), step('file'));
+});

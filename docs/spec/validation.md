@@ -1695,7 +1695,8 @@ be edited together.
 `clarify` is where the ticket comment a refused goal carries sends its author
 ([issue-pickup](issue-pickup.md#the-comment-on-the-ticket)): the skill reads the verdict and its `missing`
 list through `goal_read`, measures the ticket against that same rubric, works through the list with
-the author against the open repository, drafts the whole rewrite — title and body, because the hold
+the author against the open repository, goes over the acceptance criteria and how they would know it
+worked the same way the `file` skill does, drafts the whole rewrite — title and body, because the hold
 ends on the description changing and the next agent reads the description — and gets it onto the
 ticket through the tracker's CLI where one is signed in, or hands it over to paste. It says plainly
 that a reply does not restart the goal, and it treats `goal_gate`'s `workable` as the override rather
