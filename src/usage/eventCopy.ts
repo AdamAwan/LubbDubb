@@ -66,6 +66,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'watch-tab.view': { label: 'Opened Watch', blurb: 'Released goals and their readings were reached' },
   'local-tab.view': { label: 'Opened Local', blurb: 'The local queue and what runs on this machine were reached' },
   'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
+  'watch-tab.copy': { label: 'Copied the Watch', blurb: 'An overview of the watch was copied to share with the team' },
   'watch-tab.edit': {
     label: 'Opened a watch item to edit',
     blurb: 'A proof item’s wording was opened on the Watch tab',

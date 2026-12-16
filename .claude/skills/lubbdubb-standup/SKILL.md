@@ -20,9 +20,9 @@ starting the day. They know the code and the finish list; they did not watch the
 Use these headings, in this order, and leave out one with nothing under it:
 
 ```markdown
-**Yesterday** — what shipped or was proven.
-**Today** — what the fleet is working on next.
-**Blocked / needs a person** — each with who, and what they need to do.
+**✅ Yesterday** — what shipped or was proven.
+**🔨 Today** — what the fleet is working on next.
+**🚧 Blocked / needs a person** — each with who, and what they need to do.
 ```
 
 - Name each goal as "#<number> <short title>", and link the issue on GitHub.
@@ -43,10 +43,10 @@ Use these headings, in this order, and leave out one with nothing under it:
 Name each source and the tool that reaches it. The tools come from the MCP config the operator named
 in `standup.mcpConfig`; nothing else is loaded.
 
-| What            | Where                                | How to read it                |
-| --------------- | ------------------------------------ | ----------------------------- |
-| What landed     | `docs/feature-timeline.md` in this repo | The newest rows             |
-| What is next    | `docs/finish-list.md` in this repo      | The first unticked item     |
+| What         | Where                                   | How to read it          |
+| ------------ | --------------------------------------- | ----------------------- |
+| What landed  | `docs/feature-timeline.md` in this repo | The newest rows         |
+| What is next | `docs/finish-list.md` in this repo      | The first unticked item |
 
 Write no secret here. The MCP config holds what its servers need.
 

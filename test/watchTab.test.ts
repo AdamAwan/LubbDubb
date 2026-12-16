@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { watchBoard } from '../src/server/watchBoard.js';
 import type { ReadSpec } from '../src/types.js';
 import { NOWHERE, placeQuery, readPlace } from '../web/src/cockpit/place.js';
+import { toRow, watchSummary } from '../web/src/components/WatchPage.js';
+import type { WatchGoal } from '../src/wire.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
@@ -178,4 +180,70 @@ test('the Watch tab keeps its filter in the address bar', () => {
   assert.deepEqual(readPlace(placeQuery(place)), place);
   assert.equal(readPlace('?tab=watch&wfilter=nonsense').watchFilter, 'all');
   assert.equal(placeQuery({ ...NOWHERE, tab: 'watch' }).includes('wfilter'), false);
+});
+
+test('the Watch tab copies an overview for the team: problems, not used yet, proven and watching, never what has not arrived', () => {
+  const goal = (n: number, over: Partial<WatchGoal>): WatchGoal => ({
+    goal: n,
+    feature: null,
+    status: 'idle',
+    watchStartedAt: null,
+    watchLimitAt: null,
+    mergedAt: null,
+    arrivals: [],
+    proofPlan: null,
+    evidence: [],
+    timers: [],
+    verdict: null,
+    ...over,
+  });
+  const item = {
+    id: 'errs',
+    kind: 'watch' as const,
+    looksFor: 'harm' as const,
+    what: 'errors stay flat',
+    how: 'h',
+    passWhen: 'p',
+    seenWhen: 's',
+  };
+  const failing = goal(1, {
+    watchStartedAt: iso(NOW - 2 * DAY),
+    watchLimitAt: iso(NOW + 12 * DAY),
+    arrivals: [{ environment: 'prod', arrivedAt: iso(NOW - 2 * DAY) }],
+    proofPlan: { goal: 1, items: [item], doneWhen: 'd' } as WatchGoal['proofPlan'],
+    evidence: [
+      {
+        id: 1,
+        goal: 1,
+        item: 'errs',
+        environment: 'prod',
+        verdict: 'fail',
+        seen: 3,
+        summary: '12 new 500s',
+        detail: '{}',
+        capture: null,
+        byAgent: null,
+        createdAt: iso(NOW - DAY),
+      },
+    ],
+  });
+  const waiting = goal(2, { mergedAt: iso(NOW - DAY) });
+  const quiet = goal(3, {
+    ...failing,
+    goal: 3,
+    evidence: [{ ...failing.evidence[0]!, goal: 3, verdict: 'pass', seen: 0, summary: 'no calls' }],
+  });
+  const rows = [toRow(failing, 'Export <csv>', NOW), toRow(waiting, 'Login', NOW), toRow(quiet, 'Search', NOW)];
+  const text = watchSummary(rows, { 'issue:1': 'https://example.test/1' }, NOW);
+  assert.match(text, /^\*\*Released work\*\* — /);
+  assert.match(text, /\n1 with problems · 1 not used yet · 0 shown to work · 0 being watched\n/);
+  assert.match(
+    text,
+    /\n\*\*❌ Problems\*\*\n- \[#1 Export <csv>\]\(https:\/\/example.test\/1\) — Failing a reading · in prod · day 2 of 14 · 0 of 1 checks passing · failing: errors stay flat \(seen 3 · 12 new 500s\)$/m,
+  );
+  assert.match(
+    text,
+    /\n\*\*🤫 Not used yet\*\*\n- #3 Search — in prod · day 2 of 14 · 0 of 1 checks passing · not used yet: errors stay flat$/m,
+  );
+  assert.doesNotMatch(text, /#2|Login|SHOWN TO WORK|sign off/);
 });
