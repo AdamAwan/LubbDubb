@@ -43,8 +43,8 @@ item is worked the way its `skill` line says, and the operator answers.
    operator decides nothing, the thread leaves no note and says "left open".
 
    **An item with `session`** is on a Feature's work, and goes to that
-   Feature's one chat, `session.title` (`Feature #<n> · <title>`), not a thread
-   of its own:
+   Feature's one chat, `session.title` (`Feature #<n> · <title>`), which opens
+   the item's thread as a child chat under itself; do not start one here:
    - list the running sessions with `ListAgents` (load it and `SendMessage` with
      `ToolSearch` if they are deferred) and look for one whose title starts
      `Feature #<n> ·`;

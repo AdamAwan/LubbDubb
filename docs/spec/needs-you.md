@@ -841,8 +841,11 @@ The operator can press Esc to stop the wait and talk to the chat; `/lubbdubb:lis
 A feature's goals are worked across a day of separate conversations, and a session per item scatters
 them: the talk about goal #1's timezones sits beside an unrelated review, and the next talk about the
 same feature starts from nothing. So everything on one feature's work goes to **one chat for the
-feature**, which the operator talks to and which holds the day's thread of it. Single-goal work on no
-feature keeps a session per item; it has no cross-goal knowledge to lose.
+feature**, which holds the day's thread of it. That chat does not work the items itself: each one is
+talked through in a **child chat** the feature chat starts under itself, handed what the feature chat
+knows, so the feature chat stays small and one item's talk does not bury the next
+([tool-channel](tool-channel.md#the-feature-chat)). Single-goal work on no feature keeps a session per
+item; it has no cross-goal knowledge to lose.
 
 **Which items.** `listenSession` (`src/listen/featureSession.ts`, pure) reads the feature an item is
 on: for an ask, the feature its goal (`issueSubtreeNumber` of the standing ask's goal ref, else of its
@@ -869,9 +872,9 @@ A fork cannot be found again by title, so where only a fork can be started the i
 its own, as before; so does an item where `ListAgents` or `SendMessage` is not available. A message reaches the chat at its next tool round or once it is idle, never in the
 middle of a reply; that is the price of one door.
 
-Nothing is lost when either chat goes. The listen chat closing leaves the feature chat working and
-its notes reaching the harness; items queue until a listen loop waits again. The feature chat closing
-loses only its scroll-back: everything decided was written down as it was decided
+Nothing is lost when any chat goes. The listen chat closing leaves the feature chat working and
+its notes reaching the harness; items queue until a listen loop waits again. A child chat closing
+loses only that item's talk. The feature chat closing loses only its scroll-back: everything decided was written down as it was decided
 ([tool-channel](tool-channel.md#the-feature-chat)), and the next item starts a new one, which reads the
 feature fresh.
 

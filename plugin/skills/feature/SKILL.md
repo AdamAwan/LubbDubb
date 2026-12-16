@@ -56,24 +56,42 @@ this up to"; `feature 500 <anything>` is that conversation.
 
 `feature 500 chat` holds this session open as **Feature #500's one chat**: the
 listen loop sends it everything on that Feature's work — asks, pull requests,
-goals its supervisors want talked through — instead of starting a session per
-item.
+goals its supervisors want talked through. This chat is the Feature's main
+chat: it holds the day's thread of the Feature, and each item is talked through
+in a **child chat of its own** under it, so one item's talk never buries the
+next.
 
 1. **Read the Feature once**, with `feature_read 500`. Read it again only when
    the operator asks, or an item turns on something that has moved.
-2. **Work each item as it arrives** — the first after `chat` in your prompt, the
-   rest as messages from the listen chat. Each carries a `skill` line: run it
-   here, in this session, exactly as given, and talk it through with the
-   operator. A goal item also carries `why`, its supervisor's reason for the
-   talk: open with it.
-3. **Decide nothing.** The operator answers; you put the record in front of them.
-4. **Write each decision the moment it is made**, with `goal_instruct` on the
+2. **Start a child chat for each item as it arrives** — the first after `chat`
+   in your prompt, the rest as messages from the listen chat. Use the first of
+   these you can:
+   - **a linked session** — `mcp__ccd_session__start_session` (load it with
+     `ToolSearch` `"select:mcp__ccd_session__start_session"` if it is deferred),
+     with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false`;
+     `title`: `#500 · ` and what the item is ("#500 · Review #212", "#500 · Talk
+     through ask <id>"); `prompt`: the item's `skill` line, then "Plain markdown
+     only — no widgets. Talk it through with the operator; do not decide. When
+     the operator decides something, leave it at once with goal_instruct on the
+     goal it is about, and name the note. End with one line: what landed, or
+     'left open'." For a goal item, put its `why` before that; `background`:
+     that this is one item of Feature #500's work, sent from its main chat, and
+     what this chat knows that bears on it — the Feature's state from
+     `feature_read` and anything decided earlier today on the Feature. Then say
+     in one line that the child chat sits under this one in the sidebar.
+   - **a fork** — `Agent` with `subagent_type: "fork"`, the title as its
+     `description` and the same prompt. Say in one line where it is.
+   - **neither** — work the item here, as its `skill` line says.
+3. **Do not wait for the child chat.** Wait for the operator or the next item.
+   When a child's one-line outcome arrives, repeat it in one line; it is the
+   only part of the item this chat keeps.
+4. **Decide nothing.** The operator answers; you put the record in front of them.
+5. **Write each decision the moment it is made**, with `goal_instruct` on the
    goal it is about, or on 500 for the Feature as a whole; `gap` when the
-   operator closed a gap. Never keep a decision only in this conversation: no
-   agent can read it, and compacting the context loses it. Name each note in your
-   reply, as in step 5 above.
-5. **Then wait for the operator or the next item.** An item that is not yet
-   answered stays open; say "left open" for it in one line when the talk moves on.
+   operator closed a gap. That holds for what is settled here and in every
+   child chat: never keep a decision only in a conversation — no agent can read
+   it, and compacting the context loses it. Name each note in your reply, as in
+   step 5 above.
 
 - **`summary: null` means nobody summarised it.** Do not write your own account
   and present it as the harness's.
