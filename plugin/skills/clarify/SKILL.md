@@ -25,11 +25,38 @@ and the rewrite is measured against the same one.
    it; where it is a product decision, ask and wait. Do not skip an item because
    it seems obvious to you: it was not obvious to the agent that refused it, and
    the next agent gets only the ticket.
-3. **Draft the rewrite.** The whole ticket — title and body — with every answer
-   folded into the description where it belongs, in the author's own words and
-   the tracker's own formatting. Not a comment, not an addendum: the hold ends on
+3. **Then go over the acceptance criteria with them — always, as its own step.**
+   Even when the list did not ask for it: anything the criteria do not say, the
+   agent that builds it decides alone.
+   - **Ask for a brain dump.** Tell them single words and half-thoughts are fine —
+     "consistency", "use the component library", "same as the export page",
+     "mobile", "no new endpoints". Do not make them write criteria; that is your job.
+   - **Turn each one into a criterion someone could check.** Read the code to make it
+     concrete. "Consistency" is not a criterion; "the filter bar uses the same
+     `FilterChip` component and spacing as `web/src/…/List.tsx`" is. Name the file,
+     component, pattern or behaviour it must match, and say what done looks like.
+     If a word could mean two things, offer both and let them pick.
+   - **Prompt for what they did not say.** Look at the sibling features this touches
+     and suggest the decisions an agent would otherwise make alone: should it match
+     an existing pattern, reuse a component, follow the same empty, loading and error
+     states, the same naming and wording? Offer these as yes/no, not essays.
+   - **Show the list back, each criterion next to the word it came from**, and let
+     them edit it. Keep going until they say it is right. If they say there is
+     nothing to add, offer your two or three best suggestions once, then move on.
+   - **Ask how they would know it worked once it is live.** Same brain dump: "fewer
+     support tickets about X", "export errors drop", "people actually use the new
+     filter". Turn each into something that could be read — which log, metric, page
+     or number, and what would count as good. Add what you would look at too, and
+     say which came from whom. This is not a contest with the plan the harness writes
+     later: it is so the two views overlap, and each can catch what the other missed.
+     Put it in the ticket under its own heading, **How we'll know it worked**, so the
+     planner reads it when it writes the proof plan.
+4. **Draft the rewrite.** The whole ticket — title and body — with every answer,
+   the acceptance criteria and how we'll know it worked folded into the
+   description where it belongs, in the author's own words and the tracker's own
+   formatting. Not a comment, not an addendum: the hold ends on
    the description changing, and the next agent reads the description.
-4. **Get it onto the ticket.** If a CLI for the tracker is on this machine and
+5. **Get it onto the ticket.** If a CLI for the tracker is on this machine and
    signed in (`gh issue edit`, `az boards work-item update`), offer to write it
    and do so only when they say yes. Otherwise hand them the text to paste, and
    say that saving it is the whole of what restarts the goal. Either way, tell

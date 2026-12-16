@@ -1759,7 +1759,8 @@ document, read on its own and loaded only when it is the job.
   red.
 - **`clarify` carries its own copy of the `file` skill's _What a ticket has to say_.** A skill cannot
   include another's text, and clarify is that bar worked through with the author. Edit one and edit
-  the other, or the two hold a ticket to different bars.
+  the other, or the two hold a ticket to different bars. The same goes for the acceptance-criteria step, which both
+  skills carry in the same words.
 
 #### The bundle
 
