@@ -5,16 +5,13 @@ import type { OutcomesPage } from '../../wire.js';
 // → docs/spec/outcomes.md#in-the-cockpit
 
 export function register(app: FastifyInstance, { system }: RouteContext): void {
-  const off = (reply: FastifyReply): FastifyReply =>
-    reply.code(404).send({ error: 'The Outcomes tab is off: set outcomesPage to turn it on.' });
+  const serve =
+    (fresh: boolean) =>
+    async (_req: unknown, reply: FastifyReply): Promise<OutcomesPage | FastifyReply> =>
+      system.config.outcomesPage
+        ? await system.outcomes.page({ fresh })
+        : reply.code(404).send({ error: 'The Outcomes tab is off: set outcomesPage to turn it on.' });
 
-  app.get('/api/outcomes', async (_req, reply) => {
-    if (!system.config.outcomesPage) return off(reply);
-    return (await system.outcomes.page()) satisfies OutcomesPage;
-  });
-
-  app.post('/api/outcomes/read', async (_req, reply) => {
-    if (!system.config.outcomesPage) return off(reply);
-    return (await system.outcomes.page({ fresh: true })) satisfies OutcomesPage;
-  });
+  app.get('/api/outcomes', serve(false));
+  app.post('/api/outcomes/read', serve(true));
 }

@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
 import { parseResearchRows } from '../src/outcomes/rows.js';
@@ -11,6 +10,7 @@ import type { ReadRow, ResearchNode } from '../src/types.js';
 import type { OutcomesPage } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
+import { tmpDir } from './support/gitRepo.js';
 import { buildSystem } from './support/system.js';
 
 // → docs/spec/outcomes.md
@@ -208,7 +208,7 @@ console.log(JSON.stringify({
 `;
 
 function bench(opts: { on: boolean; script?: boolean }) {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-outcomes-'));
+  const dir = tmpDir('lubbdubb-outcomes-');
   const runs = join(dir, 'runs.txt');
   writeFileSync(runs, '');
   process.env.RUNS_FILE = runs;

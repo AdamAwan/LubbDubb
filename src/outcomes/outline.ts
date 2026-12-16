@@ -1,3 +1,4 @@
+import { isContainerType } from '../issueRelations.js';
 import type { MirroredTicket } from '../store/tickets.js';
 import type { ResearchNode } from '../types.js';
 import type { OutcomeNode, OutcomeRow, OutcomesPage, OutcomeTicket } from '../wire.js';
@@ -50,7 +51,10 @@ function shapeOf(nodes: readonly ResearchNode[]): Shape {
   const children = new Map<string, ResearchNode[]>();
   for (const n of nodes) {
     const parent = primary.get(n.id);
-    if (parent != null) children.set(parent, [...(children.get(parent) ?? []), n]);
+    if (parent == null) continue;
+    const siblings = children.get(parent);
+    if (siblings === undefined) children.set(parent, [n]);
+    else siblings.push(n);
   }
   return { byId, primary, children };
 }
@@ -95,7 +99,10 @@ function emptyLayer(n: ResearchNode, kids: readonly ResearchNode[]): string | nu
 function coveredBy(items: readonly MirroredTicket[]): Map<number, number[]> {
   const covers = new Map<number, number[]>();
   for (const t of items) {
-    if (t.parent != null) covers.set(t.parent.number, [...(covers.get(t.parent.number) ?? []), t.number]);
+    if (t.parent == null) continue;
+    const stories = covers.get(t.parent.number);
+    if (stories === undefined) covers.set(t.parent.number, [t.number]);
+    else stories.push(t.number);
   }
   return covers;
 }
@@ -148,9 +155,8 @@ function featureGaps(
     reached.add(t.number);
     for (const c of covers.get(t.number) ?? []) reached.add(c);
   }
-  const containers = new Set(tracker.containerTypes.map((t) => t.toLowerCase()));
   const isOpenContainer = (item: MirroredTicket): boolean =>
-    item.state === 'open' && item.issueType !== null && containers.has(item.issueType.toLowerCase());
+    item.state === 'open' && isContainerType(item.issueType, tracker.containerTypes);
   return tracker.items
     .filter(isOpenContainer)
     .filter((item) => !reached.has(item.number) && !(covers.get(item.number) ?? []).some((s) => reached.has(s)))

@@ -19,42 +19,59 @@ interface OutcomesDeps {
   now?: () => Date;
 }
 
+/** One reading of the script, parsed once. */
+interface Kept {
+  at: Date;
+  reading: Reading;
+  parsed: ReturnType<typeof parseResearchRows> | null;
+}
+
 /** Reads the `research-tree` script at most once per its `freshMinutes`, one run at a time, and draws the last answer. */
 export class OutcomesDesk {
-  private last: { at: Date; reading: Reading } | null = null;
-  private running: Promise<Reading> | null = null;
+  private last: Kept | null = null;
+  private running: Promise<Kept> | null = null;
+  private readonly now: () => Date;
 
-  constructor(private readonly deps: OutcomesDeps) {}
+  constructor(private readonly deps: OutcomesDeps) {
+    this.now = deps.now ?? (() => new Date());
+  }
 
   async page(opts: { fresh?: boolean } = {}): Promise<OutcomesPage> {
     const script = this.deps.reads.library.get(RESEARCH_SCRIPT);
     if (script === null || script.origin !== 'project')
       return empty('missing', `The project lists no \`${RESEARCH_SCRIPT}\` script in its sources.json.`);
-    const now = (this.deps.now ?? (() => new Date()))();
+    const now = this.now();
     const kept = this.last;
     const stale =
       opts.fresh === true ||
       script.personal ||
       kept === null ||
       now.getTime() - kept.at.getTime() >= script.freshMinutes * 60_000;
-    const reading = stale ? await this.read(now) : kept.reading;
-    const at = stale ? now : kept.at;
-    if (reading.status !== 'answered' || reading.rows === null)
+    const { at, reading, parsed } = stale ? await this.read(now) : kept;
+    if (parsed === null)
       return { ...empty('unknown', reading.detail ?? reading.summary), readAt: at.toISOString(), seen: reading.seen };
-    const { nodes, dropped } = parseResearchRows(reading.rows);
-    const drawn = drawOutcomes(nodes, {
+    const drawn = drawOutcomes(parsed.nodes, {
       items: this.deps.store.tickets.listTrackerItems(),
       containerTypes: this.deps.config.issueContainerTypes,
     });
-    return { status: 'answered', detail: null, readAt: at.toISOString(), seen: reading.seen, dropped, ...drawn };
+    return {
+      status: 'answered',
+      detail: null,
+      readAt: at.toISOString(),
+      seen: reading.seen,
+      dropped: parsed.dropped,
+      ...drawn,
+    };
   }
 
-  private read(now: Date): Promise<Reading> {
+  private read(now: Date): Promise<Kept> {
     this.running ??= this.deps.reads
       .runUnrecorded({ kind: 'script', script: RESEARCH_SCRIPT, args: {}, sinceMinutes: SINCE_MINUTES })
       .then((reading) => {
-        if (reading.status === 'answered') this.last = { at: now, reading };
-        return reading;
+        const answered = reading.status === 'answered' && reading.rows !== null;
+        const kept = { at: now, reading, parsed: answered ? parseResearchRows(reading.rows ?? []) : null };
+        if (answered) this.last = kept;
+        return kept;
       })
       .finally(() => {
         this.running = null;

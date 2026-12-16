@@ -4,6 +4,7 @@ import { getOutcomes, readOutcomesNow } from '../apiOutcomes.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
 import { relTime } from './util.js';
+import { plural } from '../view/plural.js';
 import { Button } from './button.js';
 import { Ref } from './refs.js';
 import type { CockpitView } from '../view/viewModel.js';
@@ -121,9 +122,7 @@ function blurbOf(reading: Reading, now: number): string {
     `From the project’s research-tree script, read ${reading.readAt === null ? 'never' : relTime(reading.readAt, now)}`,
     reading.seen === null ? null : `${String(reading.seen)} notes`,
     copies(reading.nodes),
-    reading.dropped > 0
-      ? `${String(reading.dropped)} ${reading.dropped === 1 ? 'row' : 'rows'} could not be read`
-      : null,
+    reading.dropped > 0 ? `${plural(reading.dropped, 'row')} could not be read` : null,
   ]
     .filter((p) => p !== null)
     .join(' · ');
@@ -283,5 +282,5 @@ function nodeFacts(node: OutcomeNode, row: OutcomeRow): string {
 
 function copies(nodes: readonly OutcomeNode[]): string | null {
   const n = nodes.filter((node) => node.files > 1).length;
-  return n === 0 ? null : `${String(n)} conflict ${n === 1 ? 'copy' : 'copies'} counted once`;
+  return n === 0 ? null : `${plural(n, 'conflict copy', 'conflict copies')} counted once`;
 }
