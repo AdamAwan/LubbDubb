@@ -219,30 +219,10 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
 
 /** What the feature supervisors settled for their goals since `since`. */
 function ownerFacts(store: Store, since: string): InsightsPageInput['owners'] {
-  const from = Date.parse(since);
-  const dated = <T extends { at: number }>(xs: T[]): T[] => xs.filter((x) => x.at >= from);
-  const plans = store.plans.listPlans();
-  const settled = (pick: 'featureReview' | 'featureCheck') =>
-    dated(
-      plans.flatMap((p) => {
-        const r = p[pick];
-        return r === null ? [] : [{ status: r.status, at: Date.parse(r.at) }];
-      }),
-    );
   return {
-    underFeature: new Set(store.features.features().flatMap((f) => store.features.goalsOf(f))),
+    underFeature: new Set(store.features.goalsUnderFeatures()),
     questions: store.features.questionsSince(since).map((q) => ({ status: q.status, at: Date.parse(q.createdAt) })),
-    reviews: settled('featureReview'),
-    checks: settled('featureCheck'),
-    undeclared: store.labels
-      .usesSince(since)
-      .filter((u) => u.question === 'send_back' && u.subject.startsWith('plan:'))
-      .map((u) => ({ at: Date.parse(u.at) })),
-    departures: dated(
-      store.prReviews
-        .listPrReviews()
-        .flatMap((r) => ((r.departures ?? []).length === 0 ? [] : [{ at: Date.parse(r.reviewedAt) }])),
-    ),
+    departures: store.prReviews.departuresSince(since).map((at) => Date.parse(at)),
   };
 }
 

@@ -22,7 +22,7 @@ function Tile({
 }): JSX.Element {
   return (
     <div className="cn-ins-card cn-ins-rs-card">
-      <h4 className="cn-ins-own-t">{title}</h4>
+      <div className="cn-ins-th">{title}</div>
       <div className="cn-ins-rs-big">{big}</div>
       <div className="cn-ins-rs-delta">{line}</div>
       <p className="cn-ins-quiet">Week before: {before}</p>
@@ -35,14 +35,11 @@ const asked = (c: Counts): number => c.answered + c.passedUp + c.forwarded + c.o
 const reviewed = (c: Counts): number => c.endorsed + c.concerns + c.unreviewed;
 const checked = (c: Counts): number => c.aligned + c.misaligned + c.unchecked;
 
-function questions(c: Counts): string {
-  return asked(c) === 0 ? 'none asked' : `${c.answered} of ${asked(c)} answered by the feature`;
+function ofTotal(part: number, total: number): string {
+  return total === 0 ? '—' : `${part} of ${total}`;
 }
-function reviews(c: Counts): string {
-  return reviewed(c) === 0 ? 'none reviewed' : `${c.concerns} of ${reviewed(c)} with concerns`;
-}
-function checks(c: Counts): string {
-  return checked(c) === 0 ? 'none checked' : `${c.misaligned} of ${checked(c)} missed`;
+function since(part: number, total: number, what: string, none: string): string {
+  return total === 0 ? none : `${part} of ${total} ${what}`;
 }
 
 export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
@@ -69,35 +66,35 @@ export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
           <div className="cn-ins-grid2">
             <Tile
               title="Questions goals asked up"
-              big={asked(now) === 0 ? '—' : `${now.answered} of ${asked(now)}`}
+              big={ofTotal(now.answered, asked(now))}
               line={
                 asked(now) === 0
                   ? 'no goal asked its feature anything'
                   : `answered by the feature · ${now.forwarded} passed on to you · ${now.passedUp} to the module${now.open > 0 ? ` · ${now.open} open` : ''}`
               }
-              before={questions(before)}
+              before={since(before.answered, asked(before), 'answered by the feature', 'none asked')}
               read="Answered by the feature: it knew what the goal didn't, and you weren't asked. Passed on to you: the feature didn't know either, which points at a missing source."
             />
             <Tile
               title="Plans the feature reviewed"
-              big={reviewed(now) === 0 ? '—' : `${now.concerns} of ${reviewed(now)}`}
+              big={ofTotal(now.concerns, reviewed(now))}
               line={
                 reviewed(now) === 0
                   ? 'no plan was put to a feature'
                   : `with concerns · ${now.endorsed} endorsed · ${now.undeclared} hidden doubt${now.undeclared === 1 ? '' : 's'} found${now.unreviewed > 0 ? ` · ${now.unreviewed} not reviewed in time` : ''}`
               }
-              before={reviews(before)}
+              before={since(before.concerns, reviewed(before), 'with concerns', 'none reviewed')}
               read="Concerns and hidden doubts are where a goal planned on a guess. A hidden doubt is a clash with the ticket that the plan should have mentioned and didn't."
             />
             <Tile
               title="Goals checked once built"
-              big={checked(now) === 0 ? '—' : `${now.misaligned} of ${checked(now)}`}
+              big={ofTotal(now.misaligned, checked(now))}
               line={
                 checked(now) === 0
                   ? 'no goal finished under a feature'
                   : `missed what the feature meant · ${now.aligned} as meant${now.unchecked > 0 ? ` · ${now.unchecked} not checked in time` : ''}`
               }
-              before={checks(before)}
+              before={since(before.misaligned, checked(before), 'missed', 'none checked')}
               read="Each part passes review alone, so the whole can still miss. A miss here is something only the feature could see."
             />
             <Tile
@@ -117,7 +114,7 @@ export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
 
 function WorthIt(): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-own-how">
+    <div className="cn-ins-card cn-ins-rs-card cn-ins-own-how">
       <h4>Is the feature layer worth it?</h4>
       <ul>
         <li>

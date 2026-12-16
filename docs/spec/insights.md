@@ -387,7 +387,8 @@ and the release. A feature's supervisor owns what the feature is for and never s
 ([feature-supervisor](feature-supervisor.md)). Cost alone cannot say whether that second layer earns
 its keep, and neither can a goal's own account: what it adds is each time it knew something its goal
 did not, or caught the goal going wrong. This section counts those times (`buildOwnerLayer`,
-`src/insights/ownerLayer.ts`, fed by `ownerFacts` in `src/insights/readInsights.ts`), this week
+`src/insights/ownerLayer.ts`, from the page's own wakes, plans and label uses, and `ownerFacts` in
+`src/insights/readInsights.ts` for the questions, departures and which goals sit under a feature), this week
 against the week before, each fact in the week it happened:
 
 - **Goals** — goals whose supervisor woke, and of them those placed under a feature that has a

@@ -124,6 +124,17 @@ export class PrReviewStore {
     this.ctx.prep(`DELETE FROM pr_answers WHERE pr_number = ?`).run(prNumber);
   }
 
+  /** When each review since `since` that found departures was written. */
+  departuresSince(since: string): string[] {
+    return (
+      this.ctx
+        .prep(
+          `SELECT reviewed_at FROM pr_reviews WHERE reviewed_at >= ? AND departures IS NOT NULL AND departures != '[]'`,
+        )
+        .all(since) as { reviewed_at: string }[]
+    ).map((r) => r.reviewed_at);
+  }
+
   listPrReviews(): PrReview[] {
     return this.reviews.list();
   }

@@ -10,6 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildOwnerLayer } from '../src/insights/ownerLayer.js';
 import type { InsightsPagePayload } from '../src/wire.js';
+import type { Plan } from '../src/types.js';
 
 // → docs/spec/insights.md#what-the-feature-layer-adds
 
@@ -98,27 +99,36 @@ test('GET /api/insights counts what the feature supervisors settled for their go
 test('buildOwnerLayer counts each fact in the week it happened, never both', () => {
   const window = { from: 100, to: 200 };
   const before = { from: 0, to: 100 };
+  const wake = (owner: number, at: number) =>
+    ({ level: 'goal', owner, at, costUsd: 1, failed: false, acted: true }) as const;
+  const iso = (at: number): string => new Date(at).toISOString();
   const layer = buildOwnerLayer(
     {
-      goalWakes: [
-        { goal: 1, at: 150 },
-        { goal: 1, at: 160 },
-        { goal: 2, at: 50 },
+      wakes: [wake(1, 150), wake(1, 160), wake(2, 50), { ...wake(30, 150), level: 'feature' }],
+      plans: [
+        {
+          featureReview: { status: 'passed', feature: 30, note: null, at: iso(190) },
+          featureCheck: { status: 'passed', feature: 30, note: null, at: iso(20) },
+        } as Plan,
       ],
-      underFeature: new Set([1, 2]),
-      questions: [
-        { status: 'answered', at: 100 },
-        { status: 'passed_up', at: 120 },
-      ],
-      reviews: [{ status: 'passed', at: 190 }],
-      checks: [{ status: 'passed', at: 20 }],
-      undeclared: [],
-      departures: [{ at: 300 }],
+      labelUses: [],
+      owners: {
+        underFeature: new Set([1, 2]),
+        questions: [
+          { status: 'answered', at: 100 },
+          { status: 'passed_up', at: 120 },
+        ],
+        departures: [300],
+      },
     },
     window,
     before,
   );
-  assert.deepEqual([layer.now.goals, layer.now.underFeature], [1, 1], 'a goal woken twice is one goal');
+  assert.deepEqual(
+    [layer.now.goals, layer.now.underFeature],
+    [1, 1],
+    'a goal woken twice is one goal; a feature is none',
+  );
   assert.equal(layer.now.answered, 0, 'a fact on the edge belongs to the week it ends');
   assert.equal(layer.before.answered, 1);
   assert.equal(layer.now.passedUp, 1);

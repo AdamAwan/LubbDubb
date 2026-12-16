@@ -160,6 +160,15 @@ export class FeatureSupervisorStore {
     return (rows as QuestionRow[]).map(questionFrom);
   }
 
+  /** Every goal placed under a feature that has a supervisor. */
+  goalsUnderFeatures(): number[] {
+    return (
+      this.ctx
+        .prep(`SELECT goal FROM feature_goals WHERE feature IN (SELECT feature FROM feature_supervisors)`)
+        .all() as { goal: number }[]
+    ).map((r) => r.goal);
+  }
+
   /** Every question asked since `since`, oldest first. */
   questionsSince(since: string): FeatureQuestion[] {
     return (

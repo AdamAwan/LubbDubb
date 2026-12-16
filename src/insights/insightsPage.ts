@@ -97,7 +97,7 @@ export interface InsightsPageInput extends ChecksIgnored {
   /** Each goal's arrivals in an environment. */
   arrivals: readonly { goal: number; at: number }[];
   /** What the feature supervisors settled for their goals since the week before the window. */
-  owners: Omit<OwnerFacts, 'goalWakes'>;
+  owners: OwnerFacts;
   /** Every suggestion a supervisor put to a person since the week before the window. */
   advice: readonly AdviceRecord[];
   /** When each goal's post-merge readings were recorded, and whether proof plans are written at all. */
@@ -352,8 +352,8 @@ function supervisorsOf(input: InsightsPageInput, window: Span, before: Span) {
 
 /** What the feature supervisors added for their goals. */
 function ownersOf(input: InsightsPageInput, window: Span, before: Span) {
-  const goalWakes = input.wakes.flatMap((w) => (w.level === 'goal' ? [{ goal: w.owner, at: w.at }] : []));
-  return buildOwnerLayer({ ...input.owners, goalWakes }, window, before);
+  const read = { wakes: input.wakes, plans: input.prototype.plans, labelUses: input.labelUses, owners: input.owners };
+  return buildOwnerLayer(read, window, before);
 }
 
 /** Spend by layer, from the window's worker cost on each goal. */

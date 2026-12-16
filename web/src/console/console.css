@@ -11356,15 +11356,8 @@ span.cn-gl-dot {
 .cn-ins-rs-card .cn-ins-read {
   margin: 8px 0 0;
 }
-.cn-ins-own-t {
-  font-size: 13px;
-  color: var(--cn-fg-dim);
-  font-weight: 500;
-  margin: 0;
-}
 .cn-ins-own-how {
   margin-top: 12px;
-  padding: 14px 18px;
   font-size: 13px;
 }
 .cn-ins-own-how h4 {
