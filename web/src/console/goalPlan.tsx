@@ -175,6 +175,7 @@ function PlanBoard({
               agentId={p.agentId}
               agentLive={p.agentLive}
               stall={p.stall}
+              push={p.push ?? null}
               pr={p.part.prNumber === null ? null : (prs.get(p.part.prNumber) ?? null)}
               prRail={prRail}
               view={view}
@@ -228,13 +229,14 @@ interface PartProps {
   agentId: string | null;
   agentLive: boolean;
   stall?: PartStall | null;
+  push?: { key: string; on: boolean } | null;
   pr: PartPr | null;
   prRail: readonly PanelRowModel[];
   view: CockpitView;
   actions: CockpitActions;
 }
 
-function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, actions }: PartProps): JSX.Element {
+function Part({ part, group, agentId, agentLive, stall, push, pr, prRail, view, actions }: PartProps): JSX.Element {
   /* A part is a pull request, and the pull request's own page is where everything
      about it is — the threads, the checks, and the description an operator writes.
      So the card is a way *there* rather than a way to a panel of its own: the board
@@ -276,6 +278,7 @@ function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, action
         </b>
       )}
       {stall != null && <PartStallLine stall={stall} held={group === 'held'} now={view.now} />}
+      {push != null && <PushButton push={push} actions={actions} />}
       {part.scope !== '' && <p>{part.scope}</p>}
       {pr !== null && <PartPrRow pr={pr} rail={prRail} view={view} actions={actions} />}
       {/* The description's standing, said on the part it belongs to: the board is
@@ -307,6 +310,25 @@ function Part({ part, group, agentId, agentLive, stall, pr, prRail, view, action
         )}
       </span>
     </div>
+  );
+}
+
+/* The operator's "get on with this": one press starts this part's next piece of work over every
+   cap, and the line above says what is still in the way. → docs/spec/cockpit.md#pushing-a-part-through */
+function PushButton({ push, actions }: { push: { key: string; on: boolean }; actions: CockpitActions }): JSX.Element {
+  return (
+    <BareButton
+      usage={push.on ? 'push.undo' : 'push.create'}
+      className={push.on ? 'cn-push is-on' : 'cn-push'}
+      title={
+        push.on
+          ? 'Pushed: it starts next, over the agent cap, cooldowns and the part cap. Press to let it wait its turn again.'
+          : 'Push this through: start its next piece of work now, over the agent cap, cooldowns and the part cap'
+      }
+      onClick={() => void actions.setPush(push.key, !push.on)}
+    >
+      {push.on ? 'Pushed · undo' : 'Push this through'}
+    </BareButton>
   );
 }
 

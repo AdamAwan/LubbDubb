@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { nanoid } from 'nanoid';
 import { Heartbeat } from './heartbeat.js';
+import { reconcileArrangements } from './dispatcher/arrangements.js';
 import type { Connector } from './integrations/connector.js';
 import type { DispatchResult, Dispatcher } from './dispatcher/dispatcher.js';
 import { buildDispatchInputs } from './dispatcher/dispatchInputs.js';
@@ -22,7 +23,6 @@ import type { Action, IssueRun, RemoteRunBrief, WorldEvent, WorldSnapshot } from
 import { applyThreadReopens } from './pr/prThreads.js';
 import { runPulse, type PulseDeps, type PulsePhase } from './system/pulseDesks.js';
 import type { UpcomingPlan } from './wire.js';
-import { isActiveTask } from './tasks.js';
 import type { GoalIntake } from './discussions/subject.js';
 import { dispatchView, type CycleReadings } from './harnessCycleReadings.js';
 import { CycleStopwatch, type TimingLedger } from './runtimeHealth.js';
@@ -513,10 +513,7 @@ export class Harness extends EventEmitter {
       working ||
       world.pullRequests.some((pr) => pr.ciStatus === 'pending');
 
-    const trackedOrigins = new Set<string>((plan.upcoming ?? []).map((i) => i.origin));
-    for (const t of r.tasks) if (isActiveTask(t) && t.originRef) trackedOrigins.add(t.originRef);
-    store.priority.reconcilePriorityOverrides([...trackedOrigins], this.deps.upNextOverrideTtlMs);
-    store.profileOverrides.reconcileProfileOverrides([...trackedOrigins], this.deps.upNextOverrideTtlMs);
+    reconcileArrangements(store, plan.upcoming ?? [], r.tasks, this.deps.upNextOverrideTtlMs);
   }
 
   private runRunway(world: WorldSnapshot, r: CycleReadings, issueRuns: IssueRun[]): void {

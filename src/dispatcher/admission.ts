@@ -11,6 +11,9 @@ export type LiftableHold = Extract<RuleHeld, 'sequenced' | 'questions'>;
 
 export const LIFTABLE_HOLDS: ReadonlySet<RuleHeld> = new Set<LiftableHold>(['sequenced', 'questions']);
 
+/** What an operator's push lifts: every cap and wait, never a plan's approval or another move's question. → docs/spec/dispatch.md#pushing-one-item-through */
+export const PUSH_LIFTS: ReadonlySet<RuleHeld> = new Set<RuleHeld>(['cooldown', 'capped', 'sequenced', 'questions']);
+
 export type QueueStatus = 'dispatching' | HeldReason;
 
 export function askedAlready(

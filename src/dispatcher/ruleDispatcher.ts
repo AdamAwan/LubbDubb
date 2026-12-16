@@ -17,7 +17,7 @@ import { type CiPolicy } from '../ci/ciPolicy.js';
 import { DISPATCH_PIPELINE, type DispatchRuleId, type OwnStageRuleId, type RuleConditions } from './rules.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../review/policy.js';
 import type { PrReviewCharters } from '../review/prReview.js';
-import { rankByPriorityOverride } from './priorityOverride.js';
+import { rankCandidates } from './priorityOverride.js';
 import { expeditedOrigins } from './goalPriority.js';
 import { candidateParents } from '../issueRelations.js';
 import { resolveAgentProfile } from '../agents/modelPolicy.js';
@@ -25,7 +25,7 @@ import { prReadRef, refsFinishedSince } from '../world/readPlan.js';
 import { DEFAULT_VALIDATION, type ValidationPolicy } from '../validation/policy.js';
 import { PromptTemplates, defaultPromptTemplates } from './promptTemplates.js';
 import { DEFAULT_PLANNING, issueOrigin, type PlanningPolicy } from '../plans/planning.js';
-import { LIFTABLE_HOLDS } from './admission.js';
+import { pushedOrigins, pushStarts } from './push.js';
 import { type Candidate, type RawAction, type StageContext } from './rules/context.js';
 import {
   activeOriginsOf,
@@ -257,16 +257,32 @@ export class RuleDispatcher implements Dispatcher {
     }
     gate?.admit(s);
 
-    const overrideRank = new Map((ctx.priorityOverrides ?? []).map((o) => [o.origin, o.rank]));
     const expedited = expeditedFor(ctx, s.openPrs, this.pickup.containerTypes);
-    const cleared = s.candidates.map((c) =>
-      c.held !== undefined && LIFTABLE_HOLDS.has(c.held) && (expedited(c.origin) || overrideRank.has(c.origin))
-        ? { ...c, held: undefined }
-        : c,
-    );
+    const pushed = pushedOrigins(ctx.pushes ?? []);
     const lead = new Map((ctx.priorityRanking ?? []).map((e) => [e.origin, e]));
-    const ranked = rankByPriorityOverride(cleared, overrideRank, expedited, (o) => lead.get(o)?.rank);
+    const ranked = rankCandidates(ctx, s.candidates, expedited, pushed, lead);
 
+    const upcoming = this.slice(ctx, s, ranked, (origin) => queueFlags(origin, expedited, lead, pushed));
+
+    if (s.raw.length === 0) {
+      s.raw.push({ type: 'no_op', rule: 'idle', reason: 'Nothing actionable this cycle.' } satisfies RawAction);
+    }
+
+    const parsed = parseActions(s.raw);
+    return {
+      ...parsed,
+      rationale: buildRationale(parsed.actions),
+      upcoming,
+    };
+  }
+
+  /** Walks the ranked candidates: dispatches what fits the headroom, or a push's one start over it, and queues the rest. */
+  private slice(
+    ctx: DispatchContext,
+    s: StageContext,
+    ranked: readonly Candidate[],
+    flagOf: (origin: string) => Pick<QueueItem, 'expedited' | 'ranked' | 'pushed'>,
+  ): QueueItem[] {
     let headroom = ctx.agentHeadroom;
     const priceOf = (
       origin: string,
@@ -281,15 +297,17 @@ export class RuleDispatcher implements Dispatcher {
       };
     };
     const upcoming: QueueItem[] = [];
+    const overCap = pushStarts(ctx.pushes ?? []);
     for (const c of ranked) {
       if (s.activeOrigins.has(c.origin)) continue;
       const { origin, rule, title, kind, branch, reason } = c;
-      const flag = queueFlags(origin, expedited, lead);
+      const flag = flagOf(origin);
       const priced = priceOf(origin, rule);
+      const over = c.held === undefined && overCap(origin);
       if (c.held) {
         upcoming.push({ origin, rule, title, kind, branch, status: c.held, reason, ...flag, ...priced });
-      } else if (headroom > 0) {
-        s.raw.push(pinAction(c.action, s.pinFor(c.origin)));
+      } else if (over || headroom > 0) {
+        s.raw.push(pinAction(c.action, s.pinFor(c.origin), over));
         s.activeOrigins.add(origin);
         headroom -= 1;
         upcoming.push({ origin, rule, title, kind, branch, status: 'dispatching', reason, ...flag, ...priced });
@@ -298,16 +316,7 @@ export class RuleDispatcher implements Dispatcher {
       }
     }
 
-    if (s.raw.length === 0) {
-      s.raw.push({ type: 'no_op', rule: 'idle', reason: 'Nothing actionable this cycle.' } satisfies RawAction);
-    }
-
-    const parsed = parseActions(s.raw);
-    return {
-      ...parsed,
-      rationale: buildRationale(parsed.actions),
-      upcoming,
-    };
+    return upcoming;
   }
 
   private stageContext(ctx: DispatchContext): StageContext {
@@ -510,16 +519,19 @@ function queueFlags(
   origin: string,
   expedited: (origin: string) => boolean,
   lead: ReadonlyMap<string, RankingEntry>,
-): Pick<QueueItem, 'expedited' | 'ranked'> {
+  pushed: (origin: string) => boolean,
+): Pick<QueueItem, 'expedited' | 'ranked' | 'pushed'> {
   const placed = lead.get(origin);
   return {
     ...(expedited(origin) ? { expedited: true } : {}),
+    ...(pushed(origin) ? { pushed: true } : {}),
     ...(placed ? { ranked: { rank: placed.rank, reason: placed.reason } } : {}),
   };
 }
 
-function pinAction(action: RawAction, profile: string | null): RawAction {
-  return profile === null ? action : { ...action, profile };
+function pinAction(action: RawAction, profile: string | null, overCap: boolean): RawAction {
+  const pinned = profile === null ? action : { ...action, profile };
+  return overCap ? { ...pinned, pushed: true } : pinned;
 }
 
 function buildRationale(actions: ValidatedAction[]): string {

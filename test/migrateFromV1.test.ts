@@ -52,6 +52,7 @@ const SUPERVISOR_TABLES = [
   'priority_rankings',
   'project_signals',
   'proof_plans',
+  'pushed_items',
   'read_questions',
   'read_runs',
   'review_decisions',

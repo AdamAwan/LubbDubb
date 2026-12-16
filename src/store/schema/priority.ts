@@ -12,6 +12,12 @@ CREATE TABLE IF NOT EXISTS priority_overrides (
   last_seen_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS pushed_items (
+  origin       TEXT PRIMARY KEY,
+  created_at   TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS goal_priorities (
   origin     TEXT PRIMARY KEY,
   created_at TEXT NOT NULL

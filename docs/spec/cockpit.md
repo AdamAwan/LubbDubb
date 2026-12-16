@@ -2724,6 +2724,20 @@ meant asking somebody to go and look. `partStall` (`web/src/view/partStall.ts`) 
 6. Otherwise **`Nothing has offered this part this cycle`** — said, never left blank. A part nothing
    accounts for is the gap worth seeing, and a blank card reads as fine.
 
+#### Pushing a part through
+
+**Every part that is not merged and has no live agent carries `Push this through`.** One press posts
+`POST /api/upnext/push` for the part's key (`partPushKeys`): `issue:<n>:part:<slug>` while the part's own
+dispatch is what is queued (before its pull request, or a re-dispatch held on a cap), otherwise
+`pr:<n>`, so the push covers whichever of that pull request's concerns comes up next. The work starts over every cap ([dispatch](dispatch.md#pushing-one-item-through)). Pressed
+again (`Pushed · undo`) it drops the push.
+
+**A pushed part's line says what is still in the way** (`pushedStall`), instead of the stall above:
+`Pushed: starting now` while its row is `dispatching`; `Pushed, still held: …` with the rule's reason
+for a hold a push does not lift (the plan's approval, a superseding move); `Pushed, but: …` with the
+stall reading otherwise; and `Pushed, but nothing proposes work on this yet` where no rule queued
+anything for it, which is said rather than left blank. The pushes are read from `upcoming.pushed`.
+
 The segment track the PRs tab draws for a stack's goal (`Track`, in its stack block) is folded by `buildGoalTrack` off **the page's own groups**, not off
 `status` a second time, so a row and the page it opens cannot disagree about whether a part is held or
 merely not started.

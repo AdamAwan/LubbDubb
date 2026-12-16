@@ -139,6 +139,7 @@ export { INVESTIGATION_RESOLUTIONS } from './intake/investigationResolutions.js'
 export { FAMILY_ORDER, KIND_LABEL, KIND_SYMBOL, KIND_TONE, KIND_VERB, familyOf } from './asks/kinds.js';
 export type { AskFamily, AskFrame } from './asks/cards/card.js';
 export { liveParts, PART_GROUP, type PartGroup } from './plans/partGroup.js';
+export { pushCovers } from './dispatcher/push.js';
 export { projectName, upgradeHeadline } from './asks/updateAsks.js';
 export { isProposed } from './validation/watchProposed.js';
 export { prOnYouReasons, type PrOnYouReason } from './listen/prsOnYou.js';

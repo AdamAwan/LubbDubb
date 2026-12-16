@@ -32,6 +32,11 @@ const UpNextProfileBody = z.object({
   profile: optionalText('profile'),
 });
 
+const UpNextPushBody = z.object({
+  origin: z.string({ error: 'origin required' }).trim().min(1, 'origin required'),
+  pushed: z.boolean({ error: 'pushed must be a boolean' }),
+});
+
 function registerJobSubmit(app: FastifyInstance, ctx: RouteContext): void {
   const { system, hub } = ctx;
   const { store, harness, config } = system;
@@ -98,6 +103,16 @@ function registerQueue(app: FastifyInstance, ctx: RouteContext): void {
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
       return { ok: true };
+    }),
+  );
+
+  app.post(
+    '/api/upnext/push',
+    checked({ body: UpNextPushBody }, async ({ body }) => {
+      store.priority.setPush(body.origin, body.pushed);
+      hub.broadcast({ type: 'world:changed' });
+      harness.startCycle('manual');
+      return { ok: true, pushed: body.pushed };
     }),
   );
 

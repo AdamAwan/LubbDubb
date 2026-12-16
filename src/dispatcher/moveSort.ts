@@ -5,6 +5,7 @@ import { parseActions } from './actions.js';
 import type { DispatchContext, DispatchGate } from './dispatcher.js';
 import { goalOfAct, moveKey, moveSummary, withNote } from './moves.js';
 import { reviewDecisionsNote, reviewRounds, roundCovered } from './reviewRounds.js';
+import { pushedOrigins } from './push.js';
 import type { OwnStageRuleId } from './rules.js';
 import type { Candidate, RawAction, StageContext } from './rules/context.js';
 
@@ -39,6 +40,8 @@ export class MoveSort implements DispatchGate {
   private readonly free: SupervisorPick[] = [];
   /** Origins whose answered shelf is queued to resume: a rule's fresh dispatch of one is not offered. */
   private readonly resuming: ReadonlySet<string>;
+  /** Origins the operator pushed: admitted without a pick. → docs/spec/moves.md#a-pushed-item */
+  private readonly pushed: (origin: string) => boolean;
 
   constructor(
     private readonly ctx: DispatchContext,
@@ -51,6 +54,7 @@ export class MoveSort implements DispatchGate {
     this.rounds = reviewRounds(ctx.world.pullRequests, (n) =>
       goalOfAct({ type: 'pr', prNumber: n }, ctx, containerTypes),
     );
+    this.pushed = pushedOrigins(ctx.pushes ?? []);
     this.resuming = new Set((ctx.shelves ?? []).filter((x) => x.status === 'answered').map((x) => x.originRef));
     for (const pick of picks) {
       if (pick.key === null) this.free.push(pick);
@@ -101,11 +105,18 @@ export class MoveSort implements DispatchGate {
     const review = this.review(act, candidate, goal);
     const held = review.undecided ? 'review' : candidate?.held;
     this.offer(goal, key, act, candidate, held);
-    if (review.undecided) return null;
+    const pushed = candidate !== null && this.pushed(candidate.origin);
+    if (review.undecided && !pushed) return null;
+    const pick = this.claim(goal, key);
+    if (pick === null && !pushed) return null;
+    return review.withDecisions(withNote(act, pick?.note ?? null));
+  }
+
+  private claim(goal: number, key: string): SupervisorPick | null {
     const pick = this.picked.get(`${goal}\n${key}`);
     if (pick === undefined || this.admitted.some((a) => a.pick.id === pick.id)) return null;
     this.admitted.push({ pick, key });
-    return review.withDecisions(withNote(act, pick.note));
+    return pick;
   }
 
   private offer(goal: number, key: string, act: Act, candidate: Candidate | null, held: string | undefined): void {

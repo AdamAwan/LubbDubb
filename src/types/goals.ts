@@ -15,6 +15,12 @@ export interface GoalPriority {
   since: string;
 }
 
+/** One item the operator pushed through. → docs/spec/dispatch.md#pushing-one-item-through */
+export interface PushedItem {
+  origin: string;
+  since: string;
+}
+
 export interface GoalPause {
   originRef: string;
   since: string;

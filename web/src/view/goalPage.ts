@@ -28,7 +28,7 @@ import type {
 } from '../types.js';
 import type { PartGroup } from '../types.js';
 import { PART_GROUP } from './partGroups.js';
-import { partStall, stallIndex, type PartStall } from './partStall.js';
+import { partStall, stallIndex, withPush, type PartStall } from './partStall.js';
 import type { NeedKind, NeedRow } from './needsYou.js';
 import { orphanOf } from './orphanGoal.js';
 import { isProposed } from './watchChecks.js';
@@ -55,6 +55,7 @@ export interface GoalPartView {
   agentLive: boolean;
   /** Why it is not moving; null while it is. → docs/spec/cockpit.md#what-a-part-is-waiting-on */
   stall: PartStall | null;
+  push?: { key: string; on: boolean } | null;
 }
 
 interface GoalAgentView {
@@ -225,7 +226,7 @@ function goalParts(
       const agent = on.find((a) => a.endedAt === null) ?? on[0];
       const agentLive = agent !== undefined && agent.endedAt === null;
       const stall = partStall(state, index, plan, part, agentLive, planParts, origins);
-      return [{ part, group, agentId: agent?.id ?? null, agentLive, stall }];
+      return [{ part, group, agentId: agent?.id ?? null, agentLive, ...withPush(state, ref, part, stall, agentLive) }];
     })
     .sort((a, b) => a.part.seq - b.part.seq);
 }

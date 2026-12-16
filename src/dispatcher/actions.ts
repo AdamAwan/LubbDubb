@@ -61,6 +61,11 @@ const extraTools = {
     .default(null),
 };
 
+/** The operator pushed this item: the executor starts it over the concurrency cap. → docs/spec/dispatch.md#pushing-one-item-through */
+const pushed = {
+  pushed: z.boolean().optional(),
+};
+
 /** The shelf this dispatch resumes. → docs/spec/shelving.md#resuming */
 const shelfClaim = {
   shelf: z
@@ -85,6 +90,7 @@ const ActionSchema = z.discriminatedUnion('type', [
     ...checkout,
     ...extraTools,
     ...shelfClaim,
+    ...pushed,
     ...base,
   }),
   z.object({
@@ -101,6 +107,7 @@ const ActionSchema = z.discriminatedUnion('type', [
     ...job,
     ...pin,
     ...shelfClaim,
+    ...pushed,
     ...base,
   }),
   z.object({
