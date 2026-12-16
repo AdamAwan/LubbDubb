@@ -115,7 +115,7 @@ test('a trend with too few weeks reads too early to say', () => {
 test('the records are folded shut', () => {
   const html = draw();
   assert.match(html, /Records/);
-  assert.doesNotMatch(html, /<table/);
+  assert.doesNotMatch(html, /cn-ins-rec-head/);
   assert.match(html, /A tool the fleet calls being refused more than half the time\./);
 });
 
@@ -262,6 +262,7 @@ test('the page is grouped, each group says what it is for, and the feature layer
   assert.deepEqual(groups, [
     'This week at a glance',
     'What to change',
+    'Are your asks worth your time?',
     'Where the time and money went',
     'Are the owners earning their keep?',
     'Is review looking in the right place?',
@@ -269,6 +270,13 @@ test('the page is grouped, each group says what it is for, and the feature layer
     'Nothing to do here',
   ]);
   assert.equal((html.match(/class="cn-ins-gwhy"/g) ?? []).length, groups.length, 'every group says why');
+  const asks = html.slice(html.indexOf('By kind of ask'), html.indexOf('Where the time and money went'));
+  assert.match(asks, /Maybe stop asking/);
+  assert.match(asks, /Worth asking/);
+  assert.match(asks, /suggests nothing/);
+  assert.match(asks, /5 other asks open/);
+  assert.match(asks, /No recommendation/);
+  assert.match(asks, /620 words to read/);
   const owners = html.slice(html.indexOf('What the feature layer adds'), html.indexOf('What the supervisors cost'));
   assert.match(owners, /4 of 6 goals worked under a feature supervisor/);
   assert.match(owners, /5 of 8/, 'questions answered by the feature');

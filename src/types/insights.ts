@@ -374,6 +374,49 @@ export interface OwnerCounts {
   departures: number;
 }
 
+/** How one kind of ask was settled. → docs/spec/insights.md#are-your-asks-worth-your-time */
+export type AskReading = 'maybe_skip' | 'mostly_taken' | 'worth_asking';
+
+/** One kind of ask over the window: how often it was settled as suggested, and how long it waited. */
+export interface AskKindRow {
+  key: string;
+  label: string;
+  /** Settled in the window, a decline included. */
+  settled: number;
+  /** Of those, the ones that suggested an answer. */
+  suggested: number;
+  /** Of those, the ones settled as suggested. */
+  taken: number;
+  /** Null under the least it takes to say. */
+  reading: AskReading | null;
+  medianMs: number | null;
+  /** The ninetieth percentile: how long the slow ones took. */
+  slowMs: number | null;
+  open: number;
+  oldestOpenMs: number | null;
+}
+
+/** Something about an ask, as it was raised, that may be why it waited. */
+export type AskClue =
+  { kind: 'others_open'; count: number } | { kind: 'no_recommendation' } | { kind: 'long'; words: number };
+
+/** One of the window's longest waits. */
+export interface SlowAsk {
+  label: string;
+  title: string;
+  /** The goal it is about, where it names one. */
+  goal: number | null;
+  raisedAt: string;
+  waitedMs: number;
+  open: boolean;
+  clues: AskClue[];
+}
+
+export interface AskKinds {
+  kinds: AskKindRow[];
+  slowest: SlowAsk[];
+}
+
 /** The goal and feature supervisors' contributions, this week and the week before. */
 export interface OwnerLayer {
   now: OwnerCounts;
@@ -394,6 +437,7 @@ export interface InsightsPage {
   supervisors: SupervisorSpend[];
   owners: OwnerLayer;
   advice: AdviceSplit;
+  asks: AskKinds;
   triage: TriageAim;
   prototype: PrototypePays;
   trends: Trends;

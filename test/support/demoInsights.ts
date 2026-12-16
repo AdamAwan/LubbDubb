@@ -1,4 +1,6 @@
 import type {
+  AskKindRow,
+  AskReading,
   Finding,
   FindingAction,
   InsightsPage,
@@ -435,6 +437,47 @@ export function demoInsightsPage(now: number): InsightsPage {
         { level: 'goal', accepted: 11, declined: 1, stale: 1 },
       ],
     },
+    asks: {
+      kinds: [
+        askKind('proposal:plan', 'Plan approval', 31, 31, 27, 'mostly_taken', 400, 1680, 3, 2940),
+        askKind('task:close_out', 'Close-out', 14, 0, 0, null, 250, 1320, 2, 540),
+        askKind('task:validate', 'Validation', 22, 0, 0, null, 185, 840, 1, 180),
+        askKind('escalation:card', 'Supervisor card', 48, 41, 38, 'maybe_skip', 48, 300, 4, 80),
+        askKind('escalation:story_change', 'Story change', 12, 12, 5, 'worth_asking', 35, 160, 0, null),
+      ],
+      slowest: [
+        {
+          label: 'Plan approval',
+          title: 'plan issue:412',
+          goal: 412,
+          raisedAt: iso(now - 4 * DAY),
+          waitedMs: 33 * HOUR,
+          open: false,
+          clues: [
+            { kind: 'others_open', count: 5 },
+            { kind: 'long', words: 620 },
+          ],
+        },
+        {
+          label: 'Close-out',
+          title: 'Close out the export goal',
+          goal: 398,
+          raisedAt: iso(now - 2 * DAY),
+          waitedMs: 22 * HOUR,
+          open: true,
+          clues: [{ kind: 'others_open', count: 4 }],
+        },
+        {
+          label: 'Supervisor card',
+          title: 'Should an empty account export an empty file?',
+          goal: 405,
+          raisedAt: iso(now - 3 * DAY),
+          waitedMs: 5 * HOUR,
+          open: false,
+          clues: [{ kind: 'no_recommendation' }],
+        },
+      ],
+    },
     triage: {
       window: { from: iso(now - 2 * WEEK), to: iso(now) },
       inside: 8,
@@ -623,3 +666,30 @@ const insights = (_url: URL, now: number): InsightsPagePayload => ({ page: demoI
 export const demoInsightsRoutes: DemoRoutes = {
   '/api/insights': insights,
 };
+
+function askKind(
+  key: string,
+  label: string,
+  settled: number,
+  suggested: number,
+  taken: number,
+  reading: AskReading | null,
+  medianMin: number,
+  slowMin: number,
+  open: number,
+  oldestOpenMin: number | null,
+): AskKindRow {
+  const min = MINUTE;
+  return {
+    key,
+    label,
+    settled,
+    suggested,
+    taken,
+    reading,
+    medianMs: medianMin * min,
+    slowMs: slowMin * min,
+    open,
+    oldestOpenMs: oldestOpenMin === null ? null : oldestOpenMin * min,
+  };
+}

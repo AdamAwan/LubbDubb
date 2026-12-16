@@ -50,14 +50,9 @@ export function adviceRecords(input: {
 }): AdviceRecord[] {
   const out: AdviceRecord[] = [];
   for (const e of input.escalations) {
-    const mark = supervisorMark(e.context);
-    if (mark === null) continue;
-    const recommend = typeof e.context.recommend === 'string' ? e.context.recommend : null;
-    const kind = adviceKind(mark.kind, recommend);
-    if (kind === null) continue;
-    const outcome = cardOutcome(e, (r) =>
-      kind === 'recommendation' ? same(r, recommend!) : kind === 'proof_plan' ? planAccepted(r) : ACCEPT.test(r),
-    );
+    const read = adviceOutcome(e);
+    if (read === null) continue;
+    const { kind, mark, outcome } = read;
     out.push({
       kind,
       level: input.levelOf(mark.goal),
@@ -69,6 +64,26 @@ export function adviceRecords(input: {
     });
   }
   return out;
+}
+
+/** Whether a settled card that suggested something was settled as it suggested; null for a card that suggested nothing, or is still open. */
+export function adviceTaken(e: Escalation): { kind: AdviceKind; taken: boolean } | null {
+  const read = adviceOutcome(e);
+  return read === null || read.outcome === 'open' ? null : { kind: read.kind, taken: read.outcome === 'accepted' };
+}
+
+function adviceOutcome(
+  e: Escalation,
+): { kind: AdviceKind; mark: { goal: number }; outcome: AdviceRecord['outcome'] } | null {
+  const mark = supervisorMark(e.context);
+  if (mark === null) return null;
+  const recommend = typeof e.context.recommend === 'string' ? e.context.recommend : null;
+  const kind = adviceKind(mark.kind, recommend);
+  if (kind === null) return null;
+  const outcome = cardOutcome(e, (r) =>
+    kind === 'recommendation' ? same(r, recommend!) : kind === 'proof_plan' ? planAccepted(r) : ACCEPT.test(r),
+  );
+  return { kind, mark, outcome };
 }
 
 function adviceKind(mark: string, recommend: string | null): AdviceKind | null {

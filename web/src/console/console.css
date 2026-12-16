@@ -9788,6 +9788,56 @@ span.cn-gl-dot {
   background: var(--cn-blue-bg);
   color: var(--cn-accent);
 }
+.cn-ins-asks td {
+  vertical-align: middle;
+}
+.cn-ins-ask-taken,
+.cn-ins-ask-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cn-ins-ask-taken .cn-ins-track,
+.cn-ins-ask-wait .cn-ins-track {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+}
+.cn-ins-ask-taken .cn-ins-fill,
+.cn-ins-ask-wait .cn-ins-fill {
+  display: block;
+}
+.cn-ins-ask-reading {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: var(--cn-r-sm);
+  border: 1px solid var(--cn-line);
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
+.cn-ins-ask-skip {
+  border-color: var(--cn-amber-line);
+  background: var(--cn-amber-fill);
+  color: var(--cn-amber);
+}
+.cn-ins-ask-worth {
+  border-color: var(--cn-green-line);
+  background: var(--cn-green-bg);
+  color: var(--cn-green);
+}
+.cn-ins-ask-clues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cn-ins-ask-clue {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: var(--cn-r-sm);
+  border: 1px solid var(--cn-line);
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
 .cn-ins-tag-prov {
   border-color: var(--cn-amber-line);
   background: var(--cn-amber-fill);

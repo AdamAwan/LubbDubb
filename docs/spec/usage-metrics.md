@@ -376,17 +376,18 @@ count — no refs, no text, no identity.
   not compile), the lists that sweep reads on `ChoiceInput`, and the reads that fill them in
   `byChoice` (`src/pool/digestArm.ts`).
 
-| Choice             | A person's answer stood                           | An agent's answer stood                                  |
-| ------------------ | ------------------------------------------------- | -------------------------------------------------------- |
-| `pr-description`   | a part's description written by a person          | the agent's draft taken for a part nobody described      |
-| `plan`             | a plan sent back or closed                        | a plan approved as the planner drew it                   |
-| `validation-check` | a pass or fail with `resultBy = 'operator'`       | a pass or fail by `agent`, `desktop`, `spec` or `script` |
-| `goal-verdict`     | a conclusion, delivery or shortfall by `operator` | the same, by the assessor or an agent                    |
-| `watch-check`      | a live watch `authored = 'operator'`              | a live watch the plan declared                           |
-| `state-query`      | a query `authored = 'operator'`                   | a plan's or agent's query with an approval somewhere     |
-| `story-order`      | a proposed order declined                         | a proposed order accepted                                |
+| Choice               | A person's answer stood                           | An agent's answer stood                                  |
+| -------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| `pr-description`     | a part's description written by a person          | the agent's draft taken for a part nobody described      |
+| `plan`               | a plan sent back or closed                        | a plan approved as the planner drew it                   |
+| `validation-check`   | a pass or fail with `resultBy = 'operator'`       | a pass or fail by `agent`, `desktop`, `spec` or `script` |
+| `goal-verdict`       | a conclusion, delivery or shortfall by `operator` | the same, by the assessor or an agent                    |
+| `watch-check`        | a live watch `authored = 'operator'`              | a live watch the plan declared                           |
+| `state-query`        | a query `authored = 'operator'`                   | a plan's or agent's query with an approval somewhere     |
+| `story-order`        | a proposed order declined                         | a proposed order accepted                                |
+| `recommended-answer` | a card answered other than it recommended         | a card's recommended answer taken                        |
 
-**What it cannot see, stated rather than hidden.** A goal verdict and a check reading are one row
+**What it cannot see, stated rather than hidden.** A card dismissed rather than answered stamps no time, so it counts on neither side; the cards are read through `listAnsweredEscalationsSince`, never the all-time list. A goal verdict and a check reading are one row
 each, overwritten, so a verdict a person later replaced counts once, as theirs. A declined watch or
 query is deleted, so it counts on neither side — only what a person ended up standing behind does.
 A pooled document may carry a key this build does not know, and `choiceLabel` passes an unknown key

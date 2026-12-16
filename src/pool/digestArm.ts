@@ -226,6 +226,7 @@ function byChoice(store: Store, since: string, today: string): PoolDigestRow[] {
     watches: store.watches.listWatchAuthorship(),
     queries: store.remoteValidation.listQueryAuthorship(),
     sequences: store.sequences.listFeatureSequences(),
+    answered: store.escalations.listAnsweredEscalationsSince(since),
   });
   for (const s of sightings) rows.add(utcDay(s.at), choiceKey(s.choice, s.side), { count: 1 });
   return rows.rows(today);

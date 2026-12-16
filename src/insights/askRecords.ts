@@ -1,7 +1,9 @@
-import type { Escalation, HumanTask, Proposal } from '../types.js';
+import type { Escalation, HumanTask, HumanTaskKind, Proposal, ProposalKind } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { supervisorMark } from '../escalation/context.js';
+import { adviceTaken } from './advice.js';
 
-// → docs/spec/insights.md#vitals
+// → docs/spec/insights.md#vitals, docs/spec/insights.md#are-your-asks-worth-your-time
 
 interface Datum {
   openedAt: string;
@@ -9,6 +11,16 @@ interface Datum {
   outcome: 'answered' | 'declined' | 'open';
   agentId: string | null;
   originRef: string | null;
+  sort: AskSort;
+  took: boolean | null;
+  recommended: boolean | null;
+  words: number;
+}
+
+/** What kind of ask it was, as a key and the words the page draws for it. */
+interface AskSort {
+  key: string;
+  label: string;
 }
 
 /** A stretch in epoch ms; `to` null while it lasts. */
@@ -29,6 +41,14 @@ export interface AskRecord {
   originRef: string | null;
   /** When the operator had its goal snoozed, merged and in order; that time is not a wait. → docs/spec/snooze.md */
   snoozed?: Stretch[];
+  /** Its kind, finer than `kind`: a supervisor card, a close-out, a plan. */
+  sort?: AskSort;
+  /** Settled as it suggested (true) or otherwise (false); null where it suggested nothing or is open. */
+  took?: boolean | null;
+  /** For a supervisor card: whether it recommended an answer. Null for any other ask. */
+  recommended?: boolean | null;
+  /** How many words the person had to read to answer it. */
+  words?: number;
 }
 
 /** How long the ask waited on the operator up to `at`: raised to settled (or `at`), less the snoozed time. */
@@ -80,12 +100,20 @@ export function askRecords(input: {
       agentId: datum.agentId,
       originRef: datum.originRef,
       snoozed: goal === null ? [] : (snoozes.get(goal) ?? []),
+      sort: datum.sort,
+      took: datum.took,
+      recommended: datum.recommended,
+      words: datum.words,
     };
   };
   const taskOrigin = input.taskOrigin ?? (() => null);
   return [
     ...input.escalations.map((e) =>
-      record('escalation', e.prompt, fromEscalation(e, e.taskId === null ? null : taskOrigin(e.taskId))),
+      record(
+        'escalation',
+        e.prompt,
+        fromEscalation(e, (e.taskId === null ? null : taskOrigin(e.taskId)) ?? e.context.originRef ?? null),
+      ),
     ),
     ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
@@ -101,6 +129,10 @@ function fromHumanTask(task: HumanTask): Datum {
     outcome: task.status === 'done' ? 'answered' : task.status === 'declined' ? 'declined' : 'open',
     agentId: task.agentId,
     originRef: task.originRef,
+    sort: { key: `task:${task.kind}`, label: TASK_LABEL[task.kind] },
+    took: null,
+    recommended: null,
+    words: wordCount(task.title, task.detail, task.situation),
   };
 }
 
@@ -111,6 +143,10 @@ function fromProposal(proposal: Proposal): Datum {
     outcome: proposal.status === 'accepted' ? 'answered' : proposal.status === 'rejected' ? 'declined' : 'open',
     agentId: null,
     originRef: proposal.ref,
+    sort: { key: `proposal:${proposal.kind}`, label: PROPOSAL_LABEL[proposal.kind] },
+    took: proposal.status === 'accepted' ? true : proposal.status === 'rejected' ? false : null,
+    recommended: null,
+    words: wordCount(proposal.note),
   };
 }
 
@@ -121,5 +157,56 @@ function fromEscalation(e: Escalation, originRef: string | null): Datum {
     outcome: e.answeredAt !== null ? 'answered' : e.status === 'dismissed' ? 'declined' : 'open',
     agentId: e.agentId,
     originRef,
+    sort: escalationSort(e),
+    took: adviceTaken(e)?.taken ?? null,
+    recommended: supervisorMark(e.context)?.kind === 'card' ? typeof e.context.recommend === 'string' : null,
+    words: wordCount(e.prompt, e.context.situation, e.context.expected),
   };
+}
+
+const TASK_LABEL: Record<HumanTaskKind, string> = {
+  ask: 'A step for you',
+  close_out: 'Close-out',
+  burn: 'Spend warning',
+  validate: 'Validation',
+  supply: 'Work running low',
+  watch: 'Watch to set up',
+  watch_reading: 'Watch reading',
+  unwatched: 'Release unwatched',
+  outcome: 'Outcome',
+};
+
+const PROPOSAL_LABEL: Record<ProposalKind, string> = {
+  reply_draft: 'Reply draft',
+  merge: 'Merge',
+  plan: 'Plan approval',
+  shortfall: 'Shortfall',
+  plan_amendment: 'Plan change',
+  validation_plan: 'Validation plan',
+};
+
+const MARK_LABEL: Record<string, string> = {
+  card: 'Supervisor card',
+  story_change: 'Story change',
+  doc_change: 'Document change',
+  proof_plan: 'Proof plan',
+};
+
+function escalationSort(e: Escalation): AskSort {
+  const mark = supervisorMark(e.context);
+  if (mark !== null) {
+    const label = MARK_LABEL[mark.kind];
+    return label === undefined
+      ? { key: 'escalation:supervisor', label: 'Other supervisor ask' }
+      : { key: `escalation:${mark.kind}`, label };
+  }
+  if (e.context.permission !== undefined) return { key: 'escalation:permission', label: 'Permission' };
+  if (e.context.blocked !== undefined) return { key: 'escalation:blocked', label: 'Blocked goal' };
+  if (e.type === 'review_reply') return { key: 'escalation:review_reply', label: 'Review reply' };
+  if (e.type === 'approve_change') return { key: 'escalation:approve_change', label: 'Change to approve' };
+  return { key: 'escalation:question', label: 'Agent question' };
+}
+
+function wordCount(...parts: (string | null | undefined)[]): number {
+  return parts.reduce((n, p) => n + (p?.split(/\s+/).filter(Boolean).length ?? 0), 0);
 }
