@@ -2,7 +2,7 @@
 summary: 'How a change is made, specified and checked: the one gate, the guards, the test seams, the scripts and the demo'
 area: core
 owns:
-  - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,specRefs,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke}.ts
+  - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,specRefs,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke,proofReport}.ts
   - scripts/video/**
   - .claude/hooks/{spec-reminder,mission-guard,mission-start,review-reminder,session-start}.sh
   - .claude/settings.json
@@ -38,6 +38,7 @@ keeps them honest, the one gate every change passes, the test seam, and the scri
 - **Extending a provider adds to its `*Api` interface and its scripted fake in the same change**, so the provider tests touch no network. → [§](#testing-seams) · _no test_
 - **The pre-commit hook formats the index, not the working tree, and never re-stages a partially staged file** — it refuses the commit rather than committing work left out of `git add -p`. → [§](#the-pre-commit-hook) · _no test_
 - **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · `test/runTests.test.ts`
+- **The proof report opens the database read-only and prints counts, days and verdicts only: no text, argument, ticket number, title or tool name of a project's own source leaves it.** → [§](#the-proof-report) · `test/proofReport.test.ts`
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 - **Without the `lubbdubb-story` cookie the demo answers exactly as it did; with it, #333 stands at that step of its life.** → [§](#the-story) · `test/demoWorld.test.ts`
 
@@ -566,6 +567,7 @@ hook cannot invoke a skill itself; it can only hand the agent a reason to.
 | `npm run audit:all`        | The same scan over the whole tree, dev toolchain included.                                                     |
 | `npm run check`            | The one gate: the six stages above, concurrently, via `scripts/check.ts`.                                      |
 | `npm run smoke:supervisor` | The real supervisor brain on a fake world ([below](#the-supervisor-walk-and-smoke)).                           |
+| `npm run proof`            | An anonymous report of what a deployment's records prove ([below](#the-proof-report)).                         |
 | `npm run demo:build`       | The hosted demo's static build ([below](#the-hosted-demo)).                                                    |
 | `npm run video`            | The demo video; `video:steps` checks its tour ([below](#the-demo-video)).                                      |
 | `npm run spec:index`       | Regenerates the spec index; `spec:map` and `spec:report` read the ownership map ([above](#the-ownership-map)). |
@@ -831,6 +833,29 @@ injects fakes.
   in a temp directory it removes, and touches no `.lubbdubb/` and no tracker. It spends real usage:
   run it after a change to the prompt, the wake message or a tool's description, on a small model,
   and read the feed it prints.
+
+## The proof report
+
+Most of the [finish list](../finish-list.md) waits on one thing: a run on a real `claude`, not the
+fake spawner. A deployment that has had such a run already holds the evidence, so
+`scripts/proofReport.ts` (`npm run proof`) reads it rather than asking anyone to describe it. It
+opens the database read-only, reads the supervisors' saved Claude Code sessions
+([feed](feed.md#the-transcript)) and the inbox's `matches.json` ([inbox](inbox.md#the-match-turn)),
+and prints one JSON report, also written to `--out` where given. Run it on the machine that ran the
+deployment, from its repository; `--db`, `--repo-root`, `--claude-dir`, `--inbox` and `--days`
+(default 90, the transcript retention) override what it finds.
+
+It is anonymous so the report can be pasted into a pull request or a ticket: counts, days and a
+verdict per item (`proven`, `partial`, `not seen`). It names the harness's own tools and nothing of
+the project's: no text, arguments, ticket numbers, titles, or the names of the project's source
+tools, which are only counted. `missing` says what it could not read.
+
+| Item                     | What counts                                                                                                                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sources                  | A feature's or module's session with a successful call on the channel and on a project source (both `--mcp-config` files loaded), and a project tool refused for permission (`dontAsk`). A supervisor that never tries an unlisted tool leaves the second unseen. |
+| Suggested change, notify | `story_change` cards, which fields they carried, how many were written to the tracker (`applied`), and module `notify_goal` notes.                                                                                                                                |
+| Gaps                     | Gap uses from a conversation (`instruct:` by `conversation`) and from a declined plan (`plan:`, `proof_plan:` by a supervisor), and forwarded questions that carried a source.                                                                                    |
+| Match turn               | Verdicts in `matches.json` judged in the window, with no failure.                                                                                                                                                                                                 |
 
 ## The hosted demo
 
