@@ -9,6 +9,20 @@ export interface OutcomeTicket extends ResearchTicket {
   url: string | null;
   /** The items under it in the tracker: a link to a Feature covers its stories. */
   covers: number;
+  /** Its module as the harness last placed it, a story by its Feature's; null where `supervisor.moduleExtension` is off. */
+  module: OutcomeModule | null;
+}
+
+/** `known: false` where the harness never placed it; `name: null` where the `moduleOf` extension said it is in no module. */
+export type OutcomeModule = { known: false } | { known: true; name: string | null };
+
+/** The modules an outcome's tickets fall in: a roll-up of the tickets, never a module of its own. */
+export interface OutcomeModules {
+  names: string[];
+  /** Tickets placed in no module. */
+  inNoModule: number;
+  /** Tickets the harness never placed. */
+  notKnown: number;
 }
 
 export interface OutcomeNode extends ResearchNode {
@@ -32,6 +46,8 @@ export interface OutcomeRow {
 interface OutcomeTree {
   outcome: string;
   rows: OutcomeRow[];
+  /** Null where `supervisor.moduleExtension` is off. */
+  modules: OutcomeModules | null;
 }
 
 type OutcomeGapKind = 'no-reading' | 'no-work' | 'no-why';

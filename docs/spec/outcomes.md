@@ -36,6 +36,7 @@ mirror, and names the gaps between the two. It is behind a flag while it is trie
 - **An empty layer is drawn as empty, never as tested.** → [§](#the-tree) · `test/outcomes.test.ts`
 - **A node is drawn once, under its first parent; its other parents are named on it.** → [§](#the-tree) · `test/outcomes.test.ts`
 - **A link to a container (a Feature) covers the stories under it**, for the join and for the gaps. → [§](#gaps) · `test/outcomes.test.ts`
+- **A ticket the harness never placed reads "module not known", never blank**, and stays distinct from one placed in no module; with `supervisor.moduleExtension` off no module is drawn. → [§](#in-the-cockpit) · `test/outcomes.test.ts`
 - **The tab writes nothing**: not to the vault, the tracker or the store. → [§](#what-it-does-not-do-yet) · _no test_
 
 ## The flag
@@ -143,6 +144,21 @@ Each outcome's head shows its metric as written, who owns it, and "Read by `scri
 reading` tag. Each row shows its kind (a group's tag is dashed), the vault's own word for it in
 quotes, its status and fit, its tickets as references with their level, title and how many stories
 a container covers, a note when the id is in more than one file, and a link to the note.
+
+**Modules.** With `supervisor.moduleExtension` on, each ticket reference shows its module, read
+from the placements the harness has already recorded ([module-supervisor](module-supervisor.md#which-module)):
+the ticket's own placement as a Feature, else its parent Feature's (in the tracker mirror, or as the
+feature supervisors placed it), else its placement as a goal with no Feature. The module is decided
+in one place, the tracker via `moduleOf`; the vault and the `research-tree` script never name one,
+and the tab never calls the extension itself. A ticket never placed reads **module not known**,
+never blank, so it cannot read as "in no module"; one the extension placed in no module reads **In
+no module**, as elsewhere in the cockpit. Each outcome's head rolls up the modules its tickets fall
+in, with how many are in no module and how many are not known: a roll-up of the tickets below it,
+never a module of its own. Off, nothing module-related is drawn.
+
+The tab shows only what is already recorded. `ModuleDesk` asks only about features with a live
+feature supervisor and goals with no Feature, so many of the tree's tickets read "not known" until
+feature supervisors read the vault and ask for themselves.
 
 The buttons record usage events `outcomes-tab.view`, `outcomes-tab.filter` and
 `outcomes-tab.refresh` ([usage-metrics](usage-metrics.md)).

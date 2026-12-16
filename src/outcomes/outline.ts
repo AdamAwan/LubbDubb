@@ -1,7 +1,7 @@
 import { isContainerType } from '../issueRelations.js';
 import type { MirroredTicket } from '../store/tickets.js';
 import type { ResearchNode } from '../types.js';
-import type { OutcomeNode, OutcomeRow, OutcomesPage, OutcomeTicket } from '../wire.js';
+import type { OutcomeModule, OutcomeModules, OutcomeNode, OutcomeRow, OutcomesPage, OutcomeTicket } from '../wire.js';
 
 // → docs/spec/outcomes.md#the-tree
 
@@ -12,6 +12,8 @@ interface Tracker {
   items: readonly MirroredTicket[];
   /** The tracker's container types (Feature, Epic), as `issueContainerTypes` names them. */
   containerTypes: readonly string[];
+  /** Where the harness last placed a ticket; absent where modules are off. */
+  placed?: (ticket: number) => OutcomeModule;
 }
 
 /** Each node's parent in the drawing, its children under it, and what the tracker nests. */
@@ -27,16 +29,20 @@ interface Shape {
 export function drawOutcomes(nodes: readonly ResearchNode[], tracker: Tracker): Drawn {
   const shape = shapeOf(nodes);
   const drawn = new Set<string>();
+  const { placed } = tracker;
   const trees = nodes
     .filter((n) => n.kind === 'outcome')
-    .map((o) => ({ outcome: o.id, rows: drawFrom(o, shape, drawn) }));
+    .map((o) => {
+      const rows = drawFrom(o, shape, drawn);
+      return { outcome: o.id, rows, modules: placed === undefined ? null : modulesOf(rows, shape.byId, placed) };
+    });
   const loose: OutcomeRow[] = [];
   for (const n of nodes)
     if (shape.primary.get(n.id) === null && !drawn.has(n.id)) loose.push(...drawFrom(n, shape, drawn));
   for (const n of nodes) if (!drawn.has(n.id)) loose.push(...drawFrom(n, shape, drawn));
   const covers = coveredBy(tracker.items);
   return {
-    nodes: joinTickets(nodes, tracker.items, covers),
+    nodes: joinTickets(nodes, tracker.items, covers, placed),
     trees,
     loose,
     gaps: [...nodeGaps(nodes, shape.under), ...featureGaps(nodes, tracker, covers)],
@@ -114,6 +120,7 @@ function joinTickets(
   nodes: readonly ResearchNode[],
   items: readonly MirroredTicket[],
   covers: ReadonlyMap<number, readonly number[]>,
+  placed: Tracker['placed'],
 ): OutcomeNode[] {
   const mirror = new Map(items.map((t) => [t.number, t]));
   const join = (t: ResearchNode['tickets'][number]): OutcomeTicket => {
@@ -124,9 +131,30 @@ function joinTickets(
       state: item?.workItemState ?? item?.state ?? null,
       url: item?.url ?? null,
       covers: covers.get(t.number)?.length ?? 0,
+      module: placed === undefined ? null : placed(t.number),
     };
   };
   return nodes.map((n) => ({ ...n, tickets: n.tickets.map(join) }));
+}
+
+/** The modules the tickets drawn in a tree fall in, each ticket counted once. */
+function modulesOf(
+  rows: readonly OutcomeRow[],
+  byId: Shape['byId'],
+  placed: (ticket: number) => OutcomeModule,
+): OutcomeModules {
+  const tickets = new Set(
+    rows.flatMap((r) => (r.id === null ? [] : (byId.get(r.id)?.tickets ?? []))).map((t) => t.number),
+  );
+  const names = new Set<string>();
+  let inNoModule = 0;
+  let notKnown = 0;
+  for (const m of [...tickets].map(placed)) {
+    if (!m.known) notKnown += 1;
+    else if (m.name === null) inNoModule += 1;
+    else names.add(m.name);
+  }
+  return { names: [...names].sort(), inNoModule, notKnown };
 }
 
 function nodeGaps(nodes: readonly ResearchNode[], children: Shape['under']): Gap[] {
