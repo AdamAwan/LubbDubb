@@ -20,7 +20,7 @@ import { launchableSpawner } from './systemSupervisor.js';
 
 export function buildInbox(
   config: Config,
-  opts: Pick<BuildOptions, 'inboxBrain' | 'teamsScanner' | 'supervisorSpawner'>,
+  opts: Pick<BuildOptions, 'inboxBrain' | 'teamsScanner'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: {
     harness: Harness;
@@ -44,7 +44,7 @@ export function buildInbox(
 
 function buildTeams(
   config: Config,
-  opts: Pick<BuildOptions, 'teamsScanner' | 'supervisorSpawner'>,
+  opts: Pick<BuildOptions, 'teamsScanner'>,
   base: Pick<Foundation, 'errors'>,
   wiring: Parameters<typeof buildInbox>[3],
   inbox: InboxFiles,
@@ -56,7 +56,7 @@ function buildTeams(
     base.errors.record({ source: 'cycle', message: `The Teams inbox source is off: ${settings.off}.`, detail: null });
     return settings;
   }
-  const scanner = opts.teamsScanner ?? realScanner(config, settings.ok, opts, wiring.channels.prompts, wiring.runtime);
+  const scanner = opts.teamsScanner ?? realScanner(config, settings.ok, wiring.channels.prompts, wiring.runtime);
   if (scanner === null) return { off: 'no claude turn may launch here' };
   const desk = new TeamsScanDesk({
     files: inbox,
@@ -91,11 +91,10 @@ function buildSorter(
 function realScanner(
   config: Config,
   settings: TeamsSettings,
-  opts: Pick<BuildOptions, 'supervisorSpawner'>,
   prompts: PromptTemplates,
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>,
 ): TeamsScanner | null {
-  const spawn = launchableSpawner(opts, runtime);
+  const spawn = launchableSpawner({}, runtime);
   if (spawn === null) return null;
   return new ClaudeTeamsScanner({
     command: config.claudeCommand,

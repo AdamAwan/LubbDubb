@@ -7,7 +7,7 @@ import { buildApp } from '../src/server/app.js';
 import type { TurnOutcome } from '../src/agents/headlessTurn.js';
 import { discussionSection } from '../src/discussions/promptSection.js';
 import type { InboxBrain } from '../src/inbox/runner.js';
-import { parseScan, TeamsScanDesk, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
+import { ClaudeTeamsScanner, parseScan, TeamsScanDesk, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
 import type { InboxTeamsConfig } from '../src/inbox/policy.js';
 import type { Issue, TeamsScanStatus } from '../src/types.js';
 import type { InboxPayload } from '../src/wire.js';
@@ -53,11 +53,7 @@ function desk(system: System): TeamsScanDesk {
   return system.teams;
 }
 
-function build(
-  scanner: TeamsScanner | undefined,
-  teams: InboxTeamsConfig | undefined = TEAMS,
-  spawner?: FakeStreamSpawner,
-): System {
+function build(scanner: TeamsScanner | undefined, teams: InboxTeamsConfig | undefined = TEAMS): System {
   const root = mkdtempSync(join(tmpdir(), 'lubbdubb-teams-'));
   const repoRoot = join(root, 'widgets');
   mkdirSync(repoRoot);
@@ -78,7 +74,6 @@ function build(
       errorMirror: () => {},
       inboxBrain: brain,
       ...(scanner === undefined ? {} : { teamsScanner: scanner }),
-      ...(spawner === undefined ? {} : { supervisorSpawner: spawner.spawn }),
     },
   );
   system.store.world.setWorldBaseline({ takenAt: NOW, pullRequests: [], issues: ISSUES });
@@ -160,7 +155,17 @@ const CONNECTOR_TEAMS: InboxTeamsConfig = {
 
 async function startConnectorScan(): Promise<{ system: System; child: FakeStreamChild }> {
   const spawner = new FakeStreamSpawner();
-  const system = build(undefined, CONNECTOR_TEAMS, spawner);
+  const settings = teamsSettings(CONNECTOR_TEAMS);
+  assert.ok(settings !== null && 'ok' in settings);
+  const scanner = new ClaudeTeamsScanner({
+    command: 'claude',
+    cwd: tmpdir(),
+    systemPrompt: () => 'scan',
+    settings: settings.ok,
+    spawn: spawner.spawn,
+    reap: () => {},
+  });
+  const system = build(scanner, CONNECTOR_TEAMS);
   desk(system).scanNow();
   await new Promise((r) => setImmediate(r));
   return { system, child: spawner.last() };
@@ -187,10 +192,31 @@ test('a scan whose read tools are not all in the turn fails, names them, and kee
   const { system, child } = await startConnectorScan();
   child.line({ type: 'system', subtype: 'init', tools: ['Read'] });
   child.result({ result: '{"drops":[]}' });
+  child.exit(0);
   await desk(system).settled();
   assert.match(desk(system).status().failure ?? '', /mcp__claude_ai_Microsoft_365__list_chat_messages/);
   assert.equal(desk(system).status().lastScanAt, null);
-  assert.ok(child.killed);
+  system.store.close();
+});
+
+test('a read tool that arrives after init counts once the turn calls it', async () => {
+  const { system, child } = await startConnectorScan();
+  child.line({ type: 'system', subtype: 'init', tools: ['Read'] });
+  child.toolUse(CONNECTOR_TEAMS.readTools![0]!);
+  child.result({ result: '{"drops":[]}' });
+  child.exit(0);
+  await desk(system).settled();
+  assert.equal(desk(system).status().failure, null);
+  assert.notEqual(desk(system).status().lastScanAt, null);
+  system.store.close();
+});
+
+test('a turn that fails before listing its tools keeps its own reason', async () => {
+  const { system, child } = await startConnectorScan();
+  child.result({ subtype: 'error_during_execution', result: 'server exploded' });
+  child.exit(1);
+  await desk(system).settled();
+  assert.match(desk(system).status().failure ?? '', /server exploded/);
   system.store.close();
 });
 

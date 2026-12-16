@@ -90,18 +90,21 @@ Microsoft 365) — LubbDubb holds no Microsoft credential:
 - **The turn** is one headless `claude` turn on `inboxTeams.model` at `inboxTeams.effort`, with the `inbox-teams-scan`
   template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). When any
   read tool is a connector's, the turn launches without `--strict-mcp-config` — that flag drops every
-  claude.ai connector — and passes `--mcp-config` only if a file is set; the other connectors then
-  load too, but their tools are refused like any tool outside `readTools`. No
+  claude.ai connector, and a connector cannot be named in a config file — and passes `--mcp-config`
+  only if a file is set. Every other MCP server the operator's own Claude setup names then starts in
+  the turn too (their other connectors, and user- and local-scope servers), with whatever start-up
+  that server does; their tools are refused like any tool outside `readTools`. No
   settings file is loaded (`--setting-sources ''`), so no allow rule or hook the operator keeps for
   their own sessions reaches it. Its allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
   `Read` and the web tools are refused. The user message names the chats and the time to read from:
   the start of the last scan that answered, or the last 24 hours on the first.
 - **Every read tool must be in the turn.** Before the answer counts, each `readTools` entry is looked
-  for in the turn's init event tool list (`HeadlessTurns.run`'s `needs`). One missing — a connector
-  not connected, a server that failed to start, a misspelt name — fails the scan with the missing
-  names as its reason and keeps the read-from point; a turn that never lists its tools fails the same
-  way. Without this a turn with no Teams tools answers `{ "drops": [] }`, which reads as "nothing
-  new" on every scan.
+  for in the turn's init event tool list, or among the tools the turn called — a connector can
+  finish connecting after init (`HeadlessTurns.run`'s `needs`). One missing — a connector not
+  connected, a server that failed to start, a misspelt name — fails the scan with the missing names
+  as its reason and keeps the read-from point. A turn that ended in error, a usage limit or a refused
+  login keeps that outcome instead. Without this a turn with no Teams tools answers
+  `{ "drops": [] }`, which reads as "nothing new" on every scan.
 - **Name only chat and channel tools.** A broad connector tool, such as one that reads any resource
   by URI (mail, files, sites), reaches far more than chats; `readTools` should list only the tools
   that read chats and channels.

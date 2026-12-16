@@ -540,8 +540,9 @@ written the moment `start()` returns, so a child that dies before reading its st
 which carries the real code. `HeadlessTurns` listens for both events and settles its turn `failed`.
 
 **A headless turn can be told the tools it needs.** `HeadlessTurns.run`'s `needs` lists tools the
-turn must have; its init event's tool list is checked against it, and one missing — or no init event
-before the `result` — settles the turn `failed`, naming what was missing, before any answer counts.
+turn must have. A tool counts once the init event lists it or the turn calls it; at a `result` that
+would otherwise be `ok`, one still missing settles the turn `failed`, naming it. An error, limited
+or refused-login result keeps its own outcome.
 The [Teams scan](inbox.md#teams) passes its `readTools`; every other turn passes none.
 
 **A launch failure on a resumable runtime is retried like a crash.** It is the ordinary `failed`

@@ -86,7 +86,7 @@ class OneTurn {
   private ended: TurnOutcome | null = null;
   private settle: (outcome: TurnOutcome) => void = () => {};
   private timers: NodeJS.Timeout[] = [];
-  private toolsChecked = false;
+  private readonly present = new Set<unknown>();
 
   constructor(
     private readonly child: StreamChild,
@@ -135,33 +135,34 @@ class OneTurn {
       this.buffer = this.buffer.slice(nl + 1);
       if (!line.trim()) continue;
       const ev = parseEventLine(line);
-      if (ev?.type === 'system' && ev.subtype === 'init') this.checkTools(ev);
+      if (ev?.type === 'system' && ev.subtype === 'init') this.listTools(ev);
+      else if (ev?.type === 'assistant') this.noteToolUse(ev);
       else if (ev?.type === 'rate_limit_event') this.limit = rateLimitPark(ev.rate_limit_info) ?? this.limit;
       else if (ev?.type === 'result') this.onResult(ev);
     }
   }
 
-  private checkTools(ev: StreamEvent): void {
-    this.toolsChecked = true;
+  private listTools(ev: StreamEvent): void {
     const raw = (ev as { tools?: unknown }).tools;
-    const has = new Set<unknown>(Array.isArray(raw) ? raw : []);
-    const missing = this.limits.needs.filter((t) => !has.has(t));
-    if (missing.length > 0) this.giveUp(`the turn does not have ${missing.join(', ')}`);
+    for (const tool of Array.isArray(raw) ? raw : []) this.present.add(tool);
+  }
+
+  private noteToolUse(ev: StreamEvent): void {
+    const content = (ev as { message?: { content?: unknown } }).message?.content;
+    for (const block of Array.isArray(content) ? content : [])
+      if ((block as { type?: unknown }).type === 'tool_use') this.present.add((block as { name?: unknown }).name);
   }
 
   private onResult(ev: StreamEvent): void {
     if (this.ended !== null) return;
-    if (this.limits.needs.length > 0 && !this.toolsChecked) {
-      this.giveUp('the turn never listed its tools, so its read tools could not be confirmed');
-      return;
-    }
     this.usage = resultUsage(ev);
     const isError = (ev as { is_error?: unknown }).is_error === true;
+    const missing = this.limits.needs.filter((t) => !this.present.has(t));
     const failed = isError || (ev.subtype ?? 'success') !== 'success';
-    const why = failed ? resultText(ev, isError) : '';
+    const why = failed ? resultText(ev, isError) : `the turn does not have ${missing.join(', ')}`;
     this.ended = this.limit
       ? { kind: 'limited', resetsAt: this.limit.resetsAt, usage: this.usage }
-      : !failed
+      : !failed && missing.length === 0
         ? { kind: 'ok', usage: this.usage, text: typeof ev.result === 'string' ? ev.result : '' }
         : LOGIN_REFUSED.test(why)
           ? { kind: 'unauthenticated', why, usage: this.usage }
@@ -188,11 +189,9 @@ class OneTurn {
   }
 
   private giveUp(why: string): void {
-    const outcome: TurnOutcome = { kind: 'failed', why, usage: this.usage };
-    this.ended ??= outcome;
     this.closeInput();
     this.terminate(this.child);
-    this.settle(outcome);
+    this.settle({ kind: 'failed', why, usage: this.usage });
   }
 
   private closeInput(): void {
