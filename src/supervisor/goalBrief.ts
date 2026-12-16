@@ -66,7 +66,7 @@ function previewBriefs(store: Store, goal: number, prs: readonly PullRequest[]):
 function reviewBrief(store: Store, goal: number): GoalBrief['review'] {
   const round = supervisorMenus(store).roundFor(goal);
   if (round === null) return null;
-  const covered = roundCovered(round, store.supervisor.reviewDecisions.newest(goal));
+  const covered = roundCovered(round, store.reviewDecisions.newest(goal));
   return { prs: round.prs, threads: round.threads.length, covered };
 }
 

@@ -36,7 +36,7 @@ export function timerRefusal(input: {
 
 export class TimerDesk {
   private readonly arrived = new Set<string>();
-  private readonly limited = new Set<number>();
+  private readonly limited = new Map<number, string | null>();
 
   constructor(
     private readonly deps: SupervisorDeps,

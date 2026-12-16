@@ -36,7 +36,7 @@ export const reviewDecide: SupervisorToolFactory = (ctx) => ({
         'review_decide',
         'your goal has no review round: it needs two or more open pull requests and an unhandled thread on one of them',
       );
-    const decision = deps.store.supervisor.reviewDecisions.record({
+    const decision = deps.store.reviewDecisions.record({
       goal: caller.goal,
       decisions: parsed.value.decisions,
       covers: round.threads.map((t) => t.ref),

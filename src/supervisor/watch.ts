@@ -60,10 +60,14 @@ export function startWatches(deps: Pick<SupervisorDeps, 'store' | 'config'>): vo
   }
 }
 
-export function raiseWatchLimits(deps: Pick<SupervisorDeps, 'store' | 'events' | 'now'>, raised: Set<number>): void {
+export function raiseWatchLimits(
+  deps: Pick<SupervisorDeps, 'store' | 'events' | 'now'>,
+  raised: Map<number, string | null>,
+): void {
   const now = deps.now();
   for (const supervisor of deps.store.supervisor.list()) {
-    if (raised.has(supervisor.goal) || !watchLimitReached(supervisor.watchLimitAt, now)) continue;
+    if (!watchLimitReached(supervisor.watchLimitAt, now)) continue;
+    if (raised.get(supervisor.goal) === supervisor.watchLimitAt) continue;
     deps.events.enqueue({
       goal: supervisor.goal,
       kind: 'watch_limit',
@@ -71,8 +75,48 @@ export function raiseWatchLimits(deps: Pick<SupervisorDeps, 'store' | 'events' |
       payload: { watchStartedAt: supervisor.watchStartedAt, watchLimitAt: supervisor.watchLimitAt },
       dedupeKey: `watch_limit:${supervisor.goal}`,
     });
-    raised.add(supervisor.goal);
+    raised.set(supervisor.goal, supervisor.watchLimitAt);
   }
+}
+
+export type WatchExtension = { ok: true; watchLimitAt: string } | { ok: false; status: 404 | 409; error: string };
+
+/** The operator's per-goal answer to production arriving late. → docs/spec/post-merge.md#extending-the-maximum-watch */
+export function extendWatch(
+  deps: Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'now'>,
+  goal: number,
+  input: { note: string; environment?: string },
+): WatchExtension {
+  const { store, config } = deps;
+  const supervisor = store.supervisor.get(goal);
+  if (supervisor === null) return { ok: false, status: 404, error: 'that goal has no supervisor' };
+  if (supervisor.watchStartedAt === null)
+    return { ok: false, status: 409, error: 'that goal has not started its watch, so there is no limit to move' };
+  const now = deps.now();
+  const goalRef = issueOriginRef('root', goal);
+  const from =
+    input.environment === undefined
+      ? now.toISOString()
+      : store.environments.listGoalArrivals().find((a) => a.goalRef === goalRef && a.environment === input.environment)
+          ?.arrivedAt;
+  if (from === undefined) return { ok: false, status: 404, error: `that goal has not arrived in ${input.environment}` };
+  const limitAt = watchLimitAt(from, config.supervisor.maxWatchMs);
+  if (watchLimitReached(limitAt, now))
+    return { ok: false, status: 409, error: `a limit measured from ${from} would already have ended, at ${limitAt}` };
+  if (supervisor.watchLimitAt !== null && Date.parse(limitAt) <= Date.parse(supervisor.watchLimitAt))
+    return {
+      ok: false,
+      status: 409,
+      error: `the limit already ends at ${supervisor.watchLimitAt}, not before ${limitAt}`,
+    };
+  store.supervisor.extendWatch(goal, limitAt, input.note);
+  deps.events.enqueue({
+    goal,
+    kind: 'watch_extended',
+    summary: `the operator extended the maximum watch to ${limitAt}: ${input.note}`,
+    payload: { watchLimitAt: limitAt, from, note: input.note },
+  });
+  return { ok: true, watchLimitAt: limitAt };
 }
 
 const OUTCOMES = [

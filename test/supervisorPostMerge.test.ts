@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
+import { buildApp } from '../src/server/app.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
 import { buildSupervisorTools, SUPERVISOR_TOOL_NAMES } from '../src/supervisor/tools.js';
 import { buildSystem, type System } from './support/system.js';
@@ -606,6 +607,67 @@ test('the verdict card names the ticket, even once it has closed and left the wo
     assert.equal(task?.title, 'Sign off the verdict on #12 “Export the account”: not proven, usage not measured');
     assert.match(task?.detail ?? '', /^The supervisor proposes that #12 “Export the account” is not proven/);
   } finally {
+    b.close();
+  }
+});
+
+/* ── extending the maximum watch ───────────────────────────────────────────────────────────── */
+
+test('the operator extends a goal’s maximum watch with a note, and the limit is raised again at the new end', async () => {
+  const b = bench();
+  const { app } = await buildApp(b.sys);
+  try {
+    b.sys.store.supervisor.ensure(GOAL);
+    b.sys.store.supervisor.setWatch(GOAL, '2026-11-20T12:00:00.000Z', '2026-12-02T12:00:00.000Z');
+    await b.sys.harness.runCycle();
+    assert.equal(events(b.sys, 'watch_limit').length, 1);
+
+    const url = `/api/issues/${GOAL}/watch-limit/extend`;
+    const noNote = await app.inject({ method: 'POST', url, payload: { note: ' ' } });
+    assert.equal(noNote.statusCode, 400);
+    const notArrived = await app.inject({
+      method: 'POST',
+      url,
+      payload: { note: 'missed the cut', environment: 'prod' },
+    });
+    assert.equal(notArrived.statusCode, 404);
+
+    const ok = await app.inject({ method: 'POST', url, payload: { note: 'missed the release cut' } });
+    assert.equal(ok.statusCode, 200, ok.body);
+    const limitAt = new Date(NOW.getTime() + b.sys.config.supervisor.maxWatchMs).toISOString();
+    assert.equal(ok.json().watchLimitAt, limitAt);
+    const row = b.sys.store.supervisor.get(GOAL);
+    assert.equal(row?.watchLimitAt, limitAt);
+    assert.equal(row?.watchExtensionNote, 'missed the release cut');
+    assert.equal(events(b.sys, 'watch_limit').length, 0, 'the undelivered limit event is dropped');
+    assert.match(events(b.sys, 'watch_extended')[0]?.summary ?? '', /missed the release cut/);
+    const shorter = await app.inject({ method: 'POST', url, payload: { note: 'again' } });
+    assert.equal(shorter.statusCode, 409, 'an extend never brings the limit forward');
+    assert.equal((await call(b.sys, 'timer_set', { inMinutes: 60, note: 'n', reason: 'r' })).isError, undefined);
+
+    b.sys.supervisor.deps.now = () => new Date(limitAt);
+    await b.sys.harness.runCycle();
+    await b.sys.harness.runCycle();
+    assert.equal(events(b.sys, 'watch_limit').length, 1, 'raised once more, at the new limit');
+  } finally {
+    await app.close();
+    b.close();
+  }
+});
+
+test('a goal whose watch has not started has no limit to extend', async () => {
+  const b = bench();
+  const { app } = await buildApp(b.sys);
+  try {
+    b.sys.store.supervisor.ensure(GOAL);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/issues/${GOAL}/watch-limit/extend`,
+      payload: { note: 'more time' },
+    });
+    assert.equal(res.statusCode, 409);
+  } finally {
+    await app.close();
     b.close();
   }
 });

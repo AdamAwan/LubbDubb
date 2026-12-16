@@ -36,6 +36,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
+- **Only the operator moves a started watch's limit, with a note**, and the limit is raised again at its new end. → [§](#extending-the-maximum-watch) · `test/supervisorPostMerge.test.ts`
 - **A supervisor never polls for a release**: while a delivered goal's merged work has reached no environment, `timer_set` is refused and the `arrived` event is what wakes it next. → [§](#waiting-on-the-release) · `test/supervisorPostMerge.test.ts`
 - **`goal_read` says, per environment, which release it is on and whether it has deployed since the goal's last merge**, so "not released yet" and "released and missing" read differently. → [§](#waiting-on-the-release) · `test/supervisorPostMerge.test.ts`
 - **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
@@ -275,11 +276,35 @@ environments configured, at its first merge (the earliest landing's merge time),
 `supervisor.maxWatchMs` ([configuration](configuration.md#supervisor)). With environments configured, a
 goal whose work has not arrived anywhere has not started its watch. `src/supervisor/watch.ts`
 writes the start and the limit onto the supervisor row once (`setWatch`); a later arrival does not
-move them.
+move them. Only the operator does ([below](#extending-the-maximum-watch)).
 
 - A timer that would fire past the limit is refused, saying when the limit is.
 - At the limit a `watch_limit` event is enqueued, once (keyed `watch_limit:<goal>`).
 - After it, `timer_set` is refused. The supervisor proposes a verdict or asks the operator.
+
+### Extending the maximum watch
+
+A change that reaches a pre-production environment at once but misses a release cut can arrive in
+production close to, or after, the limit, so the watch ends before any production window opened and the
+supervisor can only say `not_proven` with nothing wrong. Raising `supervisor.maxWatchMs` is global and
+sizes only unstarted watches, and the per-window extend ([closing](#closing)) re-opens a window that
+exists; neither helps one goal whose production window has not opened. So the operator may give one
+goal's maximum watch more time.
+
+The new limit is `supervisor.maxWatchMs` measured from **now**, or, given an environment, from the goal's
+arrival there — so a late production arrival gets its full watch. The start is untouched. A **note is
+required**, for the environment-gate release's reason: it records a decision to wait longer for
+evidence, and the row keeps it (`watch_extension_note`, `watch_extended_at`). It is refused on a goal
+whose watch has not started (nothing to move), an environment the goal has not arrived in, and a limit
+that would already have ended.
+
+A limit is only ever moved later: an extend whose new limit is not after the current one is refused, so
+no timer already set falls past it. The extend drops every undelivered `watch_limit` event — claimed
+too, since a failed wake or a restart would release the claim and tell the supervisor a limit that no
+longer stands — and frees the `watch_limit:<goal>` key of a delivered one, so the limit is raised once
+more at the new end under the same key. It wakes the supervisor with `watch_extended`, carrying the
+note and the new limit: after the old limit it had no timers, so without the event nothing would wake it
+until the new limit. → `extendWatch` (`src/supervisor/watch.ts`), `POST /api/issues/:number/watch-limit/extend`
 
 ## The verdict
 
