@@ -144,7 +144,7 @@ is listed every pulse — and the script stays a read like any other, keeping no
 `SignalsDesk` runs the due ones at the end of every cycle, one at a time, beside the cycle and never
 awaited by it (`src/signals/scriptSignals.ts`). One is due when it is missing or stale and a consumer
 needs the signals soon ([when it wakes](#when-it-wakes)); the operator's ask
-([below](#asking-for-a-refresh)) runs every one, fresh or not. The run is `SourceReads.runSignalScript`
+([below](#asking-for-a-refresh)) runs every one, fresh or not. The run is `SourceReads.runUnrecorded`
 — the same refusals, runner and output contract as any read, recorded here and not in the reads'
 record.
 

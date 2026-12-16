@@ -81,6 +81,7 @@ import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSuperv
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
 import type { SignalsDesk } from '../signals/signalsDesk.js';
+import type { OutcomesDesk } from '../outcomes/desk.js';
 import { fleetTurns } from './systemTurns.js';
 import type { InboxFiles } from '../inbox/inboxFiles.js';
 import type { InboxSortDesk } from '../inbox/sortDesk.js';
@@ -199,6 +200,8 @@ export interface System {
   standup: StandupDesk | null;
   /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/signals.md */
   signals: SignalsDesk | null;
+  /** Reads the project's research vault for the Outcomes tab. → docs/spec/outcomes.md */
+  outcomes: OutcomesDesk;
   /** The inbox's drops and Later file. → docs/spec/inbox.md */
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */

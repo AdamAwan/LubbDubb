@@ -95,6 +95,8 @@ export interface Config {
   issueBugType?: string;
   planning: PlanningPolicy;
   featureBoard: boolean;
+  /** Draw the Outcomes tab from the project's `research-tree` script. Off by default. → docs/spec/outcomes.md */
+  outcomesPage: boolean;
   spendBurn: BurnPolicy;
   runway: RunwayPolicy;
   pets: PetPolicy;
@@ -283,6 +285,7 @@ const DEFAULTS: Config = {
   issueFilingTypes: [...DEFAULT_FILING_TYPES],
   planning: DEFAULT_PLANNING,
   featureBoard: true,
+  outcomesPage: false,
   spendBurn: DEFAULT_BURN,
   runway: DEFAULT_RUNWAY,
   pets: { enabled: true, visible: true },

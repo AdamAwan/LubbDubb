@@ -267,6 +267,7 @@ export function buildFixtureState(): AppState {
       discussions: false,
       botPrs: true,
       appErrors: true,
+      outcomes: true,
       canPlaceWorkItem: true,
       desktopFolder: '/Users/you/code/inkwell-books',
       localRunConfigured: true,

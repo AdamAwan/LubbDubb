@@ -65,6 +65,18 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'insights.view': { label: 'Opened Insights', blurb: 'The page was reached' },
   'watch-tab.view': { label: 'Opened Watch', blurb: 'Released goals and their readings were reached' },
   'local-tab.view': { label: 'Opened Local', blurb: 'The local queue and what runs on this machine were reached' },
+  'outcomes-tab.view': {
+    label: 'Opened Outcomes',
+    blurb: 'The team’s outcomes, opportunities and solutions were read',
+  },
+  'outcomes-tab.filter': {
+    label: 'Picked an outcome',
+    blurb: 'The Outcomes tab was turned to another of the team’s outcomes',
+  },
+  'outcomes-tab.refresh': {
+    label: 'Read the vault now',
+    blurb: 'The research-tree script was run again rather than waiting out its fresh window',
+  },
   'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
   'watch-tab.copy': { label: 'Copied the Watch', blurb: 'An overview of the watch was copied to share with the team' },
   'watch-tab.edit': {

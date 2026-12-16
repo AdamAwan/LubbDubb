@@ -213,6 +213,7 @@ function harnessSection(
       discussions: system.discussions.enabled,
       botPrs: config.botPrs.authors.length > 0,
       appErrors: config.environments.some((env) => env.errors !== undefined),
+      outcomes: config.outcomesPage,
       areaPaths: placementCtx.areaTree === null ? [] : truncateAreaPaths(placementCtx.areaTree).paths,
       stateRules: workItemStateRules(config),
     },

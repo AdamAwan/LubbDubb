@@ -68,7 +68,7 @@ function signalScripts(reads: SourceReads): SignalScripts {
       return [...byName.values()];
     },
     run: ({ script, signal }) =>
-      reads.runSignalScript({ kind: 'script', script, args: signal.args, sinceMinutes: signal.sinceMinutes }),
+      reads.runUnrecorded({ kind: 'script', script, args: signal.args, sinceMinutes: signal.sinceMinutes }),
   };
 }
 

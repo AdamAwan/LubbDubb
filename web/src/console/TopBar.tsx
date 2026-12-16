@@ -25,11 +25,13 @@ export const NAV_TABS: readonly ConsoleTab[] = [
   'inbox',
   'local',
   'insights',
+  'outcomes',
 ];
 
-/** Errors is drawn only where some environment declares an `errors` block. */
+/** Errors is drawn only where some environment declares an `errors` block; Outcomes only where `outcomesPage` is on. */
 function navTabs(view: CockpitView): readonly ConsoleTab[] {
-  return view.state.config.appErrors ? NAV_TABS : NAV_TABS.filter((tab) => tab !== 'errors');
+  const { appErrors, outcomes } = view.state.config;
+  return NAV_TABS.filter((tab) => (tab !== 'errors' || appErrors) && (tab !== 'outcomes' || outcomes));
 }
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
@@ -43,6 +45,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   inbox: 'Sources',
   errors: 'Errors',
   insights: 'Insights',
+  outcomes: 'Outcomes',
   watch: 'Watch',
   local: 'Local',
   pets: 'Pets',

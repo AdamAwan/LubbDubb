@@ -112,8 +112,8 @@ export class SourceReads {
     return { run, cached: false, rows: reading.rows };
   }
 
-  /** A script the signals desk keeps a signal with: guarded as any read, and recorded as a signals refresh, not here. → docs/spec/signals.md#a-signal-a-script-keeps */
-  runSignalScript(spec: ScriptRead): Promise<Reading> {
+  /** A script run for a desk that keeps its own record: guarded as any read, recorded and reused nowhere here. → docs/spec/signals.md#a-signal-a-script-keeps, docs/spec/outcomes.md#the-read */
+  runUnrecorded(spec: ScriptRead): Promise<Reading> {
     const refusal = this.refusal(spec);
     if (refusal !== null) return Promise.resolve(unknownReading(refusal));
     return this.read(spec, this.deps.library.get(spec.script), this.deps.now());

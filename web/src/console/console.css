@@ -11148,3 +11148,134 @@ span.cn-gl-dot {
     max-height: none;
   }
 }
+
+/* Outcomes tab → docs/spec/outcomes.md#in-the-cockpit */
+.oc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.oc-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.oc-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.oc-card {
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+  background: var(--cn-panel);
+  padding: 14px 18px;
+}
+.oc-gaps {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.oc-gaps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.oc-card-head {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.oc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.oc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+.oc-sub {
+  margin: 16px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cn-line);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cn-fg-dim);
+}
+.oc-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.oc-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-right: 8px;
+}
+.oc-node {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.oc-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: baseline;
+}
+.oc-name {
+  font-weight: 600;
+}
+.oc-quiet {
+  font-weight: 500;
+  color: var(--cn-fg-dim);
+}
+.oc-meta {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.oc-ticket,
+.oc-note {
+  font-size: 12px;
+  border-radius: var(--r-sm);
+  padding: 1px 7px;
+  border: 1px solid var(--cn-line);
+  background: var(--cn-panel-2);
+}
+.oc-note {
+  border-color: var(--cn-violet-line);
+  background: var(--cn-violet-fill);
+}
+.oc-note-link {
+  font-size: 12px;
+}
+.oc-empty {
+  display: block;
+  width: 100%;
+  border: 1px dashed var(--cn-line-hi);
+  border-radius: var(--cn-r-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.oc-refused {
+  color: var(--cn-red-ink);
+}

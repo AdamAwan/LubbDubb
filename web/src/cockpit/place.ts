@@ -73,6 +73,8 @@ export interface Place extends OrchPlace {
   featureMode: FeatureMode;
   /** Which goals the Watch tab draws. */
   watchFilter: WatchFilter;
+  /** Which outcome the Outcomes tab draws, by its vault id, or null for the first. → docs/spec/outcomes.md#in-the-cockpit */
+  outcome: string | null;
   /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
@@ -136,6 +138,7 @@ const TABS: readonly ConsoleTab[] = [
   'inbox',
   'errors',
   'insights',
+  'outcomes',
   'watch',
   'local',
   'pets',
@@ -238,6 +241,7 @@ export const NOWHERE: Place = {
   petsBlended: false,
   featureMode: 'board',
   watchFilter: 'all',
+  outcome: null,
   errorsBand: null,
   errorsSteady: false,
   errorsSort: 'state',
@@ -383,6 +387,7 @@ function readFeatureBoard(
   | 'petsBlended'
   | 'featureMode'
   | 'watchFilter'
+  | 'outcome'
 > {
   return {
     featureCard: readPrNumber(param(query, 'card')),
@@ -393,6 +398,7 @@ function readFeatureBoard(
     petsBlended: query.has('blended'),
     featureMode: FEATURE_MODES.find((m) => m === param(query, 'fmode')) ?? 'board',
     watchFilter: WATCH_FILTERS.find((w) => w === param(query, 'wfilter')) ?? 'all',
+    outcome: param(query, 'outcome'),
   };
 }
 
@@ -550,6 +556,7 @@ function writeFeatureBoard(query: URLSearchParams, place: Place): void {
   if (place.petsBlended) query.set('blended', '1');
   if (place.featureMode !== 'board') query.set('fmode', place.featureMode);
   if (place.watchFilter !== 'all') query.set('wfilter', place.watchFilter);
+  if (place.outcome !== null) query.set('outcome', place.outcome);
 }
 
 function writeErrors(query: URLSearchParams, place: Place): void {

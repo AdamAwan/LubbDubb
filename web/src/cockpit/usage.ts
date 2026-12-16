@@ -135,6 +135,7 @@ const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   insights: { key: 'insights', view: 'insights.view' },
   watch: { key: 'watch', view: 'watch-tab.view' },
   local: { key: 'local', view: 'local-tab.view' },
+  outcomes: { key: 'outcomes', view: 'outcomes-tab.view' },
   pets: { key: 'pets', view: 'pet.view' },
   config: { key: 'config', view: 'config.view' },
   feed: { key: 'feed', view: 'feed.view' },

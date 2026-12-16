@@ -1,0 +1,170 @@
+import type { MirroredTicket } from '../store/tickets.js';
+import type { ResearchNode } from '../types.js';
+import type { OutcomeNode, OutcomeRow, OutcomesPage, OutcomeTicket } from '../wire.js';
+
+// → docs/spec/outcomes.md#the-tree
+
+type Drawn = Pick<OutcomesPage, 'nodes' | 'trees' | 'loose' | 'gaps'>;
+type Gap = Drawn['gaps'][number];
+
+interface Tracker {
+  items: readonly MirroredTicket[];
+  /** The tracker's container types (Feature, Epic), as `issueContainerTypes` names them. */
+  containerTypes: readonly string[];
+}
+
+/** Each node's parent in the drawing, its children under it, and what the tracker nests. */
+interface Shape {
+  byId: ReadonlyMap<string, ResearchNode>;
+  primary: ReadonlyMap<string, string | null>;
+  children: ReadonlyMap<string, readonly ResearchNode[]>;
+}
+
+/** Draws the nodes as one tree per outcome and the loose ones apart, joins their tickets to the tracker mirror, and names the gaps. */
+export function drawOutcomes(nodes: readonly ResearchNode[], tracker: Tracker): Drawn {
+  const shape = shapeOf(nodes);
+  const drawn = new Set<string>();
+  const trees = nodes
+    .filter((n) => n.kind === 'outcome')
+    .map((o) => ({ outcome: o.id, rows: drawFrom(o, shape, drawn) }));
+  const loose: OutcomeRow[] = [];
+  for (const n of nodes)
+    if (shape.primary.get(n.id) === null && !drawn.has(n.id)) loose.push(...drawFrom(n, shape, drawn));
+  for (const n of nodes) if (!drawn.has(n.id)) loose.push(...drawFrom(n, shape, drawn));
+  const covers = coveredBy(tracker.items);
+  return {
+    nodes: joinTickets(nodes, tracker.items, covers),
+    trees,
+    loose,
+    gaps: [...nodeGaps(nodes, shape.children), ...featureGaps(nodes, tracker, covers)],
+  };
+}
+
+function shapeOf(nodes: readonly ResearchNode[]): Shape {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const primary = new Map<string, string | null>();
+  for (const n of nodes) {
+    const first = n.parents.find((p) => byId.has(p.id) && p.id !== n.id)?.id ?? null;
+    primary.set(n.id, n.kind === 'outcome' ? null : first);
+  }
+  const children = new Map<string, ResearchNode[]>();
+  for (const n of nodes) {
+    const parent = primary.get(n.id);
+    if (parent != null) children.set(parent, [...(children.get(parent) ?? []), n]);
+  }
+  return { byId, primary, children };
+}
+
+/** The rows of `root` and every node drawn under it that `drawn` does not hold yet. */
+function drawFrom(root: ResearchNode, shape: Shape, drawn: Set<string>): OutcomeRow[] {
+  const rows: OutcomeRow[] = [];
+  const visit = (n: ResearchNode, depth: number): void => {
+    if (drawn.has(n.id)) return;
+    drawn.add(n.id);
+    rows.push(nodeRow(n, depth, shape));
+    const kids = shape.children.get(n.id) ?? [];
+    for (const kid of kids) visit(kid, depth + 1);
+    const empty = emptyLayer(n, kids);
+    if (empty !== null) rows.push({ depth: depth + 1, id: null, empty, fit: null, alsoUnder: [] });
+  };
+  visit(root, 0);
+  return rows;
+}
+
+function nodeRow(n: ResearchNode, depth: number, shape: Shape): OutcomeRow {
+  const under = shape.primary.get(n.id) ?? null;
+  return {
+    depth,
+    id: n.id,
+    empty: null,
+    fit: n.parents.find((p) => p.id === under)?.fit ?? null,
+    alsoUnder: n.parents
+      .filter((p) => p.id !== under && shape.byId.has(p.id))
+      .map((p) => ({ id: p.id, title: shape.byId.get(p.id)!.title, fit: p.fit })),
+  };
+}
+
+function emptyLayer(n: ResearchNode, kids: readonly ResearchNode[]): string | null {
+  if (n.kind === 'solution' && !kids.some((k) => k.kind === 'assumption' || k.kind === 'experiment'))
+    return 'No assumptions or experiments written yet. Not tested.';
+  if (n.kind === 'assumption' && !kids.some((k) => k.kind === 'experiment')) return 'No experiment yet. Not tested.';
+  return null;
+}
+
+/** Each tracker item's children in the tracker, by number: a link to a Feature covers its stories. */
+function coveredBy(items: readonly MirroredTicket[]): Map<number, number[]> {
+  const covers = new Map<number, number[]>();
+  for (const t of items) {
+    if (t.parent != null) covers.set(t.parent.number, [...(covers.get(t.parent.number) ?? []), t.number]);
+  }
+  return covers;
+}
+
+function joinTickets(
+  nodes: readonly ResearchNode[],
+  items: readonly MirroredTicket[],
+  covers: ReadonlyMap<number, readonly number[]>,
+): OutcomeNode[] {
+  const mirror = new Map(items.map((t) => [t.number, t]));
+  const join = (t: ResearchNode['tickets'][number]): OutcomeTicket => {
+    const item = mirror.get(t.number);
+    return {
+      ...t,
+      title: item?.title ?? null,
+      state: item?.workItemState ?? item?.state ?? null,
+      url: item?.url ?? null,
+      covers: covers.get(t.number)?.length ?? 0,
+    };
+  };
+  return nodes.map((n) => ({ ...n, tickets: n.tickets.map(join) }));
+}
+
+function nodeGaps(nodes: readonly ResearchNode[], children: Shape['children']): Gap[] {
+  const out: Gap[] = [];
+  for (const n of nodes) {
+    if (n.kind === 'outcome' && n.metric?.script == null) out.push(noReading(n));
+    if (n.kind === 'solution' && !reachesTicket(n, children))
+      out.push({ kind: 'no-work', node: n.id, ticket: null, text: `“${n.title}” links no ticket, here or below it.` });
+  }
+  return out;
+}
+
+function noReading(n: ResearchNode): Gap {
+  const text =
+    n.metric === null
+      ? `“${n.title}” names no metric, so nothing can say whether it moved.`
+      : `“${n.title}” has a metric in words only: no script reads it.`;
+  return { kind: 'no-reading', node: n.id, ticket: null, text };
+}
+
+/** Open container items (Features, Epics) that no node links, directly or through a story under them. */
+function featureGaps(
+  nodes: readonly ResearchNode[],
+  tracker: Tracker,
+  covers: ReadonlyMap<number, readonly number[]>,
+): Gap[] {
+  const reached = new Set<number>();
+  for (const t of nodes.flatMap((n) => n.tickets)) {
+    reached.add(t.number);
+    for (const c of covers.get(t.number) ?? []) reached.add(c);
+  }
+  const containers = new Set(tracker.containerTypes.map((t) => t.toLowerCase()));
+  const isOpenContainer = (item: MirroredTicket): boolean =>
+    item.state === 'open' && item.issueType !== null && containers.has(item.issueType.toLowerCase());
+  return tracker.items
+    .filter(isOpenContainer)
+    .filter((item) => !reached.has(item.number) && !(covers.get(item.number) ?? []).some((s) => reached.has(s)))
+    .map((item) => ({
+      kind: 'no-why',
+      node: null,
+      ticket: item.number,
+      text: `${item.issueType ?? 'Item'} #${String(item.number)} “${item.title}” is reached by no node.`,
+    }));
+}
+
+function reachesTicket(n: ResearchNode, children: Shape['children'], seen = new Set<string>()): boolean {
+  if (n.tickets.length > 0) return true;
+  if (seen.has(n.id)) return false;
+  seen.add(n.id);
+  return (children.get(n.id) ?? []).some((k) => reachesTicket(k, children, seen));
+}

@@ -89,6 +89,7 @@ export interface CockpitView {
   search: string | null;
   featureMode: FeatureMode;
   watchFilter: WatchFilter;
+  outcome: string | null;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
   orchView: OrchView;
@@ -174,6 +175,7 @@ interface StateInputs {
   search?: string | null;
   featureMode?: FeatureMode;
   watchFilter?: WatchFilter;
+  outcome?: string | null;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
   orchView?: OrchView;
@@ -348,15 +350,22 @@ function featuresView(input: StateInputs) {
     featureDensity: input.featureDensity ?? 'auto',
     featureClosed: input.featureClosed ?? false,
     petsBlended: input.petsBlended ?? false,
+    ...errorsView(input),
+    search: input.search ?? null,
+    featureMode: input.featureMode ?? 'board',
+    watchFilter: input.watchFilter ?? 'all',
+    outcome: input.outcome ?? null,
+    featurePrs: input.featurePrs ?? 'open',
+  } satisfies Partial<CockpitView>;
+}
+
+function errorsView(input: StateInputs) {
+  return {
     errorsBand: input.errorsBand ?? null,
     errorsSteady: input.errorsSteady ?? false,
     errorsSort: input.errorsSort ?? 'state',
     errorsShow: input.errorsShow ?? 'all',
     errorsText: input.errorsText ?? null,
-    search: input.search ?? null,
-    featureMode: input.featureMode ?? 'board',
-    watchFilter: input.watchFilter ?? 'all',
-    featurePrs: input.featurePrs ?? 'open',
   } satisfies Partial<CockpitView>;
 }
 
