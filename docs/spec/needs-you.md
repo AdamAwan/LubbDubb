@@ -249,6 +249,29 @@ the ask, and sees where an owner is waiting on them.
   the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
   parts' asks and agents, so a stop on a branch still shows as a signal and a worker on one as the logo.
 
+### Gate icons
+
+`prGates` (`web/src/view/prGates.ts`) reads three gates off a part's open pull request, and the
+part's label draws them after its name as three icons — CI, review, comments, the same icons the PRs
+tab uses — each coloured by its gate, then a word naming what holds the part. Before them a part's
+label said only _moving_ or _waiting_, so the operator could not tell from the tree whether a part
+was held by a red check, unanswered comments or a review the fleet had not run. Drawing them as
+lights on the map instead was tried and read as too busy beside the stops and the agents' badges.
+
+- **CI**: _fail_ (red) where the CI policy hands a failed check to the fleet, or a check failed and
+  the policy muted none; _yours_ (amber) where the policy escalates it; _pass_ (green) when passing or
+  every failure is muted; _fleet_ (blue) while running; _none_ (faint) when not read.
+- **Review**, the fleet review's state: _pass_ when clear, addressed, skipped or reviewed elsewhere —
+  a skip does not hold the merge; _fail_ with unaddressed findings; _fleet_ while routed and not run,
+  or while the triage decides; _none_ with no review record.
+- **Comments**: _yours_ while any thread is unhandled; _pass_ otherwise.
+- **The word** names the first gate, in that order, that is neither passed nor unread — `CI failing`,
+  `3 comments to resolve`, `review not run` — and reads `ready` once all three pass. With only
+  passed and unread gates it is left off rather than claim a state nobody read.
+- The gates take the place of the state word, which stays only where the part is _stopped_ on an
+  ask. The label's tooltip names all three gates. A part with no open pull request, and a merged one,
+  keeps its state word and has no gates.
+
 ## Urgent asks
 
 An ask can carry a **priority**: one line saying why it should be handled before the rest — customers

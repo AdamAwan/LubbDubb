@@ -3,6 +3,7 @@ import { isUrgent, type NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
+import { prGates, type PrGates } from './prGates.js';
 
 // → docs/spec/needs-you.md#the-line
 
@@ -37,6 +38,8 @@ export interface LineTrain {
   working: string[];
   /** A part's pull request as a `pr:<n>` ref; null on a goal's own train and on a part with none. */
   pr: string | null;
+  /** The part's pull request's CI, review and comments gates; null where there is no open pull request. */
+  gates: PrGates | null;
 }
 
 export interface LineGoal extends LineTrain {
@@ -123,7 +126,16 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
       asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || working.length > 0 ? 'moving' : 'waiting';
     const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
     const prRef = part.prNumber === null ? null : `pr:${String(part.prNumber)}`;
-    return { key: part.id, label: part.slug, at, state, asks, working, pr: prRef };
+    return {
+      key: part.id,
+      label: part.slug,
+      at,
+      state,
+      asks,
+      working,
+      pr: prRef,
+      gates: pr === undefined || done ? null : prGates(pr),
+    };
   });
   return { parts, taken, busy };
 }
@@ -179,6 +191,7 @@ function lineGoal(
     asks,
     working: work.agents.filter((a) => !busy.has(a.id)).map((a) => a.id),
     pr: null,
+    gates: null,
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,
@@ -328,7 +341,7 @@ export function foldedOwner(
   const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0);
   const at = Math.min(...(busy.length > 0 ? busy : trains).map((g) => g.at));
   const state = asks.length > 0 ? 'stopped' : working.length > 0 ? 'moving' : 'waiting';
-  return { key, label, at, state, asks, working, pr: null };
+  return { key, label, at, state, asks, working, pr: null, gates: null };
 }
 
 /** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
