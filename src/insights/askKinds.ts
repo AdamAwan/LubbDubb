@@ -24,8 +24,9 @@ function reading(suggested: number, taken: number): AskReading | null {
   return share >= SKIP_SHARE ? 'maybe_skip' : share < WORTH_SHARE ? 'worth_asking' : 'mostly_taken';
 }
 
-/** Open at `at`: raised before it and not yet settled then. */
+/** Open at `at`: raised before it and not yet settled then. A dismissed escalation has no settle time, so is never counted. */
 function openAt(ask: AskRecord, at: number): boolean {
+  if (!ask.open && ask.settledAt === null) return false;
   return Date.parse(ask.openedAt) < at && (ask.settledAt === null || Date.parse(ask.settledAt) > at);
 }
 

@@ -149,3 +149,13 @@ test('a proposal asked through an escalation is one ask, filed as Needs you file
   assert.deepEqual(asks[0]!.sort, { key: 'plan', label: 'Plan' });
   assert.equal(asks[0]!.took, true);
 });
+
+test('a dismissed escalation, with no settle time, is never counted as open', () => {
+  const dismissed = { ...card(200, null, null), status: 'dismissed' as const };
+  const slow = card(50, 40, 'Yes');
+  const { slowest } = buildAskKinds(
+    askRecords({ escalations: [dismissed, slow], proposals: [], humanTasks: [] }),
+    WINDOW,
+  );
+  assert.deepEqual(slowest.find((s) => s.title === slow.prompt)!.clues, [{ kind: 'no_recommendation' }]);
+});

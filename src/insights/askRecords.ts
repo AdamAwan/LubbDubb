@@ -149,7 +149,7 @@ function fromProposal(proposal: Proposal): Datum {
     sort: cardSort(PROPOSAL_KIND[proposal.kind]),
     took: proposalTaken(proposal),
     recommended: null,
-    words: wordCount(proposal.note),
+    words: 0,
   };
 }
 

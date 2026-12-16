@@ -491,7 +491,9 @@ records table's asks name the kind the same way.
 
 **By kind of ask** is a table, a row per kind settled in the window or open now, slowest first:
 
-- **Settled** — settled in the window, a decline included.
+- **Settled** — settled in the window, a declined proposal or task included. An escalation
+  dismissed rather than answered is counted nowhere here, as in the vital: `dismissEscalation` stamps
+  no time, so the window it was settled in is unknown.
 - **As suggested** — of those that suggested an answer, the share settled as it suggested. A card
   is read by `adviceTaken` (`src/insights/advice.ts`), the same test [the advice](#is-the-advice-any-good)
   uses: the recommended answer, _accept_ for a story or document change, the plan of that version for
@@ -507,7 +509,8 @@ title, its goal as a ref, its kind, its wait (_still open_ where it is) and its 
 looked like when raised, which may be why it waited. The cockpit draws when it was raised, in the
 operator's own day and time; the payload adds `others_open` (three or more other asks were open
 then), `no_recommendation` (a supervisor card that recommended nothing) and `long` (150 words or
-more to read, its prompt and situation or its title and detail). A clue is a hint to look, not a
+more to read, its prompt and situation or its title and detail; a proposal's note is the operator's
+reply, so a proposal is never `long`). A clue is a hint to look, not a
 cause, so it raises no finding.
 
 ## Trends
