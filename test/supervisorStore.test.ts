@@ -26,6 +26,8 @@ test('a supervisor is created idle once, and listed until it retires', () => {
     lastWakeAt: null,
     watchStartedAt: null,
     watchLimitAt: null,
+    watchExtendedAt: null,
+    watchExtensionNote: null,
     createdAt: T,
   });
 

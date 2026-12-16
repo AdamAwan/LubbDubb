@@ -26,7 +26,7 @@ export const goalRead: SupervisorToolFactory = (ctx) => ({
       evidence,
       menu,
       reviewRound: deps.menu.roundFor(goal),
-      reviewDecisions: deps.store.supervisor.reviewDecisions.newest(goal),
+      reviewDecisions: deps.store.reviewDecisions.newest(goal),
     });
   },
 });

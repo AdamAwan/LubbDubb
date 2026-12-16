@@ -94,7 +94,7 @@ export function readSearchInputs(store: Store): SearchInputs {
     moduleQuestions: store.modules.recentQuestions(EVERY),
     humanTasks: store.humanTasks.listAllHumanTasks(),
     picks: store.supervisor.listPicks(),
-    reviewDecisions: store.supervisor.reviewDecisions.list(),
+    reviewDecisions: store.reviewDecisions.list(),
     investigations: store.investigations.list(),
     conclusions: store.verdicts.listIssueConclusions(),
     deliveries: store.verdicts.listDeliveries(),

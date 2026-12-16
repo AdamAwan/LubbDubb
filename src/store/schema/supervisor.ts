@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS supervisors (
   last_wake_at     TEXT,
   watch_started_at TEXT,
   watch_limit_at   TEXT,
+  watch_extended_at TEXT,
+  watch_extension_note TEXT,
   created_at       TEXT NOT NULL
 );
 

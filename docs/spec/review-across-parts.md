@@ -56,7 +56,7 @@ as before.
 
 `review_decide { decisions, reason }` (`src/supervisor/tools/reviewDecide.ts`) records the goal's
 review decisions for the current round: one row in `review_decisions`
-(`ReviewDecisionStore`, `src/store/supervisor.ts`) with the decisions text and `covers`, the round's thread refs when
+(`ReviewDecisionStore`, `src/store/reviewDecisions.ts`) with the decisions text and `covers`, the round's thread refs when
 the call was made. The newest row is the goal's decisions. It writes a feed row and starts a cycle.
 
 `decisions` is the whole standing set, not a change to the last one: what was decided on each point
