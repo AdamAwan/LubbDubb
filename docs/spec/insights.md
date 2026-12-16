@@ -12,6 +12,7 @@ owns:
   - src/server/routes/insights.ts
   - web/src/components/InsightsPage.tsx
   - web/src/components/insights*.{ts,tsx}
+  - web/src/apiInsights.ts
 ---
 
 # Insights
@@ -78,7 +79,7 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 
 `?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
 in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
-in `web/src/api.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
+in `web/src/apiInsights.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
 `InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
 `src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
 to bottom, in eight groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
