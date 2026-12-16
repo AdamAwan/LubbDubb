@@ -147,6 +147,16 @@ function TicketChangeDiff({ change, refUrls }: { change: TicketChange; refUrls: 
           )}
         </div>
       ))}
+      {change.commit ? (
+        <>
+          <div className="muted small">
+            Accepting writes nothing: commit the new text to {change.commit.doc} yourself.
+          </div>
+          <Collapsible subject="escalation" className="esc-context" title="The whole new text">
+            <pre className="esc-output">{change.commit.text}</pre>
+          </Collapsible>
+        </>
+      ) : null}
     </>
   );
 }
