@@ -5,7 +5,7 @@ import type { Listener } from '../listen/listener.js';
 import type { ReadQuestions } from './readQuestions.js';
 import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
-import type { MenuItem, ReviewRound } from '../types.js';
+import type { FreshReplan, MenuItem, Plan, ReviewRound } from '../types.js';
 import type { AppErrorsPayload } from '../wire.js';
 import type { IssueField } from '../sink/actionSink.js';
 import type { SupervisorEvents } from './events.js';
@@ -46,4 +46,6 @@ export interface SupervisorDeps {
   localQueue: () => LocalQueueDesk;
   /** The project's skills, its own folders and its declared plugin's. → docs/spec/project-knowledge.md#where-a-skill-lives */
   skills: ProjectSkills;
+  /** Sends a plan back to be planned again from scratch, withdrawing what was asked about it. → docs/spec/planning.md#replanning-from-scratch */
+  replan: (plan: Plan, fresh: Omit<FreshReplan, 'pending'>) => void;
 }

@@ -370,7 +370,8 @@ export const api = {
       `/api/issues/${issueNumber}/dismiss-run`,
       note === undefined ? undefined : { note },
     ),
-  replan: (planId: string) => post<{ ok: true }>(`/api/plans/${planId}/replan`),
+  replan: (planId: string, fresh?: boolean) =>
+    post<{ ok: true }>(`/api/plans/${planId}/replan`, fresh === true ? { fresh: true } : undefined),
   ruleRemoteQuery: (issueNumber: number, environment: string, rowId: string, accept: boolean) => {
     return post<{ ok: true }>(
       `/api/issues/${issueNumber}/remote-validation/${encodeURIComponent(environment)}/queries/` +

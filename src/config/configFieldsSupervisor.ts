@@ -86,6 +86,18 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'Wakes one feature supervisor may have in any hour.',
   },
   {
+    path: 'supervisor.featureReplansPerDay',
+    type: 'number',
+    access: 'plain',
+    why: 'Goals one feature supervisor may send back to be planned again from scratch in any day. 0 never.',
+  },
+  {
+    path: 'supervisor.stalePlanMerges',
+    type: 'number',
+    access: 'plain',
+    why: 'Merges into the default branch since a not-yet-started plan was written before its feature supervisor is asked whether to replan it from scratch. 0 never.',
+  },
+  {
     path: 'supervisor.featureExtension',
     type: 'boolean',
     access: 'advanced',

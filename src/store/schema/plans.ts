@@ -1,3 +1,5 @@
+import type { ColumnMigrations } from '../migrate.js';
+
 export const PLANS_SCHEMA = `
 -- One delivery plan per issue — the planning agent's verdict. Written for *both*
 -- outcomes (one pull request as much as a decomposition), so the planner never
@@ -34,6 +36,7 @@ CREATE TABLE IF NOT EXISTS plans (
   feature_review TEXT,                -- JSON {status, feature, note, at}: the feature supervisor's review of the plan
   feature_check  TEXT,                -- JSON {status, feature, note, at}: its check of the whole once complete
   interfaces  TEXT,                   -- JSON array of {name, signature, lives, createdBy, usedBy}: what the parts meet on
+  fresh_replan TEXT,                  -- JSON {at, by, why, pending}: the last replan from scratch asked for
   status_comment_ref TEXT,            -- provider comment id, edited in place
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
@@ -161,3 +164,45 @@ CREATE INDEX IF NOT EXISTS idx_plan_parts_plan ON plan_parts(plan_id);
 
 CREATE INDEX IF NOT EXISTS idx_plan_atoms_plan ON plan_atoms(plan_id);
 `;
+
+export const PLAN_COLUMNS: ColumnMigrations = {
+  plans: {
+    diagnosis: 'TEXT',
+    approach: 'TEXT',
+    risks: 'TEXT',
+    out_of_scope: 'TEXT',
+    alternatives: 'TEXT',
+    open_questions: 'TEXT',
+    verification: 'TEXT',
+    evidence: 'TEXT',
+    document: 'TEXT',
+    discussing: 'INTEGER NOT NULL DEFAULT 0',
+    watch_hint: 'TEXT',
+    conflicts: 'TEXT',
+    feature_review: 'TEXT',
+    feature_check: 'TEXT',
+    interfaces: 'TEXT',
+    fresh_replan: 'TEXT',
+  },
+  plan_atoms: {
+    touches: 'TEXT',
+    acceptance: 'TEXT',
+    rejected: 'TEXT',
+  },
+  plan_parts: {
+    touches: 'TEXT',
+    atoms: 'TEXT',
+    rationale: 'TEXT',
+    acceptance: 'TEXT',
+    acceptance_met: 'TEXT',
+    size: 'TEXT',
+    expected_kind: 'TEXT',
+    profile: 'TEXT',
+    coverage: 'TEXT',
+    outcome_kind: 'TEXT',
+    outcome_ref: 'TEXT',
+    outcome_summary: 'TEXT',
+    blocked_reason: 'TEXT',
+    blocked_by: 'TEXT',
+  },
+};

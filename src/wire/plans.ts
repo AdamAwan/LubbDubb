@@ -46,7 +46,10 @@ export interface PlanPartView extends PlanPart {
 }
 
 /** A plan as the cockpit is sent it. → docs/spec/http-api.md */
-export type PlanView = Plan;
+export interface PlanView extends Plan {
+  /** Why it cannot be replanned from scratch now, or null where it can. → docs/spec/planning.md#replanning-from-scratch */
+  freshReplanRefusal?: string | null;
+}
 
 export interface ValidationResourceView extends ValidationResource {
   path: string;

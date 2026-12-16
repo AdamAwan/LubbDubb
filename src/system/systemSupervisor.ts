@@ -6,6 +6,8 @@ import type { Config } from '../config/config.js';
 import type { Harness } from '../harness.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
 import type { SupervisedDispatcher } from '../dispatcher/supervisedDispatcher.js';
+import type { ProposalDesk } from '../proposals/proposalDesk.js';
+import { replanPlan } from '../plans/replan.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Listener } from '../listen/listener.js';
 import {
@@ -78,7 +80,7 @@ export interface SupervisorParts {
 }
 
 interface SupervisorWiring {
-  fleet: { escalations: EscalationInbox; agents: ShelfAgents };
+  fleet: { escalations: EscalationInbox; agents: ShelfAgents; proposals: Pick<ProposalDesk, 'reject'> };
   listener: Listener;
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
@@ -161,6 +163,7 @@ export function buildSupervisor(
     localQueue: () => {
       throw new Error('The local queue was read before buildSystem bound it.');
     },
+    replan: (plan, fresh) => void replanPlan({ store, proposals: wiring.fleet.proposals }, plan, fresh),
   };
 
   const channel = new SupervisorChannel({

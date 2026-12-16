@@ -3,6 +3,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { System } from '../system/system.js';
 import type { Decision, IssueInstruction, Plan, PlanPart, WorldSnapshot } from '../types.js';
 import type { Store } from '../store/store.js';
+import { freshReplanRefusal } from '../plans/freshReplan.js';
 import type { PlanPartView, PlanView, ValidationCheckView, ValidationResourceView } from '../wire.js';
 import { buildRefUrls, decisionSubjectRef, issueCommentRef } from './refUrls.js';
 import { fleetHistory } from './fleetHistory.js';
@@ -138,6 +139,7 @@ export function planReads({ store, world, tasks }: BaseReads) {
   const wirePlans: PlanView[] = plans.map((p) => ({
     ...p,
     statusCommentRef: issueCommentRef(p.originRef, p.statusCommentRef),
+    freshReplanRefusal: freshReplanRefusal(p, partsOfPlan(p.id)),
   }));
   const wirePlanParts = planPartViews(store, tasks, plans, planParts, partsOfPlan);
   return {

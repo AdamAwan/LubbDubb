@@ -6,7 +6,7 @@ import type {
   PlanAtom,
   PlanCaveat,
   PlanCaveatAnswer,
-  Plan,
+  PlanView,
   PlanPartView,
   PlanningPolicy,
   Proposal,
@@ -18,7 +18,7 @@ import type {
 import type { useAcknowledgements } from './CaveatChecklist.js';
 
 export interface PlanModalProps {
-  plan: Plan;
+  plan: PlanView;
   parts: PlanPartView[];
   atoms: PlanAtom[];
   checks: ValidationCheckView[];
@@ -33,7 +33,7 @@ export interface PlanModalProps {
   now: number;
   refUrls: Record<string, string>;
   onClose: () => void;
-  onReplan: (planId: string) => Promise<unknown> | unknown;
+  onReplan: (planId: string, fresh?: boolean) => Promise<unknown> | unknown;
   onDecide: (
     id: string,
     verdict: 'accept' | 'reject',

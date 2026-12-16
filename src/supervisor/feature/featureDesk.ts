@@ -5,6 +5,7 @@ import { isReserved } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
 import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
+import { flagStalePlans } from './stalePlans.js';
 import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './featureReviews.js';
 
 // → docs/spec/feature-supervisor.md#which-feature
@@ -37,6 +38,7 @@ export class FeatureDesk {
       startFeatureReviews(this.d.deps);
       passOnStaleReviews(this.d.deps);
       relayDepartures(this.d.deps);
+      flagStalePlans(this.d.deps);
     } catch (err) {
       this.record('The feature desk could not run.', err);
     }

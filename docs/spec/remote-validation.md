@@ -2630,7 +2630,7 @@ environment moves. A reading with no commit beside it is a reading of a product 
   `dropRetiredTables`, with no `CREATE TABLE IF NOT EXISTS` and no `REMOTE_VALIDATION_COLUMNS` entry:
   `rebuildTables` re-runs the whole schema immediately after the drop, so a `CREATE` left standing
   would drop and recreate the table empty on every boot, invisibly.
-- **`plan_parts.coverage`** is declared in `PLAN_COLUMNS` (`src/store/plans.ts`), and
+- **`plan_parts.coverage`** is declared in `PLAN_COLUMNS` (`src/store/schema/plans.ts`), and
   **`goal_arrivals.sheeted_at`** in `ENVIRONMENT_COLUMNS` (`src/store/environments.ts`) beside
   `watched_at`, each with its `ALTER TABLE` guarded by `PRAGMA table_info`. A check with no steps names
   no area and no expectation, and `plan_parts.coverage` null the same. `goal_arrivals.sheeted_at` null

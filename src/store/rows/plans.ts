@@ -18,6 +18,7 @@ import type {
 import { storedWatchHint } from '../../plans/watchHint.js';
 import { storedInterfaces } from '../../plans/interfaces.js';
 import { storedFeatureReview } from '../../plans/featureReview.js';
+import { storedFreshReplan } from '../../plans/freshReplan.js';
 import type { StoreContext } from '../context.js';
 import { RowList, heldRow, type WithRowid } from '../rowList.js';
 
@@ -75,6 +76,7 @@ export interface PlanRow {
   interfaces: string | null | undefined;
   feature_review: string | null | undefined;
   feature_check: string | null | undefined;
+  fresh_replan: string | null | undefined;
   status_comment_ref: string | null;
   created_at: string;
   updated_at: string;
@@ -164,6 +166,7 @@ export function rowToPlan(r: PlanRow): Plan {
     interfaces: storedInterfaces(r.interfaces),
     featureReview: storedFeatureReview(r.feature_review),
     featureCheck: storedFeatureReview(r.feature_check),
+    freshReplan: storedFreshReplan(r.fresh_replan),
     statusCommentRef: r.status_comment_ref,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -406,9 +409,23 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
 /** What an upsert keeps of a plan that already exists: what other writers set on it. */
 export function carriedOver(
   existing: Plan | null,
-): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces'> {
+): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces' | 'freshReplan'> {
   if (existing === null)
-    return { watchHint: null, conflicts: null, featureReview: null, featureCheck: null, interfaces: [] };
-  const { watchHint, conflicts, featureReview, featureCheck, interfaces } = existing;
-  return { watchHint, conflicts, featureReview, featureCheck, interfaces: interfaces ?? [] };
+    return {
+      watchHint: null,
+      conflicts: null,
+      featureReview: null,
+      featureCheck: null,
+      interfaces: [],
+      freshReplan: null,
+    };
+  const { watchHint, conflicts, featureReview, featureCheck, interfaces, freshReplan } = existing;
+  return {
+    watchHint,
+    conflicts,
+    featureReview,
+    featureCheck,
+    interfaces: interfaces ?? [],
+    freshReplan: freshReplan ?? null,
+  };
 }

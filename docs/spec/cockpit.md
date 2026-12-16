@@ -5654,6 +5654,12 @@ work you want?"_.
 What the four are is [planning](planning.md#the-four-answers). What is
 the cockpit's own:
 
+**Replan from scratch is beside them, not one of them.** Under the answers on an `awaiting_approval`
+plan, and beside Replan on a running one, the sheet offers **Replan from scratch** wherever the plan
+may be replanned from scratch — the plan's `freshReplanRefusal`, which the snapshot computes with the
+route's own function, so the button is never offered where the route would refuse. It is not a verdict on what the plan says but on when it was written: the planner
+is not shown this plan ([planning](planning.md#replanning-from-scratch)).
+
 **Nothing asks for words until an answer that needs them is chosen.** There is no note box at rest.
 `Change something first` and `Close the ticket` each open a drawer under the row, focused, captioned
 with what happens to what is typed, and **held until there is something** — `disabled` rather than left
