@@ -89,20 +89,20 @@ test('each kind counts how often it was settled as suggested, and how long it wa
   const { kinds } = buildAskKinds(asks, WINDOW);
   const byKey = new Map(kinds.map((k) => [k.key, k]));
 
-  const cards = byKey.get('escalation:card')!;
+  const cards = byKey.get('supervisor:card')!;
   assert.equal(cards.label, 'Supervisor card');
   assert.deepEqual([cards.settled, cards.suggested, cards.taken], [7, 6, 5]);
   assert.equal(cards.reading, 'mostly_taken');
   assert.equal(cards.medianMs, 1 * HOUR);
 
-  const plans = byKey.get('proposal:plan')!;
+  const plans = byKey.get('plan')!;
   assert.deepEqual([plans.settled, plans.suggested, plans.taken, plans.reading], [2, 2, 1, null]);
-  assert.equal(plans.slowMs, 20 * HOUR);
+  assert.equal(plans.slowMs, 19 * HOUR);
 
-  const closeOuts = byKey.get('task:close_out')!;
+  const closeOuts = byKey.get('close_out')!;
   assert.deepEqual([closeOuts.settled, closeOuts.open, closeOuts.oldestOpenMs], [0, 1, 5 * HOUR]);
 
-  assert.equal(kinds[0]!.key, 'proposal:plan', 'the slowest kind comes first');
+  assert.equal(kinds[0]!.key, 'plan', 'the slowest kind comes first');
 });
 
 test('a kind settled as suggested nearly every time reads maybe stop asking, and rarely reads worth asking', () => {
@@ -138,4 +138,14 @@ test('the longest waits carry the clues of how each was raised', () => {
     longRow.clues.map((c) => c.kind),
     ['others_open', 'long'],
   );
+});
+
+test('a proposal asked through an escalation is one ask, filed as Needs you files it', () => {
+  const escalation = card(20, 2, 'approve');
+  escalation.context = { originRef: 'issue:30' };
+  const proposal = { ...plan(20, 2, 'accepted'), escalationId: escalation.id };
+  const asks = askRecords({ escalations: [escalation], proposals: [proposal], humanTasks: [] });
+  assert.equal(asks.length, 1);
+  assert.deepEqual(asks[0]!.sort, { key: 'plan', label: 'Plan' });
+  assert.equal(asks[0]!.took, true);
 });

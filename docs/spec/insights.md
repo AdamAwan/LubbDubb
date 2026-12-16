@@ -219,7 +219,8 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
 - **Asks wait on you** — the median time from raised to settled of the asks settled in the window,
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
-  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
+  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A proposal
+  asked through an escalation is that one ask, never two. A
   declined ask counts as settled. Time its goal spent snoozed is not a wait
   ([snooze](snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
@@ -480,11 +481,13 @@ settles as suggested every time, and which sit longest. `buildAskKinds`
 (`src/insights/askKinds.ts`) reads the same ask records as the vital, so the snooze rule and the
 definition of settled are the same.
 
-**The kind** is finer than escalation, human task or proposal (`AskRecord.sort`,
-`src/insights/askRecords.ts`): an escalation by its supervisor mark (`card`, `story_change`,
-`doc_change`, `proof_plan`, else _other supervisor ask_), else a permission, a blocked goal, a review
-reply, a change to approve or an agent question; a human task by its kind; a proposal by its kind
-(a `plan` proposal is _Plan approval_). The records table's asks name the kind the same way.
+**The kind** is the one Needs you files the ask under (`AskRecord.sort`,
+`src/insights/askRecords.ts`): the inbox's own `kindOf`, `TASK_KIND` and `PROPOSAL_KIND`
+(`src/asks/inboxAsks.ts`), named by that card's label, so the table and Needs you never disagree on
+what an ask is. One split is finer: a supervisor's escalation, which Needs you draws as a question,
+is split by its mark — _Supervisor card_, _Story change_, _Document change_, _Proof plan_, else
+_Other supervisor ask_ — because whether its suggestion is taken is the point of the reading. The
+records table's asks name the kind the same way.
 
 **By kind of ask** is a table, a row per kind settled in the window or open now, slowest first:
 

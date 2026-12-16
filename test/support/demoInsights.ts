@@ -439,15 +439,15 @@ export function demoInsightsPage(now: number): InsightsPage {
     },
     asks: {
       kinds: [
-        askKind('proposal:plan', 'Plan approval', 31, 31, 27, 'mostly_taken', 400, 1680, 3, 2940),
-        askKind('task:close_out', 'Close-out', 14, 0, 0, null, 250, 1320, 2, 540),
-        askKind('task:validate', 'Validation', 22, 0, 0, null, 185, 840, 1, 180),
-        askKind('escalation:card', 'Supervisor card', 48, 41, 38, 'maybe_skip', 48, 300, 4, 80),
-        askKind('escalation:story_change', 'Story change', 12, 12, 5, 'worth_asking', 35, 160, 0, null),
+        askKind('plan', 'Plan', 31, 31, 27, 'mostly_taken', 400, 1680, 3, 2940),
+        askKind('close_out', 'Close-out', 14, 0, 0, null, 250, 1320, 2, 540),
+        askKind('validate', 'Run checks', 22, 0, 0, null, 185, 840, 1, 180),
+        askKind('supervisor:card', 'Supervisor card', 48, 41, 38, 'maybe_skip', 48, 300, 4, 80),
+        askKind('supervisor:story_change', 'Story change', 12, 12, 5, 'worth_asking', 35, 160, 0, null),
       ],
       slowest: [
         {
-          label: 'Plan approval',
+          label: 'Plan',
           title: 'plan issue:412',
           goal: 412,
           raisedAt: iso(now - 4 * DAY),

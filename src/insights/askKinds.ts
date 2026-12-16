@@ -1,5 +1,7 @@
 import type { AskClue, AskKindRow, AskKinds, AskReading, SlowAsk } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { firstLine } from '../primitives.js';
+import { median, quantile } from './agentTime.js';
 import { waitedMs, type AskRecord } from './askRecords.js';
 
 // → docs/spec/insights.md#are-your-asks-worth-your-time
@@ -15,11 +17,6 @@ const CROWDED = 3;
 const LONG_WORDS = 150;
 
 const OTHER = { key: 'other', label: 'Other' };
-
-function percentile(sorted: readonly number[], p: number): number | null {
-  if (sorted.length === 0) return null;
-  return sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)]!;
-}
 
 function reading(suggested: number, taken: number): AskReading | null {
   if (suggested < MIN_SUGGESTED) return null;
@@ -38,62 +35,69 @@ function cluesOf(ask: AskRecord, all: readonly AskRecord[]): AskClue[] {
   const others = all.filter((a) => a !== ask && openAt(a, raised)).length;
   if (others >= CROWDED) clues.push({ kind: 'others_open', count: others });
   if (ask.recommended === false) clues.push({ kind: 'no_recommendation' });
-  if ((ask.words ?? 0) >= LONG_WORDS) clues.push({ kind: 'long', words: ask.words ?? 0 });
+  const words = ask.words ?? 0;
+  if (words >= LONG_WORDS) clues.push({ kind: 'long', words });
   return clues;
 }
 
 /** Each kind of ask over the window — settled as suggested, and how long it waited — and the window's longest waits with what may explain them. */
 export function buildAskKinds(asks: readonly AskRecord[], window: { from: number; to: number }): AskKinds {
-  const settledIn = (a: AskRecord): boolean => {
-    if (a.settledAt === null) return false;
-    const at = Date.parse(a.settledAt);
-    return at > window.from && at <= window.to;
-  };
-  const openNow = (a: AskRecord): boolean => a.open && Date.parse(a.openedAt) <= window.to;
-  const waited = (a: AskRecord): number => waitedMs(a, a.settledAt === null ? window.to : Date.parse(a.settledAt));
+  const counted: Counted[] = [];
+  for (const ask of asks) {
+    const settledAt = ask.settledAt === null ? null : Date.parse(ask.settledAt);
+    const settled = settledAt !== null && settledAt > window.from && settledAt <= window.to;
+    const openNow = ask.open && Date.parse(ask.openedAt) <= window.to;
+    if (settled || openNow)
+      counted.push({ ask, sort: ask.sort ?? OTHER, settled, openNow, waited: waitedMs(ask, settledAt ?? window.to) });
+  }
 
-  const bySort = new Map<string, AskRecord[]>();
-  for (const a of asks) {
-    if (!settledIn(a) && !openNow(a)) continue;
-    const key = (a.sort ?? OTHER).key;
-    bySort.set(key, [...(bySort.get(key) ?? []), a]);
+  const bySort = new Map<string, Counted[]>();
+  for (const c of counted) {
+    const group = bySort.get(c.sort.key);
+    if (group === undefined) bySort.set(c.sort.key, [c]);
+    else group.push(c);
   }
 
   const kinds: AskKindRow[] = [...bySort.values()].map((of) => {
-    const settled = of.filter(settledIn);
-    const suggested = settled.filter((a) => a.took !== null && a.took !== undefined);
-    const taken = suggested.filter((a) => a.took === true).length;
-    const waits = settled.map(waited).sort((a, b) => a - b);
-    const open = of.filter(openNow);
+    const settled = of.filter((c) => c.settled);
+    const suggested = settled.filter((c) => typeof c.ask.took === 'boolean');
+    const taken = suggested.filter((c) => c.ask.took === true).length;
+    const waits = settled.map((c) => c.waited);
+    const open = of.filter((c) => c.openNow);
     return {
-      key: (of[0]!.sort ?? OTHER).key,
-      label: (of[0]!.sort ?? OTHER).label,
+      ...of[0]!.sort,
       settled: settled.length,
       suggested: suggested.length,
       taken,
       reading: reading(suggested.length, taken),
-      medianMs: percentile(waits, 0.5),
-      slowMs: percentile(waits, 0.9),
+      medianMs: median(waits),
+      slowMs: quantile(waits, 0.9),
       open: open.length,
-      oldestOpenMs: open.length === 0 ? null : Math.max(...open.map(waited)),
+      oldestOpenMs: open.length === 0 ? null : Math.max(...open.map((c) => c.waited)),
     };
   });
   kinds.sort((a, b) => (b.medianMs ?? -1) - (a.medianMs ?? -1) || b.open - a.open || a.label.localeCompare(b.label));
 
-  const slowest: SlowAsk[] = asks
-    .filter((a) => settledIn(a) || openNow(a))
-    .map((a) => ({ a, ms: waited(a) }))
-    .sort((x, y) => y.ms - x.ms)
+  const slowest: SlowAsk[] = [...counted]
+    .sort((x, y) => y.waited - x.waited)
     .slice(0, SLOWEST)
-    .map(({ a, ms }) => ({
-      label: (a.sort ?? OTHER).label,
-      title: a.title.split('\n')[0]!.trim(),
-      goal: issueSubtreeNumber(a.originRef),
-      raisedAt: a.openedAt,
-      waitedMs: ms,
-      open: a.open,
-      clues: cluesOf(a, asks),
+    .map(({ ask, sort, waited }) => ({
+      label: sort.label,
+      title: firstLine(ask.title) ?? ask.title,
+      goal: issueSubtreeNumber(ask.originRef),
+      raisedAt: ask.openedAt,
+      waitedMs: waited,
+      open: ask.open,
+      clues: cluesOf(ask, asks),
     }));
 
   return { kinds, slowest };
+}
+
+interface Counted {
+  ask: AskRecord;
+  sort: { key: string; label: string };
+  settled: boolean;
+  openNow: boolean;
+  waited: number;
 }

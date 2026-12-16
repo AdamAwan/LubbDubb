@@ -113,6 +113,7 @@ test('the time an ask’s goal was snoozed is not counted as a wait', () => {
         status: 'done',
         agentId: null,
         title: 'approve the plan',
+        kind: 'ask',
       } as never,
     ],
     snoozes: snoozeStretches(spans, [feature, story], ['Feature']),

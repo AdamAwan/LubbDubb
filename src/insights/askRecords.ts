@@ -1,6 +1,8 @@
-import type { Escalation, HumanTask, HumanTaskKind, Proposal, ProposalKind } from '../types.js';
+import type { Escalation, HumanTask, Proposal } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { supervisorMark } from '../escalation/context.js';
+import { kindOf, PROPOSAL_KIND, TASK_KIND } from '../asks/inboxAsks.js';
+import { CARDS } from '../asks/cards/index.js';
 import { adviceTaken } from './advice.js';
 
 // → docs/spec/insights.md#vitals, docs/spec/insights.md#are-your-asks-worth-your-time
@@ -107,17 +109,18 @@ export function askRecords(input: {
     };
   };
   const taskOrigin = input.taskOrigin ?? (() => null);
+  const proposalOf = new Map(input.proposals.flatMap((p) => (p.escalationId === null ? [] : [[p.escalationId, p]])));
+  const escalationIds = new Set(input.escalations.map((e) => e.id));
   return [
-    ...input.escalations.map((e) =>
-      record(
-        'escalation',
-        e.prompt,
-        fromEscalation(e, (e.taskId === null ? null : taskOrigin(e.taskId)) ?? e.context.originRef ?? null),
-      ),
-    ),
+    ...input.escalations.map((e) => {
+      const taskOriginRef = e.taskId === null ? null : taskOrigin(e.taskId);
+      const originRef = taskOriginRef ?? e.context.originRef ?? null;
+      return record('escalation', e.prompt, fromEscalation(e, originRef, proposalOf.get(e.id)));
+    }),
     ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
       .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send')
+      .filter((p) => p.escalationId === null || !escalationIds.has(p.escalationId))
       .map((p) => record('proposal', `${p.kind} ${p.ref}`, fromProposal(p))),
   ];
 }
@@ -129,7 +132,7 @@ function fromHumanTask(task: HumanTask): Datum {
     outcome: task.status === 'done' ? 'answered' : task.status === 'declined' ? 'declined' : 'open',
     agentId: task.agentId,
     originRef: task.originRef,
-    sort: { key: `task:${task.kind}`, label: TASK_LABEL[task.kind] },
+    sort: cardSort(TASK_KIND[task.kind]),
     took: null,
     recommended: null,
     words: wordCount(task.title, task.detail, task.situation),
@@ -143,47 +146,36 @@ function fromProposal(proposal: Proposal): Datum {
     outcome: proposal.status === 'accepted' ? 'answered' : proposal.status === 'rejected' ? 'declined' : 'open',
     agentId: null,
     originRef: proposal.ref,
-    sort: { key: `proposal:${proposal.kind}`, label: PROPOSAL_LABEL[proposal.kind] },
-    took: proposal.status === 'accepted' ? true : proposal.status === 'rejected' ? false : null,
+    sort: cardSort(PROPOSAL_KIND[proposal.kind]),
+    took: proposalTaken(proposal),
     recommended: null,
     words: wordCount(proposal.note),
   };
 }
 
-function fromEscalation(e: Escalation, originRef: string | null): Datum {
+function fromEscalation(e: Escalation, originRef: string | null, proposal: Proposal | undefined): Datum {
+  const mark = supervisorMark(e.context);
   return {
     openedAt: e.createdAt,
     settledAt: e.answeredAt,
     outcome: e.answeredAt !== null ? 'answered' : e.status === 'dismissed' ? 'declined' : 'open',
     agentId: e.agentId,
     originRef,
-    sort: escalationSort(e),
-    took: adviceTaken(e)?.taken ?? null,
-    recommended: supervisorMark(e.context)?.kind === 'card' ? typeof e.context.recommend === 'string' : null,
+    sort: mark === null ? cardSort(kindOf(e, proposal, originRef)) : markSort(mark.kind),
+    took: proposal === undefined ? (adviceTaken(e)?.taken ?? null) : proposalTaken(proposal),
+    recommended: mark?.kind === 'card' ? typeof e.context.recommend === 'string' : null,
     words: wordCount(e.prompt, e.context.situation, e.context.expected),
   };
 }
 
-const TASK_LABEL: Record<HumanTaskKind, string> = {
-  ask: 'A step for you',
-  close_out: 'Close-out',
-  burn: 'Spend warning',
-  validate: 'Validation',
-  supply: 'Work running low',
-  watch: 'Watch to set up',
-  watch_reading: 'Watch reading',
-  unwatched: 'Release unwatched',
-  outcome: 'Outcome',
-};
+function proposalTaken(proposal: Proposal): boolean | null {
+  return proposal.status === 'accepted' ? true : proposal.status === 'rejected' ? false : null;
+}
 
-const PROPOSAL_LABEL: Record<ProposalKind, string> = {
-  reply_draft: 'Reply draft',
-  merge: 'Merge',
-  plan: 'Plan approval',
-  shortfall: 'Shortfall',
-  plan_amendment: 'Plan change',
-  validation_plan: 'Validation plan',
-};
+/** The kind Needs you files it under, by that card's label. */
+function cardSort(kind: keyof typeof CARDS): AskSort {
+  return { key: kind, label: CARDS[kind].label };
+}
 
 const MARK_LABEL: Record<string, string> = {
   card: 'Supervisor card',
@@ -192,19 +184,12 @@ const MARK_LABEL: Record<string, string> = {
   proof_plan: 'Proof plan',
 };
 
-function escalationSort(e: Escalation): AskSort {
-  const mark = supervisorMark(e.context);
-  if (mark !== null) {
-    const label = MARK_LABEL[mark.kind];
-    return label === undefined
-      ? { key: 'escalation:supervisor', label: 'Other supervisor ask' }
-      : { key: `escalation:${mark.kind}`, label };
-  }
-  if (e.context.permission !== undefined) return { key: 'escalation:permission', label: 'Permission' };
-  if (e.context.blocked !== undefined) return { key: 'escalation:blocked', label: 'Blocked goal' };
-  if (e.type === 'review_reply') return { key: 'escalation:review_reply', label: 'Review reply' };
-  if (e.type === 'approve_change') return { key: 'escalation:approve_change', label: 'Change to approve' };
-  return { key: 'escalation:question', label: 'Agent question' };
+/** A supervisor's card, split by what it puts: Needs you draws them all as questions. */
+function markSort(mark: string): AskSort {
+  const label = MARK_LABEL[mark];
+  return label === undefined
+    ? { key: 'supervisor', label: 'Other supervisor ask' }
+    : { key: `supervisor:${mark}`, label };
 }
 
 function wordCount(...parts: (string | null | undefined)[]): number {

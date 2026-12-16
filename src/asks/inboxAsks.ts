@@ -89,7 +89,7 @@ function holdingForEscalation(originRef: string | null, state: AskInputs): numbe
 
 /* `validation_plan` is its own kind rather than `validate`: that one is a bench task, read out of
    `humanTasks` by the row's id. */
-const PROPOSAL_KIND: Record<Proposal['kind'], AskKind> = {
+export const PROPOSAL_KIND: Record<Proposal['kind'], AskKind> = {
   plan: 'plan',
   plan_amendment: 'plan',
   reply_draft: 'reply',
@@ -98,13 +98,13 @@ const PROPOSAL_KIND: Record<Proposal['kind'], AskKind> = {
   validation_plan: 'validation_plan',
 };
 
-function kindOf(e: Escalation, proposal: Proposal | undefined, originRef: string | null): AskKind {
+export function kindOf(e: Escalation, proposal: Proposal | undefined, originRef: string | null): AskKind {
   if (e.context.permission) return 'permission';
   if (proposal) return PROPOSAL_KIND[proposal.kind];
   return isShortfallAsk(originRef) ? 'shortfall' : 'escalation';
 }
 
-const TASK_KIND: Record<HumanTask['kind'], AskKind> = {
+export const TASK_KIND: Record<HumanTask['kind'], AskKind> = {
   ask: 'bench',
   close_out: 'close_out',
   outcome: 'close_out',

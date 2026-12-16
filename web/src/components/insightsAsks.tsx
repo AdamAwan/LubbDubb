@@ -46,7 +46,7 @@ function TakenCell({ kind }: { kind: Kind }): JSX.Element {
   );
 }
 
-function KindsTable({ kinds, slowestMs }: { kinds: readonly Kind[]; slowestMs: number }): JSX.Element {
+function KindsTable({ kinds, longestMedianMs }: { kinds: readonly Kind[]; longestMedianMs: number }): JSX.Element {
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table cn-ins-asks">
@@ -84,7 +84,7 @@ function KindsTable({ kinds, slowestMs }: { kinds: readonly Kind[]; slowestMs: n
                   <span className="cn-ins-track">
                     <span
                       className="cn-ins-fill cn-ins-s2"
-                      style={{ width: `${((k.medianMs ?? 0) / Math.max(1, slowestMs)) * 100}%` }}
+                      style={{ width: `${((k.medianMs ?? 0) / Math.max(1, longestMedianMs)) * 100}%` }}
                     />
                   </span>
                   {time(k.medianMs)}
@@ -144,7 +144,7 @@ function SlowestTable({ slowest }: { slowest: Asks['slowest'] }): JSX.Element {
 
 export function AsksSection({ asks }: { asks: Asks }): JSX.Element | null {
   if (asks.kinds.length === 0) return null;
-  const slowestMs = Math.max(0, ...asks.kinds.map((k) => k.medianMs ?? 0));
+  const longestMedianMs = Math.max(0, ...asks.kinds.map((k) => k.medianMs ?? 0));
   return (
     <>
       <section>
@@ -156,7 +156,7 @@ export function AsksSection({ asks }: { asks: Asks }): JSX.Element | null {
           often not means it is worth your time. The waits say which kinds sit longest on you.
         </HowToRead>
         <div className="cn-ins-card">
-          <KindsTable kinds={asks.kinds} slowestMs={slowestMs} />
+          <KindsTable kinds={asks.kinds} longestMedianMs={longestMedianMs} />
         </div>
       </section>
       {asks.slowest.length > 0 && (
