@@ -255,3 +255,31 @@ test('the advice and the triage aim are drawn, and not at all when there is noth
   assert.doesNotMatch(empty, /Is the advice any good\?/);
   assert.doesNotMatch(empty, /Did review triage point/);
 });
+
+test('the page is grouped, each group says what it is for, and the feature layer says what it caught', () => {
+  const html = draw();
+  const groups = [...html.matchAll(/<h2 class="cn-ins-gh">([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(groups, [
+    'This week at a glance',
+    'What to change',
+    'Where the time and money went',
+    'Are the owners earning their keep?',
+    'Is review looking in the right place?',
+    'Is it getting better?',
+    'Nothing to do here',
+  ]);
+  assert.equal((html.match(/class="cn-ins-gwhy"/g) ?? []).length, groups.length, 'every group says why');
+  const owners = html.slice(html.indexOf('What the feature layer adds'), html.indexOf('What the supervisors cost'));
+  assert.match(owners, /4 of 6 goals worked under a feature supervisor/);
+  assert.match(owners, /5 of 8/, 'questions answered by the feature');
+  assert.match(owners, /2 passed on to you/);
+  assert.match(owners, /1 hidden doubt found/);
+  assert.match(owners, /Is the feature layer worth it\?/);
+  assert.ok(html.indexOf('What the feature layer adds') < html.indexOf('What the supervisors cost'));
+
+  const none = draw((p) => {
+    p.owners.now.underFeature = 0;
+    p.owners.before.underFeature = 0;
+  });
+  assert.match(none, /No goal worked under a feature supervisor in either week/);
+});

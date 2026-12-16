@@ -350,6 +350,36 @@ export interface LayerSpend {
   goals: GoalOverhead[];
 }
 
+/** What the goal and feature supervisors did for each other over one week. */
+export interface OwnerCounts {
+  /** Goals whose supervisor woke, and of them those placed under a feature that has a supervisor. */
+  goals: number;
+  underFeature: number;
+  /** Goal questions put to a feature: settled by it, passed up to its module, passed on to the operator, still open. */
+  answered: number;
+  passedUp: number;
+  forwarded: number;
+  open: number;
+  /** Plans a feature ruled on: endorsed, with concerns, or passed on unreviewed. */
+  endorsed: number;
+  concerns: number;
+  unreviewed: number;
+  /** Doubts a plan should have declared and did not, found by the feature's review. */
+  undeclared: number;
+  /** Goals a feature checked once built: as meant, missing something, or passed on unchecked. */
+  aligned: number;
+  misaligned: number;
+  unchecked: number;
+  /** Fleet reviews that found the diff departing from the plan, the ruling or the module. */
+  departures: number;
+}
+
+/** The goal and feature supervisors' contributions, this week and the week before. */
+export interface OwnerLayer {
+  now: OwnerCounts;
+  before: OwnerCounts;
+}
+
 export interface InsightsPage {
   window: WindowSpan;
   before: WindowSpan;
@@ -362,6 +392,7 @@ export interface InsightsPage {
   time: StageTimes;
   layers: LayerSpend;
   supervisors: SupervisorSpend[];
+  owners: OwnerLayer;
   advice: AdviceSplit;
   triage: TriageAim;
   prototype: PrototypePays;

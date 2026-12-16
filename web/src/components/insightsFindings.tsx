@@ -9,6 +9,7 @@ import { Label } from './label.js';
 import { Ref } from './refs.js';
 import { UpstreamSuggestionModal } from './UpstreamSuggestionModal.js';
 import { relTime } from './util.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#findings
 
@@ -238,6 +239,10 @@ export function FindingsSection({
       <h3 className="cn-ins-h">
         Findings <small>ranked by the agent time they cost</small> <LookNow />
       </h3>
+      <HowToRead>
+        Each finding is a problem LubbDubb counted, then what you can do about it. The top one costs the most agent
+        time, so fixing it saves the most.
+      </HowToRead>
       <div className="cn-ins-card cn-ins-findings">
         {findings.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
         {findings.map((finding) => (

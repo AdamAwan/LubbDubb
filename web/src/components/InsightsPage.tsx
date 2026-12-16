@@ -14,6 +14,8 @@ import { LABELS_ID, LabelsSection, type LabelDecideHandler } from './insightsLab
 import { Ref } from './refs.js';
 import { SupervisorsSection } from './insightsSupervisors.js';
 import { LayersSection } from './insightsLayers.js';
+import { OwnersSection } from './insightsOwners.js';
+import { HowToRead, InsightsGroup } from './insightsGroup.js';
 import { AdviceSection } from './insightsAdvice.js';
 import { TriageSection } from './insightsTriage.js';
 import { PrototypeSection } from './insightsPrototype.js';
@@ -69,25 +71,58 @@ export function InsightsReading({
       className="cn-ins cn-plainrefs"
       blurb={`${dayMonth(page.window.from)} – ${dayMonth(page.window.to)} · against the week before · counted ${relTime(page.countedAt, now)}`}
     >
-      <VitalTiles vitals={page.vitals} />
-      <FindingsSection findings={page.findings} now={now} onAct={onAct} />
-      <LabelsSection
-        labels={page.labels}
-        asked={page.findings.some((f) => f.actions.some((a) => a.kind === 'labels'))}
-        now={now}
-        onDecide={onDecide}
-      />
-      <TimeSection time={page.time} />
-      <EffortSection effort={page.effort} />
-      <LayersSection layers={page.layers} />
-      <SupervisorsSection levels={page.supervisors} />
-      <AdviceSection advice={page.advice} />
-      <ReviewSplitSection split={page.reviewSplit} />
-      <TriageSection triage={page.triage} />
-      <PrototypeSection prototype={page.prototype} />
-      <TrendsSection trends={page.trends} />
-      <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
-      <RecordsSection records={page.records} />
+      <InsightsGroup
+        title="This week at a glance"
+        why="Five numbers that say whether work is shipping, gets checked, and isn't stuck waiting on you. Worse marks a number that slipped against the week before."
+      >
+        <VitalTiles vitals={page.vitals} />
+      </InsightsGroup>
+      <InsightsGroup
+        title="What to change"
+        why="Problems LubbDubb counted from its own records, each with something you can do about it."
+      >
+        <FindingsSection findings={page.findings} now={now} onAct={onAct} />
+        <LabelsSection
+          labels={page.labels}
+          asked={page.findings.some((f) => f.actions.some((a) => a.kind === 'labels'))}
+          now={now}
+          onDecide={onDecide}
+        />
+      </InsightsGroup>
+      <InsightsGroup
+        title="Where the time and money went"
+        why="Where agents spent the week, and how much of it was the work itself. The longest bar is where a fix saves the most."
+      >
+        <TimeSection time={page.time} />
+        <EffortSection effort={page.effort} />
+        <LayersSection layers={page.layers} />
+      </InsightsGroup>
+      <InsightsGroup
+        title="Are the owners earning their keep?"
+        why="Supervisors own goals, features, modules and the fleet. These show what each layer caught that the one below it missed, what it cost, and whether you took its advice."
+      >
+        <OwnersSection owners={page.owners} />
+        <SupervisorsSection levels={page.supervisors} />
+        <AdviceSection advice={page.advice} />
+      </InsightsGroup>
+      <InsightsGroup
+        title="Is review looking in the right place?"
+        why="Review should spend its attention where the faults are, and leave picky comments to the bots."
+      >
+        <ReviewSplitSection split={page.reviewSplit} />
+        <TriageSection triage={page.triage} />
+      </InsightsGroup>
+      <InsightsGroup title="Is it getting better?" why="Longer views, to tell a bad week from a real change.">
+        <PrototypeSection prototype={page.prototype} />
+        <TrendsSection trends={page.trends} />
+      </InsightsGroup>
+      <InsightsGroup
+        title="Nothing to do here"
+        why="What was checked and held, and the raw rows behind every number above."
+      >
+        <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
+        <RecordsSection records={page.records} />
+      </InsightsGroup>
     </Page>
   );
 }
@@ -168,6 +203,10 @@ function EffortSection({ effort }: { effort: Effort }): JSX.Element {
             ` · ${agentTime(effort.fallbackMs)} of it counted from start to end, before running time was recorded`}
         </small>
       </h3>
+      <HowToRead>
+        Agent time by goal, by module and by kind of work. Check the top goals match what you ranked first. A large
+        share of rework or bug fixes means work is being done twice.
+      </HowToRead>
       <div className={effort.byModule === null ? 'cn-ins-grid2' : 'cn-ins-grid3'}>
         <Bars title="By goal" bars={goalBars(effort)} />
         {effort.byModule !== null && (

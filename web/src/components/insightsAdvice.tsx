@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#is-the-advice-any-good
 
@@ -54,6 +55,10 @@ export function AdviceSection({ advice }: { advice: Advice }): JSX.Element | nul
           </span>
         </small>
       </h3>
+      <HowToRead>
+        What became of each level&apos;s suggestions. A low accepted share means a level suggests things you don&apos;t
+        want; many left unanswered means its asks weren&apos;t worth your time.
+      </HowToRead>
       <div className="cn-ins-grid2">
         <div className="cn-ins-card cn-ins-bars cn-ins-sup">
           <h4>By kind</h4>

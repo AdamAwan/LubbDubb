@@ -11328,3 +11328,54 @@ span.cn-gl-dot {
 .oc-refused {
   color: var(--cn-red-ink);
 }
+
+/* Insights groups and how-to-read lines. → docs/spec/insights.md#the-page */
+.cn-ins-group {
+  margin: 0 0 28px;
+}
+.cn-ins-group + .cn-ins-group {
+  border-top: 1px solid var(--cn-line);
+  padding-top: 18px;
+}
+.cn-ins-gh {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+.cn-ins-gwhy {
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+  margin: 0 0 6px;
+  max-width: 72ch;
+}
+.cn-ins-read {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  margin: -4px 0 10px;
+  max-width: 80ch;
+}
+.cn-ins-rs-card .cn-ins-read {
+  margin: 8px 0 0;
+}
+.cn-ins-own-t {
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+  font-weight: 500;
+  margin: 0;
+}
+.cn-ins-own-how {
+  margin-top: 12px;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.cn-ins-own-how h4 {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+.cn-ins-own-how ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.cn-ins-own-how li + li {
+  margin-top: 4px;
+}

@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#people-and-bots
 
@@ -157,6 +158,10 @@ export function ReviewSplitSection({ split }: { split: Split }): JSX.Element {
       <h3 className="cn-ins-h">
         Review comments <small>last 14 days · people and bots apart</small>
       </h3>
+      <HowToRead>
+        Review comments by kind, from people and from bots. Many picky comments from people means a bot or a lint rule
+        should be catching them instead.
+      </HowToRead>
       <div className="cn-ins-grid2">
         <PeopleCard split={split} />
         <BotsCard split={split} />

@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { money, share } from './insightsText.js';
+import { HowToRead } from './insightsGroup.js';
 
 // → docs/spec/insights.md#what-the-supervisors-cost
 
@@ -37,6 +38,10 @@ export function SupervisorsSection({ levels }: { levels: readonly Level[] }): JS
           </span>
         </small>
       </h3>
+      <HowToRead>
+        What each level&apos;s turns cost. The grey part is wakes that did nothing; a level that is mostly grey is
+        checking in without acting.
+      </HowToRead>
       <div className="cn-ins-card cn-ins-bars cn-ins-sup">
         {levels.map((l) => (
           <div key={l.level} className="cn-ins-sup-level">

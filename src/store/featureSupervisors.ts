@@ -160,6 +160,13 @@ export class FeatureSupervisorStore {
     return (rows as QuestionRow[]).map(questionFrom);
   }
 
+  /** Every question asked since `since`, oldest first. */
+  questionsSince(since: string): FeatureQuestion[] {
+    return (
+      this.ctx.prep(`SELECT * FROM feature_questions WHERE created_at >= ? ORDER BY id`).all(since) as QuestionRow[]
+    ).map(questionFrom);
+  }
+
   allOpenQuestions(): FeatureQuestion[] {
     return (
       this.ctx.prep(`SELECT * FROM feature_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]
