@@ -1474,6 +1474,42 @@ select:disabled {
 .escalation-body > :last-child {
   margin-bottom: 0;
 }
+.ticket-diff {
+  margin: 8px 0;
+  max-width: 80ch;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  font-size: 13px;
+}
+.ticket-diff-label {
+  padding: 4px 8px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+}
+.ticket-diff-line {
+  padding: 1px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ticket-diff-line.removed {
+  background: var(--red-fill);
+  text-decoration: line-through;
+}
+.ticket-diff-line.added {
+  background: var(--green-fill);
+}
+.ticket-diff-line.gap {
+  color: var(--muted);
+  font-style: italic;
+}
+.ticket-diff-mark {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--muted);
+  text-decoration: none;
+}
 .btn.small {
   padding: 4px 11px;
   min-height: 28px;

@@ -6137,6 +6137,10 @@ unclosed tag closes at the end rather than swallowing the rest of the ticket, an
 becomes a link — a tracker attachment needs credentials the cockpit does not have, so it would draw as a
 broken frame. `test/richText.test.ts` pins all of it.
 
+A card suggesting a change to a ticket is the exception that wants **no** formatting: what the operator
+needs there is what changes, so it draws a plain-text line diff of each part, the markup stripped,
+rather than either body rendered ([feature-supervisor](feature-supervisor.md#tools)).
+
 ### How an escalation card is laid out
 
 The rule behind it: **`prompt` is the harness speaking to you, and `context.detail` is text the harness

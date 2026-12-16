@@ -560,7 +560,14 @@ and does not write back what was removed. The feed records `notes corrected by t
 the supervisor.
 
 A suggested change is a card on Needs you under its ticket, naming the parts it changes, with **Accept** and **Decline** as its
-one-tap answers.
+one-tap answers. The card draws the change from its context, not its prompt: the why and the source,
+then each part as a plain-text diff of how it reads now against how it would read, lines removed
+struck through and lines added marked, long unchanged runs folded to a count (`ticketChangeOf`,
+`web/src/components/ticketChange.ts`). HTML, entities and BB codes are stripped before the diff, so an
+Azure DevOps description reads as words rather than markup; an Azure body composed of sections is split
+back by its `<h3>` headings, so a new description is diffed against the old description alone and new
+acceptance criteria against the old ones. The prompt keeps the raw text for the supervisor and the
+history; only the card's drawing changes.
 
 ## Configuration
 
