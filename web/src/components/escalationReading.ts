@@ -2,6 +2,7 @@ import type { AgentAskQuestion, CaveatAnswerInput, CheckDecline, Escalation, Pro
 import { checkSetOf } from '../checkSet.js';
 import { planCaveatsOf } from '../planCaveats.js';
 import type { Recommended } from './recommended.js';
+import { ticketChangeOf } from './ticketChange.js';
 
 // → docs/spec/cockpit.md
 
@@ -45,6 +46,7 @@ export function readCard(props: CardProps) {
   const planDecidable = planDecidableOf(decidable, props);
   const [headline, prose] = splitPrompt(escalation.prompt);
   const block = blockOf(context);
+  const ticketChange = block ? null : ticketChangeOf(context);
   return {
     kind: block ? 'Goal on hold' : KIND_LABEL[escalation.type],
     block,
@@ -61,7 +63,8 @@ export function readCard(props: CardProps) {
     headline: block
       ? `${describeSignal(block.originRef) ?? block.originRef} is on hold — release it when you’re ready.`
       : headline,
-    body: block ? '' : bodyOf(context, proposal, prose, caveats.length > 0),
+    body: block || ticketChange ? '' : bodyOf(context, proposal, prose, caveats.length > 0),
+    ticketChange,
     planId: planIdOf(props),
     /* A check set is a set, not a paragraph: it rides on the proposal as structure and is drawn as rows
        rather than through `context.detail`'s markdown. → docs/spec/cockpit.md */

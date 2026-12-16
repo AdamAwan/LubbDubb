@@ -10,6 +10,7 @@ import type { Escalation } from '../types.js';
 import type { Card, CardProps } from './escalationReading.js';
 import { Collapsible } from './collapsible.js';
 import { RecommendedLine, recommendedFirst } from './recommended.js';
+import type { TicketChange } from './ticketChange.js';
 
 // → docs/spec/cockpit.md
 
@@ -103,6 +104,8 @@ export function CardProse({
         )
       ) : null}
 
+      {card.ticketChange ? <TicketChangeDiff change={card.ticketChange} refUrls={refUrls} /> : null}
+
       {card.block ? <BlockFacts block={card.block} refUrls={refUrls} /> : null}
 
       {context.taskTitle ? <div className="muted small">re: {linkify(String(context.taskTitle), refUrls)}</div> : null}
@@ -112,6 +115,38 @@ export function CardProse({
           <pre className="esc-output">{context.recentOutput}</pre>
         </Collapsible>
       ) : null}
+    </>
+  );
+}
+
+const DIFF_MARK = { added: '+', removed: '−', same: ' ' } as const;
+
+function TicketChangeDiff({ change, refUrls }: { change: TicketChange; refUrls: Record<string, string> }): JSX.Element {
+  return (
+    <>
+      <dl className="cd esc-facts">
+        <dt>Why</dt>
+        <dd>{linkify(change.why, refUrls)}</dd>
+        <dt>Source</dt>
+        <dd>{linkify(change.source, refUrls)}</dd>
+      </dl>
+      {change.parts.map((part) => (
+        <div key={part.label} className="ticket-diff">
+          <div className="ticket-diff-label">{part.label}</div>
+          {part.lines.map((line, i) =>
+            line.kind === 'gap' ? (
+              <div key={i} className="ticket-diff-line gap">
+                … {line.count} unchanged {line.count === 1 ? 'line' : 'lines'}
+              </div>
+            ) : (
+              <div key={i} className={`ticket-diff-line ${line.kind}`}>
+                <span className="ticket-diff-mark">{DIFF_MARK[line.kind]}</span>
+                {line.text || '\u00a0'}
+              </div>
+            ),
+          )}
+        </div>
+      ))}
     </>
   );
 }
