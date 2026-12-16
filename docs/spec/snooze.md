@@ -134,8 +134,8 @@ whose title says when the snooze ends.
 ## The asks vital
 
 Each ask record carries the stretches its goal was snoozed, its own and a container's
-(`snoozeStretches`, `src/goalPause.ts`), named through the escalation's task origin, the human task's
-origin or the proposal's ref. `waitedMs` (`src/insights/askRecords.ts`) is raised to settled, less
+(`snoozeStretches`, `src/goalPause.ts`), named through the escalation's task origin (else the `originRef` in its context, which a
+supervisor's card carries), the human task's origin or the proposal's ref. `waitedMs` (`src/insights/askRecords.ts`) is raised to settled, less
 the snoozed part; an ask whose goal is still snoozed stops its clock from the snooze on. The vital's
 median, its oldest open wait, the trend, the records table and the _asks wait_ finding's parked cost
 all read it ([insights](insights.md#vitals)).

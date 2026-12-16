@@ -1,4 +1,5 @@
 import type {
+  Escalation,
   FeatureSequence,
   IssueConclusion,
   IssueDelivery,
@@ -7,10 +8,19 @@ import type {
   ValidationCheck,
 } from '../types.js';
 
+import { adviceTaken } from './advice.js';
+
 // → docs/spec/usage-metrics.md#who-decided
 
 export type DecisionChoice =
-  'pr-description' | 'plan' | 'validation-check' | 'goal-verdict' | 'watch-check' | 'state-query' | 'story-order';
+  | 'pr-description'
+  | 'plan'
+  | 'validation-check'
+  | 'goal-verdict'
+  | 'watch-check'
+  | 'state-query'
+  | 'story-order'
+  | 'recommended-answer';
 
 type ChoiceSide = 'person' | 'agent';
 
@@ -22,6 +32,7 @@ const CHOICE_COPY: Record<DecisionChoice, { label: string; person: string; agent
   'watch-check': { label: 'Post-deploy watch', person: 'written by a person', agent: 'the plan’s' },
   'state-query': { label: 'State query', person: 'written by a person', agent: 'an agent’s, approved' },
   'story-order': { label: 'Story order', person: 'declined', agent: 'the sequencer’s accepted' },
+  'recommended-answer': { label: 'Recommended answer', person: 'another answer given', agent: 'the card’s taken' },
 };
 
 const CHOICES = Object.keys(CHOICE_COPY) as DecisionChoice[];
@@ -64,6 +75,8 @@ export interface ChoiceInput {
   watches: readonly Authored[];
   queries: readonly Authored[];
   sequences: readonly FeatureSequence[];
+  /** Escalations answered in the window; only supervisor cards that recommended an answer are read. */
+  answered: readonly Escalation[];
 }
 
 type Sighted = readonly [ChoiceSide, string | null];
@@ -94,6 +107,11 @@ const SWEEPS: Record<DecisionChoice, (input: ChoiceInput) => Sighted[]> = {
     i.sequences
       .filter((s) => s.status !== 'proposed')
       .map((s) => [s.status === 'accepted' ? 'agent' : 'person', s.answeredAt]),
+  'recommended-answer': (i) =>
+    i.answered.flatMap((e): Sighted[] => {
+      const read = adviceTaken(e);
+      return read === null || read.kind !== 'recommendation' ? [] : [[read.taken ? 'agent' : 'person', e.answeredAt]];
+    }),
 };
 
 export function choiceSightings(input: ChoiceInput): ChoiceSighting[] {

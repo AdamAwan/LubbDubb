@@ -23,6 +23,7 @@ function input(over: Partial<ChoiceInput>): ChoiceInput {
     watches: [],
     queries: [],
     sequences: [],
+    answered: [],
     ...over,
   };
 }
@@ -120,4 +121,24 @@ test('the digest carries who wrote a description, survives the wire, and the mir
       ['pr-description/person', 1, 'alice@acme-api'],
     ],
   );
+});
+
+test('a card’s recommended answer counts as the agent’s when taken, the person’s when another answer is given', () => {
+  const card = (response: string, recommend?: string) =>
+    ({
+      id: response,
+      type: 'answer_question',
+      status: 'answered',
+      prompt: 'Ship it?',
+      context: { supervisor: { goal: 7, kind: 'card' }, ...(recommend === undefined ? {} : { recommend }) },
+      agentId: null,
+      taskId: null,
+      response,
+      createdAt: AT,
+      answeredAt: AT,
+    }) as const;
+  assert.deepEqual(tally(input({ answered: [card('Ship it', 'ship it'), card('Wait', 'Ship it'), card('Yes')] })), {
+    'recommended-answer/agent': 1,
+    'recommended-answer/person': 1,
+  });
 });

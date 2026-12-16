@@ -1,7 +1,11 @@
 import type { Escalation, HumanTask, Proposal } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { supervisorMark } from '../escalation/context.js';
+import { kindOf, PROPOSAL_KIND, TASK_KIND } from '../asks/inboxAsks.js';
+import { CARDS } from '../asks/cards/index.js';
+import { adviceTaken } from './advice.js';
 
-// → docs/spec/insights.md#vitals
+// → docs/spec/insights.md#vitals, docs/spec/insights.md#are-your-asks-worth-your-time
 
 interface Datum {
   openedAt: string;
@@ -9,6 +13,16 @@ interface Datum {
   outcome: 'answered' | 'declined' | 'open';
   agentId: string | null;
   originRef: string | null;
+  sort: AskSort;
+  took: boolean | null;
+  recommended: boolean | null;
+  words: number;
+}
+
+/** What kind of ask it was, as a key and the words the page draws for it. */
+interface AskSort {
+  key: string;
+  label: string;
 }
 
 /** A stretch in epoch ms; `to` null while it lasts. */
@@ -29,6 +43,14 @@ export interface AskRecord {
   originRef: string | null;
   /** When the operator had its goal snoozed, merged and in order; that time is not a wait. → docs/spec/snooze.md */
   snoozed?: Stretch[];
+  /** Its kind, finer than `kind`: a supervisor card, a close-out, a plan. */
+  sort?: AskSort;
+  /** Settled as it suggested (true) or otherwise (false); null where it suggested nothing or is open. */
+  took?: boolean | null;
+  /** For a supervisor card: whether it recommended an answer. Null for any other ask. */
+  recommended?: boolean | null;
+  /** How many words the person had to read to answer it. */
+  words?: number;
 }
 
 /** How long the ask waited on the operator up to `at`: raised to settled (or `at`), less the snoozed time. */
@@ -80,16 +102,25 @@ export function askRecords(input: {
       agentId: datum.agentId,
       originRef: datum.originRef,
       snoozed: goal === null ? [] : (snoozes.get(goal) ?? []),
+      sort: datum.sort,
+      took: datum.took,
+      recommended: datum.recommended,
+      words: datum.words,
     };
   };
   const taskOrigin = input.taskOrigin ?? (() => null);
+  const proposalOf = new Map(input.proposals.flatMap((p) => (p.escalationId === null ? [] : [[p.escalationId, p]])));
+  const escalationIds = new Set(input.escalations.map((e) => e.id));
   return [
-    ...input.escalations.map((e) =>
-      record('escalation', e.prompt, fromEscalation(e, e.taskId === null ? null : taskOrigin(e.taskId))),
-    ),
+    ...input.escalations.map((e) => {
+      const taskOriginRef = e.taskId === null ? null : taskOrigin(e.taskId);
+      const originRef = taskOriginRef ?? e.context.originRef ?? null;
+      return record('escalation', e.prompt, fromEscalation(e, originRef, proposalOf.get(e.id)));
+    }),
     ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
       .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send')
+      .filter((p) => p.escalationId === null || !escalationIds.has(p.escalationId))
       .map((p) => record('proposal', `${p.kind} ${p.ref}`, fromProposal(p))),
   ];
 }
@@ -101,6 +132,10 @@ function fromHumanTask(task: HumanTask): Datum {
     outcome: task.status === 'done' ? 'answered' : task.status === 'declined' ? 'declined' : 'open',
     agentId: task.agentId,
     originRef: task.originRef,
+    sort: cardSort(TASK_KIND[task.kind]),
+    took: null,
+    recommended: null,
+    words: wordCount(task.title, task.detail, task.situation),
   };
 }
 
@@ -111,15 +146,52 @@ function fromProposal(proposal: Proposal): Datum {
     outcome: proposal.status === 'accepted' ? 'answered' : proposal.status === 'rejected' ? 'declined' : 'open',
     agentId: null,
     originRef: proposal.ref,
+    sort: cardSort(PROPOSAL_KIND[proposal.kind]),
+    took: proposalTaken(proposal),
+    recommended: null,
+    words: 0,
   };
 }
 
-function fromEscalation(e: Escalation, originRef: string | null): Datum {
+function fromEscalation(e: Escalation, originRef: string | null, proposal: Proposal | undefined): Datum {
+  const mark = supervisorMark(e.context);
   return {
     openedAt: e.createdAt,
     settledAt: e.answeredAt,
     outcome: e.answeredAt !== null ? 'answered' : e.status === 'dismissed' ? 'declined' : 'open',
     agentId: e.agentId,
     originRef,
+    sort: mark === null ? cardSort(kindOf(e, proposal, originRef)) : markSort(mark.kind),
+    took: proposal === undefined ? (adviceTaken(e)?.taken ?? null) : proposalTaken(proposal),
+    recommended: mark?.kind === 'card' ? typeof e.context.recommend === 'string' : null,
+    words: wordCount(e.prompt, e.context.situation, e.context.expected),
   };
+}
+
+function proposalTaken(proposal: Proposal): boolean | null {
+  return proposal.status === 'accepted' ? true : proposal.status === 'rejected' ? false : null;
+}
+
+/** The kind Needs you files it under, by that card's label. */
+function cardSort(kind: keyof typeof CARDS): AskSort {
+  return { key: kind, label: CARDS[kind].label };
+}
+
+const MARK_LABEL: Record<string, string> = {
+  card: 'Supervisor card',
+  story_change: 'Story change',
+  doc_change: 'Document change',
+  proof_plan: 'Proof plan',
+};
+
+/** A supervisor's card, split by what it puts: Needs you draws them all as questions. */
+function markSort(mark: string): AskSort {
+  const label = MARK_LABEL[mark];
+  return label === undefined
+    ? { key: 'supervisor', label: 'Other supervisor ask' }
+    : { key: `supervisor:${mark}`, label };
+}
+
+function wordCount(...parts: (string | null | undefined)[]): number {
+  return parts.reduce((n, p) => n + (p?.split(/\s+/).filter(Boolean).length ?? 0), 0);
 }

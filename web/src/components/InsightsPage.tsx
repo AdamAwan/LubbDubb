@@ -17,6 +17,7 @@ import { LayersSection } from './insightsLayers.js';
 import { OwnersSection } from './insightsOwners.js';
 import { HowToRead, InsightsGroup } from './insightsGroup.js';
 import { AdviceSection } from './insightsAdvice.js';
+import { AsksSection } from './insightsAsks.js';
 import { TriageSection } from './insightsTriage.js';
 import { PrototypeSection } from './insightsPrototype.js';
 import { TimeSection } from './insightsTime.js';
@@ -88,6 +89,12 @@ export function InsightsReading({
           now={now}
           onDecide={onDecide}
         />
+      </InsightsGroup>
+      <InsightsGroup
+        title="Are your asks worth your time?"
+        why="Which kinds of ask you settle as suggested, and which wait longest on you. One you always settle as suggested may not need asking; a slow one is worth finding out why."
+      >
+        <AsksSection asks={page.asks} />
       </InsightsGroup>
       <InsightsGroup
         title="Where the time and money went"
