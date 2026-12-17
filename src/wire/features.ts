@@ -5,8 +5,10 @@ import type {
   FeatureSummary,
   GoalPause,
   GoalPriority,
+  GoalEnvironmentReach,
   GoalReachStatus,
   IssueState,
+  PlanStatus,
 } from '../types.js';
 
 export type FeatureChildStanding = 'delivered' | 'inFlight' | 'queued' | 'fellShort' | 'settled' | 'unwatched';
@@ -150,4 +152,53 @@ export interface FeatureBoardPayload {
   environments: string[];
   backfilling: boolean;
   refUrls: Record<string, string>;
+}
+
+/** A part as the feature page's order draws it: `working` is dispatched or in review. → docs/spec/cockpit.md#where-the-feature-has-got-to */
+export type FeaturePartState = 'merged' | 'concluded' | 'working' | 'ready' | 'pending' | 'blocked' | 'retired';
+
+interface FeatureProgressPart {
+  slug: string;
+  title: string;
+  state: FeaturePartState;
+  prNumber: number | null;
+  dependsOn: string[];
+}
+
+export interface FeatureProgressStory {
+  number: number;
+  title: string;
+  wave: number;
+  /** The stories in this Feature it waits on, from the order's edges. */
+  waitsOn: number[];
+  plan: PlanStatus | null;
+  parts: FeatureProgressPart[];
+  reach: GoalEnvironmentReach[];
+}
+
+export type FeatureHoldCause = 'operator' | 'fleet' | 'anotherGoal' | 'notQueued';
+
+export interface FeatureProgressHold {
+  cause: FeatureHoldCause;
+  story: number;
+  part: string | null;
+  says: string;
+}
+
+interface FeatureFleetFacts {
+  cap: number;
+  running: number;
+  paused: boolean;
+  fiveHourUsed: number | null;
+  sevenDayUsed: number | null;
+}
+
+/** `GET /api/features/:number/progress`. → docs/spec/cockpit.md#where-the-feature-has-got-to */
+export interface FeatureProgress {
+  number: number;
+  stories: FeatureProgressStory[];
+  holds: FeatureProgressHold[];
+  fleet: FeatureFleetFacts;
+  /** Why the Feature has no written account, or null where it has one. */
+  noAccount: string | null;
 }

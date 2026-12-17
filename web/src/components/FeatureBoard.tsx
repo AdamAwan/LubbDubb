@@ -19,6 +19,7 @@ import type { FeatureBoardPayload } from '../types.js';
 import { Crumb, type CrumbStep } from '../console/Crumb.js';
 import { BoardCard, buildCards, FeatureCard, orderCards } from './featureCards.js';
 import { DiscussionPane } from './DiscussionPane.js';
+import { FeatureProgressPane } from './featureProgress.js';
 import { Page } from './Page.js';
 
 // → docs/spec/cockpit.md
@@ -257,6 +258,7 @@ function FeatureDetail({
         ) : (
           <>
             <FeatureCard card={card} view={view} actions={actions} onAnswered={onAnswered} page />
+            <FeatureProgressPane number={number} world={view.state.world} />
             <DiscussionPane number={number} view={view} actions={actions} />
           </>
         )}

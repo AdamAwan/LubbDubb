@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { issueOriginRef } from '../../issueOrigins.js';
-import type { FeatureBoardPayload } from '../../wire.js';
+import type { FeatureBoardPayload, FeatureProgress } from '../../wire.js';
 import { environmentGroups } from '../../environments/groups.js';
 import { allGoalReach } from '../../environments/reach.js';
-import { buildFeatureBoard, featureBoardOn } from '../../features/featureBoard.js';
+import { buildFeatureBoard, featureBoardOn, featureSummariesOn } from '../../features/featureBoard.js';
+import { buildFeatureProgress } from '../../features/featureProgress.js';
 import { buildSpendGoals } from '../../insights/spendInsights.js';
 import { featureRecords } from '../../featureSummaries/featureRecord.js';
 import { ticketOutcomes } from '../../tickets/outcomes.js';
@@ -12,6 +13,7 @@ import { checked, requiredBoolean } from '../validation.js';
 import { NumberParams, SequenceAnswerBody } from '../../sequence/answer.js';
 import { z } from 'zod';
 import { goalPauseOrigin } from '../../goalPause.js';
+import { issueWatchGateReason } from '../../dispatcher/issuePickup.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/http-api.md
@@ -30,6 +32,17 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
       }
 
       return featureBoardPayload(system);
+    }),
+  );
+
+  app.get(
+    '/api/features/:number/progress',
+    FEATURES_RATE_LIMIT,
+    checked({ params: NumberParams }, async ({ params, reply }) => {
+      if (!featureBoardOn(connector)) {
+        return reply.code(404).send({ error: 'no feature board on this deployment' });
+      }
+      return featureProgressPayload(system, params.number);
     }),
   );
 
@@ -140,6 +153,58 @@ function featureBoardPayload(system: RouteContext['system']): FeatureBoardPayloa
     backfilling: system.tickets.backfilling,
     refUrls: boardRefUrls(connector, board),
   } satisfies FeatureBoardPayload;
+}
+
+function featureProgressPayload(system: RouteContext['system'], number: number): FeatureProgress {
+  const { store, connector, config, harness, runtimeControl } = system;
+  const plans = store.plans.listPlans();
+  const parts = store.plans.listAllPlanParts();
+  const control = runtimeControl.snapshot();
+  const featureRef = issueOriginRef('root', number);
+  return buildFeatureProgress({
+    number,
+    items: store.tickets.listTrackerItems(),
+    containerTypes: config.issueContainerTypes,
+    plans,
+    parts,
+    sequence: store.sequences.listFeatureSequences().find((s) => s.originRef === featureRef) ?? null,
+    queue: harness.upcoming?.items ?? null,
+    control: { ...control, running: store.agents.countLiveAgents() },
+    limits: store.rateLimits.readRateLimits(),
+    reach: allGoalReach({
+      landings: store.environments.listGoalLandings(),
+      readings: store.environments.listEnvironmentReach(),
+      nodes: store.graph.listWorkNodes(),
+      landed: store.environments.landedPrs(),
+      plans,
+      parts,
+      environments: config.environments,
+    }),
+    storyGates: storyGates(system),
+    activeOrigins: activeOrigins(system),
+    hasSummary: store.tickets.getFeatureSummary(featureRef) !== null,
+    summariesOn: featureSummariesOn(config, connector),
+  });
+}
+
+function storyGates(system: RouteContext['system']): Map<number, string> {
+  const issues = system.store.world.getWorldBaseline()?.issues ?? [];
+  const gates = new Map<number, string>();
+  for (const issue of issues) {
+    const gate = issue.state !== 'open' ? 'the story is closed' : issueWatchGateReason(issue, system.issuePickup);
+    if (gate !== null) gates.set(issue.number, gate);
+  }
+  return gates;
+}
+
+function activeOrigins(system: RouteContext['system']): Set<string> {
+  const { store } = system;
+  const origins = new Set<string>();
+  for (const agent of store.agents.listAgentsByStatus('starting', 'running', 'waiting')) {
+    const origin = store.tasks.getTask(agent.taskId)?.originRef;
+    if (origin) origins.add(origin);
+  }
+  return origins;
 }
 
 function boardRefUrls(

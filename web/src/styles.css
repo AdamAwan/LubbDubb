@@ -9966,3 +9966,27 @@ button.rv.rv {
     grid-column: 2;
   }
 }
+
+.cn-fp-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 1200px) {
+  .cn-fp-cols {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+.cn-fp-stories,
+.cn-fp-parts,
+.cn-fp-holds ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.cn-fp-story {
+  margin-bottom: 10px;
+}
+.cn-fp-parts li,
+.cn-fp-holds li {
+  margin: 2px 0;
+}

@@ -4233,6 +4233,44 @@ and a paragraph, none of which say _the back end is done and the UI is not_. The
 written-out counts beside the bar: they would say one thing twice and leave unsaid the question the
 page is opened with.
 
+### Where the Feature has got to
+
+Under the card, the page draws **Where it has got to** (`FeatureProgressPane`,
+`web/src/components/featureProgress.tsx`), off its own read
+([http-api](http-api.md#get-apifeaturesnumberprogress)). It answers what an operator otherwise asked a
+Claude session for with five tool calls: what order the work goes in, and why it is not moving.
+
+**The order of work** lists the Feature's direct children that are not themselves containers — the
+same set the board counts — in wave order — the waves of the
+[order](story-sequencing.md#waves-are-derived-never-stored) when one is proposed or accepted, every
+story in the first wave when there is none — each with the stories it waits on, its plan's parts in
+`seq` order, and its reach in each environment in `goal_read`'s `reached` / `partial` / `absent` /
+`unknown` terms. Each part wears its state: `merged`, `concluded`, `working` (dispatched or in review),
+`ready`, `pending`, `blocked` or `retired`, its pull request, and the parts of its own plan it comes
+after.
+
+**What is holding it up** opens with one line of fleet facts — running against the cap, or paused, and
+the account's five-hour and seven-day usage, or that none has been reported — and then the queue's
+holds on the Feature's stories, grouped by cause: _waiting on you_ (`questions`, `unapproved`, and
+`sequenced` while the Feature's order is proposed and unanswered — the operator's answer is what moves it),
+_waiting on the fleet_ (`capped`, `cooldown`, `waiting`, `superseded`), _waiting on another goal_
+(`sequenced`), and _ready but not dispatched_. A `ready` part with no row in the last cycle's queue is
+named with the cause the plan-part rule passed it over for, where the read can see one: a part for a
+person to do, or a story that is closed or unwatched (both _waiting on you_), or a plan that is not
+active. A part with a live agent is not listed: the rule skips it, and its status may not have moved
+yet. Where none applies **it says so rather than going quiet**: _no reason is recorded for it_,
+or, before the first cycle, that there is no queue yet. A part held at its cooldown's cap is still in
+that last group: the rule records no row for it. The operator's own cards and the pull request holds are not repeated
+here; they are the card's middle column.
+
+**Where there is no account, the section says why** (`noAccount`): summaries are off, no story is
+mirrored under the Feature, or nothing has been written yet.
+
+**Not yet built: the first change users can see.** Which part first changes something a user sees,
+behind which flag, and how many merges stand in front of it, needs the planner to mark a part as
+user-visible; nothing on a part records that today, and the page does not guess it from the paths a
+part touches.
+
 ### The board at length
 
 A brief runs about a third of a viewport, which is right for a board of five and

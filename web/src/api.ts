@@ -66,6 +66,7 @@ import type {
   TicketsPayload,
   DiscussionReading,
   FeatureBoardPayload,
+  FeatureProgress,
   FeatureSequence,
   WorkSubtreePayload,
   TenantCommandOutput,
@@ -118,6 +119,8 @@ export const api = {
     return authFetch(`/api/tickets${search === '' ? '' : `?${search}`}`).then((r) => json<TicketsPayload>(r));
   },
   getFeatures: () => authFetch('/api/features').then((r) => json<FeatureBoardPayload>(r)),
+  getFeatureProgress: (number: number) =>
+    authFetch(`/api/features/${number}/progress`).then((r) => json<FeatureProgress>(r)),
   getDiscussion: (number: number) => authFetch(`/api/discussions/${number}`).then((r) => json<DiscussionReading>(r)),
   answerFeatureSequence: (number: number, answer: 'accepted' | 'declined', by: string) =>
     post<FeatureSequence>(`/api/features/${number}/sequence`, { answer, by }),

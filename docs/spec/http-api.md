@@ -1327,6 +1327,17 @@ Feature nobody watches, an orphan. The cockpit merges this map over the shell's 
 ([cockpit](cockpit.md#the-feature-board)). → [cockpit](cockpit.md#the-feature-board),
 [environments](environments.md#the-three-verdicts)
 
+### `GET /api/features/:number/progress`
+
+The feature page's second read: a `FeatureProgress` (`src/features/featureProgress.ts`) — the stories
+under the Feature in wave order, each with its plan's parts in `seq` order and their states, the
+stories it waits on, and its reach per environment; the queue holds on those stories grouped by cause;
+the fleet's cap, running count and usage; and why the Feature has no written account, where it has
+none. Gated behind `featureBoardOn` with the board's 404. Read on its own route rather than added to
+`GET /api/features`, because it reads the harness's in-memory queue and every part of every plan,
+which the board — one payload for every Feature — has no use for.
+→ [cockpit](cockpit.md#where-the-feature-has-got-to)
+
 ### `POST /api/features/:number/pause`
 
 `{paused}`. Parks a Feature, or lifts the park: one `goal_pauses` row, gated behind `featureBoardOn`
