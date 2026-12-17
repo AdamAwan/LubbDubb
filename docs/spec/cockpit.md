@@ -2145,11 +2145,16 @@ settle the row through `human_task_settle`.
 A supervisor's proposed verdict (`verdict_propose`, an `outcome` task) rides the close-out row — the
 `close_out` ask kind, label and stage, since it is the step before the close-out and is read on the same
 Close pane — but it is **not** one of the rows that settle themselves: nothing settles a verdict but
-the operator ([post-merge](post-merge.md#the-verdict)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
+the operator, by a press here or by the verdict switch they let go for its kind, in which case the row
+never reaches the band ([post-merge](post-merge.md#the-verdict), [autonomy](autonomy.md)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
 (`web/src/console/taskAnswers.tsx`) for it instead of `TalkAnswers`: **Sign off** settles it `done`,
 **Send back** settles it `declined` with a note it requires, which reaches the supervisor as the
 verdict's answer (`src/supervisor/answers.ts`), and _Talk it through_ sits beside them. The presses
 are `HumanTaskActions` under its `words`.
+
+The daily `spot_check` task draws `SpotCheckAsk` (`web/src/console/spotCheckAsk.tsx`): each sign-off
+that went through without a click, with **Send back** (a note it requires) and **Ask me again**, and one
+**Done** for the lot ([needs-you](needs-you.md#the-spot-check-card)).
 
 #### An ask with a proposal is answered on its row
 
