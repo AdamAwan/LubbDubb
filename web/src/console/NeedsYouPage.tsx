@@ -63,6 +63,13 @@ function agentState(agent: Agent, view: CockpitView): { word: string; tone: 'red
   return null;
 }
 
+/** The open ask a tile stands over: an agent's question, when the queue holds it. */
+export function tileAsk(agent: Agent, view: CockpitView): string | null {
+  const escalation = view.escalationByAgent.get(agent.id);
+  if (escalation === undefined) return null;
+  return view.needsYou.some((row) => row.id === escalation.id) ? escalation.id : null;
+}
+
 // → docs/spec/needs-you.md#the-fleet-panel
 function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const rank = (agent: Agent): number =>
@@ -89,13 +96,14 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
             const title = agentName(agent, view);
             const state = agentState(agent, view);
             const note = agent.note ?? (state === null ? 'running' : null);
+            const ask = tileAsk(agent, view);
             return (
               <BareButton
                 key={agent.id}
-                usage={{ counted: 'agent.view' }}
+                usage={ask === null ? { counted: 'agent.view' } : 'escalation.expand'}
                 className={state?.tone === 'red' ? 'cn-ny-agent cn-ny-agent-ask' : 'cn-ny-agent'}
-                onClick={() => actions.select(agent.id)}
-                title={`${title} — open the agent`}
+                onClick={() => (ask === null ? actions.select(agent.id) : actions.openAsk(ask))}
+                title={ask === null ? `${title} — open the agent` : `${title} — answer its question`}
               >
                 <i className={`cn-lamp ${agentLamp(agent, view)}`} />
                 <span className="cn-ny-agent-name">{title}</span>
