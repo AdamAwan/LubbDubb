@@ -76,6 +76,7 @@ import { CHECK_VERDICTS_SCHEMA } from './schema/checkVerdicts.js';
 import { FINDINGS_SCHEMA } from './schema/findings.js';
 import { LABELS_SCHEMA } from './schema/labels.js';
 import { LISTEN_SCHEMA } from './schema/listen.js';
+import { AUTONOMY_SCHEMA } from './schema/autonomy.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -153,4 +154,5 @@ export const SCHEMA =
   CHECK_VERDICTS_SCHEMA +
   FINDINGS_SCHEMA +
   LABELS_SCHEMA +
-  LISTEN_SCHEMA;
+  LISTEN_SCHEMA +
+  AUTONOMY_SCHEMA;

@@ -3,7 +3,8 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { GoalEvidence, ProofLooksFor, ProofPlan } from '../../types.js';
 import { looksFor } from '../proofPlans.js';
-import { provenShortfalls, reception, type Reception } from '../verdict.js';
+import { OUTCOME_SAID, provenShortfalls, reception, verdictTitle, type Reception } from '../verdict.js';
+import { settleHumanTask } from '../../humanTaskSettle.js';
 import {
   done,
   feedRow,
@@ -21,8 +22,6 @@ const schema = z.object({
   summary: z.string().trim().min(1).describe('What the evidence shows, for the operator signing it off.'),
   reason: reasonField,
 });
-
-const OUTCOME_SAID = { proven: 'proven', not_proven: 'not proven', regressed: 'regressed' } as const;
 
 const RECEPTION_SAID: Record<Reception, string> = {
   met: 'usage met expectations',
@@ -63,7 +62,7 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
   description:
     "Propose your goal's verdict. `proven` is refused unless every harm and effect item of the accepted proof plan " +
     'has passing evidence, every usage item has a pass or fail reading, and every watch item saw the changed path ' +
-    'run. The operator is told whether usage met expectations. A verdict closes nothing: the operator signs it off.',
+    'run. The operator is told whether usage met expectations. A verdict closes nothing: the operator signs it off, unless they let verdicts of this kind of work go, when a proven one signs itself off and the result says so.',
   inputSchema: toolSchema(schema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'verdict_propose', schema, args);
@@ -96,7 +95,7 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
     const originRef = issueOriginRef('root', goal);
     const recorded = humanTasks.recordHumanTask({
       kind: 'outcome',
-      title: `Sign off the verdict on ${named}: ${said}, ${usage}`,
+      title: verdictTitle(named, outcome, usage),
       detail,
       originRef,
       agentId: null,
@@ -110,6 +109,35 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
       if (older.originRef === originRef && older.id !== task.id && older.status === 'open')
         humanTasks.settleHumanTask(older.id, 'declined', 'A newer verdict was proposed.');
     feedRow(ctx, 'decided', `verdict ${said}, ${usage}: ${summary} — ${reason}`);
-    return done({ outcome, usage, task: task.id });
+    const signedBy = letVerdictGo(ctx, goal, outcome, task.id);
+    return done({ outcome, usage, task: task.id, ...(signedBy === null ? {} : { signedOffBy: signedBy }) });
   },
 });
+
+/** A proven verdict signs itself off where its kind's switch says so; a regressed one takes the switch back. → docs/spec/autonomy.md#the-verdict */
+function letVerdictGo(
+  ctx: SupervisorToolContext,
+  goal: number,
+  outcome: keyof typeof OUTCOME_SAID,
+  taskId: string,
+): string | null {
+  const { autonomy, store } = ctx.deps;
+  if (outcome === 'regressed') {
+    const kind = autonomy.kindOf(goal);
+    if (kind !== null) autonomy.takeBack(kind, 'verdict', `#${goal}'s verdict is regressed`);
+    return null;
+  }
+  const letGo = outcome === 'proven' ? autonomy.letGo(goal, 'verdict') : null;
+  if (letGo === null) return null;
+  const settled = settleHumanTask(store, { id: taskId, status: 'done', note: letGo.authority });
+  if (!settled.ok) return null;
+  autonomy.recordPass({
+    kind: letGo.kind,
+    signOff: 'verdict',
+    goal,
+    ref: `human_task:${taskId}`,
+    note: letGo.authority,
+  });
+  feedRow(ctx, 'decided', `verdict signed off: ${letGo.authority}`);
+  return letGo.authority;
+}

@@ -3,7 +3,16 @@ import type { PrApproval } from './world.js';
 export type HumanTaskStatus = 'open' | 'done' | 'declined';
 
 export type HumanTaskKind =
-  'ask' | 'close_out' | 'burn' | 'validate' | 'supply' | 'watch' | 'watch_reading' | 'unwatched' | 'outcome';
+  | 'ask'
+  | 'close_out'
+  | 'burn'
+  | 'validate'
+  | 'supply'
+  | 'watch'
+  | 'watch_reading'
+  | 'unwatched'
+  | 'outcome'
+  | 'spot_check';
 
 export interface HumanTask {
   id: string;
