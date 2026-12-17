@@ -17,7 +17,7 @@ import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 export class AgentChannels {
   private readonly eventsKeys = new Map<string, string>();
   private readonly mcpTokens = new Map<string, string>();
-  private readonly plansIngested = new Set<string>();
+  private readonly planVerdicts = new Set<string>();
 
   constructor(
     private readonly store: Store,
@@ -98,7 +98,7 @@ export class AgentChannels {
     );
     this.store.agents.recordFile(agent.id, { path, tool: rec.tool, promoted });
     this.events.emit('files', { agentId: agent.id, taskId: agent.taskId });
-    if (isPlanFile(path) && this.ingestPlan(agent, path)) this.plansIngested.add(agent.id);
+    if (isPlanFile(path) && this.ingestPlan(agent, path)) this.planVerdicts.add(agent.id);
     if (promoted) {
       const flag = this.store.agents.recordFlag(agent.id, { kind, label: basename(path), ref: path });
       this.events.emit('flag', { agentId: agent.id, taskId: agent.taskId, flag });
@@ -162,24 +162,26 @@ export class AgentChannels {
     return true;
   }
 
+  notePlanVerdict(agentId: string): void {
+    this.planVerdicts.add(agentId);
+  }
+
   settlePlanner(agentId: string, taskId: string, status: 'done' | 'failed'): void {
-    const ingestedFromFile = this.plansIngested.delete(agentId);
+    const gaveVerdict = this.planVerdicts.delete(agentId);
     const number = planOriginIssue(this.store.tasks.getTask(taskId)?.originRef ?? null);
-    if (number === null || ingestedFromFile) return;
+    if (number === null || gaveVerdict) return;
     const agent = this.store.agents.getAgent(agentId);
     if (!agent) return;
     try {
-      const calls = this.store.mcpCalls.listAgentToolOutcomes(agent.id, agent.startedAt, [
-        'plan_submit',
-        'plan_not_needed',
-      ]);
-      if (calls.some((c) => c.ok)) return;
       if (writtenSince(join(agent.cwd, PLAN_FILE), agent.startedAt)) {
         debugLog('fileEvents', `agent=${agent.id} left ${PLAN_FILE} no hook reported — reading it`);
         if (this.ingestPlan(agent, PLAN_FILE)) return;
       }
       if (status !== 'done') return;
-      const rejected = calls.filter((c) => c.tool === 'plan_submit').at(-1);
+      const rejected = this.store.mcpCalls
+        .listAgentToolOutcomes(agent.id, agent.startedAt, ['plan_submit'])
+        .filter((c) => !c.ok)
+        .at(-1);
       this.opts.errors?.record({
         source: 'agent',
         message:
@@ -209,7 +211,6 @@ export class AgentChannels {
 
   release(agentId: string): void {
     this.disposeFileEvents(agentId);
-    this.plansIngested.delete(agentId);
     this.releaseMcp(agentId);
   }
 

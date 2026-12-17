@@ -85,6 +85,7 @@ export interface AgentToolTarget {
     cause: ShortfallCause | null,
     part: string | null,
   ): { ok: true; issueOrigin: string; verdict: AssessmentVerdict } | { ok: false; error: string };
+  notePlanVerdict(agentId: string): void;
   recordGoalMet(
     agentId: string,
     summary: string,

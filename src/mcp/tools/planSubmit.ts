@@ -23,7 +23,7 @@ function plannerIssue(task: Task): { ok: true; number: number } | { ok: false; e
   return { ok: true, number };
 }
 
-export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
+export const planSubmit: ToolFactory = ({ deps, agent, task, ok }) => ({
   description:
     'Submit the delivery plan for the issue you were dispatched to plan, as an ordered list of ' +
     'independently reviewable parts. Work that is one pull request is one part — there is no separate ' +
@@ -45,6 +45,7 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
       originRef: issueOrigin(planner.number),
       title: task.originTitle ?? task.title,
     });
+    deps.agents.notePlanVerdict(agent.id);
     const refusals = (await deps.watch?.run(issueOrigin(planner.number))) ?? [];
     const stateRefusals = (await deps.state?.dryRun(issueOrigin(planner.number))) ?? [];
     return ok({

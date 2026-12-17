@@ -139,23 +139,6 @@ test('a plan.json older than the planner is left alone', async () => {
   system.store.close();
 });
 
-function recordCall(system: System, agent: Agent, tool: string, ok: boolean, error: string | null = null): void {
-  system.store.mcpCalls.recordMcpCall(
-    {
-      channel: 'fleet',
-      tool,
-      agentId: agent.id,
-      taskId: agent.taskId,
-      originRef: agent.taskId,
-      ok,
-      error,
-      durationMs: 1,
-      args: {},
-    },
-    0,
-  );
-}
-
 test('a draft plan.json is not read once the planner has said plan_not_needed', async () => {
   const { system, spawner } = build();
   const agent = spawnPlanner(system, 80);
@@ -164,7 +147,7 @@ test('a draft plan.json is not read once the planner has said plan_not_needed', 
     reason: 'a draft before it found the work was done',
     parts: [{ slug: 'draft', title: 'Draft', scope: 'src' }],
   });
-  recordCall(system, agent, 'plan_not_needed', true);
+  system.agents.notePlanVerdict(agent.id);
 
   spawner.last().finish();
   await tick(50);
