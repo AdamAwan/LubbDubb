@@ -1,3 +1,4 @@
+import { prOriginNumber } from '../primitives.js';
 import { pushCovers } from '../dispatcher/push.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -487,14 +488,19 @@ export class ActionExecutor {
       rule: action.rule,
       ...this.profileFields(action),
     };
-    if (action.type === 'dispatch_code_agent')
-      return store.tasks.createTask({
+    if (action.type === 'dispatch_code_agent') {
+      const task = store.tasks.createTask({
         kind: 'code',
         ...common,
         branch: action.branch,
         ciChecks: action.ciChecks ?? null,
         mcpServers: action.mcpServers?.length ? action.mcpServers : null,
       });
+      const pr = prOriginNumber(action.originRef);
+      const head = store.world.getWorldBaseline()?.pullRequests.find((p) => p.number === pr)?.headSha;
+      if (pr !== null && head) store.tasks.setStartHead(task.id, head);
+      return task;
+    }
     return store.tasks.createTask({ kind: 'desk', ...common, branch: null });
   }
 

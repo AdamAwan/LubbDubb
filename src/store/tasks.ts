@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type Database from 'better-sqlite3';
 import { ACTIVE_TASK_STATUS_SQL } from '../tasks.js';
 import type { ExtraMcpServer, Task, TaskSummary } from '../types.js';
-import { columnNames, type TableRebuild } from './migrate.js';
+import { columnNames, type ColumnMigrations, type TableRebuild } from './migrate.js';
 import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 import type { TextFiles } from './textFiles.js';
@@ -20,6 +20,8 @@ export const TASK_REBUILDS: readonly TableRebuild[] = [
     },
   },
 ];
+
+export const TASK_COLUMNS: ColumnMigrations = { tasks: { start_head: 'TEXT' } };
 
 const TASK_SQL = `SELECT t.* FROM tasks t`;
 
@@ -131,6 +133,26 @@ export class TaskStore {
       .prep(`UPDATE tasks SET status=@status, agent_id=@agentId, branch=@branch, updated_at=@updatedAt WHERE id=@id`)
       .run({ id, status: next.status, agentId: next.agentId, branch: next.branch, updatedAt: next.updatedAt });
     this.summaries.changed(id);
+  }
+
+  /** The pull request head a code worker on a `pr:<n>` origin started from. → docs/spec/supervisor.md#events */
+  setStartHead(id: string, sha: string): void {
+    this.ctx.prep(`UPDATE tasks SET start_head=? WHERE id=?`).run(sha, id);
+    this.summaries.changed(id);
+  }
+
+  /** Code tasks with a start head that ended `done` in the window `(after, until]`. */
+  listEndedWithStartHead(
+    after: string,
+    until: string,
+  ): { id: string; originRef: string; title: string; startHead: string }[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT id, origin_ref, title, start_head FROM tasks
+         WHERE start_head IS NOT NULL AND status='done' AND updated_at > ? AND updated_at <= ?`,
+      )
+      .all(after, until) as { id: string; origin_ref: string; title: string; start_head: string }[];
+    return rows.map((r) => ({ id: r.id, originRef: r.origin_ref, title: r.title, startHead: r.start_head }));
   }
 
   getTask(id: string): Task | null {

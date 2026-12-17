@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   permission_auto_approve INTEGER,
   profile     TEXT,
   profile_source TEXT,
-  mcp_servers TEXT
+  mcp_servers TEXT,
+  start_head  TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);

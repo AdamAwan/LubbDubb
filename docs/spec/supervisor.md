@@ -131,9 +131,17 @@ by the local-queue desk and the environment supervisor ([local-queue](local-queu
   Keyed `world:<event id>`. News of an issue nobody supervises is dropped: a supervisor is born from
   its goal's first menu ([moves](moves.md#the-menu)), which only a watched goal has, so an unwatched
   issue or a container never gets one from the tracker's chatter.
-- **`agent_finished`.** A worker whose task's origin is in an `issue:<n>` subtree ended: its title,
-  rule, status, who ended it, and its conclusion when it was the one that concluded the goal. Keyed
-  `agent:<agent id>`. Dropped, like a world event, where the goal has no supervisor.
+- **`agent_finished`.** A worker on the goal ended: its title, rule, status, who ended it, and its
+  conclusion when it was the one that concluded the goal. Keyed `agent:<agent id>`. Its goal is the
+  `issue:<n>` subtree of its origin, or for a `pr:<n>` origin the goal that pull request delivers, as
+  for a world event: a review or CI worker on a part's pull request is the goal's worker too. Dropped,
+  like a world event, where the goal has no supervisor.
+- **`agent_finished`, left work.** A code worker on a `pr:<n>` origin that ended `done` while the pull
+  request's head is still the one it started from (`tasks.start_head`, set at dispatch from the world)
+  and the pull request still has unhandled review threads. Checked when each cycle ends, against that
+  cycle's world, for workers that ended before it was read and in the six hours before; keyed
+  `left_work:<task id>`, so it is said once. Without it a worker that answered nothing ends quietly,
+  the pick reads `started`, and the supervisor takes the move as under way.
 
 Sources enqueue; they never wake. Enqueueing (`SupervisorEvents.enqueue`,
 `src/supervisor/events.ts`) is a synchronous store write that never throws to its caller, so a
