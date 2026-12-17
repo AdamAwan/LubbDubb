@@ -64,3 +64,6 @@ export function verdictOutcomeOf(title: string): VerdictOutcome | null {
   if (said === undefined) return null;
   return said === 'not proven' ? 'not_proven' : (said as VerdictOutcome);
 }
+
+/** The note on a verdict task the harness declined because a newer one replaced it: not the operator's answer. */
+export const VERDICT_SUPERSEDED = 'A newer verdict was proposed.';

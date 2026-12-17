@@ -120,7 +120,7 @@ export function askRecords(input: {
       return record('escalation', e.prompt, fromEscalation(e, originRef, proposalOf.get(e.id)));
     }),
     ...input.humanTasks
-      .filter((t) => input.passed?.has(`human_task:${t.id}`) !== true)
+      .filter((t) => input.passed?.has(`human_task:${t.id}:${t.resolvedAt ?? t.updatedAt}`) !== true)
       .map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
       .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send' && p.decidedBy !== 'autonomy')

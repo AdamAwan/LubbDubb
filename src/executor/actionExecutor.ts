@@ -334,6 +334,8 @@ export class ActionExecutor {
 
     const authority = await standingAuthority(this.deps, action, ref);
     if (authority) {
+      const heldSince = proposalHold(kind, ref, store.escalations.listProposals(), { rejectionSignals: signals });
+      if (heldSince) return { outcome: 'skipped', detail: `Skipped ${subject}: ${heldSince}.`, recorded: false };
       const proposal = store.escalations.createProposal({
         kind,
         ref,
@@ -342,8 +344,8 @@ export class ActionExecutor {
       });
       const accepted =
         store.escalations.decideProposal(proposal.id, 'accepted', authority.note, authority.by) ?? proposal;
-      authority.recordPass?.();
       const run = await this.runAuthorized(accepted, cycleId);
+      if (run.outcome === 'executed') authority.recordPass?.();
       return { ...run, recorded: true };
     }
 

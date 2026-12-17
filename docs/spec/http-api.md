@@ -354,8 +354,8 @@ the count of open rows, which the rail draws.
 
 The sign-off switches per kind of work and what they let through ([autonomy](autonomy.md#in-the-cockpit)).
 `GET` answers the `AutonomyReading`. `switch` takes `{ kind, signOff, state }` and is the only way a
-switch is let go; an unknown kind, sign-off or state is a **400**. `spot-check` records the spot-check
-and settles the open card. `send-back` takes `{ note }` (a **400** without one) and is a **404** for an
+switch is let go; an unknown kind, sign-off or state is a **400**. `spot-check` takes `{ seen }`, the newest pass
+shown, records the spot-check up to it and settles the open card. `send-back` takes `{ note }` (a **400** without one) and is a **404** for an
 unknown pass and a **409** for one already sent back. Every POST answers the fresh reading.
 
 ### `GET /api/search?q=`

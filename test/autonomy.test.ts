@@ -329,7 +329,9 @@ test('a proven verdict signs itself off where let go; not proven asks; regressed
     const [task] = b.sys.store.humanTasks.listHumanTasksOfKind('outcome');
     assert.equal(task?.status, 'done');
     assert.match(task?.resolution ?? '', /^verdict let go for bug fixes by you on /);
-    assert.ok(b.sys.store.autonomy.listPassesSince(null).some((p) => p.ref === `human_task:${task?.id}`));
+    assert.ok(
+      b.sys.store.autonomy.listPassesSince(null).some((p) => p.ref === `human_task:${task?.id}:${task?.resolvedAt}`),
+    );
 
     await call(b.sys, 'verdict_propose', { outcome: 'not_proven', summary: 'unclear', reason: 'r' });
     assert.equal(b.sys.store.humanTasks.listHumanTasksOfKind('outcome').filter((t) => t.status === 'open').length, 1);
@@ -403,6 +405,25 @@ test('the spot-check card is raised once a day there were passes, and not on a d
     assert.equal(autonomy.reading().sinceSpotCheck.length, 0);
     autonomy.run(day(12, 10));
     assert.equal(b.sys.store.humanTasks.listHumanTasksOfKind('spot_check')[0]?.status, 'done', 'an empty day');
+  } finally {
+    b.close();
+  }
+});
+
+test('a pass recorded after the operator read the spot-check stays to be checked', () => {
+  const b = bench();
+  try {
+    const autonomy = b.sys.supervisor.deps.autonomy;
+    const seen = b.sys.store.autonomy.recordPass({
+      kind: 'bug',
+      signOff: 'merge',
+      goal: GOAL,
+      ref: 'pr:42:merge',
+      note: 'seen',
+    });
+    autonomy.recordPass({ kind: 'bug', signOff: 'merge', goal: GOAL, ref: 'pr:43:merge', note: 'after the read' });
+    autonomy.spotChecked(seen?.id ?? null);
+    assert.ok(autonomy.reading().sinceSpotCheck.some((p) => p.ref === 'pr:43:merge'));
   } finally {
     b.close();
   }

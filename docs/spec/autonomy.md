@@ -139,7 +139,7 @@ through. The decider `autonomy` reads _you, letting the merge go_; Insights' ask
   `harness`), why and when. The newest row per kind and sign-off is the switch's state; no row is
   `ask`. A turn to the state a switch already has writes nothing.
 - **`autonomy_passes`** — each sign-off a switch let through: kind, sign-off, goal, `ref` (what it
-  settled: `pr:<n>:merge`, `proof_plan:<goal>:<version>`, `human_task:<id>`), the note, when, and
+  settled: `pr:<n>:merge`, `proof_plan:<goal>:<version>`, `human_task:<id>:<settled at>`, so a verdict task reopened and signed off again is a new pass), the note, when, and
   when it was sent back. One per `ref`.
 - **`autonomy_marks`** — when the operator last spot-checked, and when the card was last raised.
 
@@ -155,7 +155,9 @@ twice. The same row is reopened the next day it is due.
 On Needs you the card (`web/src/console/spotCheckAsk.tsx`) reads `GET /api/autonomy`'s
 `sinceSpotCheck` and lists each pass with a **Send back** that needs a note, and one **Done**. Done —
 or `POST /api/autonomy/spot-check`, or the task settled `done` any other way — records the spot-check
-time and settles the open card.
+time and settles the open card. Done sends `seen`, the newest pass the operator was shown, and the
+time recorded stops short of any pass newer than it, so a merge let through while the card was open
+is on the next spot-check rather than marked checked unseen.
 
 ### Sending a pass back
 
@@ -163,11 +165,11 @@ time and settles the open card.
 for its kind by the harness — `sent back from the spot-check: <note>` — and sends the work back
 the way a click on the original would have:
 
-| Pass       | Goes back by                                                                                                                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| verdict    | The outcome task is reopened and declined with the note; the listener records the `verdict` send-back and tells the supervisor.                                      |
-| proof plan | `sendBackProofPlan` sets the version `sent_back` and records the `proof_plan` send-back, as the card's answer does; the supervisor is told `operator_answered`.      |
-| merge      | A `spot_check` send-back on the goal, and an `operator_answered` event to its supervisor so it reacts. A merge cannot be unmerged; what follows is the supervisor's. |
+| Pass       | Goes back by                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| verdict    | The outcome task is reopened and declined with the note; the listener records the `verdict` send-back, and the supervisor is told `operator_answered` under the pass's own key, since the task's was spent when the switch signed it off.         |
+| proof plan | `sendBackProofPlan` sets the version `sent_back` and records the `proof_plan` send-back, as the card's answer does, only while it is still the newest; the supervisor is told `operator_answered` either way, and that it was replaced if it was. |
+| merge      | A `spot_check` send-back on the goal, and an `operator_answered` event to its supervisor so it reacts. A merge cannot be unmerged; what follows is the supervisor's.                                                                              |
 
 A pass already sent back is refused (409); an unknown one is 404.
 

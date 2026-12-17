@@ -3,7 +3,14 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { GoalEvidence, ProofLooksFor, ProofPlan } from '../../types.js';
 import { looksFor } from '../proofPlans.js';
-import { OUTCOME_SAID, provenShortfalls, reception, verdictTitle, type Reception } from '../verdict.js';
+import {
+  OUTCOME_SAID,
+  provenShortfalls,
+  reception,
+  verdictTitle,
+  VERDICT_SUPERSEDED,
+  type Reception,
+} from '../verdict.js';
 import { settleHumanTask } from '../../humanTaskSettle.js';
 import {
   done,
@@ -107,7 +114,7 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
         : recorded.task;
     for (const older of humanTasks.listHumanTasksOfKind('outcome'))
       if (older.originRef === originRef && older.id !== task.id && older.status === 'open')
-        humanTasks.settleHumanTask(older.id, 'declined', 'A newer verdict was proposed.');
+        humanTasks.settleHumanTask(older.id, 'declined', VERDICT_SUPERSEDED);
     feedRow(ctx, 'decided', `verdict ${said}, ${usage}: ${summary} — ${reason}`);
     const signedBy = letVerdictGo(ctx, goal, outcome, task.id);
     return done({ outcome, usage, task: task.id, ...(signedBy === null ? {} : { signedOffBy: signedBy }) });
@@ -135,7 +142,7 @@ function letVerdictGo(
     kind: letGo.kind,
     signOff: 'verdict',
     goal,
-    ref: `human_task:${taskId}`,
+    ref: `human_task:${taskId}:${settled.task.resolvedAt ?? settled.task.updatedAt}`,
     note: letGo.authority,
   });
   feedRow(ctx, 'decided', `verdict signed off: ${letGo.authority}`);

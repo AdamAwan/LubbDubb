@@ -23,6 +23,10 @@ type Switch = KindAutonomy['switches'][number];
 type Earned = KindAutonomy['earned'][number];
 type Pass = AutonomyPayload['sinceSpotCheck'][number];
 
+function newestPass(reading: AutonomyPayload): number | null {
+  return reading.sinceSpotCheck.reduce<number | null>((max, p) => (max === null || p.id > max ? p.id : max), null);
+}
+
 const NO_GATE = 'Merge lets nothing through without a release-gate script: the project declares none.';
 
 function StatsTable({ stats }: { stats: KindStats }): JSX.Element {
@@ -190,7 +194,7 @@ function SpotCheck({
             size="small"
             usage="autonomy.accept"
             title="Marks what went through for every kind as read, as the daily card does"
-            onClick={() => handlers.spotChecked()}
+            onClick={() => handlers.spotChecked(newestPass(autonomy))}
           >
             Mark checked
           </AsyncButton>

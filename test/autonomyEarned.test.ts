@@ -86,7 +86,7 @@ test('verdicts earn at ten settled, nine in ten signed off, and none regressed',
   ];
   assert.equal(of('verdict', facts({ outcomes: regressed })).short, '#100 regressed');
 
-  const passed = of('verdict', facts({ outcomes, passes: [pass('verdict', 100, 'human_task:t100')] }));
+  const passed = of('verdict', facts({ outcomes, passes: [pass('verdict', 100, `human_task:t100:${ago(4)}`)] }));
   assert.deepEqual([passed.counted, passed.asSuggested], [9, 9]);
 });
 

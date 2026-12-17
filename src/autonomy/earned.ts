@@ -94,7 +94,7 @@ function mergesEarned(facts: EarnedFacts, from: string): Earned {
 function verdictsEarned(facts: EarnedFacts, from: string): Earned {
   const passed = new Set(facts.passes.filter((p) => p.signOff === 'verdict').map((p) => p.ref));
   const settled = facts.outcomes.filter(
-    (o) => o.status !== 'open' && (o.resolvedAt ?? '') >= from && !passed.has(`human_task:${o.id}`),
+    (o) => o.status !== 'open' && (o.resolvedAt ?? '') >= from && !passed.has(`human_task:${o.id}:${o.resolvedAt}`),
   );
   const signed = settled.filter((o) => o.status === 'done').length;
   const regressed = facts.outcomes.find((o) => o.outcome === 'regressed' && (o.resolvedAt ?? o.createdAt) >= from);

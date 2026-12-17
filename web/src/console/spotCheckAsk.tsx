@@ -12,6 +12,13 @@ import { Ref } from '../components/refs.js';
 
 type AutonomyPass = AutonomyPayload['sinceSpotCheck'][number];
 
+function newestPass(reading: AutonomyPayload | null): number | null {
+  return (reading?.sinceSpotCheck ?? []).reduce<number | null>(
+    (max, p) => (max === null || p.id > max ? p.id : max),
+    null,
+  );
+}
+
 function letGo(reading: AutonomyPayload, pass: AutonomyPass): boolean {
   const kind = reading.kinds.find((k) => k.kind === pass.kind);
   return kind?.switches.find((s) => s.signOff === pass.signOff)?.state === 'let_go';
@@ -54,7 +61,7 @@ export function SpotCheckAsk({ task }: { task: HumanTask }): JSX.Element {
         <AsyncButton
           tone="primary"
           usage={{ counted: 'human-task.accept' }}
-          onClick={spotChecked}
+          onClick={() => spotChecked({ seen: newestPass(reading) })}
           onRefused={setRefusal}
           title="You looked them over: the rest need nothing"
         >

@@ -40,7 +40,7 @@ function autonomyHandlers(reload: () => void): AutonomyHandlers {
   };
   return {
     setSwitch: (kind, signOff, state) => then(setSwitch({ kind, signOff, state })),
-    spotChecked: () => then(spotChecked()),
+    spotChecked: (seen) => then(spotChecked({ seen })),
     sendBack: (id, note) => then(sendBackPass(id, { note })),
   };
 }

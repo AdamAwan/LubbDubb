@@ -14,7 +14,7 @@ export interface StandingDeps {
 interface StandingAuthority {
   note: string;
   by: 'stack_landing' | 'auto_send' | 'autonomy';
-  /** Records what a switch let through, once its proposal is settled. */
+  /** Records what a switch let through, once its act has run. */
   recordPass?: () => void;
 }
 

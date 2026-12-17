@@ -79,12 +79,12 @@ test('a verdict the verdict switch signed off is no ask: nobody was asked', () =
     const clicked = verdict('Sign off the verdict on #12');
     const passed = verdict('Sign off the verdict on #13');
     store.humanTasks.settleHumanTask(clicked.id, 'done', null);
-    store.humanTasks.settleHumanTask(passed.id, 'done', 'verdict let go for bug fixes by you');
+    const settled = store.humanTasks.settleHumanTask(passed.id, 'done', 'verdict let go for bug fixes by you')!;
     store.autonomy.recordPass({
       kind: 'bug',
       signOff: 'verdict',
       goal: 12,
-      ref: `human_task:${passed.id}`,
+      ref: `human_task:${passed.id}:${settled.resolvedAt ?? settled.updatedAt}`,
       note: 'verdict let go for bug fixes by you',
     });
     const page = readInsightsPage(store, system.config, Date.now() + 1_000);

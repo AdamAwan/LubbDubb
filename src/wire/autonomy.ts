@@ -11,6 +11,11 @@ export interface SwitchRequest {
   state: SwitchState;
 }
 
+/** `POST /api/autonomy/spot-check`: the newest pass the operator was shown, so one recorded since stays to be checked. */
+export interface SpotCheckDone {
+  seen: number | null;
+}
+
 /** `POST /api/autonomy/passes/:id/send-back`: a pass sent back from the spot-check. */
 export interface PassSendBack {
   note: string;

@@ -9,7 +9,7 @@ import type { Store } from '../store/store.js';
 import type { SupervisorEvents } from '../supervisor/events.js';
 import { sendBackProofPlan } from '../supervisor/proofPlans.js';
 import { prGoals } from '../supervisor/sources.js';
-import { verdictOutcomeOf } from '../supervisor/verdict.js';
+import { VERDICT_SUPERSEDED, verdictOutcomeOf } from '../supervisor/verdict.js';
 import type {
   AutonomyPass,
   AutonomyReading,
@@ -170,10 +170,18 @@ export class Autonomy {
   }
 
   /** The operator looked over what went through: the mark moves and the open card settles. */
-  spotChecked(): void {
+  spotChecked(seen?: number | null): void {
+    const { store } = this.deps;
+    const unseen = store.autonomy
+      .listPassesSince(store.autonomy.markAt('spot_checked'))
+      .filter((p) => seen !== undefined && p.id > (seen ?? 0));
     const open = this.openSpotCheck();
-    if (open !== null) settleHumanTask(this.deps.store, { id: open.id, status: 'done', note: 'Spot-checked.' });
-    else this.deps.store.autonomy.mark('spot_checked');
+    if (open !== null) settleHumanTask(store, { id: open.id, status: 'done', note: 'Spot-checked.' });
+    const first = unseen.at(-1);
+    store.autonomy.mark(
+      'spot_checked',
+      first === undefined ? undefined : new Date(Date.parse(first.at) - 1).toISOString(),
+    );
   }
 
   /** A pass sent back from the spot-check: its switch asks again, and the work goes back the way a click would have sent it. */
@@ -220,19 +228,29 @@ export class Autonomy {
   private sendWorkBack(pass: AutonomyPass, note: string): void {
     const { store, events } = this.deps;
     if (pass.signOff === 'verdict') {
-      const taskId = /^human_task:(.+)$/.exec(pass.ref)?.[1];
+      const taskId = /^human_task:([^:]+):/.exec(pass.ref)?.[1];
       if (taskId === undefined) return;
       store.humanTasks.reopenHumanTask(taskId, store.humanTasks.getHumanTask(taskId)?.detail ?? '');
       settleHumanTask(store, { id: taskId, status: 'declined', note: `Sent back from the spot-check: ${note}` });
+      events.enqueue({
+        goal: pass.goal,
+        kind: 'operator_answered',
+        summary: `verdict sent back from the spot-check: ${note}`,
+        payload: { kind: 'outcome', task: taskId, status: 'declined', note },
+        dedupeKey: `autonomy_pass:${pass.id}`,
+      });
       return;
     }
     if (pass.signOff === 'proof_plan') {
       const version = Number(/^proof_plan:\d+:(\d+)$/.exec(pass.ref)?.[1] ?? NaN);
-      if (!Number.isNaN(version)) sendBackProofPlan(store, pass.goal, version, note);
+      const current = store.supervisor.newestProofPlan(pass.goal)?.version === version;
+      if (current) sendBackProofPlan(store, pass.goal, version, note);
       events.enqueue({
         goal: pass.goal,
         kind: 'operator_answered',
-        summary: `proof plan v${version} sent back from the spot-check: ${note}`,
+        summary: current
+          ? `proof plan v${version} sent back from the spot-check: ${note}`
+          : `proof plan v${version}, since replaced, was sent back from the spot-check: ${note}`,
         payload: { kind: 'proof_plan', version, response: note },
         dedupeKey: `autonomy_pass:${pass.id}`,
       });
@@ -361,7 +379,7 @@ export class Autonomy {
     const sendBacks = store.sendBacks.listSince(from);
     const outcomes = store.humanTasks.listHumanTasksOfKindSince('outcome', from).flatMap((t) => {
       const goal = issueSubtreeNumber(t.originRef);
-      if (goal === null) return [];
+      if (goal === null || t.resolution === VERDICT_SUPERSEDED) return [];
       const { id, status, createdAt, resolvedAt } = t;
       return [{ id, goal, status, outcome: verdictOutcomeOf(t.title), createdAt, resolvedAt }];
     });

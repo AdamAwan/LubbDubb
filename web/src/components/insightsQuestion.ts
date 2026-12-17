@@ -18,7 +18,8 @@ export interface InsightsNav {
 /** What the kind page's buttons do; each reads the autonomy again once the server has it. */
 export interface AutonomyHandlers {
   setSwitch(kind: InsightsKind, signOff: SignOff, state: SwitchState): Promise<void>;
-  spotChecked(): Promise<void>;
+  /** `seen`: the newest pass shown, so one recorded since is not marked checked unseen. */
+  spotChecked(seen: number | null): Promise<void>;
   sendBack(id: number, note: string): Promise<void>;
 }
 

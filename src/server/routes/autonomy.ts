@@ -9,6 +9,8 @@ import type { RouteContext } from './context.js';
 
 const PassParams = z.object({ id: integerParam('pass id') });
 
+const SpotCheckBody = z.object({ seen: z.number().int().nullable().optional() });
+
 const SendBackBody = z.object({
   note: requiredText('note is required — say what was wrong, so the work has something to go on'),
 });
@@ -26,11 +28,14 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  app.post('/api/autonomy/spot-check', (): AutonomyPayload => {
-    autonomy.spotChecked();
-    hub.broadcast({ type: 'dirty' });
-    return autonomy.reading();
-  });
+  app.post(
+    '/api/autonomy/spot-check',
+    checked({ body: SpotCheckBody }, ({ body }): AutonomyPayload => {
+      autonomy.spotChecked(body.seen);
+      hub.broadcast({ type: 'dirty' });
+      return autonomy.reading();
+    }),
+  );
 
   app.post(
     '/api/autonomy/passes/:id/send-back',
