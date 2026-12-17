@@ -7,7 +7,8 @@ import { FakeStreamSpawner } from './support/fakeStream.js';
 import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { PLAN_FILE } from '../src/plans/planDocument.js';
+import { ingestPlanDocument } from '../src/plans/planIngest.js';
+import { PLAN_FILE, validatePlanDocument } from '../src/plans/planDocument.js';
 import type { Agent } from '../src/types.js';
 
 const tick = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -135,5 +136,69 @@ test('a plan.json older than the planner is left alone', async () => {
 
   assert.equal(system.store.plans.getPlanByOrigin('issue:79'), null);
   assert.ok(errorsAbout(system, 79).some((m) => m.includes('ended done without a plan')));
+  system.store.close();
+});
+
+function recordCall(system: System, agent: Agent, tool: string, ok: boolean, error: string | null = null): void {
+  system.store.mcpCalls.recordMcpCall(
+    {
+      channel: 'fleet',
+      tool,
+      agentId: agent.id,
+      taskId: agent.taskId,
+      originRef: agent.taskId,
+      ok,
+      error,
+      durationMs: 1,
+      args: {},
+    },
+    0,
+  );
+}
+
+test('a draft plan.json is not read once the planner has said plan_not_needed', async () => {
+  const { system, spawner } = build();
+  const agent = spawnPlanner(system, 80);
+  writePlanByShell(agent.cwd, {
+    version: 1,
+    reason: 'a draft before it found the work was done',
+    parts: [{ slug: 'draft', title: 'Draft', scope: 'src' }],
+  });
+  recordCall(system, agent, 'plan_not_needed', true);
+
+  spawner.last().finish();
+  await tick(50);
+
+  assert.equal(system.store.plans.getPlanByOrigin('issue:80'), null);
+  assert.deepEqual(errorsAbout(system, 80), []);
+  system.store.close();
+});
+
+test('on a replan, a plan row touched by something else does not hide a shell-written plan.json', async () => {
+  const { system, spawner } = build();
+  const parsed = validatePlanDocument({
+    version: 1,
+    reason: 'the first plan',
+    parts: [{ slug: 'first', title: 'First', scope: 'src' }],
+  });
+  assert.ok(parsed.ok);
+  ingestPlanDocument(system.store, { doc: parsed.document, originRef: 'issue:81', title: 'Big thing' });
+  const agent = spawnPlanner(system, 81);
+  const plan = system.store.plans.getPlanByOrigin('issue:81')!;
+  system.store.plans.setPlanStatus(plan.id, 'planning');
+
+  writePlanByShell(agent.cwd, {
+    version: 1,
+    reason: 'the replan',
+    parts: [{ slug: 'second', title: 'Second', scope: 'src' }],
+  });
+  spawner.last().finish();
+  await tick(50);
+
+  const slugs = system.store.plans
+    .listPlanParts(plan.id)
+    .filter((p) => p.status !== 'retired')
+    .map((p) => p.slug);
+  assert.deepEqual(slugs, ['second']);
   system.store.close();
 });

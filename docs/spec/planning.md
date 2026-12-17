@@ -28,7 +28,7 @@ schema that does not exist yet.
 ## Invariants
 
 - **Nothing is implemented without a plan: a planner that spends its attempt cap with no plan escalates once, never fails open.** Worked whole with no plan, every later gate — assessment, shortfall routing, validation, close-out — has nothing to read. → [§](#a-planner-that-writes-no-plan-escalates) · `test/issuePlan.test.ts`
-- **A planner never ends `done` silently without a plan.** When it ends, a `.lubbdubb/plan.json` written since it started is read even if no hook reported it. If there is still no fresh plan row and no `plan_not_needed`, an error is recorded naming its last `plan_submit` rejection. Otherwise the plan is lost with nothing red and the issue is planned again from nothing. → [§](#the-two-transports) · `test/plannerEnd.test.ts`
+- **A planner never ends `done` silently without a plan.** When it ends with no verdict of its own (a plan file the hook reported, or a successful `plan_submit` or `plan_not_needed`), a `.lubbdubb/plan.json` written since it started is read even if no hook reported it. If that yields no plan either, an error is recorded naming its last `plan_submit` rejection. Otherwise the plan is lost with nothing red and the issue is planned again from nothing. → [§](#the-two-transports) · `test/plannerEnd.test.ts`
 - **Every plan, whatever its part count, is ingested as `awaiting_approval` and schedules nothing until an operator accepts it.** The gate is the plan's status, and there is no config or route that bypasses it. → [§](#the-approval-gate) · `test/planApproval.test.ts`
 - **A released plan reaches its goal's supervisor as news, through `onPlanReleased`.** A supervisor that keeps a gate in its notes and never hears the release reads the parts rule `plan-part` starts as unreleased work, and asks the operator to stop what they released on purpose. → [§](#a-release-is-news) · `test/planReleaseNews.test.ts`
 - **The schema refuses an atom carried by no part or by two, and an atom grouping that induces a cycle between parts.** An induced cycle is a part held `pending` for ever with nothing red, so the refusal must be loud. → [§](#what-the-schema-refuses) · `test/planAtoms.test.ts`
@@ -566,17 +566,26 @@ about must not erase a narrative some other write put there.
   funnel, the planner is retried, and the cap eventually fails it open.
 - **The end-of-run read.** The hook matches only `Write|Edit|MultiEdit|NotebookEdit`, so a planner that
   writes the file from a shell command is never reported. `AgentChannels.settlePlanner` runs in
-  `handleTerminal`, right after the last drain and before the reap removes the worktree. If the issue
-  has no plan row updated since the agent started, it reads `.lubbdubb/plan.json` from the agent's cwd
-  through the same `ingestPlan`, provided the file's mtime is no older than the agent's start (2s of
-  slack for the kernel's coarse file clock). A file left by an earlier planner in the same slot is
-  older, and is not read.
-- **No plan is an error, not silence.** If a planner ends `done` with still no fresh plan row and
-  no successful `plan_not_needed`, `settlePlanner` records an error: `Planner … for issue #n ended
-done without a plan`, followed by the last rejected `plan_submit` reason from `mcp_calls` if there
-  was one. Nothing else changes. The issue stays in the funnel and the cap still escalates it, but
-  the operator can now see why each attempt came back empty. A `failed` planner already records
-  its own error and gets only the disk read.
+  `handleTerminal`, right after the last drain and before the reap removes the worktree. It reads
+  `.lubbdubb/plan.json` from the agent's cwd through the same `ingestPlan` unless the planner already
+  gave a verdict, which means any of these:
+  - a plan file ingested through the hook during this run;
+  - a successful `plan_submit` or `plan_not_needed` in `mcp_calls`.
+
+  The verdict is judged from the planner's own record, not from `plans.updated_at`, because status
+  changes, comment refs and replans touch that row too, and on a replan the stamp would hide the very
+  file this read exists for. `plan_not_needed` wins over a draft file, so a planner that sketched a
+  plan and then found the work done does not leave one behind for the operator. The file is read only
+  if its mtime is no older than the agent's start (2s of slack for the kernel's coarse file clock), so
+  a file an earlier planner left in the same slot is not read.
+
+- **No plan is an error, not silence.** A planner that ends `done` with none of those verdicts, and no
+  file that ingests, gets an error recorded: `Planner … for issue #n ended done without a plan`,
+  followed by the reason its last `plan_submit` was rejected, if it made one. Nothing else changes. The
+  issue stays in the funnel and the cap still escalates it, but the operator can now see why each
+  attempt came back empty. A `failed` planner already records its own error and gets only the disk
+  read. A throw inside the settle step is itself recorded, and never stops `handleTerminal`, which
+  would leave the agent `running` and never reaped.
 
 `.lubbdubb/` is gitignored, so the plan graph lives only in the store.
 
