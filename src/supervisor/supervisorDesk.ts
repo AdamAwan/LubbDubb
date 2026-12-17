@@ -10,7 +10,7 @@ import type { SupervisorDeps } from './deps.js';
 import { isFleet, isReserved, renderFleetWakeMessage, supervisorName, supervisorOn } from './fleet.js';
 import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
-import { goalBrief } from './goalBrief.js';
+import { goalBrief, goalPlanState } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { openCards, refusedAsks } from './wakeCards.js';
 import { gapLabelsText, labelsText } from '../insights/labels.js';
@@ -339,6 +339,7 @@ export class SupervisorDesk {
         goal,
         title: issue(goal)?.title ?? null,
         state: issue(goal)?.state ?? null,
+        plan: goalPlanState(store, goal),
       })),
       questions: store.features.openQuestions(wake.goal),
       events: wake.events,

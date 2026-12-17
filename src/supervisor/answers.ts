@@ -5,6 +5,8 @@ import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import { onGoalInstruction } from '../goalInstructions.js';
 import { onHumanTaskSettled } from '../humanTaskSettle.js';
 import { issueOriginId, issueSubtreeNumber } from '../issueOrigins.js';
+import { onPlanReleased, type PlanRelease } from '../plans/planApproval.js';
+import { deciderLabel } from '../proposals/proposals.js';
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
@@ -187,6 +189,24 @@ function noteWritten(deps: AnswerDeps, instruction: IssueInstruction): void {
   });
 }
 
+/** A plan released in the cockpit reaches the goal as news, so a gate kept in notes lifts with it. → docs/spec/planning.md#a-release-is-news */
+function planReleased(deps: AnswerDeps, release: PlanRelease): void {
+  const goal = issueSubtreeNumber(release.plan.originRef);
+  if (goal === null) return;
+  const by = deciderLabel(release.by);
+  const parts = release.parts.join(', ');
+  const text =
+    `The plan for #${goal} was released by ${by} at ${release.plan.updatedAt}: ` +
+    `every part is now schedulable (${parts}). Workers rule plan-part starts on it are released work — ` +
+    `do not ask to stop them, and lift any gate on these parts that your notes still hold.`;
+  answered(deps, {
+    goal,
+    summary: `plan released by ${by}: ${parts}`,
+    payload: { kind: 'plan_released', plan: release.plan.id, parts: release.parts, text },
+    dedupeKey: `plan_released:${release.plan.id}:${release.plan.updatedAt}`,
+  });
+}
+
 /** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
 export function wireOperatorAnswers(deps: AnswerDeps, escalations: EscalationInbox): void {
   escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
@@ -200,4 +220,5 @@ export function wireOperatorAnswers(deps: AnswerDeps, escalations: EscalationInb
   });
   onHumanTaskSettled(deps.store, (task) => outcomeSettled(deps, task));
   onGoalInstruction(deps.store, (instruction) => noteWritten(deps, instruction));
+  onPlanReleased(deps.store, (release) => planReleased(deps, release));
 }

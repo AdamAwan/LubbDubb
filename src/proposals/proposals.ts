@@ -58,6 +58,11 @@ interface HoldContext {
 
 const SETTLE_WINDOW_MS = 15 * 60_000;
 
+/** Who decided, said to someone other than the operator — a supervisor reading what was released. */
+export function deciderLabel(decidedBy: Proposal['decidedBy']): string {
+  return decidedByLabel(decidedBy).replace(/^you\b/, 'the operator');
+}
+
 function decidedByLabel(decidedBy: Proposal['decidedBy']): string {
   if (decidedBy === 'human') return 'you';
   if (decidedBy === 'auto_send') return 'auto-send';
