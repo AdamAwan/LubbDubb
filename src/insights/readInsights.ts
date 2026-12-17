@@ -192,6 +192,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       proposals: store.escalations.listProposals(),
       taskOrigin: (id) => taskOrigins.get(id) ?? null,
       snoozes: snoozeStretches(store.pauses.listGoalPauseSpans(), world?.issues ?? [], config.issueContainerTypes),
+      passed: new Set(store.autonomy.listPassesSince(null).map((p) => p.ref)),
     }),
     facts: goalFacts(store, config, issues),
     allowance: allowanceBoth(weekReadings, now),

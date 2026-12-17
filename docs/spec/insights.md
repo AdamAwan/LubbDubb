@@ -77,6 +77,7 @@ the routes behind them ([what it replaces](#what-it-replaces)).
 - **A source is only ever recorded beside a gap or a review-comment kind**, on the same subject; one with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **Review comments are counted for people and bots apart, over the fortnight**: a person's share is picky (`naming`, `style`, `docs`) or not; a bot's is the threads whose source is anything but `nowhere`. Only labelled threads count. → [§](#people-and-bots) · `test/insightsReviewSplit.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
+- **What a let-go switch settled is never an ask**: a proposal decided by `autonomy`, or a human task an autonomy pass names. → [§](#vitals) · `test/askRecords.test.ts`
 - **An ask is settled as suggested only where it suggested something** — a card's recommended answer, a story or document change, a proof plan, a proposal — and a kind reads _maybe stop asking_ or _worth asking_ only on at least five such; the longest waits' clues come from the ask as it was raised, never from what the operator looked at. → [§](#are-your-asks-worth-your-time) · `test/insightsAskKinds.test.ts`
 - **A suggestion counts in the window it is accepted or declined in, or the window it goes a week unanswered in**, never twice; a card is advice only when it recommends an answer. → [§](#is-the-advice-any-good) · `test/insightsAdvice.test.ts`
 - **A shipped goal is checked only by a reading that answered — `pass` or `fail` — recorded after its first merge**, and is counted only once the grace after its arrival, or its merge where it has none, has run; with no proof plan ever written nothing is counted. → [§](#shipped-and-checked) · `test/insightsShippedChecked.test.ts`
@@ -324,7 +325,10 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
   kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A proposal
-  asked through an escalation is that one ask, never two. A
+  asked through an escalation is that one ask, never two. What a let-go switch settled
+  ([autonomy](autonomy.md#the-record)) is no ask, since nobody was asked: a proposal decided by
+  `autonomy`, and a human task a pass names (`human_task:<id>`, a verdict the verdict switch signed
+  off). A
   declined ask counts as settled. Time its goal spent snoozed is not a wait
   ([snooze](snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
@@ -381,6 +385,9 @@ state of several tables, so "merged without one" could not be counted. Written a
   run or the operator (`noteFailedReading`, `src/validation/sendBack.ts`).
 - `reopened` — a world read sees the goal's issue go from closed to open (the `issue_reopened`
   world event, `src/world/worldDiff.ts`) after a pull request of the goal merged.
+- `spot_check` — the operator sends a merge a switch let through back from the spot-check
+  (`src/autonomy/autonomy.ts`, ref `autonomy_pass:<id>`); a verdict or proof plan sent back that way
+  records its own kind ([autonomy](autonomy.md#sending-a-pass-back)).
 
 Agent time on a goal after its first send-back is **rework**.
 

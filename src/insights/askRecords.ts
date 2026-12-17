@@ -87,6 +87,8 @@ export function askRecords(input: {
   taskOrigin?: (taskId: string) => string | null;
   /** Each goal's snoozed stretches, by issue number, the cascade from a container included. */
   snoozes?: ReadonlyMap<number, readonly Stretch[]>;
+  /** What a let-go switch settled, by its pass's `ref`: nothing was asked. */
+  passed?: ReadonlySet<string>;
 }): AskRecord[] {
   const snoozes = new Map(
     [...(input.snoozes ?? new Map<number, readonly Stretch[]>())].map(([n, s]) => [n, merged(s)]),
@@ -117,7 +119,9 @@ export function askRecords(input: {
       const originRef = taskOriginRef ?? e.context.originRef ?? null;
       return record('escalation', e.prompt, fromEscalation(e, originRef, proposalOf.get(e.id)));
     }),
-    ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
+    ...input.humanTasks
+      .filter((t) => input.passed?.has(`human_task:${t.id}`) !== true)
+      .map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
       .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send' && p.decidedBy !== 'autonomy')
       .filter((p) => p.escalationId === null || !escalationIds.has(p.escalationId))
