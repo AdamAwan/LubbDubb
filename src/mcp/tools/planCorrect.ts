@@ -3,7 +3,7 @@ import { issueOrigin } from '../../plans/planning.js';
 import { proposePlanAmendment } from '../../plans/planAmendment.js';
 import { currentPlanSummary } from '../../plans/parts.js';
 import { z } from 'zod';
-import { PLAN_DOCUMENT_SHAPE } from '../planDocumentSchema.js';
+import { PLAN_DOCUMENT_SHAPE, planDocumentFromArgs } from '../planDocumentSchema.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
@@ -52,25 +52,7 @@ export const planCorrect: ToolFactory = ({ deps, task, ok }) => ({
     }
     const proposed = proposePlanAmendment(deps.store, {
       plan,
-      document: {
-        version: 1,
-        reason: args.reason,
-        diagnosis: args.diagnosis,
-        approach: args.approach,
-        risks: args.risks,
-        outOfScope: args.outOfScope,
-        alternatives: args.alternatives,
-        openQuestions: args.openQuestions,
-        conflicts: args.conflicts,
-        verification: args.verification,
-        evidence: args.evidence ?? [],
-        document: args.document,
-        atoms: args.atoms ?? [],
-        parts: args.parts ?? [],
-        validation: args.validation,
-        watch: args.watch,
-        watchHint: args.watchHint,
-      },
+      document: planDocumentFromArgs(args),
       note: typeof args.note === 'string' ? args.note : '',
       author: 'agent',
       authorRef: task.id,

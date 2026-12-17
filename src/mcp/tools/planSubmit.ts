@@ -3,7 +3,7 @@ import { ingestPlanDocument } from '../../plans/planIngest.js';
 import { issueOrigin, planOriginIssue } from '../../plans/planning.js';
 import type { Task } from '../../types.js';
 import { z } from 'zod';
-import { PLAN_DOCUMENT_SHAPE, PROTOTYPE_SHAPE } from '../planDocumentSchema.js';
+import { PLAN_DOCUMENT_SHAPE, PROTOTYPE_SHAPE, planDocumentFromArgs } from '../planDocumentSchema.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
@@ -34,28 +34,7 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
     const planner = plannerIssue(task);
     if (!planner.ok) return toolError(planner.error);
     const parsed = validatePlanDocument(
-      {
-        version: 1,
-        reason: args.reason,
-        diagnosis: args.diagnosis,
-        approach: args.approach,
-        risks: args.risks,
-        outOfScope: args.outOfScope,
-        alternatives: args.alternatives,
-        openQuestions: args.openQuestions,
-        conflicts: args.conflicts,
-        verification: args.verification,
-        evidence: args.evidence ?? [],
-        document: args.document,
-        atoms: args.atoms ?? [],
-        parts: args.parts ?? [],
-        interfaces: args.interfaces,
-        prototype: args.prototype,
-        validation: args.validation,
-        watch: args.watch,
-        watchHint: args.watchHint,
-        state: args.state,
-      },
+      { ...planDocumentFromArgs(args), interfaces: args.interfaces, prototype: args.prototype },
       { watchHintRequired: deps.watchHintRequired },
     );
     if (!parsed.ok) {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative } from 'node:path';
 import type { Store } from '../store/store.js';
 import type { Agent, Task } from '../types.js';
@@ -104,12 +104,12 @@ export class AgentChannels {
     }
   }
 
-  private ingestPlan(agent: Agent, relPath: string): void {
+  private ingestPlan(agent: Agent, relPath: string): boolean {
     const task = this.store.tasks.getTask(agent.taskId);
     const number = planOriginIssue(task?.originRef ?? null);
     if (!task || number === null) {
       debugLog('fileEvents', `agent=${agent.id} wrote ${PLAN_FILE} but is not a planning agent — ignored`);
-      return;
+      return false;
     }
     let raw: string;
     try {
@@ -119,7 +119,7 @@ export class AgentChannels {
         source: 'agent',
         message: `Agent ${agent.id} flagged ${PLAN_FILE} for issue #${number} but it could not be read: ${(err as Error).message}`,
       });
-      return;
+      return false;
     }
     const parsed = parsePlanDocument(raw, { watchHintRequired: this.opts.watchHintRequired });
     if (!parsed.ok) {
@@ -127,7 +127,7 @@ export class AgentChannels {
         source: 'agent',
         message: `Agent ${agent.id} wrote an invalid ${PLAN_FILE} for issue #${number}: ${parsed.error}`,
       });
-      return;
+      return false;
     }
     const doc = parsed.document;
     const origin = issueOrigin(number);
@@ -158,21 +158,25 @@ export class AgentChannels {
         });
       },
     );
+    return true;
   }
 
-  settlePlanner(agentId: string, status: 'done' | 'failed'): void {
+  settlePlanner(agentId: string, taskId: string, status: 'done' | 'failed'): void {
+    const number = planOriginIssue(this.store.tasks.getTask(taskId)?.originRef ?? null);
+    if (number === null) return;
     const agent = this.store.agents.getAgent(agentId);
     if (!agent) return;
-    const number = planOriginIssue(this.store.tasks.getTask(agent.taskId)?.originRef ?? null);
-    if (number === null) return;
-    if (this.planWrittenSince(number, agent.startedAt)) return;
+    const plan = this.store.plans.getPlanByOrigin(issueOrigin(number));
+    if (plan && plan.updatedAt >= agent.startedAt) return;
     if (writtenSince(join(agent.cwd, PLAN_FILE), agent.startedAt)) {
       debugLog('fileEvents', `agent=${agent.id} left ${PLAN_FILE} no hook reported — reading it`);
-      this.ingestPlan(agent, PLAN_FILE);
-      if (this.planWrittenSince(number, agent.startedAt)) return;
+      if (this.ingestPlan(agent, PLAN_FILE)) return;
     }
     if (status !== 'done') return;
-    const calls = this.store.mcpCalls.listMcpCallsSince(agent.startedAt).filter((c) => c.agentId === agent.id);
+    const calls = this.store.mcpCalls.listAgentToolOutcomes(agent.id, agent.startedAt, [
+      'plan_submit',
+      'plan_not_needed',
+    ]);
     if (calls.some((c) => c.ok && c.tool === 'plan_not_needed')) return;
     const rejected = calls.filter((c) => !c.ok && c.tool === 'plan_submit').at(-1);
     this.opts.errors?.record({
@@ -181,11 +185,6 @@ export class AgentChannels {
         `Planner ${agent.id} for issue #${number} ended done without a plan` +
         (rejected ? `; its last plan_submit was rejected: ${rejected.error ?? '(no reason recorded)'}` : ''),
     });
-  }
-
-  private planWrittenSince(number: number, since: string): boolean {
-    const plan = this.store.plans.getPlanByOrigin(issueOrigin(number));
-    return plan !== null && plan.updatedAt >= since;
   }
 
   disposeFileEvents(agentId: string): void {
@@ -222,8 +221,8 @@ function toWorktreeRelative(cwd: string, p: string): string {
 }
 
 function writtenSince(path: string, since: string): boolean {
-  if (!existsSync(path)) return false;
-  return statSync(path).mtimeMs >= Date.parse(since) - MTIME_SLACK_MS;
+  const mtimeMs = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  return mtimeMs !== undefined && mtimeMs >= Date.parse(since) - MTIME_SLACK_MS;
 }
 
 // The kernel stamps mtime from a coarse clock, a few ms behind the one that stamped startedAt.

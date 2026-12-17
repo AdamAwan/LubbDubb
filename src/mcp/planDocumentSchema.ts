@@ -361,6 +361,16 @@ export const PLAN_DOCUMENT_SHAPE = {
     .optional(),
 };
 
+const LIST_FIELDS: ReadonlySet<string> = new Set(['evidence', 'atoms', 'parts']);
+
+export function planDocumentFromArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const doc: Record<string, unknown> = { version: 1 };
+  for (const key of Object.keys(PLAN_DOCUMENT_SHAPE)) {
+    doc[key] = args[key] ?? (LIST_FIELDS.has(key) ? [] : undefined);
+  }
+  return doc;
+}
+
 export const PROTOTYPE_SHAPE = {
   interfaces: z
     .array(
