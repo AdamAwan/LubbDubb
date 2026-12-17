@@ -119,7 +119,7 @@ export function askRecords(input: {
     }),
     ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
     ...input.proposals
-      .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send')
+      .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send' && p.decidedBy !== 'autonomy')
       .filter((p) => p.escalationId === null || !escalationIds.has(p.escalationId))
       .map((p) => record('proposal', `${p.kind} ${p.ref}`, fromProposal(p))),
   ];

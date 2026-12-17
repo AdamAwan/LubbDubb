@@ -27,6 +27,7 @@ import type { UpstreamIssues } from '../tickets/upstream.js';
 import { supervisorGoalView } from '../supervisor/goalView.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
+import { Autonomy } from '../autonomy/autonomy.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { LoginGate } from '../supervisor/loginGate.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
@@ -129,6 +130,7 @@ export function buildSupervisor(
     config,
     feed,
     events,
+    autonomy: new Autonomy({ store, errors, events, reads, now: () => deps.now() }),
 
     now: () => new Date(),
     menu: supervisorMenus(store),

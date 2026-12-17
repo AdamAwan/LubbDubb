@@ -95,6 +95,11 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a stat
   event.
 - A new `proof_plan_write` is a new version. Only the newest counts. It dismisses the card still open
   for an older version, which leaves that version `proposed`.
+- **Where the goal's kind has the proof plan let go** ([autonomy](autonomy.md#the-proof-plan)), no
+  card is raised: the version is set `accepted` at once with the switch's authority as its note, a
+  pass is recorded for the daily spot-check, and the tool's result says it was accepted and by what.
+  Sent back from the spot-check, it is set `sent_back` and recorded as a `proof_plan` send-back, as
+  the card's answer would have (`sendBackProofPlan`).
 - The supervisor is told to write the plan when the goal's work is planned, so the operator reads
   both together. Nothing enforces when.
 
@@ -336,7 +341,12 @@ detail's first line names it the same way. It is reported on every outcome, so t
 change is used whatever its verdict. A goal holds one open
 verdict task: a newer proposal declines the older one, and re-proposing a settled outcome reopens
 its row. The store's boot pass that declines v1's retired `outcome` rows matches their title only,
-so it leaves these alone. The operator signs it off or sends it back: **Sign off** and **Send back** on its card, which rides the close-out row ([cockpit](cockpit.md#a-verdict-is-signed-off-or-sent-back)); a send-back's note reaches the supervisor. Nothing is closed by a verdict:
+so it leaves these alone. The operator signs it off or sends it back: **Sign off** and **Send back** on its card, which rides the close-out row ([cockpit](cockpit.md#a-verdict-is-signed-off-or-sent-back)); a send-back's note reaches the supervisor.
+**Where the goal's kind has the verdict let go** and the outcome is `proven`, the task is settled
+`done` at once through `settleHumanTask` with the switch's authority as its note, and a pass is
+recorded for the daily spot-check; `not_proven` and `regressed` always ask, and `regressed` takes the
+kind's verdict switch back ([autonomy](autonomy.md#the-verdict)). The title's `<outcome>` is what
+earned reads a verdict's outcome from (`verdictOutcomeOf`). Nothing is closed by a verdict:
 the supervisor is not retired, and the close-out task and the ticket behave as in v1.
 
 ## The Watch tab

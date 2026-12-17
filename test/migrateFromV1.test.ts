@@ -24,6 +24,9 @@ import { buildSystem, type System } from './support/system.js';
 const SUPERVISOR_TABLES = [
   'agent_spans',
   'app_error_snoozes',
+  'autonomy_marks',
+  'autonomy_passes',
+  'autonomy_switches',
   'check_verdicts',
   'decision_links',
   'environment_deploys',

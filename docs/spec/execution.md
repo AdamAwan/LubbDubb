@@ -17,7 +17,7 @@ reason, so "why did (or didn't) this happen" is always answerable.
 ## Invariants
 
 - **A dispatch that throws after its task row is written settles that row `interrupted`.** A `queued` row is active, so left alone it holds its origin, its branch and whatever its job stands in for shut for good. → [§](#a-failed-dispatch-settles-its-task-row) · `test/dispatchFailure.test.ts`
-- **The harness authorizes no outbound act on its own judgement, and nothing automatic can reject.** The only authorities are a stack landing and `sendPrRepliesWithoutApproval`, both accept-only, and the proposal row is written either way as the audit trail. → [§](#2-the-two-standing-authorities) · `test/outboundAuthority.test.ts`
+- **The harness authorizes no outbound act on its own judgement, and nothing automatic can reject.** The only authorities are a stack landing, `sendPrRepliesWithoutApproval` and a kind's merge switch, all three accept-only and all the operator's, and the proposal row is written either way as the audit trail. → [§](#2-the-standing-authorities) · `test/outboundAuthority.test.ts`
 - **A rejection stands until a world event on its item arrives after `decidedAt`, and there is no timer arm.** One predicate serves the dispatcher and the executor, so the two cannot disagree about a hold. → [§](#a-rejection-expires-on-signal) · `test/proposals.test.ts`
 - **A rejection's note is appended to the next dispatch on the exact origin ref, never interpolated.** An override that never learned a new placeholder would silently drop the operator's words. → [§](#a-rejections-reason-reaches-the-next-agent) · `test/proposals.test.ts`
 
@@ -278,15 +278,22 @@ Rule `pr-merge-ready` suppresses itself off the same predicate, so on the defaul
 but it is repeated here because it must hold for _every_ path that reaches the executor, the LLM
 dispatcher's prose-composed `reply_on_pr` included. Two call sites, one predicate.
 
-### 2. The two standing authorities
+### 2. The standing authorities
 
 **The harness authorizes no outbound act on its own judgement.** Every authority here is the
-operator's; there are two of them, and they are two because they are different promises.
+operator's; there are three of them, and they are three because they are different promises.
+`standingAuthority` (`src/executor/standingAuthority.ts`) asks them in this order.
 
-| Authority                                        | Reaches                      | The operator said                                                            |
-| ------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------- |
-| **Stack landing** — `store.standingLandingForPr` | the merges of named rungs    | _these pull request numbers_, clicked once over the chain                    |
-| **`sendPrRepliesWithoutApproval`** — the config  | every reply the fleet drafts | _this class of act_, in advance — **and by default**, until they turn it off |
+| Authority                                        | Reaches                                              | The operator said                                                            |
+| ------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Stack landing** — `store.standingLandingForPr` | the merges of named rungs                            | _these pull request numbers_, clicked once over the chain                    |
+| **`sendPrRepliesWithoutApproval`** — the config  | every reply the fleet drafts                         | _this class of act_, in advance — **and by default**, until they turn it off |
+| **A kind's merge switch** — `Autonomy`           | the merges of that kind's goals a release gate holds | _this kind of work's merges_, in advance, where customers cannot see them    |
+
+A **merge switch** is the operator letting one kind of work's merges go
+([autonomy](autonomy.md#the-merge)). It is asked only after a landing, and it lets a merge through
+only where the project's `release-gate` script answers `gated` — a merge that reaches no customer
+until a person turns its flag on. Anything else asks, as it does without the switch.
 
 A **stack landing** is the operator's authorization over a chain, clicked once over the pull request
 numbers it covers ([pull-requests](pull-requests.md#landing-a-stack)). Its scope _is_ those numbers: it is asked only of a
@@ -303,31 +310,34 @@ control, signed as the harness.
 signed, recorded, held by a standing rejection, and carrying a proposal row that names the authority.
 
 `false` is the stricter setting — it buys a click on every reply. An operator who wants that sets one key, and every draft waits in
-the inbox again — the arm below, unchanged, and still the only thing a merge or a plan can take. A merge is not in it (the landing is the better-scoped answer, and it
-is per pull request), and neither is a plan: a plan is always put to a human, permanently, because
+the inbox again — the arm below, unchanged. A merge is not in it (the landing and the merge switch are the better-scoped
+answers), and neither is a plan: a plan is always put to a human, permanently, because
 the undo for a plan that started itself is a replan ([planning](planning.md#the-approval-gate)).
 
-Both are asked _after_ the hold, so a rejection the operator gave still governs — "you do not need to
+All three are asked _after_ the hold, so a rejection the operator gave still governs — "you do not need to
 ask me" is not "ignore what I said no to" — and _before_ the escalation, so an authorized act does not
 fill the inbox with the questions the authority exists to answer.
 
-**There is no confidence gate.** What authorizes a reply is a boolean an operator sets. There is no
+**There is no confidence gate.** What authorizes a reply or a merge is a switch an operator sets. There is no
 number, no score and no gate: the harness never forms an opinion about whether an act is good enough
-to send, it only reads back an authorization somebody gave it.
+to send, it only reads back an authorization somebody gave it. What a kind has _earned_ is shown
+beside its switch and never turns it ([autonomy](autonomy.md#earned)).
 
 **Nothing here can reject.** Only a human can, because a rejection is durable and a machine "no"
 would mean the question is never put to anyone. That holds for the config key as much as the landing:
-it is an accept-only authority. Unauthorized means "not mine to authorize", which is exactly what a
+they are accept-only authorities. Unauthorized means "not mine to authorize", which is exactly what a
 pending proposal already says.
 
-### 3. Either the standing authority or an ask
+### 3. Either a standing authority or an ask
 
 - **Covered by a standing authority** → `store.escalations.createProposal(…)`, then
-  `decideProposal(id, 'accepted', note, 'stack_landing' | 'auto_send')`, then
+  `decideProposal(id, 'accepted', note, 'stack_landing' | 'auto_send' | 'autonomy')`, then
   `runAuthorized(accepted, cycleId)`. No escalation: nothing is being asked of anyone. One appears only
   if the act then fails. The proposal row is written **either way** — it is the audit trail, and a send
   with no row is an outbound act with no record of what authorized it — and its `note` names _which_
-  authority: the landing and when it was clicked, or the config key by name. Six weeks later that note
+  authority: the landing and when it was clicked, the config key by name, or the switch, who let it
+  go and when, and what the release gate said holds it. A merge a switch let through also records a
+  pass for the daily spot-check ([autonomy](autonomy.md#the-spot-check)). Six weeks later that note
   is the only thing that can tell a reply the operator clicked from one their config sent.
 - **Everything else** → an escalation (`approve_change` for a merge, `review_reply` carrying the
   draft) plus a **pending** proposal hanging off it, audited `executed` — an escalation did happen.
@@ -401,11 +411,12 @@ reviewer, and the fleet came back to them.
 `authorityOf(proposal, pulseCycleId)` decides the whole decider → cycle id → wording chain at once,
 because the three are a chain and not three facts:
 
-| Decider         | Cycle id                                                                          | Reads as                               |
-| --------------- | --------------------------------------------------------------------------------- | -------------------------------------- |
-| `human`         | `human:<proposal id>` — a decision made outside the pulse, like `agent-lifecycle` | `authorized by you`                    |
-| `stack_landing` | the pulse's own cycle id                                                          | `authorized by you, landing the stack` |
-| `auto_send`     | the pulse's own cycle id, or the agent's call                                     | `authorized by auto-send`              |
+| Decider         | Cycle id                                                                          | Reads as                                  |
+| --------------- | --------------------------------------------------------------------------------- | ----------------------------------------- |
+| `human`         | `human:<proposal id>` — a decision made outside the pulse, like `agent-lifecycle` | `authorized by you`                       |
+| `stack_landing` | the pulse's own cycle id                                                          | `authorized by you, landing the stack`    |
+| `auto_send`     | the pulse's own cycle id, or the agent's call                                     | `authorized by auto-send`                 |
+| `autonomy`      | the pulse's own cycle id                                                          | `authorized by you, letting the merge go` |
 
 A standing landing accepts _inside_ a cycle, so its row stays grouped with the pulse that produced
 the action and **cannot** carry the `human:` prefix the cockpit badges "you · accepted" off — that

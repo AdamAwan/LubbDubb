@@ -23,7 +23,7 @@ and watch a product lives in that product's own repository.
 - **At most one agent works a given origin.** The origin de-dup gates every dispatch, so a concern still in flight is never staffed twice. → [§](#standing-invariants) · `test/ruleDispatcher.test.ts`
 - **At most one code agent works a given branch, enforced by an explicit branch gate where origin does not determine branch.** A manual job names a free-string branch, so the origin gate alone would let two agents share one checkout. → [§](#standing-invariants) · `test/jobQueue.test.ts`
 - **The concurrency cap and the pause flag are read by reference every cycle.** A snapshot taken at boot would ignore a runtime change until restart. → [§](#standing-invariants) · `test/runtimeControl.test.ts`
-- **Nothing side-effectful leaves the machine on the harness's own authority; the only standing authorities are a clicked stack landing and `sendPrRepliesWithoutApproval`.** Every other outbound act is a proposal put to the operator. → [§](#standing-invariants) · `test/outboundAuthority.test.ts`
+- **Nothing side-effectful leaves the machine on the harness's own authority; the only standing authorities are a clicked stack landing, `sendPrRepliesWithoutApproval` and a kind's merge switch the operator let go.** Every other outbound act is a proposal put to the operator. → [§](#standing-invariants) · `test/outboundAuthority.test.ts`
 - **The dispatcher's output is validated against `ActionSchema` at the boundary, and anything that does not match is rejected and audited, never executed.** → [§](#standing-invariants) · _no test_
 - **At boot, orphaned agents are parked for an operator's verdict and every pulse is held until each is decided.** Nothing new is queued in front of work that was already in flight, and nothing is resumed or discarded on the harness's own say-so, except the agents a self-update interrupted, which come back by themselves. → [§](#boot-sequence) · `test/crashRecovery.test.ts`
 
@@ -183,11 +183,12 @@ owns it.
    effect on the next cycle without a restart.
 7. **Nothing side-effectful leaves the machine on the harness's own authority.** Every outbound act
    is written as a proposal, and unless the operator authorized it in advance it is put to them. There
-   are two standing authorities, both theirs: a **stack landing** they clicked over the pull request
-   numbers it covers, and **`sendPrRepliesWithoutApproval`**, a config key (on by default, so a review
-   reply is the one act that goes out unasked). Neither can reject, and neither is a judgement the
-   harness makes.
-   → [execution](execution.md#2-the-two-standing-authorities)
+   are three standing authorities, all theirs: a **stack landing** they clicked over the pull request
+   numbers it covers, **`sendPrRepliesWithoutApproval`**, a config key (on by default, so a review
+   reply goes out unasked), and a **kind's merge switch** they let go, which merges only what the
+   project's release gate holds from customers ([autonomy](autonomy.md)). None can reject, and none is
+   a judgement the harness makes.
+   → [execution](execution.md#2-the-standing-authorities)
 8. **Every caught failure is recorded through `ErrorLog.record`.** It is persisted, mirrored to
    stderr, and streamed to the cockpit.
 9. **Every decision is auditable.** Executed, deferred, rejected and skipped alike, each with a

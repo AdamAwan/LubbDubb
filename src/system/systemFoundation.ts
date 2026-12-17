@@ -1,3 +1,4 @@
+import type { Autonomy } from '../autonomy/autonomy.js';
 import type { ProjectSkills } from '../skills/projectSkills.js';
 import type { Prepare } from '../localQueue/prepare.js';
 import type { LocalQueueDesk } from '../localQueue/desk.js';
@@ -190,6 +191,7 @@ export interface Late {
   localValidationTickets: LocalValidationTicketDesk;
   prAssign: PrAssignDesk;
   postMerge: PostMerge;
+  autonomy: Autonomy;
   askSnapshot(): AskSnapshot;
   prInputs(): PrReadInputs;
 }
@@ -215,6 +217,7 @@ export function lateBinding(): LateBinding {
 export function lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads }: LatePhases): Late {
   return {
     postMerge: wirePostMerge(system.supervisor.deps, system.errors),
+    autonomy: system.supervisor.deps.autonomy,
     agents: fleet.agents,
     escalations: fleet.escalations,
     permissions: fleet.permissions,
