@@ -9,6 +9,7 @@ export type * from './types/goals.js';
 export type * from './types/priorities.js';
 export type * from './types/standup.js';
 export type * from './types/signals.js';
+export type * from './types/autonomy.js';
 export type * from './types/outcomes.js';
 export type * from './types/agents.js';
 export type * from './types/remedies.js';
