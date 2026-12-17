@@ -131,7 +131,8 @@ drops any other kind for a feature, so a worker on Feature-level work, which pas
 
 `SupervisorDesk` wakes it as any supervisor. Its message (`renderFeatureWakeMessage`,
 `src/supervisor/feature/featureWake.ts`) is: the feature (title, state, the start of its
-description), its live goals, the events, the questions put to it, its own open cards, its timers and
+description), its live goals, each with its plan's status and, once released, who released it and when
+(`goalPlanState`, [planning](planning.md#a-release-is-news)), the events, the questions put to it, its own open cards, its timers and
 its notes, then, where its feature is in a live module, **Your module** ([context from above](#context-from-above)),
 then a closing line on how to choose. There is no menu. Its prompt is the `PromptId`
 `feature-supervisor` (`src/dispatcher/supervisorPrompts.ts`, sample in

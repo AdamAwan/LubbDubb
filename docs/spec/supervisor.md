@@ -191,7 +191,7 @@ unacknowledged event is released, since no wake survives a restart.
 
 The wake message (`src/supervisor/wakeMessage.ts`) is rendered from, in order: the goal itself
 (`src/supervisor/goalBrief.ts` — the ticket's title, state and the start of its description, the
-plan and its parts, the pull requests with their CI, the workers on it, what is waiting on the
+plan and its parts, with who released it and when once it is released ([planning](planning.md#a-release-is-news)), the pull requests with their CI, the workers on it, what is waiting on the
 operator — every open ask on the goal that is not the supervisor's own card, such as a plan's approval
 or a worker's question — the proof plan, the readings and the watch, and each open pull request's preview decision, [previews](previews.md#when-it-is-asked)), the events (kind, summary, and only the part of the payload the summary does not
 already say), the goal's current menu ([moves](moves.md#the-menu)) by key and summary with held moves
