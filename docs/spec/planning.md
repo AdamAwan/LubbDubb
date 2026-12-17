@@ -29,6 +29,7 @@ schema that does not exist yet.
 
 - **Nothing is implemented without a plan: a planner that spends its attempt cap with no plan escalates once, never fails open.** Worked whole with no plan, every later gate — assessment, shortfall routing, validation, close-out — has nothing to read. → [§](#a-planner-that-writes-no-plan-escalates) · `test/issuePlan.test.ts`
 - **Every plan, whatever its part count, is ingested as `awaiting_approval` and schedules nothing until an operator accepts it.** The gate is the plan's status, and there is no config or route that bypasses it. → [§](#the-approval-gate) · `test/planApproval.test.ts`
+- **A released plan reaches its goal's supervisor as news, through `onPlanReleased`.** A supervisor that keeps a gate in its notes and never hears the release reads the parts rule `plan-part` starts as unreleased work, and asks the operator to stop what they released on purpose. → [§](#a-release-is-news) · `test/planReleaseNews.test.ts`
 - **The schema refuses an atom carried by no part or by two, and an atom grouping that induces a cycle between parts.** An induced cycle is a part held `pending` for ever with nothing red, so the refusal must be loud. → [§](#what-the-schema-refuses) · `test/planAtoms.test.ts`
 - **Atoms are a reading only, and a plan with no atoms behaves as a plan of parts alone.** Nothing is dispatched for, branched from or blocked on an atom; rows with no atoms, human PRs and mid-upgrade replans all pass the same code. → [§](#an-atomless-plan-is-todays-plan-on-every-arm) · `test/planAtoms.test.ts`
 - **An accept is refused while any caveat on the list stored with the proposal is unticked, and only the accept is gated.** The list is never re-derived at accept time, or the operator is refused for a sentence nobody showed them. → [§](#what-the-plan-raises-is-acknowledged-not-merely-rendered) · `test/planApproval.test.ts`
@@ -890,6 +891,29 @@ either.
 released status with the gate closed. Rule `plan-part`'s question — "is this plan released" — is
 therefore the status check it already had, and a superseded plan structurally cannot release a new
 one, because a replan resets the row.
+
+### A release is news
+
+The gate is the plan's status, but a supervisor may also write one into its notes — "only the bottom
+part is released" — and a note is not a status: nothing rewrites it when the operator releases the
+rest from the cockpit. Left alone the two drift, and the supervisor reads the workers rule `plan-part`
+starts as unreleased, asks the operator to stop them, and asks again: a card that, answered on its
+word, throws away work the operator wanted.
+
+So `releasePlan` tells its listeners (`onPlanReleased`), and `wireOperatorAnswers` turns each release
+into an `operator_answered` event of kind `plan_released` on the goal: who released it, when, the parts
+now schedulable, and in its `text` that those workers are released work and any gate the notes hold on
+them is lifted. Carrying `text`, it is something the operator said — the wake asks the supervisor to
+write it into its notes ([supervisor](supervisor.md#keeping-what-the-operator-said)), and it travels up
+to the goal's live feature as a `goal_decision` ([feature-supervisor](feature-supervisor.md#decisions-travel-up)),
+so goals waiting on this one hear it too.
+
+The record answers "who released this?" without the news, and keeps answering it after the news is
+read. The goal brief's plan line, in every goal wake, adds `released by <who> at <when>`, read off the
+accepted `plan` proposal for that plan, and says a gate the notes still hold on it is stale. A feature
+wake carries the same for each of its goals (`goalPlanState`) beside the goal's title, with one line
+saying a released plan's workers are never to be stopped. Only an `active` or `complete` plan reads as
+released: one sent back to a planner after its release is gated again, and says so.
 
 ### The status is the plan's life, and only that
 

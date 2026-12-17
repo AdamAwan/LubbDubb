@@ -241,6 +241,11 @@ of these into an `operator_answered` event for the goal. Like every source it on
   payload carries the escalation's type, the response and, where that origin is one of the goal's
   parts, its slug as `part`. Without it a supervisor that picked a
   plan's approval would not hear that the plan was approved until the menu changed.
+- **A plan released** — `releasePlan` settling an accepted `plan` proposal, heard through
+  `onPlanReleased` — is `plan released by <who>: <parts>`, of kind `plan_released`, keyed
+  `plan_released:<plan id>:<released at>`. The answered ask above says only "Accepted."; this says the
+  plan is released, and its `text` tells the supervisor to lift any gate its notes keep on those parts
+  ([planning](planning.md#a-release-is-news)).
 - **A verdict** — an operator task of kind `outcome` settled through `settleHumanTask`
   (`src/humanTaskSettle.ts`, heard through `onHumanTaskSettled`) — is `verdict signed off: <note>` or
   `verdict declined: <note>`, keyed `human_task:<id>`.

@@ -1,5 +1,5 @@
 import type { Store } from '../store/store.js';
-import type { Plan, PlanPart } from '../types.js';
+import type { Plan, PlanPart, Proposal } from '../types.js';
 import { liveParts, partsToRetire } from './parts.js';
 import { REFUSED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
 import { followupPartInput, followupSlot } from '../delivery/shortfall.js';
@@ -45,7 +45,27 @@ interface PlanSettlement {
   detail: string;
 }
 
-export function releasePlan(store: Store, planId: string, originRef: string): PlanSettlement {
+export interface PlanRelease {
+  plan: Plan;
+  parts: string[];
+  by: Proposal['decidedBy'];
+}
+
+type ReleaseListener = (release: PlanRelease) => void;
+
+const releaseListeners = new WeakMap<object, ReleaseListener[]>();
+
+/** Hears every plan `releasePlan` releases on this store. → docs/spec/planning.md#a-release-is-news */
+export function onPlanReleased(store: Store, listener: ReleaseListener): void {
+  releaseListeners.set(store, [...(releaseListeners.get(store) ?? []), listener]);
+}
+
+export function releasePlan(
+  store: Store,
+  planId: string,
+  originRef: string,
+  by: Proposal['decidedBy'] = null,
+): PlanSettlement {
   const plan = store.plans.getPlan(planId);
   if (!plan) return { ok: false, detail: `plan ${planId} for ${originRef} no longer exists` };
   if (plan.status !== 'awaiting_approval')
@@ -53,7 +73,9 @@ export function releasePlan(store: Store, planId: string, originRef: string): Pl
   const parts = liveParts(store.plans.listPlanParts(planId));
   if (parts.length === 0)
     return { ok: false, detail: `plan ${planId} for ${originRef} has no live parts — nothing to release` };
-  store.plans.setPlanStatus(planId, 'active');
+  const released = store.plans.setPlanStatus(planId, 'active') ?? plan;
+  const release = { plan: released, parts: parts.map((p) => p.slug), by };
+  for (const listener of releaseListeners.get(store) ?? []) listener(release);
   return {
     ok: true,
     detail: `released the ${parts.length}-part plan for ${originRef}; its parts are now schedulable`,

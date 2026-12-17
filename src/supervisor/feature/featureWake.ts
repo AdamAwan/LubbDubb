@@ -9,7 +9,12 @@ const BODY_MAX = 1500;
 interface FeatureWakeInput {
   feature: number;
   issue: Issue | null;
-  goals: readonly { goal: number; title: string | null; state: string | null }[];
+  goals: readonly {
+    goal: number;
+    title: string | null;
+    state: string | null;
+    plan?: { text: string; released: boolean } | null;
+  }[];
   questions: readonly FeatureQuestion[];
   events: readonly SupervisorEvent[];
   cards: readonly { id: string; prompt: string }[];
@@ -146,7 +151,10 @@ function questionLines(questions: readonly FeatureQuestion[]): string[] {
 }
 
 export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
-  const goals = input.goals.map((g) => `- #${g.goal} ${g.title ?? '(title unknown)'}${g.state ? ` (${g.state})` : ''}`);
+  const goals = input.goals.map(
+    (g) =>
+      `- #${g.goal} ${g.title ?? '(title unknown)'}${g.state ? ` (${g.state})` : ''}${g.plan ? ` — ${g.plan.text}` : ''}`,
+  );
   const cards = input.cards.map(
     (c) => `- Card ${c.id} to the operator, unanswered: ${line(c.prompt.split('\n')[0] ?? '')}`,
   );
@@ -162,6 +170,13 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...(goals.length > 0 ? goals : ['- None live.']),
     '',
+    ...(input.goals.some((g) => g.plan?.released)
+      ? [
+          'A released plan is the operator’s word: the workers on its parts are released work. Never ask to stop ' +
+            'them, and drop any gate your notes still hold on that goal.',
+          '',
+        ]
+      : []),
     `## What happened (${input.events.length})`,
     '',
     ...eventLines(input.events),

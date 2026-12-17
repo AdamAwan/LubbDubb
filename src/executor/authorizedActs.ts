@@ -35,7 +35,7 @@ export function settleAuthorized(
     detail,
   });
   if (act.kind === 'plan') {
-    const settled = releasePlan(store, act.planId, act.originRef);
+    const settled = releasePlan(store, act.planId, act.originRef, proposal.decidedBy);
     return settled.ok
       ? verdict('executed', `Approved the plan: ${settled.detail} — authorized by ${by} (${proposal.id}).`)
       : verdict('skipped', `Nothing to release for ${act.originRef}: ${settled.detail} (${proposal.id}).`);

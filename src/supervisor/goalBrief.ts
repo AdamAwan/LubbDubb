@@ -2,9 +2,10 @@ import { supervisorMark } from '../escalation/context.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import { liveParts } from '../plans/partGroup.js';
 import { prState } from '../pr/prHealth.js';
+import { deciderLabel, planProposalRef, readProposedAct } from '../proposals/proposals.js';
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
-import type { Escalation, PullRequest } from '../types.js';
+import type { Escalation, Plan, PullRequest } from '../types.js';
 import { roundCovered } from '../dispatcher/reviewRounds.js';
 import { supervisorMenus } from './menus.js';
 import { prGoals } from './sources.js';
@@ -20,7 +21,11 @@ export interface GoalBrief {
   state: string | null;
   labels: string[];
   body: string;
-  plan: { status: string; parts: { slug: string; title: string; status: string }[] } | null;
+  plan: {
+    status: string;
+    parts: { slug: string; title: string; status: string }[];
+    released: { by: string; at: string } | null;
+  } | null;
   pullRequests: { number: number; state: string; ci: string; title: string }[];
   workers: { title: string; status: string }[];
   shelved?: { title: string; status: string; question: string }[];
@@ -74,7 +79,36 @@ function planBrief(store: Store, goal: number): GoalBrief['plan'] {
   const plan = store.plans.getPlanByOrigin(issueOriginRef('root', goal));
   if (plan === null) return null;
   const parts = liveParts(store.plans.listPlanParts(plan.id));
-  return { status: plan.status, parts: parts.map((p) => ({ slug: p.slug, title: p.title, status: p.status })) };
+  return {
+    status: plan.status,
+    parts: parts.map((p) => ({ slug: p.slug, title: p.title, status: p.status })),
+    released: releaseOf(store, plan),
+  };
+}
+
+function releaseOf(store: Store, plan: Plan): { by: string; at: string } | null {
+  if (plan.status !== 'active' && plan.status !== 'complete') return null;
+  const accepted = store.escalations.acceptedPlanProposals(planProposalRef(plan.originRef)).find((p) => {
+    const read = readProposedAct(p);
+    return read.ok && read.act.kind === 'plan' && read.act.planId === plan.id;
+  });
+  return accepted?.decidedAt ? { by: deciderLabel(accepted.decidedBy), at: accepted.decidedAt } : null;
+}
+
+/** A goal's plan as a feature supervisor reads it beside the goal: its status, and who released it. */
+export function goalPlanState(store: Store, goal: number): { text: string; released: boolean } | null {
+  const plan = planBrief(store, goal);
+  if (plan === null) return null;
+  if (plan.released === null) return { text: `plan ${plan.status}`, released: false };
+  return { text: `plan ${plan.status}, released by ${plan.released.by} at ${plan.released.at}`, released: true };
+}
+
+function planLine(plan: NonNullable<GoalBrief['plan']>): string {
+  const parts = plan.parts.map((p) => `${p.slug} (${p.status})`).join(', ') || 'none';
+  const released = plan.released
+    ? ` — released by ${plan.released.by} at ${plan.released.at}, so every part is released work; a gate your notes still hold on it is stale`
+    : '';
+  return `- Plan: ${plan.status}; parts: ${parts}${released}`;
 }
 
 function postMergeBrief(store: Store, goal: number): Pick<GoalBrief, 'proofPlan' | 'evidence' | 'watch'> {
@@ -152,11 +186,7 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
       : `- #${goal} "${brief.title}" — ${brief.state ?? 'unknown'}${brief.labels.length > 0 ? `, labels: ${brief.labels.join(', ')}` : ''}`,
   ];
   if (brief.title !== null) lines.push(`- Ticket: ${excerpt(brief.body)}`);
-  lines.push(
-    brief.plan === null
-      ? '- Plan: none yet.'
-      : `- Plan: ${brief.plan.status}; parts: ${brief.plan.parts.map((p) => `${p.slug} (${p.status})`).join(', ') || 'none'}`,
-  );
+  lines.push(brief.plan === null ? '- Plan: none yet.' : planLine(brief.plan));
   lines.push(
     brief.pullRequests.length === 0
       ? '- Pull requests: none.'
