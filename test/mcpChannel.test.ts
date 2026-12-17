@@ -597,6 +597,39 @@ test('plan_submit accepts and persists the widened document', async () => {
   system.store.close();
 });
 
+test('plan_submit carries the atoms and the parts that name them', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:1455:plan');
+
+  const schema = advertisedSchema(system, agent, 'plan_submit');
+  assert.ok(schema.properties.atoms, 'the tool offers the atoms the file path accepts');
+
+  const res = await callTool(system, agent, 'plan_submit', {
+    reason: 'the catalog must exist before anything moves into it',
+    atoms: [
+      {
+        slug: 'catalog-module',
+        title: 'Add the catalog',
+        intent: 'one place to look a schema up',
+        touches: ['src/catalog.ts'],
+      },
+      { slug: 'move-schemas', title: 'Move the schemas', intent: 'behaviour-free', dependsOn: ['catalog-module'] },
+    ],
+    parts: [
+      { slug: 'catalog', title: 'The catalog', scope: 'src/catalog.ts', atoms: ['catalog-module', 'move-schemas'] },
+    ],
+  });
+  assert.equal(res.isError, false, res.text);
+
+  const plan = system.store.plans.getPlanByOrigin('issue:1455')!;
+  assert.deepEqual(
+    system.store.plans.listPlanAtoms(plan.id).map((a) => a.slug),
+    ['catalog-module', 'move-schemas'],
+  );
+  assert.deepEqual(system.store.plans.listPlanParts(plan.id)[0]!.atoms, ['catalog-module', 'move-schemas']);
+  system.store.close();
+});
+
 test('plan_submit carries the validation block, on the verdict as well as the parts', async () => {
   const system = build();
   const agent = spawnAgent(system, 'issue:284:plan');

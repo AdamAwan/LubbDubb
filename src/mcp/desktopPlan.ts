@@ -95,6 +95,7 @@ function submittedPlanDocument(args: Record<string, unknown>): Record<string, un
     verification: args.verification,
     evidence: args.evidence ?? [],
     document: args.document,
+    atoms: args.atoms ?? [],
     parts: args.parts ?? [],
     validation: args.validation,
     watch: args.watch,

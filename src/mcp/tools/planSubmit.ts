@@ -47,6 +47,7 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
         verification: args.verification,
         evidence: args.evidence ?? [],
         document: args.document,
+        atoms: args.atoms ?? [],
         parts: args.parts ?? [],
         interfaces: args.interfaces,
         prototype: args.prototype,

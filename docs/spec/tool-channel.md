@@ -137,6 +137,12 @@ tells a planner to submit one landed with no checks, and an absent block is a le
 `validation` is passed through **undefined-preserving** for that reason: an empty block is a planner
 withdrawing every check, which is not what silence means. → [validation](validation.md#the-document-block)
 
+`atoms` was the same gap a second time. The top-level list and each part's `atoms` were missing
+from `PLAN_DOCUMENT_SHAPE` and from all three handlers that share it (`plan_submit`, `plan_correct`
+and the desktop plan tool). The schema defaulted `atoms` to `[]`, so every part that named an atom
+was refused as carrying an unknown one, and the planner had no way to send the atoms. Both are now
+on the shared shape and passed through by every handler. → [planning](planning.md#atoms--the-pieces-a-part-is-made-of)
+
 ### `plan_not_needed`
 
 Arguments `{summary, detail}`. The planner's **other** verdict: what this issue asks for is already
