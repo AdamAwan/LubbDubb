@@ -120,12 +120,13 @@ pages are reached from the landing's tiles and table and the shared tab bar. `in
 on the page. The pool view is unchanged by the questions: it draws the pool's reading whatever
 `?q=` says.
 
-The page logs one usage subject, `insights`: `view` on arrival; `open` on a question's tile, a tab of
+The page logs two usage subjects. `insights`: `view` on arrival; `open` on a question's tile, a tab of
 the shared bar, or a kind of work; `expand` on opening the records' fold (closing it is not a reading,
 so it logs nothing); `accept` on a finding's action, `reject` on its _Dismiss_; `send` on a CSV
-download; `create` on **Run the fleet's look now**; `filter` on the fleet/pool toggle; `edit` on **Let
-it go** or **Ask me again**; `waive` on **Mark checked**; `undo` on a spot-check row's **Send back**.
-There is no `pool` subject (`src/usage/events.ts`).
+download; `create` on **Run the fleet's look now**; `filter` on the fleet/pool toggle. `autonomy` — the
+sign-off switches, a thing of their own wherever they are drawn ([autonomy](autonomy.md)): `edit` on
+**Let it go** or **Ask me again**; `accept` on **Mark checked**; `reject` on a spot-check row's **Send
+back**. There is no `pool` subject (`src/usage/events.ts`).
 
 ### The four questions
 

@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import type { InsightsQuestion } from '../cockpit/place.js';
+import { INSIGHTS_QUESTIONS, type InsightsQuestion } from '../cockpit/place.js';
 import type { InsightsPagePayload } from '../types.js';
 import { AdviceSection } from './insightsAdvice.js';
 import { AsksSection } from './insightsAsks.js';
@@ -13,14 +13,7 @@ import { LayersSection } from './insightsLayers.js';
 import { OwnersSection } from './insightsOwners.js';
 import { FaultsSection, UsageSection } from './insightsPool.js';
 import { PrototypeSection } from './insightsPrototype.js';
-import {
-  KIND_TITLES,
-  QUESTION_ORDER,
-  QUESTION_TITLES,
-  QUESTION_VITALS,
-  QUESTION_WHY,
-  type InsightsNav,
-} from './insightsQuestion.js';
+import { KIND_TITLES, QUESTION_TITLES, QUESTION_VITALS, QUESTION_WHY, type InsightsNav } from './insightsQuestion.js';
 import { ReviewSplitSection } from './insightsReview.js';
 import { RightWorkSection } from './insightsRightWork.js';
 import { SupervisorsSection } from './insightsSupervisors.js';
@@ -41,7 +34,7 @@ export function InsightsTabs({ current, nav }: { current: InsightsQuestion | nul
       <BareButton usage="insights.open" className="cn-ins-tab" onClick={() => nav.openQuestion(null)}>
         ← Insights
       </BareButton>
-      {QUESTION_ORDER.map((q) => (
+      {INSIGHTS_QUESTIONS.map((q) => (
         <BareButton
           key={q}
           usage="insights.open"

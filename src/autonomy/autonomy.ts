@@ -98,6 +98,7 @@ export class Autonomy {
   /** A merge the kind's switch lets through: let go, and held from customers by the release gate. Null asks. */
   async mergeLetGo(pr: number): Promise<{ kind: GoalKind; goal: number; note: string } | null> {
     const { store } = this.deps;
+    if (KINDS.every((kind) => this.current(kind, 'merge')?.state !== 'let_go')) return null;
     const goal = prGoals(store, store.world.getWorldBaseline() ?? { issues: [] })(pr);
     const letGo = goal === null ? null : this.letGo(goal, 'merge');
     if (goal === null || letGo === null) return null;
@@ -180,8 +181,8 @@ export class Autonomy {
     const { store } = this.deps;
     const pass = store.autonomy.getPass(id);
     if (pass === null) return { ok: false, code: 404, error: `no pass ${id}` };
-    if (pass.sentBackAt !== null) return { ok: false, code: 409, error: `pass ${id} was sent back already` };
-    store.autonomy.markSentBack(id);
+    if (store.autonomy.markSentBack(id) === null)
+      return { ok: false, code: 409, error: `pass ${id} was sent back already` };
     this.takeBack(pass.kind, pass.signOff, `sent back from the spot-check: ${note}`);
     this.sendWorkBack(pass, note);
     return { ok: true };
@@ -202,7 +203,7 @@ export class Autonomy {
   }
 
   private current(kind: GoalKind, signOff: SignOff): SwitchChange | null {
-    return this.deps.store.autonomy.currentSwitches().find((c) => c.kind === kind && c.signOff === signOff) ?? null;
+    return this.deps.store.autonomy.currentSwitch(kind, signOff);
   }
 
   private turn(
@@ -257,12 +258,15 @@ export class Autonomy {
       }),
     );
     if (loose.length === 0) return;
-    const merged = this.firstMerges(loose.reduce((a, b) => (a < b.since ? a : b.since), loose[0]!.since));
-    const sendBacks = store.sendBacks.list();
+    const earliest = loose.reduce((a, b) => (a < b.since ? a : b.since), loose[0]!.since);
+    const sendBacks = store.sendBacks.listSince(earliest);
+    if (sendBacks.length === 0) return;
+    const merged = this.firstMerges(earliest);
+    const kindOf = this.kindsOf();
     for (const { kind, signOff, since } of loose) {
       const hit = sendBacks.find((s) => {
         const at = merged.get(s.goal);
-        return s.at >= since && at !== undefined && s.at >= at && this.kindOf(s.goal) === kind;
+        return s.at >= since && at !== undefined && s.at >= at && kindOf(s.goal) === kind;
       });
       if (hit !== undefined)
         this.takeBack(
@@ -319,14 +323,28 @@ export class Autonomy {
     this.deps.store.autonomy.mark('spot_checked', task.resolvedAt ?? undefined);
   }
 
-  /** Every typed goal's newest proof plan and the versions sent back since `from`: what earned reads of them. */
-  private proofPlansSince(from: string): ProofPlan[] {
-    const { store } = this.deps;
-    return store.verdicts.listAppraisals().flatMap((appraisal) => {
+  /** Each goal's kind as its appraisal says, read once; a goal with none has no kind. */
+  private kindsOf(): (goal: number) => GoalKind | null {
+    const kinds = this.typedGoals();
+    return (goal) => kinds.get(goal) ?? null;
+  }
+
+  private typedGoals(): Map<number, GoalKind> {
+    const kinds = new Map<number, GoalKind>();
+    for (const appraisal of this.deps.store.verdicts.listAppraisals()) {
       const goal = issueOriginNumber('root', appraisal.originRef);
-      const newest = appraisal.kind === null || goal === null ? null : store.supervisor.newestProofPlan(goal);
-      if (goal === null || newest === null) return [];
-      const sentBack = store.supervisor.sentBackProofPlans(goal, from).filter((p) => p.version !== newest.version);
+      if (goal !== null && appraisal.kind !== null) kinds.set(goal, appraisal.kind);
+    }
+    return kinds;
+  }
+
+  /** Each typed goal's newest proof plan and the versions sent back since `from`: what earned reads of them. */
+  private proofPlansSince(goals: Iterable<number>, from: string): ProofPlan[] {
+    const { supervisor } = this.deps.store;
+    return [...goals].flatMap((goal) => {
+      const newest = supervisor.newestProofPlan(goal);
+      if (newest === null) return [];
+      const sentBack = supervisor.sentBackProofPlans(goal, from).filter((p) => p.version !== newest.version);
       return [newest, ...sentBack].filter((p) => p.createdAt >= from);
     });
   }
@@ -335,17 +353,14 @@ export class Autonomy {
     const { store } = this.deps;
     const now = this.deps.now().getTime();
     const from = new Date(now - EARNED_WINDOW_MS).toISOString();
-    const kinds = new Map<number, GoalKind | null>();
-    const kindOf = (goal: number): GoalKind | null => {
-      if (!kinds.has(goal)) kinds.set(goal, this.kindOf(goal));
-      return kinds.get(goal) ?? null;
-    };
-    const proofPlans = this.proofPlansSince(from);
+    const kinds = this.typedGoals();
+    const kindOf = (goal: number): GoalKind | null => kinds.get(goal) ?? null;
+    const proofPlans = this.proofPlansSince(kinds.keys(), from);
     const merges = [...this.firstMerges(from)].map(([goal, at]) => ({ goal, at }));
-    const sendBacks = store.sendBacks.list().filter((s) => s.at >= from);
-    const outcomes = store.humanTasks.listHumanTasksOfKind('outcome').flatMap((t) => {
+    const sendBacks = store.sendBacks.listSince(from);
+    const outcomes = store.humanTasks.listHumanTasksOfKindSince('outcome', from).flatMap((t) => {
       const goal = issueSubtreeNumber(t.originRef);
-      if (goal === null || (t.resolvedAt ?? t.createdAt) < from) return [];
+      if (goal === null) return [];
       const { id, status, createdAt, resolvedAt } = t;
       return [{ id, goal, status, outcome: verdictOutcomeOf(t.title), createdAt, resolvedAt }];
     });

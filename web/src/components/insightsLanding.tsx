@@ -1,13 +1,13 @@
 import type { JSX } from 'react';
 import { plural } from '../view/plural.js';
-import type { InsightsQuestion } from '../cockpit/place.js';
+import { INSIGHTS_QUESTIONS, type InsightsQuestion } from '../cockpit/place.js';
 import type { AutonomyPayload, InsightsPagePayload } from '../types.js';
 import { BareButton } from './button.js';
 import { FindingView, type FindingActHandler } from './insightsFindings.js';
 import { FineSection } from './insightsFine.js';
 import { HowToRead, InsightsGroup } from './insightsGroup.js';
 import { KindsTable } from './insightsKinds.js';
-import { QUESTION_ORDER, QUESTION_TITLES, questionWorse, type InsightsNav } from './insightsQuestion.js';
+import { QUESTION_TITLES, questionWorse, type InsightsNav } from './insightsQuestion.js';
 import { RecordsSection } from './insightsRecords.js';
 import { agentTime, money, share } from './insightsText.js';
 
@@ -143,7 +143,7 @@ export function InsightsLanding({
         why="Each answers one thing you would ask of the fleet, with its number this week. Worse marks a question whose numbers slipped against the week before; open one for what is behind it."
       >
         <div className="cn-ins-qs">
-          {QUESTION_ORDER.map((q) => (
+          {INSIGHTS_QUESTIONS.map((q) => (
             <QuestionTile key={q} question={q} page={page} nav={nav} />
           ))}
         </div>

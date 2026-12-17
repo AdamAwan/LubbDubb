@@ -179,12 +179,12 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     label: 'Opened a question on Insights',
     blurb: 'A question’s drill-down or a kind of work’s page',
   },
-  'insights.edit': {
+  'autonomy.edit': {
     label: 'Turned a sign-off switch',
     blurb: 'A kind of work’s sign-off was let go, or taken back to ask',
   },
-  'insights.waive': { label: 'Marked the spot-check read', blurb: 'What went through without a click was checked' },
-  'insights.undo': { label: 'Sent back a pass', blurb: 'A sign-off let through was sent back from the spot-check' },
+  'autonomy.accept': { label: 'Marked the spot-check read', blurb: 'What went through without a click was checked' },
+  'autonomy.reject': { label: 'Sent back a pass', blurb: 'A sign-off let through was sent back from the spot-check' },
   'config.expand': {
     label: 'Read into configuration',
     blurb: 'Advanced keys, a prompt, the file preview or the review was opened',

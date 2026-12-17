@@ -44,15 +44,12 @@ export class AutonomyStore {
     return switchFrom(row);
   }
 
-  /** The newest change of every switch ever turned. */
-  currentSwitches(): SwitchChange[] {
-    const rows = this.ctx
-      .prep(
-        `SELECT * FROM autonomy_switches s WHERE id = (
-           SELECT MAX(id) FROM autonomy_switches t WHERE t.kind = s.kind AND t.sign_off = s.sign_off)`,
-      )
-      .all() as SwitchRow[];
-    return rows.map(switchFrom);
+  /** The switch's newest change; null where it was never turned. */
+  currentSwitch(kind: GoalKind, signOff: SignOff): SwitchChange | null {
+    const row = this.ctx
+      .prep(`SELECT * FROM autonomy_switches WHERE kind = ? AND sign_off = ? ORDER BY id DESC LIMIT 1`)
+      .get(kind, signOff) as SwitchRow | undefined;
+    return row === undefined ? null : switchFrom(row);
   }
 
   listSwitchChanges(): SwitchChange[] {
@@ -81,6 +78,14 @@ export class AutonomyStore {
       .prep(`SELECT * FROM autonomy_passes WHERE at > ? ORDER BY at DESC, id DESC`)
       .all(since ?? '') as PassRow[];
     return rows.map(passFrom);
+  }
+
+  /** Every pass's ref that names a human task: the verdicts let through. */
+  humanTaskPassRefs(): string[] {
+    const rows = this.ctx.prep(`SELECT ref FROM autonomy_passes WHERE ref LIKE 'human_task:%'`).all() as {
+      ref: string;
+    }[];
+    return rows.map((r) => r.ref);
   }
 
   markSentBack(id: number): AutonomyPass | null {

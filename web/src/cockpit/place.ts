@@ -131,7 +131,7 @@ export const ERRORS_SHOWS: readonly ErrorsShow[] = ['all', 'ticketless', 'goalle
 export type InsightsScope = 'fleet' | 'pool';
 const INSIGHTS_SCOPES: readonly InsightsScope[] = ['fleet', 'pool'];
 export type InsightsQuestion = 'right_work' | 'done_right' | 'time' | 'capacity';
-const INSIGHTS_QUESTIONS: readonly InsightsQuestion[] = ['right_work', 'done_right', 'time', 'capacity'];
+export const INSIGHTS_QUESTIONS: readonly InsightsQuestion[] = ['right_work', 'done_right', 'time', 'capacity'];
 export type InsightsKind = 'feature' | 'bug' | 'tech_debt';
 const INSIGHTS_KINDS: readonly InsightsKind[] = ['feature', 'bug', 'tech_debt'];
 

@@ -51,25 +51,23 @@ export function drawOutcomes(nodes: readonly ResearchNode[], tracker: Tracker): 
 
 /** Every ticket an opportunity reaches: linked at or under it, and every tracker item under those. → docs/spec/outcomes.md#in-insights */
 export function tracedTickets(nodes: readonly ResearchNode[], items: readonly MirroredTicket[]): Set<number> {
-  const { under } = shapeOf(nodes);
-  const seen = new Set<string>();
-  const linked: number[] = [];
-  const visit = (n: ResearchNode): void => {
-    if (seen.has(n.id)) return;
-    seen.add(n.id);
-    linked.push(...n.tickets.map((t) => t.number));
-    for (const kid of under.get(n.id) ?? []) visit(kid);
-  };
-  for (const n of nodes) if (n.kind === 'opportunity') visit(n);
+  const { byId, under } = shapeOf(nodes);
+  const opportunities = nodes.filter((n) => n.kind === 'opportunity').map((n) => n.id);
+  const reachedNodes = reach(opportunities, (id) => (under.get(id) ?? []).map((n) => n.id));
+  const linked = [...reachedNodes].flatMap((id) => byId.get(id)?.tickets.map((t) => t.number) ?? []);
   const covers = coveredBy(items);
-  const reached = new Set<number>();
-  const down = (t: number): void => {
-    if (reached.has(t)) return;
-    reached.add(t);
-    for (const c of covers.get(t) ?? []) down(c);
+  return reach(linked, (t) => covers.get(t) ?? []);
+}
+
+function reach<K>(starts: Iterable<K>, next: (k: K) => Iterable<K>): Set<K> {
+  const seen = new Set<K>();
+  const visit = (k: K): void => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    for (const n of next(k)) visit(n);
   };
-  for (const t of linked) down(t);
-  return reached;
+  for (const k of starts) visit(k);
+  return seen;
 }
 
 function shapeOf(nodes: readonly ResearchNode[]): Shape {

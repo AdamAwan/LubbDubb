@@ -22,8 +22,6 @@ export interface AutonomyHandlers {
   sendBack(id: number, note: string): Promise<void>;
 }
 
-export const QUESTION_ORDER: readonly InsightsQuestion[] = ['right_work', 'done_right', 'time', 'capacity'];
-
 export const QUESTION_TITLES: Readonly<Record<InsightsQuestion, string>> = {
   right_work: 'Right work?',
   done_right: 'Done right?',

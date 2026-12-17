@@ -137,6 +137,14 @@ export class HumanTaskStore {
     return rows.map(rowToHumanTask);
   }
 
+  /** Of the kind, resolved (or, while open, raised) at or after `since`. */
+  listHumanTasksOfKindSince(kind: HumanTaskKind, since: string): HumanTask[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM human_tasks WHERE kind=? AND COALESCE(resolved_at, created_at) >= ?`)
+      .all(kind, since) as HumanTaskRow[];
+    return rows.map(rowToHumanTask);
+  }
+
   settleHumanTask(id: string, status: Exclude<HumanTaskStatus, 'open'>, resolution: string | null): HumanTask | null {
     const ts = this.ctx.now();
     const result = this.ctx

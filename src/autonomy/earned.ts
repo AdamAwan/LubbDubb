@@ -28,7 +28,13 @@ export interface EarnedFacts {
   passes: readonly AutonomyPass[];
 }
 
-function earned(signOff: Earned['signOff'], counted: number, asSuggested: number, shorts: string[]): Earned {
+function earned(
+  signOff: Earned['signOff'],
+  counted: number,
+  asSuggested: number,
+  maybeShorts: (string | null)[],
+): Earned {
+  const shorts = maybeShorts.filter((s) => s !== null);
   return {
     signOff,
     earned: shorts.length === 0,
@@ -63,16 +69,10 @@ function proofPlansEarned(facts: EarnedFacts, from: string): Earned {
   const asWritten = settled.filter(
     (plans) => plans.some((p) => p.status === 'accepted') && !plans.some((p) => p.status === 'sent_back'),
   ).length;
-  const shorts = [
+  return earned('proof_plan', settled.length, asWritten, [
     countShort(settled.length, 'proof plans'),
     shareShort(settled.length, asWritten, 'accepted as written'),
-  ];
-  return earned(
-    'proof_plan',
-    settled.length,
-    asWritten,
-    shorts.filter((s) => s !== null),
-  );
+  ]);
 }
 
 function mergesEarned(facts: EarnedFacts, from: string): Earned {
@@ -83,18 +83,12 @@ function mergesEarned(facts: EarnedFacts, from: string): Earned {
   const clean = merges.filter((m) => !sentBack(m.goal, from)).length;
   const quiet = new Date(facts.now - QUIET_MS).toISOString();
   const late = merges.find((m) => facts.sendBacks.some((s) => s.goal === m.goal && s.at > m.at && s.at >= quiet));
-  const shorts = [
+  return earned('merge', merges.length, clean, [
     facts.releaseGate ? null : 'needs a release-gate script',
     countShort(merges.length, 'merges'),
     shareShort(merges.length, clean, 'merged without a send-back'),
     late === undefined ? null : `#${late.goal} was sent back after it merged, in the last fortnight`,
-  ];
-  return earned(
-    'merge',
-    merges.length,
-    clean,
-    shorts.filter((s) => s !== null),
-  );
+  ]);
 }
 
 function verdictsEarned(facts: EarnedFacts, from: string): Earned {
@@ -104,17 +98,11 @@ function verdictsEarned(facts: EarnedFacts, from: string): Earned {
   );
   const signed = settled.filter((o) => o.status === 'done').length;
   const regressed = facts.outcomes.find((o) => o.outcome === 'regressed' && (o.resolvedAt ?? o.createdAt) >= from);
-  const shorts = [
+  return earned('verdict', settled.length, signed, [
     countShort(settled.length, 'verdicts'),
     shareShort(settled.length, signed, 'signed off'),
     regressed === undefined ? null : `#${regressed.goal} regressed`,
-  ];
-  return earned(
-    'verdict',
-    settled.length,
-    signed,
-    shorts.filter((s) => s !== null),
-  );
+  ]);
 }
 
 /** What one kind's record says of each sign-off over the counted weeks. Never turns a switch. */

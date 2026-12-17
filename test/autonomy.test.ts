@@ -347,7 +347,7 @@ test('a proven verdict signs itself off where let go; not proven asks; regressed
 
 /* ── taking it back ─────────────────────────────────────────────────────────────────────────── */
 
-test('work of a kind sent back after it merged takes that kind’s merge and verdict switches back, once', () => {
+test('work of a kind sent back after it merged takes that kind’s merge and verdict switches back, once', async () => {
   const b = bench();
   try {
     letGo(b.sys, 'merge');
@@ -357,6 +357,7 @@ test('work of a kind sent back after it merged takes that kind’s merge and ver
     autonomy.run();
     assert.equal(state(b.sys, 'merge').state, 'let_go', 'nothing on the record yet');
 
+    await new Promise((resolve) => setTimeout(resolve, 2));
     b.sys.store.world.recordWorldEvents([{ kind: 'pr_merged', ref: `pr:${PR}`, summary: 'merged' }]);
     b.sys.store.sendBacks.record({ goal: GOAL, kind: 'verdict', ref: 'human_task:x:1', detail: 'broke exports' });
     autonomy.run();

@@ -100,7 +100,7 @@ function SwitchRow({
           <AsyncButton
             size="small"
             tone={earned?.earned === true ? 'primary' : undefined}
-            usage="insights.edit"
+            usage="autonomy.edit"
             disabled={blocked}
             title={blocked ? NO_GATE : 'Only you can let it go; LubbDubb can only take it back'}
             onClick={() => handlers.setSwitch(kind, sw.signOff, 'let_go')}
@@ -108,7 +108,7 @@ function SwitchRow({
             Let it go
           </AsyncButton>
         ) : (
-          <AsyncButton size="small" usage="insights.edit" onClick={() => handlers.setSwitch(kind, sw.signOff, 'ask')}>
+          <AsyncButton size="small" usage="autonomy.edit" onClick={() => handlers.setSwitch(kind, sw.signOff, 'ask')}>
             Ask me again
           </AsyncButton>
         )}
@@ -142,7 +142,7 @@ function PassRow({ pass, now, handlers }: { pass: Pass; now: number; handlers: A
           />
           <AsyncButton
             size="small"
-            usage="insights.undo"
+            usage="autonomy.reject"
             disabled={note.trim() === ''}
             onClick={() => handlers.sendBack(pass.id, note.trim())}
           >
@@ -188,7 +188,7 @@ function SpotCheck({
         <div className="hdr cn-ins-acts cn-ins-label">
           <AsyncButton
             size="small"
-            usage="insights.waive"
+            usage="autonomy.accept"
             title="Marks what went through for every kind as read, as the daily card does"
             onClick={() => handlers.spotChecked()}
           >

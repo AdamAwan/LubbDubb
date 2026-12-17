@@ -85,9 +85,10 @@ export function readInsightsPage(
   config: Config,
   now: number,
   filings = true,
-  trace: OutcomesTrace = TRACE_OFF,
+  trace?: OutcomesTrace,
 ): InsightsPage {
-  return buildInsightsPage({ ...insightsInput(store, config, now, filings), trace });
+  const input = insightsInput(store, config, now, filings);
+  return buildInsightsPage(trace === undefined ? input : { ...input, trace });
 }
 
 /** A module's own counts this week and the week before. */
@@ -192,7 +193,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       proposals: store.escalations.listProposals(),
       taskOrigin: (id) => taskOrigins.get(id) ?? null,
       snoozes: snoozeStretches(store.pauses.listGoalPauseSpans(), world?.issues ?? [], config.issueContainerTypes),
-      passed: new Set(store.autonomy.listPassesSince(null).map((p) => p.ref)),
+      passed: new Set(store.autonomy.humanTaskPassRefs()),
     }),
     facts: goalFacts(store, config, issues),
     allowance: allowanceBoth(weekReadings, now),
