@@ -335,7 +335,10 @@ row is copied with its `rowid`, which the list's order ends on, every column the
 carried and any it lacked is null, and each non-empty brief has already been written to its file by
 then ([moving an older database](#moving-an-older-database)). This takes about a second on
 a large store, once, before the server listens. Because the new table declares every
-column, `tasks` has no `ColumnMigrations` entry; a column added later needs one again.
+column, `tasks` had no `ColumnMigrations` entry; a column added later needs one again, and
+`start_head` has one (`TASK_COLUMNS`). It is the pull request head a code worker on a `pr:<n>` origin
+started from; null means not known, and nothing reads a null as anything but that, so it needs no
+backfill ([supervisor](supervisor.md#events)).
 
 ## A cold read is not the only slow part
 
