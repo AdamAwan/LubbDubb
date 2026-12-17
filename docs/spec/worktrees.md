@@ -576,6 +576,15 @@ clean, so the retry reaches it as a spare or an evictable one and the dispatch p
   operator decides. `--include-untracked` covers the new file an agent had not committed yet;
   **ignored** files are deliberately not stashed, since a dependency tree does not belong in a git
   object and the slot's next occupant already has rules for it.
+- **Intent-to-add entries are staged first.** `git stash` refuses a tree holding a `git add -N`
+  entry (`Entry '<path>' not uptodate. Cannot merge.`), and the planner's prototype step leaves
+  exactly that behind (`git add -A -N && git diff …`), as can any agent. So before stashing, the
+  tracked changes are staged with `git add --update`, which turns every intent-to-add entry into a
+  real add. Nothing is lost: `git stash apply --index <ref>` brings them back as plain staged adds;
+  all that goes is the split between a tracked file's staged and unstaged edits, which means nothing
+  in an abandoned slot. A prompt telling
+  agents to reset afterwards would not do instead; it is advice an override can drop, and the salvage
+  must cope with any state git allows.
 - **A detached HEAD needs no special case, which is why a stash and not a commit.** A stash commit's
   parent is whatever HEAD is, named or not — and two of the stranded slots in the incident were
   detached, with no branch to commit onto. Committing onto the branch would have been wrong where

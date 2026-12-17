@@ -155,6 +155,25 @@ test('a stranded slot on a detached HEAD is reclaimed too — there is no branch
   assert.equal(salvageRefs(repo).length, 1, 'the stash takes whatever HEAD is, named or not');
 });
 
+test('a stranded slot holding intent-to-add files is reclaimed, and they come back', async () => {
+  const repo = initRepo();
+  const wt = manager(repo, 1, recorder());
+
+  const dir = await wt.ensureReadOnly('plan/issue/1', 'main');
+  writeFileSync(join(dir, 'prototype.ts'), 'export const y = 2;\n');
+  git(dir, ['add', '-A', '-N']);
+  await wt.remove('plan/issue/1');
+
+  assert.equal(await wt.ensure('issue/2', 'main'), dir, 'git stash alone refuses an intent-to-add entry');
+  const refs = salvageRefs(repo);
+  assert.equal(refs.length, 1);
+
+  const check = join(repo, 'recovered');
+  git(repo, ['worktree', 'add', '-q', '--detach', check, 'main']);
+  git(check, ['stash', 'apply', '--index', refs[0]!]);
+  assert.equal(readFileSync(join(check, 'prototype.ts'), 'utf8'), 'export const y = 2;\n');
+});
+
 test('a slot somebody still holds is never reclaimed, however dirty it is', async () => {
   const repo = initRepo();
   const wt = manager(repo, 1, recorder());

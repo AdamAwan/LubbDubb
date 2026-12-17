@@ -18,6 +18,7 @@ async function stashTip(repoRoot: string): Promise<string | null> {
 /** Stashes a slot's uncommitted work onto its own salvage ref, and answers the ref, or null where nothing was left to save. */
 export async function stashToSalvage(repoRoot: string, dir: string): Promise<string | null> {
   const before = await stashTip(repoRoot);
+  await runGit(dir, ['add', '--update']);
   await runGit(dir, ['stash', 'push', '--include-untracked', '--message', `lubbdubb: reclaimed ${basename(dir)}`]);
   const tip = await stashTip(repoRoot);
   if (tip === null || tip === before) return null;
