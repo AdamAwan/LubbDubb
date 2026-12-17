@@ -282,7 +282,8 @@ export class Autonomy {
     const { store } = this.deps;
     const goalOf = prGoals(store, store.world.getWorldBaseline() ?? { issues: [] });
     const out = new Map<number, string>();
-    for (const event of store.world.listWorldEventsOfKindsSince(since, ['pr_merged'])) {
+    const justBefore = new Date(Date.parse(since) - 1).toISOString();
+    for (const event of store.world.listWorldEventsOfKindsSince(justBefore, ['pr_merged'])) {
       const pr = event.ref === null ? null : prNumberOf(event.ref);
       const goal = pr === null ? null : goalOf(pr);
       if (goal !== null && !out.has(goal)) out.set(goal, event.createdAt);
