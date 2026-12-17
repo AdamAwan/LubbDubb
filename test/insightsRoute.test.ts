@@ -154,6 +154,24 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
   assert.ok(page.vitals.agentMsPerShippedGoal.now! >= 5 * HOUR);
   assert.ok(page.vitals.askWaitMs.answered >= 1, 'the declined verdict is an answered ask');
 
+  const byKind = Object.fromEntries(page.kinds.map((k) => [k.kind, k.now]));
+  assert.deepEqual(Object.keys(byKind), ['feature', 'bug', 'tech_debt'], 'a row per kind, every week');
+  assert.equal(byKind['feature']?.shipped, 1);
+  assert.equal(byKind['feature']?.clean, 0, 'sent back, so not held the first time');
+  assert.ok(byKind['feature']!.agentMsPerShipped! >= 5 * HOUR);
+  assert.ok(byKind['feature']!.asksSettled >= 1, 'the declined verdict on #12 is an ask about a feature');
+  assert.equal(byKind['bug']?.shipped, 0);
+  assert.equal(byKind['bug']?.agentMsPerShipped, null, 'nothing shipped is null, never a zero');
+  assert.equal(page.rightWork.trace, 'off', 'Outcomes is off: the tree is never read');
+  assert.equal(page.rightWork.traced, null);
+  assert.deepEqual(page.rightWork.untraced, []);
+  assert.ok(page.rightWork.goalMs >= 6 * HOUR);
+  assert.ok(
+    page.fine.every((f) => ['right_work', 'done_right', 'time', 'capacity'].includes(f.question)),
+    'every check is tagged with its question',
+  );
+  assert.equal(page.fine.find((f) => f.key === 'shipped_not_holding')?.question, 'done_right');
+
   assert.equal(page.trends.mergedClean.points.length, 12);
   assert.equal(page.trends.mergedClean.points.at(-1)?.value, null, 'one merge is too few to draw');
   assert.equal(page.trends.mergedClean.verdict, 'too_early');
@@ -181,9 +199,10 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
     !refused.fine.some((f) => f.key === 'unreachable_tool'),
     'a tool refused on two calls of three is not fine',
   );
-  assert.ok(
-    refused.findings.some((f) => f.subject === 'tool:fleet:plan_submit'),
-    'it is a finding instead',
+  assert.equal(
+    refused.findings.find((f) => f.subject === 'tool:fleet:plan_submit')?.question,
+    'capacity',
+    'it is a finding instead, tagged by its first line’s check',
   );
 
   await app.close();

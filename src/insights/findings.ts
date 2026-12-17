@@ -127,9 +127,9 @@ const CHECKS: readonly Check[] = [
 ];
 
 /** Every scripted check, counted afresh: what tripped, merged and ranked, and what was counted and did not. */
-export function countFindings(input: FindingsInput): { findings: Finding[]; fine: FineCheck[] } {
+export function countFindings(input: FindingsInput): { findings: Finding[]; fine: Omit<FineCheck, 'question'>[] } {
   const drafts: Draft[] = [];
-  const fine: FineCheck[] = [];
+  const fine: Omit<FineCheck, 'question'>[] = [];
   for (const check of CHECKS) {
     const { counted, found } = check.detect(input);
     drafts.push(...found);

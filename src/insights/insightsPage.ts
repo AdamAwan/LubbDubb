@@ -19,7 +19,6 @@ import type {
   LabelUse,
   McpCall,
   PrThreadLabel,
-  RecordTable,
   SendBack,
   SupervisorLevel,
   TaskSummary,
@@ -47,7 +46,7 @@ import {
 import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
 import { countFleet, fleetLook } from './fleetLook.js';
-import { waitedMs, type AskRecord } from './askRecords.js';
+import type { AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
 import { buildLayerSpend } from './layerSpend.js';
@@ -56,6 +55,10 @@ import { buildAskKinds } from './askKinds.js';
 import { buildOwnerLayer, type OwnerFacts } from './ownerLayer.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
+import { records } from './insightsRecords.js';
+import { buildKindStats } from './kindStats.js';
+import { tagFine, tagFinding } from './questions.js';
+import { buildRightWork, type OutcomesTrace } from './rightWork.js';
 
 // → docs/spec/insights.md
 
@@ -119,6 +122,8 @@ export interface InsightsPageInput extends ChecksIgnored {
   checks: readonly BeforeAfterCheck[];
   /** Who owns a check, by its owner's key; null is LubbDubb. */
   ownerName: (owner: number | null) => string;
+  /** The Outcomes page's kept reading, as right work reads it; never a read of its own. */
+  trace: OutcomesTrace;
 }
 
 interface Span {
@@ -279,22 +284,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
   const basis = basisOf(input);
   const { attribution, stretches, counting, kinds } = basis;
 
-  const byGoal = new Map<number | null, { agentMs: number; costUsd: number }>();
-  const row = (goal: number | null): { agentMs: number; costUsd: number } => {
-    const r = byGoal.get(goal) ?? { agentMs: 0, costUsd: 0 };
-    byGoal.set(goal, r);
-    return r;
-  };
-  for (const s of stretches) {
-    const ms = clippedMs(s, window.from, window.to);
-    if (ms > 0) row(s.goal).agentMs += ms;
-  }
-  for (const e of input.usageEvents) {
-    const at = Date.parse(e.at);
-    if (!within(at, window.from, window.to) || !attribution.goalOfAgent.has(e.agentId)) continue;
-    const r = row(attribution.goalOfAgent.get(e.agentId) ?? null);
-    r.costUsd = roundUsd(r.costUsd + e.costUsd);
-  }
+  const byGoal = goalTime(input, basis, window);
 
   const vitals = buildVitals({ counting, window, before, allowance: input.allowance, proof: basis.proof });
   const trends = trendsAt(input, basis, now);
@@ -310,13 +300,17 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
   const findings = returned(
     judged(input, counted.findings, { window, before, stretches, firstSendBack: kinds.firstSendBack }),
     input.checks,
-  ).filter((f) => !dismissed(input.acted(f.subject), now));
+  )
+    .filter((f) => !dismissed(input.acted(f.subject), now))
+    .map(tagFinding);
   return {
     window: span(window),
     before: span(before),
     countedAt: new Date(now).toISOString(),
     vitals,
     findings,
+    rightWork: buildRightWork(byGoal, facts, input.trace),
+    kinds: buildKindStats(counting, facts.kind, window, before),
     labels: input.labelsToDecide,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
     time: buildStageTimes(
@@ -348,10 +342,37 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     reviewSplit: buildReviewSplit(input),
     faults: buildFaultCounts(input.errors, window),
     usage: buildFeatureUse(input.reach, window),
-    fine: counted.fine,
+    fine: counted.fine.map(tagFine),
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+/** Each goal's agent time and worker cost over the window; work on no goal under null. */
+function goalTime(input: InsightsPageInput, basis: Basis, window: Span): Map<number | null, GoalSpend> {
+  const byGoal = new Map<number | null, GoalSpend>();
+  const row = (goal: number | null): GoalSpend => {
+    const r = byGoal.get(goal) ?? { agentMs: 0, costUsd: 0 };
+    byGoal.set(goal, r);
+    return r;
+  };
+  for (const s of basis.stretches) {
+    const ms = clippedMs(s, window.from, window.to);
+    if (ms > 0) row(s.goal).agentMs += ms;
+  }
+  const { goalOfAgent } = basis.attribution;
+  for (const e of input.usageEvents) {
+    const at = Date.parse(e.at);
+    if (!within(at, window.from, window.to) || !goalOfAgent.has(e.agentId)) continue;
+    const r = row(goalOfAgent.get(e.agentId) ?? null);
+    r.costUsd = roundUsd(r.costUsd + e.costUsd);
+  }
+  return byGoal;
+}
+
+interface GoalSpend {
+  agentMs: number;
+  costUsd: number;
 }
 
 function supervisorsOf(input: InsightsPageInput, window: Span, before: Span) {
@@ -436,118 +457,4 @@ function reviewThreads(input: InsightsPageInput): ReviewThread[] {
     const area = areas === null ? 'no file' : (areas[0] ?? 'other');
     return { ...at, part: `${AREA_PART}${area} · ${who}` };
   });
-}
-
-function records(
-  input: InsightsPageInput,
-  c: {
-    stretches: ReturnType<typeof agentStretches>;
-    goalOfAgent: ReadonlyMap<string, number | null>;
-    window: { from: number; to: number };
-  },
-): RecordTable[] {
-  const { from, to } = c.window;
-  const inWindow = (iso: string | null): boolean => {
-    if (iso === null) return false;
-    const at = Date.parse(iso);
-    return within(at, from, to);
-  };
-  const iso = (ms: number): string => new Date(ms).toISOString();
-
-  const taskById = new Map(input.tasks.map((t) => [t.id, t]));
-  const runMs = new Map<string, number>();
-  for (const s of c.stretches) {
-    const ms = clippedMs(s, from, to);
-    if (ms > 0) runMs.set(s.agentId, (runMs.get(s.agentId) ?? 0) + ms);
-  }
-  const runCost = new Map<string, number>();
-  for (const e of input.usageEvents)
-    if (inWindow(e.at)) runCost.set(e.agentId, roundUsd((runCost.get(e.agentId) ?? 0) + e.costUsd));
-  const runIds = [...new Set([...runMs.keys(), ...runCost.keys()])];
-  const agentById = new Map(input.agents.map((a) => [a.id, a]));
-
-  return [
-    {
-      key: 'agent_runs',
-      title: 'Agent runs',
-      columns: ['agent', 'goal', 'task', 'kind', 'started', 'agent time (ms)', 'cost (USD)'],
-      rows: runIds
-        .map((id) => {
-          const agent = agentById.get(id);
-          const task = agent === undefined ? undefined : taskById.get(agent.taskId);
-          return [
-            id,
-            c.goalOfAgent.get(id) ?? null,
-            task?.title ?? null,
-            task?.kind ?? null,
-            agent?.startedAt ?? null,
-            runMs.get(id) ?? 0,
-            runCost.get(id) ?? 0,
-          ];
-        })
-        .sort((a, b) => String(a[4]).localeCompare(String(b[4]))),
-    },
-    asksTable(input.asks, inWindow, to),
-    ...labelTables(input, inWindow),
-    {
-      key: 'merges',
-      title: 'Merges',
-      columns: ['pull request', 'goal', 'at'],
-      rows: input.merges.filter((m) => within(m.at, from, to)).map((m) => [m.pr, m.goal, iso(m.at)]),
-    },
-    {
-      key: 'supervisor_turns',
-      title: 'Supervisor turns',
-      columns: ['kind', 'goal', 'started', 'cost (USD)'],
-      rows: input.turns
-        .filter((t) => inWindow(t.startedAt))
-        .map((t) => [t.kind, t.goal, t.startedAt, t.costUsd])
-        .sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
-    },
-  ];
-}
-
-function labelTables(input: InsightsPageInput, inWindow: (iso: string | null) => boolean): RecordTable[] {
-  const sendBackLabels = new Map(
-    input.labelUses.filter((u) => u.question === 'send_back').map((u) => [u.subject, u] as const),
-  );
-  return [
-    {
-      key: 'send_backs',
-      title: 'Send-backs',
-      columns: ['goal', 'kind', 'at', 'detail', 'label', 'line'],
-      rows: input.sendBacks
-        .filter((s) => inWindow(s.at))
-        .map((s) => {
-          const use = sendBackLabels.get(`send_back:${s.id}`);
-          return [s.goal, s.kind, s.at, s.detail, use?.label ?? null, use?.line ?? null];
-        }),
-    },
-    {
-      key: 'labels',
-      title: 'Labels',
-      columns: ['question', 'label', 'line', 'goal', 'what', 'by', 'at'],
-      rows: input.labelUses
-        .filter((u) => inWindow(u.at))
-        .map((u) => [u.question, u.label, u.line, u.goal, u.subject, u.by, u.at]),
-    },
-  ];
-}
-
-function asksTable(asks: readonly AskRecord[], inWindow: (iso: string | null) => boolean, to: number): RecordTable {
-  return {
-    key: 'asks',
-    title: 'Asks',
-    columns: ['kind', 'ask', 'raised', 'answered', 'wait (ms)'],
-    rows: asks
-      .filter((a) => inWindow(a.openedAt) || inWindow(a.settledAt) || (a.open && Date.parse(a.openedAt) <= to))
-      .map((a) => [
-        a.sort?.label ?? a.kind,
-        a.title,
-        a.openedAt,
-        a.settledAt,
-        a.settledAt === null ? null : waitedMs(a, Date.parse(a.settledAt)),
-      ])
-      .sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
-  };
 }

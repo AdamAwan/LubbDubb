@@ -4,10 +4,10 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
 import { parseResearchRows } from '../src/outcomes/rows.js';
-import { drawOutcomes } from '../src/outcomes/outline.js';
+import { drawOutcomes, tracedTickets } from '../src/outcomes/outline.js';
 import type { MirroredTicket } from '../src/store/tickets.js';
 import type { ReadRow, ResearchNode } from '../src/types.js';
-import type { OutcomesPage } from '../src/wire.js';
+import type { InsightsPagePayload, OutcomesPage } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
 import { tmpDir } from './support/gitRepo.js';
@@ -400,4 +400,50 @@ test('work under a second parent counts for that parent; an Epic is reached thro
   const drawn = drawOutcomes(nodes, { items, containerTypes: ['Epic', 'Feature'] });
   assert.deepEqual(drawn.gaps, []);
   assert.ok(!drawn.loose.some((r) => r.empty !== null && r.depth === 1), 's2 is tested through e1');
+});
+
+/* → docs/spec/outcomes.md#in-insights */
+test('Insights reads the kept reading and never runs the script; off, it never asks', async () => {
+  const off = bench({ on: false });
+  const offApp = (await buildApp(off.sys)).app;
+  try {
+    const { page } = (await offApp.inject({ method: 'GET', url: '/api/insights' })).json<InsightsPagePayload>();
+    assert.equal(page.rightWork.trace, 'off');
+    assert.equal(off.runs(), 0);
+  } finally {
+    await offApp.close();
+    off.close();
+  }
+
+  const b = bench({ on: true });
+  const { app } = await buildApp(b.sys);
+  try {
+    const unread = (await app.inject({ method: 'GET', url: '/api/insights' })).json<InsightsPagePayload>().page;
+    assert.equal(unread.rightWork.trace, 'no_reading');
+    assert.equal(unread.rightWork.traced, null, 'unread is no reading, never 0%');
+    assert.equal(b.runs(), 0, 'Insights never runs the script');
+    await app.inject({ method: 'GET', url: '/api/outcomes' });
+    const read = (await app.inject({ method: 'GET', url: '/api/insights' })).json<InsightsPagePayload>().page;
+    assert.equal(read.rightWork.trace, 'read');
+    assert.ok(read.rightWork.readAt !== null);
+    assert.equal(b.runs(), 1, 'the one run is the Outcomes page’s');
+  } finally {
+    await app.close();
+    b.close();
+  }
+});
+
+test('an opportunity reaches the tickets at and under it, and the tracker items under those; an outcome alone reaches none', () => {
+  const nodes = [
+    node('out', 'outcome', [], { tickets: [{ number: 1, level: null }] }),
+    node('o1', 'opportunity', ['out'], { tickets: [{ number: 2, level: null }] }),
+    node('s1', 'solution', ['o1'], { tickets: [{ number: 3, level: null }] }),
+    node('e1', 'experiment', ['s1', 'loose'], { tickets: [{ number: 4, level: null }] }),
+    node('s2', 'solution', [], { tickets: [{ number: 5, level: null }] }),
+  ];
+  const items = [item(3, { issueType: 'Feature' }), item(30, { parent: { number: 3, title: 'Item 3' } }), item(31)];
+  assert.deepEqual(
+    [...tracedTickets(nodes, items)].sort((a, b) => a - b),
+    [2, 3, 4, 30],
+  );
 });

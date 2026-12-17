@@ -12,7 +12,7 @@ import type {
   InvestigationResolution,
   ListenItem,
 } from '../types.js';
-import type { FeatureMode, InsightsScope, Place, WatchFilter } from './place.js';
+import type { FeatureMode, InsightsKind, InsightsQuestion, InsightsScope, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
@@ -112,7 +112,12 @@ export interface CockpitActions {
   hatchEgg(id: string | null): void;
   viewScratchpad(issueRef: string | null): void;
   openConfig(where: { configTab?: ConfigTab; configGroup?: string | null }): void;
+  /** Insights' landing: no question drilled into, no kind open. */
   openInsights(): void;
+  /** One of Insights' four questions, or the landing for null — a place, never a useState. */
+  openInsightsQuestion(question: InsightsQuestion | null): void;
+  /** One kind of work's page on Insights, or the landing for null. */
+  openInsightsKind(kind: InsightsKind | null): void;
   selectGoal(ref: string | null): void;
   /**
    * The goal, opened on the pane the ask being pressed is answered in. `selectGoal`

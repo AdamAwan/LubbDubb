@@ -341,28 +341,8 @@ export function PoolReading({ pool }: { pool: Pool }): JSX.Element {
   );
 }
 
-/** This fleet's own faults and features, the two sections the pool view answers for everyone. */
-export function FleetFaultsAndUse({ page }: { page: Page }): JSX.Element {
-  return (
-    <>
-      <InsightsGroup
-        title="What keeps going wrong?"
-        why="This fleet's faults grouped by a fixed code rather than by their wording, so many messages saying one thing read as one problem. The pool view says whether other fleets hit it too."
-      >
-        <FaultsSection faults={page.faults} />
-      </InsightsGroup>
-      <InsightsGroup
-        title="What are you using?"
-        why="Which features you reached for this week, and which you never did. The pool view says how many people use each."
-      >
-        <UsageSection usage={page.usage} />
-      </InsightsGroup>
-    </>
-  );
-}
-
 /** This fleet's faults by code, each with its newest message: what to look at, and the code the pool knows it by. */
-function FaultsSection({ faults }: { faults: Page['faults'] }): JSX.Element {
+export function FaultsSection({ faults }: { faults: Page['faults'] }): JSX.Element {
   if (faults.length === 0) return <p className="cn-ins-quiet">No fault recorded this week.</p>;
   return (
     <div className="cn-ins-scroll">
@@ -394,7 +374,7 @@ function FaultsSection({ faults }: { faults: Page['faults'] }): JSX.Element {
 }
 
 /** What this fleet's operator reached for this week, and what they never did. */
-function UsageSection({ usage }: { usage: Page['usage'] }): JSX.Element {
+export function UsageSection({ usage }: { usage: Page['usage'] }): JSX.Element {
   const used = usage.filter((u) => u.uses > 0);
   const unused = usage.filter((u) => u.uses === 0);
   return (

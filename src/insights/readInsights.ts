@@ -44,6 +44,7 @@ import { labelsToDecide } from './labels.js';
 import type { ModuleCounts } from './moduleCounts.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { moduleLive } from '../supervisor/module/modules.js';
+import { TRACE_OFF, type OutcomesTrace } from './rightWork.js';
 
 // → docs/spec/insights.md
 
@@ -79,8 +80,14 @@ function windowFeeds(store: Store, now: number): Pick<InsightsPageInput, 'errors
 }
 
 /** The page as counted now; without filings, LubbDubb's count alone, as a supervisor's filing is checked against. */
-export function readInsightsPage(store: Store, config: Config, now: number, filings = true): InsightsPage {
-  return buildInsightsPage(insightsInput(store, config, now, filings));
+export function readInsightsPage(
+  store: Store,
+  config: Config,
+  now: number,
+  filings = true,
+  trace: OutcomesTrace = TRACE_OFF,
+): InsightsPage {
+  return buildInsightsPage({ ...insightsInput(store, config, now, filings), trace });
 }
 
 /** A module's own counts this week and the week before. */
@@ -225,6 +232,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       : [],
     checks: store.findings.latestChecks(),
     ownerName: (owner) => (owner === null ? 'LubbDubb' : filerOf(store, owner, issues).named.name),
+    trace: TRACE_OFF,
   };
 }
 

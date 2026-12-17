@@ -229,7 +229,10 @@ function placeActions(go: Go) {
     hatchEgg: (id) => go({ hatch: id }),
     viewScratchpad: (issueRef) => go(openDrawer({ scratchpad: issueRef })),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
-    openInsights: () => go({ tab: 'insights', goal: null }),
+    openInsights: () => go({ tab: 'insights', goal: null, insightsQuestion: null, insightsKind: null }),
+    openInsightsQuestion: (insightsQuestion) =>
+      go({ tab: 'insights', goal: null, insightsQuestion, insightsKind: null }),
+    openInsightsKind: (insightsKind) => go({ tab: 'insights', goal: null, insightsQuestion: null, insightsKind }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
     openGoalPane: (ref, pane) => go((current) => ({ ...goalMove(current, ref), goalTab: pane })),
     selectPr: (prNumber) =>

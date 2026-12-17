@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import { Fragment, type JSX, type ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayAndTime, money, share } from './insightsText.js';
 
@@ -130,14 +130,37 @@ function checkedTile(v: Vitals['shippedChecked'], pool: PoolVitals | null): JSX.
   );
 }
 
-export function VitalTiles({ vitals, pool = null }: { vitals: Vitals; pool?: PoolVitals | null }): JSX.Element {
+type VitalKey = keyof Vitals;
+const TILES: Record<VitalKey, (vitals: Vitals, pool: PoolVitals | null) => JSX.Element> = {
+  askWaitMs: (v, p) => askTile(v.askWaitMs, p),
+  allowanceRunsOut: (v, p) => allowanceTile(v.allowanceRunsOut, p),
+  mergedClean: (v, p) => mergedTile(v.mergedClean, p),
+  agentMsPerShippedGoal: (v, p) => goalTimeTile(v.agentMsPerShippedGoal, p),
+  shippedChecked: (v, p) => checkedTile(v.shippedChecked, p),
+};
+const ALL_TILES: readonly VitalKey[] = [
+  'askWaitMs',
+  'allowanceRunsOut',
+  'mergedClean',
+  'agentMsPerShippedGoal',
+  'shippedChecked',
+];
+
+/** The vitals as tiles; `only` draws a question's own, in its order. */
+export function VitalTiles({
+  vitals,
+  pool = null,
+  only = ALL_TILES,
+}: {
+  vitals: Vitals;
+  pool?: PoolVitals | null;
+  only?: readonly VitalKey[];
+}): JSX.Element {
   return (
-    <div className="cn-ins-vitals">
-      {askTile(vitals.askWaitMs, pool)}
-      {allowanceTile(vitals.allowanceRunsOut, pool)}
-      {mergedTile(vitals.mergedClean, pool)}
-      {goalTimeTile(vitals.agentMsPerShippedGoal, pool)}
-      {checkedTile(vitals.shippedChecked, pool)}
+    <div className={only.length < ALL_TILES.length ? 'cn-ins-vitals cn-ins-vitals-few' : 'cn-ins-vitals'}>
+      {only.map((key) => (
+        <Fragment key={key}>{TILES[key](vitals, pool)}</Fragment>
+      ))}
     </div>
   );
 }

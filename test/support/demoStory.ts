@@ -1,5 +1,5 @@
 import { buildAskQueue } from '../../src/wire.js';
-import type { Finding, InboxDrop } from '../../src/types.js';
+import type { InboxDrop, PageFinding } from '../../src/types.js';
 import type { InboxPayload, InsightsPagePayload, LocalQueuePayload, SupervisorGoalPayload } from '../../src/wire.js';
 import { demoLocalQueue, GUEST_SAVE_CAPTURES } from './demoLocal.js';
 import type { AppState, StandupsPage } from '../../web/src/types.js';
@@ -484,7 +484,7 @@ function standup(url: URL, body: unknown): unknown {
   return { ...page, standups: page.standups.map((s, i) => (i === 0 ? { ...s, text: STANDUP } : s)) };
 }
 
-const GAP: Finding = {
+const GAP: PageFinding = {
   subject: 'gap:requirement',
   goal: null,
   lines: [
@@ -502,6 +502,7 @@ const GAP: Finding = {
     { id: 'setup:mcp', kind: 'setup', label: 'Connect the support FAQ', goal: null, configTab: 'mcp', ticket: null },
   ],
   acted: null,
+  question: 'time',
 };
 
 /** 12 · Insights: the questions #333 asked, traced to a source nobody had connected. */

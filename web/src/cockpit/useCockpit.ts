@@ -321,6 +321,8 @@ function stateView(
     featureMode: place.featureMode,
     watchFilter: place.watchFilter,
     insightsScope: place.insightsScope,
+    insightsQuestion: place.insightsQuestion,
+    insightsKind: place.insightsKind,
     outcome: place.outcome,
     featurePrs: place.featurePrs,
     feedGoal: place.feedGoal,

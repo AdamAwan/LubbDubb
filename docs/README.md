@@ -70,20 +70,20 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 ### Cockpit
 
-| Spec                                         | What it specifies                                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                                                                        |
-| [The cockpit](spec/cockpit.md)               | The web cockpit: layers, the address bar, the ask queue, the goal page, tickets, the top bar, settings, links                                   |
-| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                                                                             |
-| [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                           |
-| [Insights](spec/insights.md)                 | What should you change: vitals, findings, effort, trends, labels, who judges, before and after                                                  |
-| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                            |
-| [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                       |
-| [Outcomes](spec/outcomes.md)                 | The Outcomes tab: the team's research vault drawn as an opportunity solution tree, joined to the tracker                                        |
-| [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                      |
-| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                               |
-| [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box      |
-| [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections |
+| Spec                                         | What it specifies                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                                                                          |
+| [The cockpit](spec/cockpit.md)               | The web cockpit: layers, the address bar, the ask queue, the goal page, tickets, the top bar, settings, links                                     |
+| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                                                                               |
+| [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                             |
+| [Insights](spec/insights.md)                 | What should you change: four questions, kinds of work and their sign-offs, vitals, findings, effort, trends, labels, who judges, before and after |
+| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                              |
+| [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                         |
+| [Outcomes](spec/outcomes.md)                 | The Outcomes tab: the team's research vault drawn as an opportunity solution tree, joined to the tracker                                          |
+| [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                        |
+| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                                 |
+| [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box        |
+| [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections   |
 
 ### Fleet turns
 

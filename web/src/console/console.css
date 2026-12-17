@@ -9843,6 +9843,100 @@ span.cn-gl-dot {
   background: var(--cn-amber-fill);
   color: var(--cn-amber);
 }
+.cn-ins-qs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.cn-ins-q {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 14px 18px;
+  text-align: left;
+  font: inherit;
+  color: var(--cn-fg);
+  cursor: pointer;
+}
+.cn-ins-q:hover {
+  border-color: var(--cn-blue-line);
+}
+.cn-ins-q-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cn-ins-q-title {
+  font-weight: 600;
+}
+.cn-ins-q-foot {
+  margin-top: 6px;
+  color: var(--cn-accent);
+  font-size: 12.5px;
+}
+.cn-ins-qtag {
+  margin-left: 8px;
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--cn-blue-line);
+  color: var(--cn-accent);
+}
+.cn-ins-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+  border-bottom: 1px solid var(--cn-line);
+}
+.cn-ins-tab {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-ins-tab.is-on {
+  color: var(--cn-fg);
+  border-bottom-color: var(--cn-accent);
+}
+.cn-ins-link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--cn-accent);
+  cursor: pointer;
+}
+.cn-ins-good {
+  color: var(--cn-green);
+}
+.cn-ins-kinds td {
+  vertical-align: top;
+}
+.cn-ins-vitals-few {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.cn-ins-note-in {
+  flex: 1;
+  min-width: 200px;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 8px;
+  background: var(--cn-bg);
+  color: var(--cn-fg);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+}
+@media (max-width: 1100px) {
+  .cn-ins-qs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 .cn-ins-fold {
   font: inherit;
   font-size: 12.5px;

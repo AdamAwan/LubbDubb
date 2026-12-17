@@ -14,6 +14,7 @@ import { installRoot } from '../../selfUpdate/buildStanding.js';
 import { actOnFinding } from '../../insights/findingActs.js';
 import { decideLabel, LABEL_QUESTIONS } from '../../insights/labels.js';
 import { readInsightsPage } from '../../insights/readInsights.js';
+import type { OutcomesTrace } from '../../insights/rightWork.js';
 import { watchLabelFor } from '../../watchLabels.js';
 import { checked, optionalText, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
@@ -35,13 +36,20 @@ const DecideBody = z.object({
   into: optionalText('into'),
 });
 
+/** The Outcomes page's kept reading; off, the desk is not asked at all. → docs/spec/insights.md#right-work */
+function traceOf(system: RouteContext['system']): OutcomesTrace {
+  if (!system.config.outcomesPage) return { state: 'off' };
+  const kept = system.outcomes.traced();
+  return kept === null ? { state: 'no_reading' } : { state: 'read', ...kept };
+}
+
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   registerFleetLook(app, system);
   app.get(
     '/api/insights',
     async () =>
       ({
-        page: readInsightsPage(system.store, system.config, Date.now()),
+        page: readInsightsPage(system.store, system.config, Date.now(), true, traceOf(system)),
         pool: system.pool?.insights() ?? null,
       }) satisfies InsightsPagePayload,
   );
