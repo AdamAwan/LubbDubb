@@ -57,6 +57,7 @@ import { InstructionStore } from './instructions.js';
 import { AgentStore, AGENT_COLUMNS } from './agents.js';
 import { AgentSpanStore } from './agentSpans.js';
 import { SendBackStore } from './sendBacks.js';
+import { AutonomyStore } from './autonomy.js';
 import { FindingStore } from './findings.js';
 import { LabelStore } from './labels.js';
 import { TranscriptStore } from './transcripts.js';
@@ -425,6 +426,11 @@ export class Store {
     this.prDescriptions = new PrDescriptionStore(ctx);
     this.upgrades = new UpgradeStore(ctx);
     this.pets = new PetStore(ctx);
+  }
+
+  /** The sign-off switches and what they let through. → docs/spec/autonomy.md#the-record */
+  get autonomy(): AutonomyStore {
+    return new AutonomyStore(this.ctx);
   }
 
   /** Each goal's decisions on the review across its pull requests. → docs/spec/review-across-parts.md */

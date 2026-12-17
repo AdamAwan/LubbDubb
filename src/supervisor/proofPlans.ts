@@ -99,14 +99,19 @@ function settleProofPlan(
   if (card === null) return;
   const newest = store.supervisor.newestProofPlan(card.goal);
   if (newest === null || newest.version !== card.version || newest.status !== 'proposed') return;
-  store.supervisor.setProofPlanStatus(card.goal, card.version, answer.status, answer.note);
-  if (answer.status === 'sent_back')
-    store.sendBacks.record({
-      goal: card.goal,
-      kind: 'proof_plan',
-      ref: `proof_plan:${card.goal}:${card.version}`,
-      detail: answer.note,
-    });
+  if (answer.status === 'sent_back') sendBackProofPlan(store, card.goal, card.version, answer.note);
+  else store.supervisor.setProofPlanStatus(card.goal, card.version, answer.status, answer.note);
+}
+
+/** A proof plan sent back, from its card or from the spot-check. → docs/spec/autonomy.md#sending-a-pass-back */
+export function sendBackProofPlan(
+  store: SupervisorDeps['store'],
+  goal: number,
+  version: number,
+  note: string | null,
+): void {
+  store.supervisor.setProofPlanStatus(goal, version, 'sent_back', note);
+  store.sendBacks.record({ goal, kind: 'proof_plan', ref: `proof_plan:${goal}:${version}`, detail: note });
 }
 
 export function listenForProofPlanAnswers(

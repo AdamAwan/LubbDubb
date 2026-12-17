@@ -1523,6 +1523,8 @@ a stated reason it does not:
 
 **Cockpit-only, deliberately:**
 
+- **`spot_check`** — what the operator's switches let through ([autonomy](autonomy.md#the-spot-check)).
+  Each pass is sent back, or the lot marked checked, by a press on the card; `answerWith` points there.
 - **`config`, `config_gap`, `upgrade`, `project_pull`, `burn`, `limit`** — deployment settings and the
   build. A config edit, an upgrade and a project pull change what this harness _is_, and are made
   where the setup page can show what they change. `burn`'s row settles through `human_task_settle`;

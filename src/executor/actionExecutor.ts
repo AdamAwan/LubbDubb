@@ -41,6 +41,7 @@ import {
 } from './proposalActs.js';
 import { requeueCiCheck, setWorkItemState, updatePrBranch } from './providerActs.js';
 import { sendAuthorized, settleAuthorized } from './authorizedActs.js';
+import { standingAuthority, type StandingDeps } from './standingAuthority.js';
 
 // → docs/spec/execution.md
 
@@ -63,6 +64,7 @@ interface ExecutorDeps {
   ciEvidence?: CiEvidenceReader;
   instructionTracker?: (issueNumber: number) => string | null;
   featureBoard?: () => FeatureBoardFacts | null;
+  autonomy?: StandingDeps['autonomy'];
 }
 
 export interface ExecutionSummary {
@@ -330,23 +332,17 @@ export class ActionExecutor {
     const heldBy = proposalHold(kind, ref, proposals, { rejectionSignals: signals });
     if (heldBy) return { outcome: 'skipped', detail: `Skipped ${subject}: ${heldBy}.`, recorded: false };
 
-    const landing = merge ? store.landings.standingLandingForPr(action.prNumber) : null;
-
-    const autoSend = !merge && (this.deps.autoSendReplies?.() ?? false);
-
-    if (landing || autoSend) {
+    const authority = await standingAuthority(this.deps, action, ref);
+    if (authority) {
       const proposal = store.escalations.createProposal({
         kind,
         ref,
         action: action as unknown as Action,
         escalationId: null,
       });
-      const note = landing
-        ? `you authorized landing ${landing.ref} (${landing.rungs.length} pull requests) on ${landing.createdAt}`
-        : 'you set "sendPrRepliesWithoutApproval", which sends a drafted reply without asking';
       const accepted =
-        store.escalations.decideProposal(proposal.id, 'accepted', note, landing ? 'stack_landing' : 'auto_send') ??
-        proposal;
+        store.escalations.decideProposal(proposal.id, 'accepted', authority.note, authority.by) ?? proposal;
+      authority.recordPass?.();
       const run = await this.runAuthorized(accepted, cycleId);
       return { ...run, recorded: true };
     }

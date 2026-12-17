@@ -16,6 +16,7 @@ import { Button, ButtonRow, BareButton } from '../components/button.js';
 import { CloseOutAsk } from './closeOutAsk.js';
 import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede, VerdictAnswers } from './taskAnswers.js';
 import { openGoalChecks } from './jump.js';
+import { SpotCheckAsk } from './spotCheckAsk.js';
 
 // → docs/spec/cockpit.md
 
@@ -54,6 +55,8 @@ export function taskBody(row: NeedRow, view: CockpitView, actions: CockpitAction
       return <SupplyAsk task={task} view={view} actions={actions} />;
     case 'unwatched':
       return <UnwatchedAsk task={task} view={view} actions={actions} />;
+    case 'spot_check':
+      return <SpotCheckAsk task={task} />;
     default:
       return (
         <BenchAsk

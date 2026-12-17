@@ -62,6 +62,7 @@ function decidedByLabel(decidedBy: Proposal['decidedBy']): string {
   if (decidedBy === 'human') return 'you';
   if (decidedBy === 'auto_send') return 'auto-send';
   if (decidedBy === 'stack_landing') return 'you, landing the stack';
+  if (decidedBy === 'autonomy') return 'you, letting the merge go';
   return 'an unrecorded decider';
 }
 
@@ -150,6 +151,7 @@ export function authorityOf(proposal: Proposal, pulseCycleId: string | null): Au
   const cycleId = pulseCycleId ?? `${proposal.decidedBy ?? 'undecided'}:${proposal.id}`;
   if (proposal.decidedBy === 'auto_send') return { cycleId, by, approved: 'Auto-send authorized' };
   if (proposal.decidedBy === 'stack_landing') return { cycleId, by, approved: 'Landing the stack authorized' };
+  if (proposal.decidedBy === 'autonomy') return { cycleId, by, approved: 'Your merge switch authorized' };
   return { cycleId, by, approved: `${by} authorized` };
 }
 

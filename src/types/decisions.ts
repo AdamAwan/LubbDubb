@@ -9,7 +9,7 @@ export interface Proposal {
   status: ProposalStatus;
   action: Action;
   note: string | null;
-  decidedBy: 'human' | 'auto_send' | 'stack_landing' | null;
+  decidedBy: 'human' | 'auto_send' | 'stack_landing' | 'autonomy' | null;
   decidedAt: string | null;
   escalationId: string | null;
   createdAt: string;

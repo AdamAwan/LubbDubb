@@ -12,6 +12,7 @@ import { authRefusalHint, createAuthThrottle, describeAuthAttempt, guardRequest,
 import { debugLog } from '../debug.js';
 import type { RouteContext, RouteModule } from './routes/context.js';
 import { register as registerAgents } from './routes/agents.js';
+import { register as registerAutonomy } from './routes/autonomy.js';
 import {
   artifactSignerFor,
   attachmentSignerFor,
@@ -74,6 +75,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerAgents,
   registerAppErrors,
   registerArtifacts,
+  registerAutonomy,
   registerBotPrs,
   registerControl,
   registerCooldowns,

@@ -218,7 +218,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const listener = buildListener(base.store, opts.listenClock);
   const channels = buildChannels(config, base, late, listener);
   const crew = buildAgentManager(config, base, runtime, channels, late);
-  const fleet = buildFleet(config, opts, base, channels, crew);
+  const fleet = buildFleet(config, opts, base, channels, crew, late);
   const intake = buildIntakeDesks(config, opts, base, channels);
   const envs = buildEnvironmentDesks(config, opts, base, fleet.proposals);
   const lessons = buildLessonDesks(config, base);
@@ -395,6 +395,7 @@ function buildHarness(
     validationAsks: bench.validationAsks,
     validationReady: bench.validationReady,
     burn: bench.burn,
+    autonomy: supervisor.deps.autonomy,
     cloneUpkeep: base.cloneUpkeep,
     retention: base.retention,
     recordingRetention: base.recordingRetention,

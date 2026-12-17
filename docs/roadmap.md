@@ -4,14 +4,14 @@ Where LubbDubb has been and where it is going, measured against the [mission](mi
 moves one step along the same line: from working through a list someone else wrote, towards
 deciding what belongs on it.
 
-| Stage                                                  | The harness…                                         | Status      |
-| ------------------------------------------------------ | ---------------------------------------------------- | ----------- |
-| [1 — Work through the list](#1--work-through-the-list) | delivers agreed work, gated by a person at each step | Done        |
-| [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Started     |
-| [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
-| [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started     |
-| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Started     |
-| [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
+| Stage                                                  | The harness…                                         | Status  |
+| ------------------------------------------------------ | ---------------------------------------------------- | ------- |
+| [1 — Work through the list](#1--work-through-the-list) | delivers agreed work, gated by a person at each step | Done    |
+| [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Started |
+| [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started |
+| [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started |
+| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Started |
+| [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Started |
 
 [`feature-timeline.md`](feature-timeline.md) has the detail of what landed when. The cockpit draws this roadmap
 under **Roadmap** in the bar's menu ([roadmap](spec/roadmap.md)); a change here is made there too.
@@ -144,12 +144,16 @@ Next, in order:
 
 ## 6 — Earn autonomy
 
-**Not started.** As sources are connected and gaps close, sign-off moves from every decision to the
-ones that matter.
+**Started.** → [autonomy](spec/autonomy.md) As sources are connected and gaps close, sign-off moves
+from every decision to the ones that matter.
 
 - **Approval by class.** The overseer lets a kind of decision through without asking — small story
-  tweaks, low-risk ideas — where the record shows the harness gets it right.
+  tweaks, low-risk ideas — where the record shows the harness gets it right. Built first: the proof
+  plan, the merge and a proven verdict can each be let go per kind of work (feature, bug, tech debt);
+  a merge only where the project's release gate holds it from customers; what went through is
+  spot-checked daily, and the harness takes a switch back, never lets one go.
 - **A track record per class**: how often its suggestions were accepted unchanged, so widening
-  autonomy is a decision made on evidence.
+  autonomy is a decision made on evidence. Built first: six weeks of each kind's proof plans, merges
+  and verdicts, shown as _earned_ beside its switch, which never turns it.
 - **Within policy.** What company policy requires a person to sign off stays signed off, whatever
   the record says.

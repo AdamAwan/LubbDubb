@@ -78,4 +78,17 @@ export const WORK_CARDS: FamilyCards<'work'> = {
         waiting: null,
       }),
   },
+  spot_check: {
+    label: 'Spot-check',
+    symbol: '\u2690',
+    tone: 'blue',
+    verb: 'Look it over',
+    urgency: 'later',
+    stage: 4,
+    frame: (row, inputs) =>
+      taskFrame(row, inputs, {
+        why: 'Your switches let these through without a click; only you can say they were right',
+        waiting: null,
+      }),
+  },
 };

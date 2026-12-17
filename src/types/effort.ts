@@ -6,7 +6,7 @@ export interface AgentSpan {
   endedAt: string | null;
 }
 
-export type SendBackKind = 'review_changes' | 'verdict' | 'proof_plan' | 'validation' | 'reopened';
+export type SendBackKind = 'review_changes' | 'verdict' | 'proof_plan' | 'validation' | 'reopened' | 'spot_check';
 
 export interface SendBack {
   id: number;

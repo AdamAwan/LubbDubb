@@ -88,7 +88,7 @@ export const proofPlanWrite: SupervisorToolFactory = (ctx) => {
     description:
       "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, " +
       'and how. Look for good as well as harm: at least one item must look for the effect the change should ' +
-      'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back.',
+      'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back, unless they let proof plans of this kind of work go: then it is accepted as written, and the result says so.',
     inputSchema: toolSchema(schema),
     handler: (args) => {
       const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);
@@ -112,6 +112,18 @@ export const proofPlanWrite: SupervisorToolFactory = (ctx) => {
       const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen, cannotCheck });
       for (const card of older)
         deps.escalations.dismiss(card.id, `Superseded by version ${plan.version} of the proof plan.`);
+      const letGo = deps.autonomy.letGo(goal, 'proof_plan');
+      if (letGo !== null) {
+        deps.store.supervisor.setProofPlanStatus(goal, plan.version, 'accepted', letGo.authority);
+        const ref = `proof_plan:${goal}:${plan.version}`;
+        deps.autonomy.recordPass({ kind: letGo.kind, signOff: 'proof_plan', goal, ref, note: letGo.authority });
+        feedRow(
+          ctx,
+          'decided',
+          `proof plan v${plan.version} written and accepted (${letGo.authority}), ${items.length} item${items.length === 1 ? '' : 's'}: ${parsed.value.reason}`,
+        );
+        return done({ version: plan.version, status: 'accepted', card: null, acceptedBy: letGo.authority });
+      }
       const card = deps.escalations.create({
         type: 'approve_change',
         prompt: proofPlanPrompt({
