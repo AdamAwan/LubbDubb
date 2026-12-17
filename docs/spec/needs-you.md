@@ -407,7 +407,9 @@ agent**, in a grid that fills the width and wraps: its status lamp (the fleet's 
 `agentLamp`), its task title, how long it has been out, and a second line — a state chip where the
 agent is stopped (`question` red, `limit` or `waiting` amber) and its latest note, or `running`.
 Agents with an open ask come first, then waiting or limit-parked ones; an agent with an open ask also
-carries a red left edge. Pressing a tile opens that agent's drawer. Every agent out is listed, and the
+carries a red left edge. Pressing a tile opens that agent's drawer — except a tile with a question
+in the queue, which opens that question in [the modal](#the-modal) (`tileAsk`): the red chip is
+what the operator sees, and the answer is what they came for. Every agent out is listed, and the
 grid shows two rows and scrolls past that, so a big fleet never pushes the page below the screen. With
 none out it says `No agents out.`
 

@@ -110,6 +110,19 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
   assert.ok(!render(view('home')).includes('cn-ny-fleet"'));
 });
 
+test('a fleet tile with an open question opens that question, not the agent', async () => {
+  const { tileAsk } = await import('../web/src/console/NeedsYouPage.js');
+  const v = view('needs');
+  const asking = v.live.find((agent) => v.escalationByAgent.has(agent.id));
+  assert.ok(asking !== undefined, 'the fixture world has an agent with an open question');
+  const ask = tileAsk(asking, v);
+  assert.equal(ask, v.escalationByAgent.get(asking.id)?.id);
+  assert.ok(v.needsYou.some((row) => row.id === ask));
+  const quiet = v.live.find((agent) => !v.escalationByAgent.has(agent.id));
+  if (quiet !== undefined) assert.equal(tileAsk(quiet, v), null);
+  assert.ok(page(render(v)).includes('— answer its question'));
+});
+
 const railIds = (html: string): string[] =>
   [...html.matchAll(/class="cn-ny-rail-row[^"]*"[^>]*><i class="cn-gl-num">(\d+)<\/i><b>([^<]*)<\/b>/g)].map(
     (m) => `${m[1] ?? ''}:${m[2] ?? ''}`,
