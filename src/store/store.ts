@@ -10,10 +10,11 @@ import {
   rebuildTables,
   renameTables,
   tableExists,
+  type ColumnMigrations,
   type RetiredShape,
 } from './migrate.js';
 import { POOL_COLUMNS, POOL_RETIRED_TABLES, PoolStore } from './pool.js';
-import { backfillTaskDispatchKind, TaskStore, TASK_REBUILDS } from './tasks.js';
+import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS, TASK_REBUILDS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
@@ -161,6 +162,42 @@ function linkPassedUpQuestions(db: Database.Database): void {
   ) WHERE goal IS NOT NULL AND from_question IS NULL`);
 }
 
+const COLUMN_MIGRATIONS: readonly ColumnMigrations[] = [
+  AGENT_COLUMNS,
+  DECISION_COLUMNS,
+  HUMAN_TASK_COLUMNS,
+  TASK_COLUMNS,
+  PAUSE_COLUMNS,
+  PLAN_COLUMNS,
+  VALIDATION_COLUMNS,
+  JOB_COLUMNS,
+  JOB_SCHEDULE_COLUMNS,
+  ISSUE_VERDICT_COLUMNS,
+  RUN_COLUMNS,
+  TICKET_COLUMNS,
+  PET_COLUMNS,
+  LOCAL_RUN_COLUMNS,
+  LOCAL_QUEUE_COLUMNS,
+  LOCAL_VALIDATION_COLUMNS,
+  ENVIRONMENT_COLUMNS,
+  WATCH_COLUMNS,
+  REMOTE_VALIDATION_COLUMNS,
+  REMOTE_INTENT_COLUMNS,
+  PR_REVIEW_ROUTE_COLUMNS,
+  PR_REVIEW_COLUMNS,
+  PR_THREAD_LABEL_COLUMNS,
+  SCRATCH_COLUMNS,
+  SEQUENCE_COLUMNS,
+  SHELF_COLUMNS,
+  PR_DESCRIPTION_COLUMNS,
+  APP_ERROR_COLUMNS,
+  SIGNAL_COLUMNS,
+  SUPERVISOR_COLUMNS,
+  MODULE_SUPERVISOR_COLUMNS,
+  FEATURE_SUPERVISOR_COLUMNS,
+  POOL_COLUMNS,
+];
+
 function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   moveTextOutOfTables(db, files);
   renameTables(db, ISSUE_VERDICT_RENAMES);
@@ -179,40 +216,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
   rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS, ...TASK_REBUILDS], () => db.exec(SCHEMA));
   const addedColumns: string[] = [];
-  for (const columns of [
-    AGENT_COLUMNS,
-    DECISION_COLUMNS,
-    HUMAN_TASK_COLUMNS,
-    PAUSE_COLUMNS,
-    PLAN_COLUMNS,
-    VALIDATION_COLUMNS,
-    JOB_COLUMNS,
-    JOB_SCHEDULE_COLUMNS,
-    ISSUE_VERDICT_COLUMNS,
-    RUN_COLUMNS,
-    TICKET_COLUMNS,
-    PET_COLUMNS,
-    LOCAL_RUN_COLUMNS,
-    LOCAL_QUEUE_COLUMNS,
-    LOCAL_VALIDATION_COLUMNS,
-    ENVIRONMENT_COLUMNS,
-    WATCH_COLUMNS,
-    REMOTE_VALIDATION_COLUMNS,
-    REMOTE_INTENT_COLUMNS,
-    PR_REVIEW_ROUTE_COLUMNS,
-    PR_REVIEW_COLUMNS,
-    PR_THREAD_LABEL_COLUMNS,
-    SCRATCH_COLUMNS,
-    SEQUENCE_COLUMNS,
-    SHELF_COLUMNS,
-    PR_DESCRIPTION_COLUMNS,
-    APP_ERROR_COLUMNS,
-    SIGNAL_COLUMNS,
-    SUPERVISOR_COLUMNS,
-    MODULE_SUPERVISOR_COLUMNS,
-    FEATURE_SUPERVISOR_COLUMNS,
-    POOL_COLUMNS,
-  ]) {
+  for (const columns of COLUMN_MIGRATIONS) {
     addedColumns.push(...ensureColumns(db, columns));
   }
   indexHumanTasksByKind(db);

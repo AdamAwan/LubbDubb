@@ -151,7 +151,9 @@ starting one spends the pushes that cover its origin.
 
 ### 5. Spawn
 
-`recordDispatchTask(action)`, then `workingDirectory(task, action)`, then `agents.spawn(task, cwd)` —
+`recordDispatchTask(action)` — which, for a code dispatch on a `pr:<n>` origin, also stores the pull
+request's head in the world as the task's `start_head`, so the supervisor can later tell a worker that
+pushed nothing ([supervisor](supervisor.md#events)) — then `workingDirectory(task, action)`, then `agents.spawn(task, cwd)` —
 with the readying board moved to `ci-evidence` and then `slot-handover` as the two awaited steps are
 entered, so the wait is visible while it is happening. On success:
 

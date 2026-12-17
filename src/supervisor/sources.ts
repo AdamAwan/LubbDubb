@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import { prGoalIndex } from '../graph/prGoals.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
-import { prNumberOf } from '../primitives.js';
+import { prNumberOf, prOriginNumber } from '../primitives.js';
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { WorldEvent, WorldSnapshot } from '../types.js';
@@ -76,7 +76,7 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
 
 function enqueueFinished(deps: SourceDeps, agentId: string, taskId: string, status: string, by?: string): void {
   const task = deps.store.tasks.getTask(taskId);
-  const goal = issueSubtreeNumber(task?.originRef ?? null);
+  const goal = task === null ? null : goalOfOrigin(deps, task.originRef);
   if (!task || goal === null || deps.store.supervisor.get(goal) === null) return;
   const said = task.originRef === null ? null : deps.store.verdicts.getIssueConclusion(task.originRef);
   const conclusion = said?.agentId === agentId ? { verdict: said.verdict, note: said.note } : null;
@@ -90,12 +90,55 @@ function enqueueFinished(deps: SourceDeps, agentId: string, taskId: string, stat
   });
 }
 
+function goalOfOrigin(deps: SourceDeps, originRef: string | null): number | null {
+  const pr = prOriginNumber(originRef);
+  if (pr === null) return issueSubtreeNumber(originRef);
+  return prGoals(deps.store, deps.store.world.getWorldBaseline() ?? { issues: [] })(pr);
+}
+
+const LEFT_WORK_WINDOW_MS = 6 * 60 * 60 * 1000;
+
+/** A code worker on a pull request that ended done, pushed nothing, and left the threads it was sent for open. */
+function enqueueLeftWork(deps: SourceDeps): void {
+  const world = deps.store.world.getWorldBaseline();
+  if (world === null) return;
+  const after = new Date(Date.parse(world.takenAt) - LEFT_WORK_WINDOW_MS).toISOString();
+  for (const task of deps.store.tasks.listEndedWithStartHead(after, world.takenAt)) {
+    const number = prOriginNumber(task.originRef);
+    const pr = world.pullRequests.find((p) => p.number === number);
+    if (pr === undefined || pr.headSha !== task.startHead) continue;
+    const open = pr.unresolvedComments.filter((c) => !c.handled).length;
+    if (open === 0) continue;
+    const goal = goalOfOrigin(deps, task.originRef);
+    if (goal === null || deps.store.supervisor.get(goal) === null) continue;
+    const title = task.title.split('\n')[0]?.trim() ?? task.title;
+    deps.events.enqueue({
+      goal,
+      kind: 'agent_finished',
+      summary:
+        `${title} ended without pushing anything to #${pr.number}, and ${open} review thread(s) there are still ` +
+        'unhandled: the move is not done, and picking it again dispatches it again',
+      payload: { taskId: task.id, title, status: 'left_work', pr: pr.number, unhandled: open },
+      dedupeKey: `left_work:${task.id}`,
+    });
+  }
+}
+
 export function wireSupervisorSources(deps: SourceDeps, harness: WorldSource, agents: AgentSource): void {
   let pending: WorldEvent[] = [];
   harness.on('world:events', ({ events }) => {
     pending.push(...events);
   });
   harness.on('cycle:end', () => {
+    try {
+      enqueueLeftWork(deps);
+    } catch (err) {
+      deps.errors.record({
+        source: 'runtime',
+        message: 'Workers that left their pull request untouched could not be told to their supervisors.',
+        detail: String(err),
+      });
+    }
     const batch = pending;
     pending = [];
     if (batch.length === 0) return;
