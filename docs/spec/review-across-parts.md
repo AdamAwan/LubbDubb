@@ -68,12 +68,24 @@ pull requests (`goal_read` carries them, with the previous decisions).
 Where a point needs the operator, the supervisor asks ([reaching-the-operator](reaching-the-operator.md)) and decides
 once it has the answer. Nothing forces an answer: the moves stay held, and the wake says so.
 
+### A ruling that waits on a card
+
+Decisions often say a point waits on the operator ("fixes wait for card `esc_…`"). The harness reads
+the card ids (`esc_…`) named in the decisions text, and once any of them has been answered after the
+decisions were recorded, those decisions no longer stand (`standingReviewDecision`,
+`src/dispatcher/reviewRounds.ts`): the round reads as not covered, the moves are held again, and the
+wake asks for `review_decide`. Otherwise a worker is handed a ruling that tells it to wait on an
+answer the operator has already given, and obeys it. A card answered before the decisions were
+written does not count, so decisions that cite an answer are not set aside forever. The ids are
+found by pattern in the free text: a card named only for context also sets the decisions aside
+once answered, which costs one more `review_decide`; `goal_read` still shows the newest row, so the supervisor can rewrite it whole.
+
 ## The wake
 
 While a round is open, the wake message's goal section says so: how many unhandled threads across
 which pull requests, and whether the newest decisions cover them. Uncovered, it asks for
 `review_decide`. `goal_read` carries `reviewRound` (the round, or null) and `reviewDecisions` (the
-newest row, or null).
+newest row, or null — null too once it no longer stands, below).
 
 ## The worker
 

@@ -6,7 +6,7 @@ import { deciderLabel, planProposalRef, readProposedAct } from '../proposals/pro
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
 import type { Escalation, Plan, PullRequest } from '../types.js';
-import { roundCovered } from '../dispatcher/reviewRounds.js';
+import { roundCovered, standingReviewDecision } from '../dispatcher/reviewRounds.js';
 import { supervisorMenus } from './menus.js';
 import { prGoals } from './sources.js';
 
@@ -71,7 +71,7 @@ function previewBriefs(store: Store, goal: number, prs: readonly PullRequest[]):
 function reviewBrief(store: Store, goal: number): GoalBrief['review'] {
   const round = supervisorMenus(store).roundFor(goal);
   if (round === null) return null;
-  const covered = roundCovered(round, store.reviewDecisions.newest(goal));
+  const covered = roundCovered(round, standingReviewDecision(store, goal));
   return { prs: round.prs, threads: round.threads.length, covered };
 }
 

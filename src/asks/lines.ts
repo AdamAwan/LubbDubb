@@ -1,4 +1,4 @@
-import type { Issue, PullRequest } from '../wire.js';
+import type { Issue, Plan, PlanPart, PullRequest } from '../wire.js';
 import type { AskDestination } from './askRow.js';
 import type { AskInputs } from './queue.js';
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
@@ -9,14 +9,21 @@ import { standsFor } from '../primitives.js';
 
 const MAX_SUMMARY = 110;
 
-type PrGoalInputs = Pick<AskInputs, 'plans' | 'planParts' | 'archivedPullRequests'> & {
-  world: Pick<AskInputs['world'], 'pullRequests' | 'closedPullRequests'> & {
+type GoalPr = Pick<PullRequest, 'number' | 'branch'>;
+
+interface PrGoalInputs {
+  plans?: readonly Pick<Plan, 'id' | 'originRef'>[];
+  planParts?: readonly Pick<PlanPart, 'planId' | 'prNumber'>[];
+  archivedPullRequests?: readonly GoalPr[];
+  world: {
+    pullRequests: readonly GoalPr[];
+    closedPullRequests?: readonly GoalPr[];
     issues: readonly Pick<Issue, 'number' | 'linkedPrNumber'>[];
   };
-};
+}
 
-function closedPrs(state: PrGoalInputs): PullRequest[] {
-  const byNumber = new Map<number, PullRequest>();
+function closedPrs(state: PrGoalInputs): GoalPr[] {
+  const byNumber = new Map<number, GoalPr>();
   for (const pr of state.archivedPullRequests ?? []) byNumber.set(pr.number, pr);
   for (const pr of state.world.closedPullRequests ?? []) byNumber.set(pr.number, pr);
   return [...byNumber.values()];

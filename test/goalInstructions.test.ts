@@ -296,6 +296,31 @@ test('an agent on another goal’s pull request is handed none of it', async () 
   }
 });
 
+test('an agent on the goal’s own pull request is handed its standing instructions', async () => {
+  const system = build();
+  const { app } = await buildApp(system);
+  try {
+    system.connector.inject({ kind: 'new_issue', number: 1, title: 'Ship the thing', body: 'Please.' });
+    await app.inject({
+      method: 'POST',
+      url: '/api/issues/1/instruction',
+      payload: { text: 'part api is released: go ahead' },
+    });
+    system.connector.inject({ kind: 'new_pr', number: 8, title: 'Part api', branch: 'issue/1/api' });
+    system.connector.inject({ kind: 'ci_failed', prNumber: 8 });
+    await system.harness.runCycle('manual');
+
+    const prTask = findTask(system.store, (t) => t.originRef?.startsWith('pr:8') === true);
+    assert.ok(prTask, 'the CI concern dispatched');
+    assert.match(prTask.prompt, /part api is released: go ahead/);
+    assert.match(prTask.prompt, /What the operator has asked for on this goal/);
+  } finally {
+    await app.close();
+    await system.harness.idle();
+    system.store.close();
+  }
+});
+
 test('concluding the goal settles every instruction standing on it', async () => {
   const system = build();
   const { app } = await buildApp(system);

@@ -1,3 +1,4 @@
+import { standingReviewDecision } from './reviewRounds.js';
 import type { Config } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
@@ -48,7 +49,7 @@ export class SupervisedDispatcher implements Dispatcher {
       new Set(config.supervisor.passThrough),
       config.issueContainerTypes,
       (goal) => (store.supervisor.get(goal)?.status ?? 'retired') !== 'retired',
-      (goal) => store.reviewDecisions.newest(goal),
+      (goal) => standingReviewDecision(store, goal),
     );
     const ranked = config.priorities.enabled ? ctx : { ...ctx, priorityRanking: [] };
     const result = await this.deps.rules.decide(ranked, sort);

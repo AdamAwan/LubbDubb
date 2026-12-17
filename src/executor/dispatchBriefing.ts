@@ -1,5 +1,7 @@
 import type { IssueOriginFamily } from '../issueOrigins.js';
-import { inIssueOriginFamily, issueOriginRef, parseIssueOrigin } from '../issueOrigins.js';
+import { inIssueOriginFamily, issueOriginRef, issueSubtreeNumber, parseIssueOrigin } from '../issueOrigins.js';
+import { goalOfPr } from '../asks/lines.js';
+import { prOriginNumber } from '../primitives.js';
 import type { Store } from '../store/store.js';
 import type { ValidatedAction } from '../dispatcher/actions.js';
 import { rejectionGuidance } from '../proposals/proposals.js';
@@ -129,12 +131,34 @@ function instructionsFor(
   store: Store,
   tracker: ((issueNumber: number) => string | null) | undefined,
 ): string | null {
-  const goal = goalOriginFor(originRef ?? null);
+  const goal = instructionGoal(originRef ?? null, store);
   if (!goal) return null;
   const standing = store.instructions.listStandingInstructions(goal);
   if (standing.length === 0) return null;
   const number = Number(goal.slice('issue:'.length));
   return operatorInstructionsNote(standing, tracker?.(number) ?? null) || null;
+}
+
+function instructionGoal(originRef: string | null, store: Store): string | null {
+  const own = goalOriginFor(originRef);
+  if (own) return own;
+  const pr = prOriginNumber(originRef);
+  if (pr === null) return null;
+  const baseline = store.world.getWorldBaseline();
+  const goal = goalOfPr(
+    {
+      plans: store.plans.listPlans(),
+      planParts: store.plans.listAllPlanParts(),
+      world: {
+        issues: baseline?.issues ?? [],
+        pullRequests: baseline?.pullRequests ?? [],
+        closedPullRequests: baseline?.closedPullRequests ?? [],
+      },
+    },
+    pr,
+  );
+  const number = issueSubtreeNumber(goal);
+  return number === null ? null : issueOriginRef('root', number);
 }
 
 function outstandingForOrigin(originRef: string | null | undefined, store: Store): string | null {
