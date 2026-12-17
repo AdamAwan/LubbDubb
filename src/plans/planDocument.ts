@@ -65,6 +65,8 @@ const PartSchema = z.object({
   expectedKind: z.enum(['code', 'report', 'determination', 'human']).optional(),
   profile: z.string().min(1).optional(),
   coverage: z.string().min(1).optional(),
+  visible: z.string().min(1).optional(),
+  flag: z.string().min(1).optional(),
 });
 
 const PlanDocumentSchema = z
@@ -341,6 +343,8 @@ export function planPartInputs(doc: PlanDocument): PlanPartInput[] {
     expectedKind: part.expectedKind ?? null,
     profile: part.profile ?? null,
     coverage: part.coverage ?? null,
+    visible: part.visible ?? null,
+    flag: part.flag ?? null,
   }));
 }
 

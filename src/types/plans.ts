@@ -148,6 +148,10 @@ export interface PlanPart {
   expectedKind: PartOutcomeKind | null;
   profile?: string | null;
   coverage?: string | null;
+  /** What a user sees change once this part ships, in words; null = nothing a user sees. → docs/spec/planning.md#what-a-user-sees */
+  visible?: string | null;
+  /** The flag the visible change ships behind; null = none. */
+  flag?: string | null;
   outcomeKind: PartOutcomeKind | null;
   outcomeRef: string | null;
   outcomeSummary: string | null;
@@ -207,4 +211,6 @@ export type PlanPartInput = Pick<
   | 'expectedKind'
   | 'profile'
   | 'coverage'
+  | 'visible'
+  | 'flag'
 >;

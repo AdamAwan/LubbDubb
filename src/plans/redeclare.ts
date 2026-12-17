@@ -84,6 +84,8 @@ export function redeclaredPart(planId: string, input: PlanPartInput, prev: PlanP
     expectedKind: input.expectedKind,
     profile: input.profile,
     coverage: input.coverage ?? null,
+    visible: input.visible ?? null,
+    flag: input.flag ?? null,
     outcomeKind: carried.outcomeKind,
     outcomeRef: carried.outcomeRef,
     outcomeSummary: carried.outcomeSummary,

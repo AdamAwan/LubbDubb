@@ -69,6 +69,8 @@ test('a plan needs at least one part, and one part is an ordinary plan', () => {
       expectedKind: null,
       profile: null,
       coverage: null,
+      visible: null,
+      flag: null,
     },
     {
       slug: 'reader',
@@ -84,6 +86,8 @@ test('a plan needs at least one part, and one part is an ordinary plan', () => {
       expectedKind: null,
       profile: null,
       coverage: null,
+      visible: null,
+      flag: null,
     },
   ]);
 });

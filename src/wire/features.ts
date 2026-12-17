@@ -5,8 +5,10 @@ import type {
   FeatureSummary,
   GoalPause,
   GoalPriority,
+  GoalEnvironmentReach,
   GoalReachStatus,
   IssueState,
+  PlanStatus,
 } from '../types.js';
 
 export type FeatureChildStanding = 'delivered' | 'inFlight' | 'queued' | 'fellShort' | 'settled' | 'unwatched';
@@ -150,4 +152,68 @@ export interface FeatureBoardPayload {
   environments: string[];
   backfilling: boolean;
   refUrls: Record<string, string>;
+}
+
+/** A part as the feature page's order draws it: `working` is dispatched or in review. → docs/spec/cockpit.md#where-the-feature-has-got-to */
+export type FeaturePartState = 'merged' | 'concluded' | 'working' | 'ready' | 'pending' | 'blocked' | 'retired';
+
+interface FeatureProgressPart {
+  slug: string;
+  title: string;
+  state: FeaturePartState;
+  prNumber: number | null;
+  dependsOn: string[];
+  visible: string | null;
+  flag: string | null;
+}
+
+export interface FeatureProgressStory {
+  number: number;
+  title: string;
+  wave: number;
+  /** The stories in this Feature it waits on, from the order's edges. */
+  waitsOn: number[];
+  plan: PlanStatus | null;
+  parts: FeatureProgressPart[];
+  reach: GoalEnvironmentReach[];
+}
+
+export type FeatureHoldCause = 'operator' | 'fleet' | 'anotherGoal' | 'notQueued';
+
+export interface FeatureProgressHold {
+  cause: FeatureHoldCause;
+  story: number;
+  part: string | null;
+  says: string;
+}
+
+interface FeatureFleetFacts {
+  cap: number;
+  running: number;
+  paused: boolean;
+  fiveHourUsed: number | null;
+  sevenDayUsed: number | null;
+}
+
+export interface FeatureFirstVisible {
+  story: number;
+  part: string;
+  title: string;
+  visible: string;
+  flag: string | null;
+  state: FeaturePartState;
+  /** Unfinished parts it waits on: earlier parts of its own plan it depends on, and every part of the stories its story waits on. */
+  ahead: number;
+}
+
+/** `GET /api/features/:number/progress`. → docs/spec/cockpit.md#where-the-feature-has-got-to */
+export interface FeatureProgress {
+  number: number;
+  stories: FeatureProgressStory[];
+  holds: FeatureProgressHold[];
+  fleet: FeatureFleetFacts;
+  /** The first part in the order that changes something a user sees, or null where no part says so. */
+  firstVisible: FeatureFirstVisible | null;
+  /** Why the Feature has no written account, or null where it has one. */
+  noAccount: string | null;
 }

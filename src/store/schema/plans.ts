@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS plan_parts (
   expected_kind   TEXT,               -- code | report | determination; null = unstated, reads as code
   profile     TEXT,                   -- the model profile this part runs on; null = inherit the goal's pin
   coverage    TEXT,                   -- the end-to-end area this part adds or amends coverage for; null = not a test part
+  visible     TEXT,                   -- what a user sees change once it ships; null = nothing a user sees
+  flag        TEXT,                   -- the flag that visible change ships behind; null = none
   outcome_kind    TEXT,               -- what it actually produced, written at close (never for a merge)
   outcome_ref     TEXT,               -- flag:<id> | finding:<id>, optional evidence
   outcome_summary TEXT,               -- what the concluding agent found; required at close
@@ -199,6 +201,8 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     expected_kind: 'TEXT',
     profile: 'TEXT',
     coverage: 'TEXT',
+    visible: 'TEXT',
+    flag: 'TEXT',
     outcome_kind: 'TEXT',
     outcome_ref: 'TEXT',
     outcome_summary: 'TEXT',
