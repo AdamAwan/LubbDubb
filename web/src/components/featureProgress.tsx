@@ -71,6 +71,7 @@ export function FeatureProgressPane({ number, world }: { number: number; world: 
     <section className="cn-card cn-fp">
       <h3>Where it has got to</h3>
       {progress.noAccount !== null && <p className="cn-fb-quiet">No account: {progress.noAccount}</p>}
+      <FirstVisible progress={progress} />
       <div className="cn-fp-cols">
         <div>
           <h4>Order of work</h4>
@@ -117,6 +118,12 @@ function StoryRow({ story }: { story: FeatureProgressStory }): JSX.Element {
           {story.parts.map((part) => (
             <li key={part.slug}>
               <Tag tone={PART_TONE[part.state]}>{part.state}</Tag> {part.title}
+              {part.visible !== null && (
+                <span className="cn-fb-quiet" title={part.visible}>
+                  {' '}
+                  · users see it{part.flag === null ? '' : ` behind ${part.flag}`}
+                </span>
+              )}
               {part.prNumber !== null && (
                 <>
                   {' '}
@@ -138,6 +145,27 @@ function StoryRow({ story }: { story: FeatureProgressStory }): JSX.Element {
         </div>
       )}
     </li>
+  );
+}
+
+function FirstVisible({ progress }: { progress: FeatureProgress }): JSX.Element {
+  const first = progress.firstVisible;
+  if (first === null)
+    return (
+      <p className="cn-fb-quiet">No part is marked as one users can see, so the page cannot say when they will.</p>
+    );
+  const when =
+    first.state === 'merged'
+      ? 'already merged'
+      : first.ahead === 0
+        ? 'nothing unfinished in front of it'
+        : `${first.ahead} unfinished ${first.ahead === 1 ? 'part' : 'parts'} in front of it`;
+  return (
+    <p className="cn-fp-first">
+      <strong>First change users see:</strong> {first.visible} — <Ref to={`issue:${first.story}`} /> {first.title}
+      {first.flag !== null && <span className="cn-fb-quiet"> · behind flag {first.flag}</span>}
+      <span className="cn-fb-quiet"> · {when}</span>
+    </p>
   );
 }
 

@@ -6,6 +6,7 @@ import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { MirroredTicket } from '../store/tickets.js';
 import type { AccountRateLimits, FeatureSequence, GoalEnvironmentReach, Plan, PlanPart } from '../types.js';
 import type {
+  FeatureFirstVisible,
   FeatureHoldCause,
   FeaturePartState,
   FeatureProgress,
@@ -81,6 +82,8 @@ export function buildFeatureProgress(input: ProgressInput): FeatureProgress {
                 state: partState(p.status),
                 prNumber: p.prNumber,
                 dependsOn: p.dependsOn,
+                visible: p.visible ?? null,
+                flag: p.flag ?? null,
               })),
       reach: reachByGoal.get(goalRef) ?? [],
     };
@@ -98,8 +101,47 @@ export function buildFeatureProgress(input: ProgressInput): FeatureProgress {
       fiveHourUsed: input.limits?.fiveHour?.usedPercentage ?? null,
       sevenDayUsed: input.limits?.sevenDay?.usedPercentage ?? null,
     },
+    firstVisible: firstVisible(stories),
     noAccount: noAccount(input),
   };
+}
+
+const FINISHED: ReadonlySet<FeaturePartState> = new Set(['merged', 'concluded', 'retired']);
+
+function firstVisible(stories: readonly FeatureProgressStory[]): FeatureFirstVisible | null {
+  const byNumber = new Map(stories.map((s) => [s.number, s]));
+  for (const story of stories)
+    for (const part of story.parts) {
+      if (part.visible === null || part.state === 'retired') continue;
+      const ahead = new Map<string, FeaturePartState>();
+      const ownParts = new Map(story.parts.map((p) => [p.slug, p]));
+      const walkParts = (slug: string): void => {
+        const found = ownParts.get(slug);
+        if (found === undefined || ahead.has(`${story.number}/${slug}`)) return;
+        ahead.set(`${story.number}/${slug}`, found.state);
+        found.dependsOn.forEach(walkParts);
+      };
+      part.dependsOn.forEach(walkParts);
+      const seen = new Set<number>();
+      const walkStories = (number: number): void => {
+        const before = byNumber.get(number);
+        if (before === undefined || seen.has(number)) return;
+        seen.add(number);
+        for (const p of before.parts) ahead.set(`${number}/${p.slug}`, p.state);
+        before.waitsOn.forEach(walkStories);
+      };
+      story.waitsOn.forEach(walkStories);
+      return {
+        story: story.number,
+        part: part.slug,
+        title: part.title,
+        visible: part.visible,
+        flag: part.flag,
+        state: part.state,
+        ahead: [...ahead.values()].filter((state) => !FINISHED.has(state)).length,
+      };
+    }
+  return null;
 }
 
 function orderEdges(sequence: FeatureSequence | null, members: ReadonlySet<number>): Map<number, number[]> {

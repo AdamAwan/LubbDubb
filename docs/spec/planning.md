@@ -422,6 +422,8 @@ part — work that is one pull request is a plan with one part`), because the de
   sheet's selectors are resolved against is the area a check's `suite` step names, written by the
   validation planner with the merged code in front of it.
   → [remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)
+- `visible` and `flag` are optional and non-empty: what a user sees change once the part ships, and the
+  feature flag that change ships behind. [What a user sees](#what-a-user-sees).
 - `atoms` is optional and defaults to empty, and each part's `atoms` likewise. The refusals over them
   are in [Atoms](#atoms--the-pieces-a-part-is-made-of) above; an atom's `slug`, `title` and `intent`
   are non-empty, `touches` is capped like a part's, and `rejected` is capped at eight entries.
@@ -482,6 +484,25 @@ does**. What decides whether a planner declares one at all is the bar appended t
 `issue-replan` — `testPartNote`, appended only where some environment declares a `validate.browser`
 block. → [remote-validation](remote-validation.md#browser-coverage-is-a-plan-part-and-it-holds-the-goal)
 
+### What a user sees
+
+**`visible` marks a part that changes something a user of the product can see or do**, in a sentence —
+_the checkout shows saved cards_ — and `flag` names the feature flag it ships behind, where it does. Both
+are part fields, stored on `plan_parts.visible` and `plan_parts.flag`, and both are prose that nothing
+matches on. They exist so the feature page can answer _when will users see a change_ without guessing
+it from the paths a part touches: the first part in the order that carries `visible` is that change,
+and the unfinished parts in front of it are what stands between
+([cockpit](cockpit.md#where-the-feature-has-got-to)). Plumbing, refactors and back-end parts a user
+never notices leave it out, and a plan where no part carries it is said so on the page rather than
+read as one with nothing for users.
+
+**The planner is told what they mean by the tool schema, not by a prompt template.** Their descriptions
+are on `PLAN_DOCUMENT_SHAPE` (`src/mcp/planDocumentSchema.ts`), which every deployment's planner and
+`plan_amend` read whatever their templates say, so an operator's overridden planning prompt cannot
+drop them. A part from before the fields reads as `null` for both, which is the honest reading — the
+planner was never asked — and wants no backfill. A replan or an amendment that changes either is a
+field change on the diff like any other.
+
 **`diagnosis` and `approach` are separate from `reason` because they answer different questions, and one
 field asked all three answered whichever the planner reached for.** `reason` is the verdict's own
 justification — why _this shape_, one PR or these parts — and it is what the approval card, the provider
@@ -526,7 +547,7 @@ trim reported**, never refused: refusing would reject the whole plan submission 
 (testimony, so refuse what cannot be attributed).
 
 `plans` carries `diagnosis`/`approach`/`risks`/`out_of_scope`/`document` and `plan_parts` carries
-`rationale`/`acceptance`/`coverage` —
+`rationale`/`acceptance`/`coverage`/`visible`/`flag` —
 see [store](store.md). `Store.upsertPlan` **preserves each on absence** rather than clearing it,
 the same discipline it already applies to `statusCommentRef`: a caller updating only what it knows
 about must not erase a narrative some other write put there.

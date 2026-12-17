@@ -264,17 +264,17 @@ export class PlanStore {
     const rows = parts.map((input) => redeclaredPart(planId, input, existing.get(input.slug), ts));
     const stmt = this.ctx.prep(
       `INSERT INTO plan_parts (id, plan_id, slug, seq, title, scope, touches, atoms, rationale, acceptance,
-         acceptance_met, size, expected_kind, profile, coverage,
+         acceptance_met, size, expected_kind, profile, coverage, visible, flag,
          outcome_kind, outcome_ref, outcome_summary, depends_on, branch, pr_number, status, blocked_reason,
          blocked_by, task_id, created_at, updated_at)
        VALUES (@id, @planId, @slug, @seq, @title, @scope, @touches, @atoms, @rationale, @acceptance,
-         @acceptanceMet, @size, @expectedKind, @profile, @coverage,
+         @acceptanceMet, @size, @expectedKind, @profile, @coverage, @visible, @flag,
          @outcomeKind, @outcomeRef, @outcomeSummary, @dependsOn, @branch, @prNumber, @status, @blockedReason,
          @blockedBy, @taskId, @createdAt, @updatedAt)
        ON CONFLICT(plan_id, slug) DO UPDATE SET seq=excluded.seq, title=excluded.title, scope=excluded.scope,
          touches=excluded.touches, atoms=excluded.atoms, rationale=excluded.rationale, acceptance=excluded.acceptance,
          size=excluded.size, expected_kind=excluded.expected_kind, profile=excluded.profile,
-         coverage=excluded.coverage,
+         coverage=excluded.coverage, visible=excluded.visible, flag=excluded.flag,
          depends_on=excluded.depends_on, status=excluded.status,
          blocked_reason=excluded.blocked_reason, blocked_by=excluded.blocked_by,
          updated_at=excluded.updated_at`,

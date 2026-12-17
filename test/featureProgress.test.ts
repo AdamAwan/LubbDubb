@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFeatureProgress } from '../src/features/featureProgress.js';
+import { Store } from '../src/store/store.js';
+import { ingestPlanDocument } from '../src/plans/planIngest.js';
+import { validatePlanDocument } from '../src/plans/planDocument.js';
 import type { QueueItem } from '../src/dispatcher/dispatcher.js';
 import type { MirroredTicket } from '../src/store/tickets.js';
 import type { FeatureSequence, Plan, PlanPart } from '../src/types.js';
@@ -152,5 +155,60 @@ test('an unanswered order is the operator’s hold, and a part with a live agent
   assert.deepEqual(
     progress.holds.map((h) => [h.cause, h.story]),
     [['operator', 10]],
+  );
+});
+
+test('the first part users see is found across the order, with the unfinished parts in front of it', () => {
+  const sequence = {
+    originRef: 'issue:900',
+    status: 'accepted',
+    edges: [{ issue: 10, dependsOn: 11 }],
+  } as unknown as FeatureSequence;
+  const progress = build({
+    sequence,
+    parts: [
+      part(11, 'schema', 1, 'merged'),
+      part(11, 'api', 2, 'in_review'),
+      part(10, 'components', 1, 'pending'),
+      part(10, 'screen', 2, 'pending', {
+        dependsOn: ['components'],
+        visible: 'The checkout shows saved cards',
+        flag: 'saved-cards',
+      }),
+    ],
+  });
+  assert.deepEqual(progress.firstVisible, {
+    story: 10,
+    part: 'screen',
+    title: 'screen',
+    visible: 'The checkout shows saved cards',
+    flag: 'saved-cards',
+    state: 'pending',
+    ahead: 2,
+  });
+  assert.equal(build().firstVisible, null);
+});
+
+test('a plan document’s visible change and flag reach the stored part', () => {
+  const parsed = validatePlanDocument({
+    version: 1,
+    reason: 'Saved cards.',
+    parts: [
+      { slug: 'api', title: 'API', scope: 'src/' },
+      { slug: 'screen', title: 'Screen', scope: 'web/', visible: 'Checkout shows saved cards', flag: 'saved-cards' },
+    ],
+    validation: { hint: 'the checkout with a saved card' },
+  });
+  assert.ok(parsed.ok, parsed.ok ? '' : parsed.error);
+  const store = new Store(':memory:');
+  ingestPlanDocument(store, { doc: parsed.document, originRef: 'issue:10', title: 'Saved cards' });
+  const plan = store.plans.getPlanByOrigin('issue:10');
+  const parts = plan === null ? [] : store.plans.listPlanParts(plan.id);
+  assert.deepEqual(
+    parts.map((p) => [p.slug, p.visible, p.flag]),
+    [
+      ['api', null, null],
+      ['screen', 'Checkout shows saved cards', 'saved-cards'],
+    ],
   );
 });

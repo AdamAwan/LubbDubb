@@ -131,6 +131,8 @@ export interface PlanPartRow {
   expected_kind: string | null | undefined;
   profile: string | null | undefined;
   coverage: string | null | undefined;
+  visible: string | null | undefined;
+  flag: string | null | undefined;
   outcome_kind: string | null | undefined;
   outcome_ref: string | null | undefined;
   outcome_summary: string | null | undefined;
@@ -190,6 +192,8 @@ export function rowToPlanPart(r: PlanPartRow): PlanPart {
     expectedKind: partOutcomeKindOf(r.expected_kind),
     profile: r.profile ?? null,
     coverage: r.coverage ?? null,
+    visible: r.visible ?? null,
+    flag: r.flag ?? null,
     outcomeKind: partOutcomeKindOf(r.outcome_kind),
     outcomeRef: r.outcome_ref ?? null,
     outcomeSummary: r.outcome_summary ?? null,
@@ -398,6 +402,8 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
           expectedKind: partOutcomeKindOf(text('expectedKind')),
           profile: text('profile'),
           coverage: text('coverage'),
+          visible: text('visible'),
+          flag: text('flag'),
         },
       ];
     });

@@ -163,6 +163,8 @@ interface FeatureProgressPart {
   state: FeaturePartState;
   prNumber: number | null;
   dependsOn: string[];
+  visible: string | null;
+  flag: string | null;
 }
 
 export interface FeatureProgressStory {
@@ -193,12 +195,25 @@ interface FeatureFleetFacts {
   sevenDayUsed: number | null;
 }
 
+export interface FeatureFirstVisible {
+  story: number;
+  part: string;
+  title: string;
+  visible: string;
+  flag: string | null;
+  state: FeaturePartState;
+  /** Unfinished parts it waits on: earlier parts of its own plan it depends on, and every part of the stories its story waits on. */
+  ahead: number;
+}
+
 /** `GET /api/features/:number/progress`. → docs/spec/cockpit.md#where-the-feature-has-got-to */
 export interface FeatureProgress {
   number: number;
   stories: FeatureProgressStory[];
   holds: FeatureProgressHold[];
   fleet: FeatureFleetFacts;
+  /** The first part in the order that changes something a user sees, or null where no part says so. */
+  firstVisible: FeatureFirstVisible | null;
   /** Why the Feature has no written account, or null where it has one. */
   noAccount: string | null;
 }

@@ -4266,10 +4266,13 @@ here; they are the card's middle column.
 **Where there is no account, the section says why** (`noAccount`): summaries are off, no story is
 mirrored under the Feature, or nothing has been written yet.
 
-**Not yet built: the first change users can see.** Which part first changes something a user sees,
-behind which flag, and how many merges stand in front of it, needs the planner to mark a part as
-user-visible; nothing on a part records that today, and the page does not guess it from the paths a
-part touches.
+**The first change users see** opens the section: the first part in the order — wave, then story,
+then `seq` — whose planner marked it [`visible`](planning.md#what-a-user-sees), skipping retired
+ones, with what users see, the flag it ships behind, and how many **unfinished** parts stand in front
+of it: the parts of its own plan it depends on, transitively, and every part of the stories its story
+waits on, transitively. A merged, concluded or retired part is not counted. Where no part is marked
+the page says so: it does not guess one from the paths a part touches, because a guess drawn as
+fact is the verdict this page refuses. Each marked part also wears _users see it_ in the order.
 
 ### The board at length
 

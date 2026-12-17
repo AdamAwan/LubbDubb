@@ -128,6 +128,18 @@ export const PLAN_DOCUMENT_SHAPE = {
               'deployment has a suite, and only where that bar is met.',
           )
           .optional(),
+        visible: z
+          .string()
+          .describe(
+            'Only on a part that changes something a user of the product can see or do once it ships: ' +
+              'what they see, in a sentence. Leave it out of plumbing, refactors and back-end parts a ' +
+              'user never notices. The feature page reads the first such part as when users see a change.',
+          )
+          .optional(),
+        flag: z
+          .string()
+          .describe('With `visible`: the feature flag the change ships behind, where it ships behind one.')
+          .optional(),
       }),
     )
     .describe('The parts, in order. At least one is required — one part is a plan, not a special case.'),

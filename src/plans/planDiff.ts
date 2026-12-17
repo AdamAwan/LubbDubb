@@ -89,6 +89,8 @@ function changedFields(prev: PlanPartInput, next: PlanPartInput): FieldChange[] 
   compare('acceptance', prev.acceptance, next.acceptance);
   compare('size', prev.size, next.size);
   compare('expectedKind', prev.expectedKind, next.expectedKind);
+  compare('visible', prev.visible ?? null, next.visible ?? null);
+  compare('flag', prev.flag ?? null, next.flag ?? null);
   return out;
 }
 
