@@ -54,7 +54,16 @@ An item is ticked only when every box is true:
 6. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
    → [inbox](spec/inbox.md#not-built-yet)
 
+## 4 — Finish what is started in stage 6
+
+7. **Letting sign-offs go.** Built: the proof plan, merge and verdict switches per kind of work, the
+   release gate a let-go merge needs, the passes and the daily spot-check card, earned, and the
+   harness taking a switch back, tested at the `buildSystem` seam. Left: the switches, **Let it go**,
+   **Ask me again** and **Spot-check now** on Insights' kind page; taking the merge switch back when a
+   gated merge reached customers; and the bot pull requests' _merge_ state reading the merge switch.
+   → [autonomy](spec/autonomy.md)
+
 ## After this list
 
-Only then: stage 3's _concerns and conflicts_ and _ideas_, then stage 6. Pick the next one from the
+Only then: stage 3's _concerns and conflicts_ and _ideas_, then the rest of stage 6. Pick the next one from the
 roadmap or [`ideas.md`](ideas.md), and write it here with its spec first.

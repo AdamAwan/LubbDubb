@@ -491,6 +491,15 @@ the ask card on Needs you, the band on a goal page, and the row `ask_next` hands
 `buildAskQueue` computes the frame once per row, so the cockpit and Claude Code read the same
 words, and drops a closing full stop from either line so every card reads alike.
 
+### The spot-check card
+
+`spot_check` is a `work` card: once a day, when sign-offs went through without a click
+([autonomy](autonomy.md#the-spot-check)), one human task of that kind asks the operator to look them
+over. Its body (`web/src/console/spotCheckAsk.tsx`) reads the passes since the last spot-check from
+`GET /api/autonomy`, each with a **Send back** that needs a note, and one **Done**. It waits on nothing,
+so it sorts `later`; `ask_next` points Claude Code at the cockpit for it, because sending a pass back
+is a press there.
+
 ## What an author must say
 
 An ask an agent or supervisor writes carries its own frame, and **the author's words win** over

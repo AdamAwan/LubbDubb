@@ -1,5 +1,4 @@
-import type { AutonomyPass, GoalKind, ProofPlan, SignOff, SwitchBy, SwitchChange, SwitchState } from '../types.js';
-import { proofPlanFrom, type ProofPlanRow } from './rows/supervisor.js';
+import type { AutonomyPass, GoalKind, SignOff, SwitchBy, SwitchChange, SwitchState } from '../types.js';
 import type { StoreContext } from './context.js';
 
 // → docs/spec/autonomy.md#the-record
@@ -89,14 +88,6 @@ export class AutonomyStore {
       .prep(`UPDATE autonomy_passes SET sent_back_at = ? WHERE id = ? AND sent_back_at IS NULL`)
       .run(this.ctx.now(), id).changes;
     return changed === 0 ? null : this.getPass(id);
-  }
-
-  /** Every goal's proof plans written at or after `since`, which the earned counts read. → docs/spec/autonomy.md#earned */
-  listProofPlansSince(since: string): ProofPlan[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM proof_plans WHERE created_at >= ? ORDER BY created_at ASC, goal ASC, version ASC`)
-      .all(since) as ProofPlanRow[];
-    return rows.map(proofPlanFrom);
   }
 
   mark(name: Mark, at?: string): void {

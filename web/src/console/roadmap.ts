@@ -250,23 +250,23 @@ export const ROADMAP: RoadmapStage[] = [
   {
     n: 6,
     title: 'Earn autonomy',
-    status: 'later',
+    status: 'started',
     line: 'acts without sign-off where it has proven it can',
     why: 'Full autonomy is the direction, earned on evidence one kind of decision at a time, and always within company policy.',
     features: [
       {
         name: 'Approval by class',
-        status: 'later',
-        what: 'The overseer lets a kind of decision through without asking, such as small story tweaks.',
+        status: 'started',
+        what: 'The overseer lets a sign-off go per kind of work: proof plans, verdicts, and merges a release gate holds from customers, with what went through spot-checked daily.',
         why: 'Sign-off moves to the decisions that matter.',
-        spec: null,
+        spec: 'autonomy',
       },
       {
         name: 'A track record',
-        status: 'later',
-        what: 'How often each kind of suggestion was accepted unchanged.',
+        status: 'started',
+        what: 'How often each kind of work’s proof plans, merges and verdicts were taken as suggested over six weeks, shown as earned beside its switch.',
         why: 'Widening autonomy is a decision made on evidence, not hope.',
-        spec: null,
+        spec: 'autonomy',
       },
       {
         name: 'Within policy',

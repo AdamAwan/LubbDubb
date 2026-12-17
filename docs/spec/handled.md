@@ -77,7 +77,7 @@ Kept because the action reaches other people: `assign`, `assigned`, `merge`, `re
 because it needs the operator's judgement or is hard to put back: `questions`, `describe`,
 `description_note`, `description_wrong`, `unwatched`, `plan`, `order`, `shortfall`, `intake`,
 `findings`, `permission`, `escalation`, `recovery`, `config`, `burn`, `supply`, `bench`, `close_out`,
-`validate`, `validation_plan`, `watch`, `watch_reading`. The parent half of `placement` stays an ask too.
+`validate`, `validation_plan`, `watch`, `watch_reading`, `spot_check`. The parent half of `placement` stays an ask too.
 
 Moving a kind onto the list is a code change with its undo and its test, never a setting.
 

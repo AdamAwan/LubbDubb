@@ -32,6 +32,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | Spec                                                      | What it specifies                                                                                                                                                                                       |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Artifacts, files and overlaps](spec/artifacts.md)        | The flag sentinel, the file-events hook, serving an artifact by capability, file-overlap detection                                                                                                      |
+| [Letting sign-offs go](spec/autonomy.md)                  | Letting sign-offs go per kind of work: the switches, the release gate a merge needs, what each switch lets through, the daily spot-check, earned, and taking a switch back                              |
 | [Bug investigation](spec/bug-investigation.md)            | Finding why a bug happens before anything is planned for it — the investigate label, the read-only investigator, its findings and the four ways an operator answers them                                |
 | [Configuration](spec/configuration.md)                    | Every config key, its default and layer, the two loaders, precedence, liveness, the file the cockpit writes, and migrating from v1                                                                      |
 | [Development](spec/development.md)                        | How a change is made, specified and checked: the one gate, the guards, the test seams, the scripts and the demo                                                                                         |
@@ -151,8 +152,7 @@ follow-ups to the validation page an operator answers once ([remote-validation](
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
 [`proposals/bosses.md`](proposals/bosses.md), holds what is still open about the feature and module
-supervisors. A fifth, [`proposals/autonomy.md`](proposals/autonomy.md), proposes letting sign-offs go, one
-at a time, per kind of work.
+supervisors.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same

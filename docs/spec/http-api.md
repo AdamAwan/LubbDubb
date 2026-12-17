@@ -350,6 +350,14 @@ _after_ value again and reopens it. Either is a **400** when the row is already 
 write fails, and changes nothing. All three broadcast `world:changed`. The snapshot's `handledOpen` is
 the count of open rows, which the rail draws.
 
+### `GET /api/autonomy` · `POST /api/autonomy/switch` · `POST /api/autonomy/spot-check` · `POST /api/autonomy/passes/:id/send-back`
+
+The sign-off switches per kind of work and what they let through ([autonomy](autonomy.md#in-the-cockpit)).
+`GET` answers the `AutonomyReading`. `switch` takes `{ kind, signOff, state }` and is the only way a
+switch is let go; an unknown kind, sign-off or state is a **400**. `spot-check` records the spot-check
+and settles the open card. `send-back` takes `{ note }` (a **400** without one) and is a **404** for an
+unknown pass and a **409** for one already sent back. Every POST answers the fresh reading.
+
 ### `GET /api/search?q=`
 
 Every stored record a number or some words match, grouped by goal. Rate limited.

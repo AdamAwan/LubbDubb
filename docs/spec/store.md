@@ -991,6 +991,16 @@ tracking is pruned rather than lingering forever .
 `handled_actions` ([handled](handled.md#the-record)). The `before_value` is what an undo writes
 back, so it is kept even after a row is checked.
 
+### Autonomy
+
+`store.autonomy` (`src/store/autonomy.ts`), reached through a getter like `reviewDecisions`, over
+three tables ([autonomy](autonomy.md#the-record)): `recordSwitch`, `currentSwitches` (the newest row
+per kind and sign-off) and `listSwitchChanges` over the append-only `autonomy_switches`; `recordPass`
+(`INSERT OR IGNORE` on its unique `ref`, so a sign-off is one pass however often it is written),
+`getPass`, `listPassesSince` (newest first) and `markSentBack` over `autonomy_passes`; and `mark` /
+`markAt` over `autonomy_marks`, two named instants — the last spot-check and the last day the card
+was raised — kept in the store so a restart neither repeats the card nor forgets what was checked.
+
 ### Feature pauses
 
 `setGoalPause(originRef, paused)` (a `DELETE` when false, an `INSERT … ON CONFLICT DO NOTHING` when

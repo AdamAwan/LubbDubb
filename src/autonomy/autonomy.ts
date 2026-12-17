@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ErrorRecorder } from '../errorLog.js';
 import { onHumanTaskSettled, settleHumanTask } from '../humanTaskSettle.js';
-import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
+import { issueOriginNumber, issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import { prNumberOf } from '../primitives.js';
 import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
@@ -14,6 +14,8 @@ import type {
   AutonomyReading,
   GoalKind,
   HumanTask,
+  KindAutonomy,
+  ProofPlan,
   Reading,
   SignOff,
   SignOffSwitch,
@@ -30,7 +32,7 @@ const SIGN_OFFS = ['proof_plan', 'merge', 'verdict'] as const satisfies readonly
 const GATE_SCRIPT = 'release-gate';
 const GATE_SINCE_MINUTES = 60;
 const SPOT_CHECK_HOUR = 9;
-export const SPOT_CHECK_TITLE = 'Spot-check what went through for you';
+const SPOT_CHECK_TITLE = 'Spot-check what went through for you';
 
 const KIND_SAID: Record<GoalKind, string> = { feature: 'features', bug: 'bug fixes', tech_debt: 'tech debt' };
 const SIGN_OFF_SAID: Record<SignOff, string> = { proof_plan: 'proof plan', merge: 'merge', verdict: 'verdict' };
@@ -160,7 +162,7 @@ export class Autonomy {
     const lastSpotCheckAt = store.autonomy.markAt('spot_checked');
     const facts = this.earnedFacts();
     return {
-      kinds: KINDS.map((kind) => ({
+      kinds: KINDS.map((kind): KindAutonomy => ({
         kind,
         switches: SIGN_OFFS.map((signOff) => this.switchOf(kind, signOff)),
         earned: earnedOf(facts(kind)),
@@ -322,6 +324,18 @@ export class Autonomy {
     this.deps.store.autonomy.mark('spot_checked', task.resolvedAt ?? undefined);
   }
 
+  /** Every typed goal's newest proof plan and the versions sent back since `from`: what earned reads of them. */
+  private proofPlansSince(from: string): ProofPlan[] {
+    const { store } = this.deps;
+    return store.verdicts.listAppraisals().flatMap((appraisal) => {
+      const goal = issueOriginNumber('root', appraisal.originRef);
+      const newest = appraisal.kind === null || goal === null ? null : store.supervisor.newestProofPlan(goal);
+      if (goal === null || newest === null) return [];
+      const sentBack = store.supervisor.sentBackProofPlans(goal, from).filter((p) => p.version !== newest.version);
+      return [newest, ...sentBack].filter((p) => p.createdAt >= from);
+    });
+  }
+
   private earnedFacts(): (kind: GoalKind) => EarnedFacts {
     const { store } = this.deps;
     const now = this.deps.now().getTime();
@@ -331,7 +345,7 @@ export class Autonomy {
       if (!kinds.has(goal)) kinds.set(goal, this.kindOf(goal));
       return kinds.get(goal) ?? null;
     };
-    const proofPlans = store.autonomy.listProofPlansSince(from);
+    const proofPlans = this.proofPlansSince(from);
     const merges = [...this.firstMerges(from)].map(([goal, at]) => ({ goal, at }));
     const sendBacks = store.sendBacks.list().filter((s) => s.at >= from);
     const outcomes = store.humanTasks.listHumanTasksOfKind('outcome').flatMap((t) => {
