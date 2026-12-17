@@ -1,9 +1,9 @@
 import type { AutonomyPass, Earned, HumanTaskStatus, ProofPlanStatus } from '../types.js';
 import type { VerdictOutcome } from '../supervisor/verdict.js';
+import { DAY_MS } from '../primitives.js';
 
 // → docs/spec/autonomy.md#earned
 
-const DAY_MS = 86_400_000;
 export const EARNED_WINDOW_MS = 42 * DAY_MS;
 const QUIET_MS = 14 * DAY_MS;
 const MIN_COUNTED = 10;

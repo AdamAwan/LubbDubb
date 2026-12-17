@@ -5,17 +5,12 @@ import type { AutonomyPayload } from '../../../src/wire.js';
 import { getAutonomy, sendBackPass, setSwitch, spotChecked } from '../apiAutonomy.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { Button, ButtonRow } from '../components/button.js';
+import { SIGN_OFF_TITLES } from '../components/insightsQuestion.js';
 import { Ref } from '../components/refs.js';
 
 // → docs/spec/autonomy.md#the-spot-check
 
 type AutonomyPass = AutonomyPayload['sinceSpotCheck'][number];
-
-const SIGN_OFF_SAID: Record<AutonomyPass['signOff'], string> = {
-  proof_plan: 'Proof plan',
-  merge: 'Merge',
-  verdict: 'Verdict',
-};
 
 function letGo(reading: AutonomyPayload, pass: AutonomyPass): boolean {
   const kind = reading.kinds.find((k) => k.kind === pass.kind);
@@ -91,7 +86,7 @@ function PassRow({
   return (
     <li>
       <span className="cn-refs">
-        {SIGN_OFF_SAID[pass.signOff]} <Ref to={`issue:${pass.goal}`} />
+        {SIGN_OFF_TITLES[pass.signOff]} <Ref to={`issue:${pass.goal}`} />
       </span>{' '}
       — {pass.note}
       {pass.sentBackAt !== null && <em> · sent back</em>}

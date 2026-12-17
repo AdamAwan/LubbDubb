@@ -1,13 +1,12 @@
 import type { GoalKind, KindStats, KindWeek } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { GOAL_KINDS } from '../mcp/goalAppraisal.js';
 import { median, within } from './agentTime.js';
 import type { AskRecord } from './askRecords.js';
 import { roundUsd } from './issueSpend.js';
 import { countWindow, type Counting } from './insightsVitals.js';
 
 // → docs/spec/insights.md#kinds-of-work
-
-const KINDS: readonly GoalKind[] = ['feature', 'bug', 'tech_debt'];
 
 interface Span {
   from: number;
@@ -23,7 +22,7 @@ export function buildKindStats(
 ): KindStats[] {
   const now = weekOf(counting, kindOf, window);
   const prior = weekOf(counting, kindOf, before);
-  return KINDS.map((kind) => ({ kind, now: now(kind), before: prior(kind) }));
+  return GOAL_KINDS.map((kind) => ({ kind, now: now(kind), before: prior(kind) }));
 }
 
 function weekOf(counting: Counting, kindOf: (goal: number) => GoalKind, span: Span): (kind: GoalKind) => KindWeek {

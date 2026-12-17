@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { plural } from '../view/plural.js';
 import type { InsightsQuestion } from '../cockpit/place.js';
 import type { AutonomyPayload, InsightsPagePayload } from '../types.js';
 import { BareButton } from './button.js';
@@ -90,9 +91,7 @@ function QuestionTile({
       <span className={worse ? 'cn-ins-vl cn-ins-attn' : 'cn-ins-vl'}>{head.value}</span>
       <span className="cn-ins-was">{head.label}</span>
       {head.sub !== null && <span className="cn-ins-was">{head.sub}</span>}
-      <span className="cn-ins-q-foot">
-        {findings === 0 ? 'no finding' : findings === 1 ? '1 finding' : `${findings} findings`} ›
-      </span>
+      <span className="cn-ins-q-foot">{findings === 0 ? 'no finding' : plural(findings, 'finding')} ›</span>
     </BareButton>
   );
 }

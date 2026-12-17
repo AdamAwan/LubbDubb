@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { ErrorRecorder } from '../errorLog.js';
 import { onHumanTaskSettled, settleHumanTask } from '../humanTaskSettle.js';
 import { issueOriginNumber, issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
-import { prNumberOf } from '../primitives.js';
+import { GOAL_KINDS } from '../mcp/goalAppraisal.js';
+import { prNumberOf, shortDay } from '../primitives.js';
 import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEvents } from '../supervisor/events.js';
@@ -27,7 +28,7 @@ import { EARNED_WINDOW_MS, earnedOf, type EarnedFacts } from './earned.js';
 
 // → docs/spec/autonomy.md
 
-const KINDS = ['feature', 'bug', 'tech_debt'] as const satisfies readonly GoalKind[];
+const KINDS = GOAL_KINDS;
 const SIGN_OFFS = ['proof_plan', 'merge', 'verdict'] as const satisfies readonly SignOff[];
 const GATE_SCRIPT = 'release-gate';
 const GATE_SINCE_MINUTES = 60;
@@ -36,7 +37,6 @@ const SPOT_CHECK_TITLE = 'Spot-check what went through for you';
 
 const KIND_SAID: Record<GoalKind, string> = { feature: 'features', bug: 'bug fixes', tech_debt: 'tech debt' };
 const SIGN_OFF_SAID: Record<SignOff, string> = { proof_plan: 'proof plan', merge: 'merge', verdict: 'verdict' };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export type ReleaseGate = { gated: true; by: string | null } | { gated: false; why: string };
 
@@ -57,11 +57,6 @@ interface AutonomyDeps {
 }
 
 type Refusal = { ok: false; code: 400 | 404 | 409; error: string };
-
-function dayOf(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-}
 
 /** `POST /api/autonomy/switch`: either state, from the operator. */
 export const SwitchBody = z.object({
@@ -96,7 +91,7 @@ export class Autonomy {
     return {
       kind,
       change,
-      authority: `${SIGN_OFF_SAID[signOff]} let go for ${KIND_SAID[kind]} by you on ${dayOf(change.at)}`,
+      authority: `${SIGN_OFF_SAID[signOff]} let go for ${KIND_SAID[kind]} by you on ${shortDay(change.at)}`,
     };
   }
 

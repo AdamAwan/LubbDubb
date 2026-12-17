@@ -1,3 +1,4 @@
+import { shortDay } from '../primitives.js';
 import type { BeforeAfterCheck, BeforeAfterLine, FindingCheck, FindingLine } from '../types.js';
 import { clippedMs, within } from './agentTime.js';
 import { bugTime, countFindings, duration, type FindingsInput } from './findings.js';
@@ -121,10 +122,6 @@ export function formatCount(check: FindingCheck, value: number, subject = ''): s
   return `${n} ${n === 1 ? unit.one : unit.many}`;
 }
 
-function day(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-}
-
 function lowerFirst(label: string): string {
   return label.charAt(0).toLowerCase() + label.slice(1);
 }
@@ -133,7 +130,7 @@ function lowerFirst(label: string): string {
 function openLine(check: BeforeAfterCheck, since: CheckCount): string {
   const goals = `${since.goals} ${since.goals === 1 ? 'goal' : 'goals'} counted since`;
   return (
-    `Since ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}: ` +
+    `Since ${lowerFirst(check.actionLabel)} on ${shortDay(check.startedAt)}: ` +
     `${formatCount(check.check, since.value, check.subject)} vs ${formatCount(check.check, check.before, check.subject)} the week before, ${goals}.`
   );
 }
@@ -141,7 +138,7 @@ function openLine(check: BeforeAfterCheck, since: CheckCount): string {
 /** A held check's line: its count over the fortnight against the week before. */
 function heldLine(check: BeforeAfterCheck): string {
   return (
-    `Held after ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}: ` +
+    `Held after ${lowerFirst(check.actionLabel)} on ${shortDay(check.startedAt)}: ` +
     `${formatCount(check.check, check.after ?? 0, check.subject)} over the fortnight vs ${formatCount(check.check, check.before, check.subject)} the week before.`
   );
 }
@@ -150,7 +147,7 @@ function heldLine(check: BeforeAfterCheck): string {
 export function returnedLine(check: BeforeAfterCheck): FindingLine {
   return line(
     check.check,
-    `Came back after ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}.`,
+    `Came back after ${lowerFirst(check.actionLabel)} on ${shortDay(check.startedAt)}.`,
     `${formatCount(check.check, check.after ?? 0, check.subject)} over the fortnight since, ` +
       `${formatCount(check.check, check.before, check.subject)} the week before.` +
       (check.note === null ? '' : ` Its filer: ${check.note}`),

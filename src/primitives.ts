@@ -7,6 +7,11 @@ export function utcDay(at: string | number): string {
   return (typeof at === 'number' ? new Date(at).toISOString() : at).slice(0, 10);
 }
 
+/** An ISO instant's UTC day as people say it: `17 Dec`. */
+export function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
 export function sentence(parts: readonly string[]): string {
   if (parts.length <= 1) return parts[0] ?? '';
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`;
