@@ -54,7 +54,7 @@ interface AskFleet {
   wait(agentId: string, task: Task, question: string, ask: AgentAsk): void;
 }
 
-export class AgentToolDesk implements AgentToolTarget {
+export class AgentToolDesk implements Omit<AgentToolTarget, 'notePlanVerdict'> {
   private readonly ctx: verdicts.VerdictContext;
 
   constructor(

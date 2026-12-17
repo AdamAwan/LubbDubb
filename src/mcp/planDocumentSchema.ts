@@ -88,6 +88,34 @@ export const PLAN_DOCUMENT_SHAPE = {
         'the code actually looked like, and what a reviewer of the finished work should check.',
     )
     .optional(),
+  atoms: z
+    .array(
+      z.object({
+        slug: z
+          .string()
+          .describe('Stable lowercase kebab-case id, unique in the document. Parts name it in their "atoms".'),
+        title: z.string(),
+        intent: z.string().describe('What this piece is for, in a sentence.'),
+        touches: z.array(z.string()).describe('The repository paths this atom writes.').optional(),
+        acceptance: z.string().describe('What makes this atom done.').optional(),
+        dependsOn: z.array(z.string()).describe('Atom slugs this atom needs first.').optional(),
+        rejected: z
+          .array(
+            z.object({
+              route: z.string().describe('Another way to do this piece.'),
+              because: z.string().describe('Why you did not take it.'),
+            }),
+          )
+          .describe('The routes you weighed for this piece and turned down.')
+          .optional(),
+      }),
+    )
+    .describe(
+      'The smallest pieces of the change that could each land, be reviewed and be rolled back alone, as a ' +
+        'flat list. Each part names the atoms it carries in its own "atoms"; every atom is carried by exactly ' +
+        'one part. Omit for a plan of parts alone.',
+    )
+    .optional(),
   parts: z
     .array(
       z.object({
@@ -102,6 +130,7 @@ export const PLAN_DOCUMENT_SHAPE = {
               'the form that gets compared to what the part actually wrote.',
           )
           .optional(),
+        atoms: z.array(z.string()).describe('The slugs of the top-level atoms this part carries.').optional(),
         size: z
           .enum(['s', 'm', 'l'])
           .describe(
@@ -331,6 +360,16 @@ export const PLAN_DOCUMENT_SHAPE = {
     )
     .optional(),
 };
+
+const LIST_FIELDS: ReadonlySet<string> = new Set(['evidence', 'atoms', 'parts']);
+
+export function planDocumentFromArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const doc: Record<string, unknown> = { version: 1 };
+  for (const key of Object.keys(PLAN_DOCUMENT_SHAPE)) {
+    doc[key] = args[key] ?? (LIST_FIELDS.has(key) ? [] : undefined);
+  }
+  return doc;
+}
 
 export const PROTOTYPE_SHAPE = {
   interfaces: z

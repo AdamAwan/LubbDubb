@@ -1179,7 +1179,9 @@ for its session id.
 `exit(code)` records the code and marks the process exited. `done` calls `handleTerminal` directly;
 `failed` goes through the auto-resume gate below first, and only reaches it if the agent is not being
 re-attached. `handleTerminal`
-which drains file events one last time, clears the park, flushes the transcript, marks agent and task,
+which drains file events one last time, settles a planner (`settlePlanner`: reads a `plan.json` no hook
+reported, and records an error when a planner ends `done` without a plan; [planning](planning.md#the-two-transports)),
+clears the park, flushes the transcript, marks agent and task,
 drops the session, records a `failed` agent to the error log with its exit code and an output tail,
 emits `done`, and then calls `maybeReap`.
 

@@ -60,6 +60,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
   readonly recordBlocked: AgentToolTarget['recordBlocked'] = (...args) => this.tools.recordBlocked(...args);
   readonly recordAssessment: AgentToolTarget['recordAssessment'] = (...args) => this.tools.recordAssessment(...args);
   readonly recordGoalMet: AgentToolTarget['recordGoalMet'] = (...args) => this.tools.recordGoalMet(...args);
+  readonly notePlanVerdict: AgentToolTarget['notePlanVerdict'] = (agentId) => this.channels.notePlanVerdict(agentId);
   readonly recordAppraisal: AgentToolTarget['recordAppraisal'] = (...args) => this.tools.recordAppraisal(...args);
   readonly recordPartOutcome: AgentToolTarget['recordPartOutcome'] = (...args) => this.tools.recordPartOutcome(...args);
   readonly appendScratch: AgentToolTarget['appendScratch'] = (...args) => this.tools.appendScratch(...args);
@@ -492,6 +493,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     failureNote?: string,
   ): void {
     this.channels.drainFileEvents(agentId);
+    this.channels.settlePlanner(agentId, taskId, status);
     this.parks.forget(agentId);
     this.store.transcripts.flushTranscript(agentId);
     updateAgent(this.store, agentId, { status, endedAt: new Date().toISOString(), pid: null });

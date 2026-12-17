@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative } from 'node:path';
 import type { Store } from '../store/store.js';
 import type { Agent, Task } from '../types.js';
@@ -17,6 +17,7 @@ import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 export class AgentChannels {
   private readonly eventsKeys = new Map<string, string>();
   private readonly mcpTokens = new Map<string, string>();
+  private readonly planVerdicts = new Set<string>();
 
   constructor(
     private readonly store: Store,
@@ -97,19 +98,19 @@ export class AgentChannels {
     );
     this.store.agents.recordFile(agent.id, { path, tool: rec.tool, promoted });
     this.events.emit('files', { agentId: agent.id, taskId: agent.taskId });
-    if (isPlanFile(path)) this.ingestPlan(agent, path);
+    if (isPlanFile(path) && this.ingestPlan(agent, path)) this.planVerdicts.add(agent.id);
     if (promoted) {
       const flag = this.store.agents.recordFlag(agent.id, { kind, label: basename(path), ref: path });
       this.events.emit('flag', { agentId: agent.id, taskId: agent.taskId, flag });
     }
   }
 
-  private ingestPlan(agent: Agent, relPath: string): void {
+  private ingestPlan(agent: Agent, relPath: string): boolean {
     const task = this.store.tasks.getTask(agent.taskId);
     const number = planOriginIssue(task?.originRef ?? null);
     if (!task || number === null) {
       debugLog('fileEvents', `agent=${agent.id} wrote ${PLAN_FILE} but is not a planning agent — ignored`);
-      return;
+      return false;
     }
     let raw: string;
     try {
@@ -119,7 +120,7 @@ export class AgentChannels {
         source: 'agent',
         message: `Agent ${agent.id} flagged ${PLAN_FILE} for issue #${number} but it could not be read: ${(err as Error).message}`,
       });
-      return;
+      return false;
     }
     const parsed = parsePlanDocument(raw, { watchHintRequired: this.opts.watchHintRequired });
     if (!parsed.ok) {
@@ -127,7 +128,7 @@ export class AgentChannels {
         source: 'agent',
         message: `Agent ${agent.id} wrote an invalid ${PLAN_FILE} for issue #${number}: ${parsed.error}`,
       });
-      return;
+      return false;
     }
     const doc = parsed.document;
     const origin = issueOrigin(number);
@@ -158,6 +159,41 @@ export class AgentChannels {
         });
       },
     );
+    return true;
+  }
+
+  notePlanVerdict(agentId: string): void {
+    this.planVerdicts.add(agentId);
+  }
+
+  settlePlanner(agentId: string, taskId: string, status: 'done' | 'failed'): void {
+    const gaveVerdict = this.planVerdicts.delete(agentId);
+    const number = planOriginIssue(this.store.tasks.getTask(taskId)?.originRef ?? null);
+    if (number === null || gaveVerdict) return;
+    const agent = this.store.agents.getAgent(agentId);
+    if (!agent) return;
+    try {
+      if (writtenSince(join(agent.cwd, PLAN_FILE), agent.startedAt)) {
+        debugLog('fileEvents', `agent=${agent.id} left ${PLAN_FILE} no hook reported — reading it`);
+        if (this.ingestPlan(agent, PLAN_FILE)) return;
+      }
+      if (status !== 'done') return;
+      const rejected = this.store.mcpCalls
+        .listAgentToolOutcomes(agent.id, agent.startedAt, ['plan_submit'])
+        .filter((c) => !c.ok)
+        .at(-1);
+      this.opts.errors?.record({
+        source: 'agent',
+        message:
+          `Planner ${agent.id} for issue #${number} ended done without a plan` +
+          (rejected ? `; its last plan_submit was rejected: ${rejected.error ?? '(no reason recorded)'}` : ''),
+      });
+    } catch (err) {
+      this.opts.errors?.record({
+        source: 'agent',
+        message: `Settling planner ${agent.id} for issue #${number} failed: ${(err as Error).message}`,
+      });
+    }
   }
 
   disposeFileEvents(agentId: string): void {
@@ -192,3 +228,11 @@ function toWorktreeRelative(cwd: string, p: string): string {
   const rel = relative(cwd, p);
   return toPosix(rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel : p);
 }
+
+function writtenSince(path: string, since: string): boolean {
+  const mtimeMs = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  return mtimeMs !== undefined && mtimeMs >= Date.parse(since) - MTIME_SLACK_MS;
+}
+
+// The kernel stamps mtime from a coarse clock, a few ms behind the one that stamped startedAt.
+const MTIME_SLACK_MS = 2_000;

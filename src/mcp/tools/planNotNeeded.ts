@@ -42,6 +42,7 @@ export const planNotNeeded: ToolFactory = ({ deps, agent, ok }) => ({
     if (!parsed.ok) return toolError(`Verdict rejected: ${parsed.error}`);
     const result = deps.agents.recordGoalMet(agent.id, parsed.summary, parsed.detail);
     if (!result.ok) return toolError(result.error);
+    deps.agents.notePlanVerdict(agent.id);
     return ok({
       recorded: true,
       issue: result.issueOrigin,

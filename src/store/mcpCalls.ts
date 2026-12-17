@@ -53,6 +53,20 @@ export class McpCallStore {
     return result.changes;
   }
 
+  listAgentToolOutcomes(
+    agentId: string,
+    since: string,
+    tools: readonly string[],
+  ): Pick<McpCall, 'tool' | 'ok' | 'error'>[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT tool, ok, error FROM mcp_calls WHERE created_at >= ? AND agent_id = ? AND tool IN (${tools.map(() => '?').join(', ')})
+         ORDER BY created_at ASC, rowid ASC`,
+      )
+      .all(since, agentId, ...tools) as { tool: string; ok: number; error: string | null }[];
+    return rows.map((r) => ({ tool: r.tool, ok: r.ok === 1, error: r.error }));
+  }
+
   listMcpCallsSince(since: string): McpCall[] {
     const rows = this.ctx
       .prep(`SELECT * FROM mcp_calls WHERE created_at >= ? ORDER BY created_at ASC, rowid ASC`)

@@ -137,6 +137,15 @@ tells a planner to submit one landed with no checks, and an absent block is a le
 `validation` is passed through **undefined-preserving** for that reason: an empty block is a planner
 withdrawing every check, which is not what silence means. → [validation](validation.md#the-document-block)
 
+`atoms` was the same gap a second time, and `state` was missing from `plan_correct` and the desktop
+tool. Each of the three handlers that share `PLAN_DOCUMENT_SHAPE` (`plan_submit`, `plan_correct` and
+the desktop plan tool) built its own copy of the document by hand, and each copy drifted. They now all
+call one `planDocumentFromArgs` (`src/mcp/planDocumentSchema.ts`). It sets `version: 1`, copies every
+key the shape advertises and nothing else, and defaults the list fields. Undefined stays undefined,
+which is what `validation` needs. `plan_submit` adds `interfaces` and `prototype` from
+`PROTOTYPE_SHAPE`. A field added to the shape is now forwarded by every handler with no further
+edit. → [planning](planning.md#atoms--the-pieces-a-part-is-made-of)
+
 ### `plan_not_needed`
 
 Arguments `{summary, detail}`. The planner's **other** verdict: what this issue asks for is already

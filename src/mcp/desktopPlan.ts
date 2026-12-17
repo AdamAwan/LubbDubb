@@ -7,7 +7,7 @@ import type { Plan } from '../types.js';
 import { desktopIssueRef } from '../validation/desktop.js';
 import { liveChecks } from '../validation/verdict.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
-import { PLAN_DOCUMENT_SHAPE } from './planDocumentSchema.js';
+import { PLAN_DOCUMENT_SHAPE, planDocumentFromArgs } from './planDocumentSchema.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
@@ -81,27 +81,6 @@ function testPartSection(deps: DesktopToolDeps): { testPart?: string } {
   return note === '' ? {} : { testPart: note };
 }
 
-function submittedPlanDocument(args: Record<string, unknown>): Record<string, unknown> {
-  return {
-    version: 1,
-    reason: args.reason,
-    diagnosis: args.diagnosis,
-    approach: args.approach,
-    risks: args.risks,
-    outOfScope: args.outOfScope,
-    alternatives: args.alternatives,
-    openQuestions: args.openQuestions,
-    conflicts: args.conflicts,
-    verification: args.verification,
-    evidence: args.evidence ?? [],
-    document: args.document,
-    parts: args.parts ?? [],
-    validation: args.validation,
-    watch: args.watch,
-    watchHint: args.watchHint,
-  };
-}
-
 export const planAmend: DesktopToolFactory = (deps) => ({
   description:
     'Rewrite the delivery plan for a goal after talking it through with the operator, as the whole document ' +
@@ -142,7 +121,7 @@ export const planAmend: DesktopToolFactory = (deps) => ({
       );
     }
 
-    const parsed = validatePlanDocument(submittedPlanDocument(args));
+    const parsed = validatePlanDocument(planDocumentFromArgs(args));
     if (!parsed.ok) return toolError(`Plan rejected: ${parsed.error}`);
 
     const result = amendPlanInPlace(
@@ -174,7 +153,7 @@ function amendRunningPlan(deps: DesktopToolDeps, plan: Plan, args: Record<string
   const note = typeof args.note === 'string' ? args.note : '';
   const proposed = proposePlanAmendment(deps.store, {
     plan,
-    document: submittedPlanDocument(args),
+    document: planDocumentFromArgs(args),
     note,
     author: 'operator',
     authorRef: null,
