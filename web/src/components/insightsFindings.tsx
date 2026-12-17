@@ -178,10 +178,13 @@ export function FindingView({
   finding,
   now,
   onAct,
+  tag = null,
 }: {
   finding: Finding;
   now: number;
   onAct: FindingActHandler;
+  /** The question it answers, where findings of every question are drawn together. */
+  tag?: string | null;
 }): JSX.Element {
   const counted = finding.lines.filter((l) => l.filedBy === 'lubbdubb');
   const judged = finding.lines.filter((l) => l.filedBy !== 'lubbdubb');
@@ -193,6 +196,7 @@ export function FindingView({
           <Label face="console" dense>
             The issue
           </Label>
+          {tag !== null && <span className="cn-ins-qtag">{tag}</span>}
         </div>
         {issue.map((line, i) => (
           <FindingLineView key={`${line.check}-${i}`} line={line} goal={i === 0 ? finding.goal : null} part="issue" />

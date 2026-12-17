@@ -32,6 +32,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | Spec                                                      | What it specifies                                                                                                                                                                                       |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Artifacts, files and overlaps](spec/artifacts.md)        | The flag sentinel, the file-events hook, serving an artifact by capability, file-overlap detection                                                                                                      |
+| [Letting sign-offs go](spec/autonomy.md)                  | Letting sign-offs go per kind of work: the switches, the release gate a merge needs, what each switch lets through, the daily spot-check, earned, and taking a switch back                              |
 | [Bug investigation](spec/bug-investigation.md)            | Finding why a bug happens before anything is planned for it — the investigate label, the read-only investigator, its findings and the four ways an operator answers them                                |
 | [Configuration](spec/configuration.md)                    | Every config key, its default and layer, the two loaders, precedence, liveness, the file the cockpit writes, and migrating from v1                                                                      |
 | [Development](spec/development.md)                        | How a change is made, specified and checked: the one gate, the guards, the test seams, the scripts and the demo                                                                                         |
@@ -70,20 +71,20 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 ### Cockpit
 
-| Spec                                         | What it specifies                                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                                                                        |
-| [The cockpit](spec/cockpit.md)               | The web cockpit: layers, the address bar, the ask queue, the goal page, tickets, the top bar, settings, links                                   |
-| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                                                                             |
-| [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                           |
-| [Insights](spec/insights.md)                 | What should you change: vitals, findings, effort, trends, labels, who judges, before and after                                                  |
-| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                            |
-| [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                       |
-| [Outcomes](spec/outcomes.md)                 | The Outcomes tab: the team's research vault drawn as an opportunity solution tree, joined to the tracker                                        |
-| [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                      |
-| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                               |
-| [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box      |
-| [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections |
+| Spec                                         | What it specifies                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The cockpit bundle](spec/cockpit-bundle.md) | Cache headers for the bundle and the open tab reloading onto a new build                                                                          |
+| [The cockpit](spec/cockpit.md)               | The web cockpit: layers, the address bar, the ask queue, the goal page, tickets, the top bar, settings, links                                     |
+| [The feed](spec/feed.md)                     | Every wake and decision streamed; the Orchestrator tab, transcripts                                                                               |
+| [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                             |
+| [Insights](spec/insights.md)                 | What should you change: four questions, kinds of work and their sign-offs, vitals, findings, effort, trends, labels, who judges, before and after |
+| [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                              |
+| [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                         |
+| [Outcomes](spec/outcomes.md)                 | The Outcomes tab: the team's research vault drawn as an opportunity solution tree, joined to the tracker                                          |
+| [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                        |
+| [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                                 |
+| [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box        |
+| [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections   |
 
 ### Fleet turns
 
@@ -151,8 +152,7 @@ follow-ups to the validation page an operator answers once ([remote-validation](
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
 [`proposals/bosses.md`](proposals/bosses.md), holds what is still open about the feature and module
-supervisors. A fifth, [`proposals/autonomy.md`](proposals/autonomy.md), proposes letting sign-offs go, one
-at a time, per kind of work.
+supervisors.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same

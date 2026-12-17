@@ -1,7 +1,8 @@
 // → docs/spec/cockpit.md#the-panes
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { NeedKind } from '../view/needsYou.js';
-import { GOAL_ANCHOR, GOAL_ASK_TAB, GOAL_TAB_OF } from '../view/goalPage.js';
+import { GOAL_ANCHOR, GOAL_TAB_OF } from '../view/goalPage.js';
+import { GOAL_ASK_TAB } from '../view/goalAskTab.js';
 
 /**
  * Scroll a card of the goal page into view, after the pane that holds it has had a

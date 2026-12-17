@@ -28,6 +28,8 @@ import type {
   ErrorsSort,
   FeatureDensity,
   FeatureMode,
+  InsightsKind,
+  InsightsQuestion,
   InsightsScope,
   WatchFilter,
   FeaturePrFilter,
@@ -91,6 +93,8 @@ export interface CockpitView {
   featureMode: FeatureMode;
   watchFilter: WatchFilter;
   insightsScope: InsightsScope;
+  insightsQuestion: InsightsQuestion | null;
+  insightsKind: InsightsKind | null;
   outcome: string | null;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
@@ -178,6 +182,8 @@ interface StateInputs {
   featureMode?: FeatureMode;
   watchFilter?: WatchFilter;
   insightsScope?: InsightsScope;
+  insightsQuestion?: InsightsQuestion | null;
+  insightsKind?: InsightsKind | null;
   outcome?: string | null;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
@@ -358,6 +364,8 @@ function featuresView(input: StateInputs) {
     featureMode: input.featureMode ?? 'board',
     watchFilter: input.watchFilter ?? 'all',
     insightsScope: input.insightsScope ?? 'fleet',
+    insightsQuestion: input.insightsQuestion ?? null,
+    insightsKind: input.insightsKind ?? null,
     outcome: input.outcome ?? null,
     featurePrs: input.featurePrs ?? 'open',
   } satisfies Partial<CockpitView>;

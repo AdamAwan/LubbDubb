@@ -71,6 +71,10 @@ export interface Place extends OrchPlace {
   errorsText: string | null;
   /** Whether Insights answers for this fleet or every fleet in the pool. → docs/spec/insights.md#across-the-pool */
   insightsScope: InsightsScope;
+  /** Which of Insights' four questions is drilled into, or null for the landing. → docs/spec/insights.md#the-page */
+  insightsQuestion: InsightsQuestion | null;
+  /** Which kind of work's page Insights has open, or null. */
+  insightsKind: InsightsKind | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
   /** Which goals the Watch tab draws. */
@@ -126,6 +130,10 @@ export const ERRORS_SHOWS: readonly ErrorsShow[] = ['all', 'ticketless', 'goalle
 
 export type InsightsScope = 'fleet' | 'pool';
 const INSIGHTS_SCOPES: readonly InsightsScope[] = ['fleet', 'pool'];
+export type InsightsQuestion = 'right_work' | 'done_right' | 'time' | 'capacity';
+export const INSIGHTS_QUESTIONS: readonly InsightsQuestion[] = ['right_work', 'done_right', 'time', 'capacity'];
+export type InsightsKind = 'feature' | 'bug' | 'tech_debt';
+const INSIGHTS_KINDS: readonly InsightsKind[] = ['feature', 'bug', 'tech_debt'];
 
 export type FeatureSort = 'wants-you' | 'moved' | 'done' | 'spend';
 export const FEATURE_SORTS: readonly FeatureSort[] = ['wants-you', 'moved', 'done', 'spend'];
@@ -253,6 +261,8 @@ export const NOWHERE: Place = {
   errorsShow: 'all',
   errorsText: null,
   insightsScope: 'fleet',
+  insightsQuestion: null,
+  insightsKind: null,
   ...ORCH_NOWHERE,
   needsAsk: null,
   needsFolded: false,
@@ -429,13 +439,27 @@ export function readPlace(search: string): Place {
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
-    insightsScope: INSIGHTS_SCOPES.find((s) => s === param(query, 'scope')) ?? 'fleet',
+    ...readInsights(query),
     ...readOrch(query),
     ...readNeeds(query),
     prsOpen: readPrNumber(query.get('popen')),
     search: query.get('find'),
     ...retiredOrchView(query),
   };
+}
+
+function readInsights(query: URLSearchParams): Pick<Place, 'insightsScope' | 'insightsQuestion' | 'insightsKind'> {
+  return {
+    insightsScope: INSIGHTS_SCOPES.find((s) => s === param(query, 'scope')) ?? 'fleet',
+    insightsQuestion: INSIGHTS_QUESTIONS.find((q) => q === param(query, 'q')) ?? null,
+    insightsKind: INSIGHTS_KINDS.find((k) => k === param(query, 'kind')) ?? null,
+  };
+}
+
+function writeInsights(query: URLSearchParams, place: Place): void {
+  if (place.insightsScope !== 'fleet') query.set('scope', place.insightsScope);
+  if (place.insightsQuestion !== null) query.set('q', place.insightsQuestion);
+  if (place.insightsKind !== null) query.set('kind', place.insightsKind);
 }
 
 function readTracking(
@@ -581,7 +605,7 @@ export function placeQuery(place: Place): string {
   writeSheetAndFolds(query, place);
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
-  if (place.insightsScope !== 'fleet') query.set('scope', place.insightsScope);
+  writeInsights(query, place);
   writeErrors(query, place);
   writeOrch(query, place);
   writeNeeds(query, place);

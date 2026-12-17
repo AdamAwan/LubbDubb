@@ -135,7 +135,14 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
     case 'needs':
       return <NeedsYouPage view={view} actions={actions} />;
     case 'insights':
-      return <InsightsPage scope={view.insightsScope} actions={actions} />;
+      return (
+        <InsightsPage
+          scope={view.insightsScope}
+          question={view.insightsQuestion}
+          kind={view.insightsKind}
+          actions={actions}
+        />
+      );
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
     default:

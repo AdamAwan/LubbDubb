@@ -4,6 +4,7 @@ import type {
   Finding,
   FindingAction,
   InsightsPage,
+  KindWeek,
   PoolInsights,
   StackPoint,
   StageHolder,
@@ -14,6 +15,7 @@ import type {
 } from '../../src/types.js';
 import type { InsightsPagePayload } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
+import { tagFinding } from '../../src/insights/questions.js';
 
 // → docs/spec/development.md#the-hosted-demo
 
@@ -204,6 +206,26 @@ function demoFindings(): Finding[] {
   return findings.sort((a, b) => b.cost.agentMs - a.cost.agentMs);
 }
 
+function kindWeek(
+  shipped: number,
+  clean: number,
+  hours: number,
+  costUsd: number,
+  asksSettled: number,
+  asksSuggested: number,
+  asksTaken: number,
+): KindWeek {
+  return {
+    shipped,
+    clean,
+    agentMsPerShipped: h(hours),
+    costPerShippedUsd: costUsd,
+    asksSettled,
+    asksSuggested,
+    asksTaken,
+  };
+}
+
 function day(ms: number): string {
   return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
@@ -274,7 +296,35 @@ export function demoInsightsPage(now: number): InsightsPage {
       agentMsPerShippedGoal: { now: h(4.33), before: h(5.08), worse: false, costUsd: 11, shipped: 11 },
       shippedChecked: { now: 5 / 8, before: 8 / 9, worse: true, checked: 5, due: 8 },
     },
-    findings: demoFindings(),
+    findings: demoFindings().map(tagFinding),
+    rightWork: {
+      trace: 'read',
+      readAt: iso(now - 3 * HOUR),
+      goalMs: h(29),
+      traced: 0.62,
+      top: 0.52,
+      untraced: [
+        { goal: 412, title: 'Export to CSV', rank: 6, agentMs: h(9), costUsd: 37 },
+        { goal: 421, title: 'Tidy the job runner', rank: 12, agentMs: h(2), costUsd: 8 },
+      ],
+    },
+    kinds: [
+      {
+        kind: 'feature',
+        now: kindWeek(6, 3, 5.6, 14, 9, 7, 4),
+        before: kindWeek(5, 3, 6.1, 15, 8, 6, 4),
+      },
+      {
+        kind: 'bug',
+        now: kindWeek(4, 3, 3.1, 8, 6, 6, 6),
+        before: kindWeek(3, 2, 3.4, 9, 5, 5, 4),
+      },
+      {
+        kind: 'tech_debt',
+        now: kindWeek(1, 1, 2.2, 5, 1, 1, 1),
+        before: kindWeek(2, 2, 2.0, 5, 3, 3, 3),
+      },
+    ],
     labels: [
       {
         question: 'send_back',
@@ -638,9 +688,17 @@ export function demoInsightsPage(now: number): InsightsPage {
       demoUse('inbox', 'Inbox', 0, null),
     ],
     fine: [
-      { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
-      { key: 'review_kind', line: 'One kind of review comment rising three weeks running.' },
-      { key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' },
+      {
+        key: 'unreachable_tool',
+        line: 'A tool the fleet calls being refused more than half the time.',
+        question: 'capacity',
+      },
+      { key: 'review_kind', line: 'One kind of review comment rising three weeks running.', question: 'done_right' },
+      {
+        key: 'shipped_not_holding',
+        line: 'Goals merged in the last fortnight being sent back or reopened.',
+        question: 'done_right',
+      },
     ],
     beforeAfter: [
       {

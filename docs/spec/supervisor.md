@@ -369,6 +369,10 @@ not fit a tool's schema are refused the same way, naming each missing field and 
 again with every required one. The registry is `src/supervisor/tools.ts`, one
 file per tool under `src/supervisor/tools/`, each handed the goal and wake it was built for and the
 dependency bag `SupervisorDeps` (`src/supervisor/deps.ts`).
+`SupervisorDeps.autonomy` is the one `Autonomy` of the system, built with the supervisor because it
+reads its sources and tells it what a spot-check sent back; `proof_plan_write` and `verdict_propose`
+ask it whether the goal's kind has let their sign-off go ([autonomy](autonomy.md#what-each-switch-lets-through)),
+and the executor reads it late-bound.
 
 `goal_read`'s view of the goal is `SupervisorDeps.goalView` (`src/supervisor/goalView.ts`): the
 record the operator's desktop `goal_read` reads (`src/mcp/goalRecordRead.ts` — issue, plan and

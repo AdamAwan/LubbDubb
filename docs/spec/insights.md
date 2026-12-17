@@ -1,5 +1,5 @@
 ---
-summary: 'What should you change: vitals, findings, effort, trends, labels, who judges, before and after'
+summary: 'What should you change: four questions, kinds of work and their sign-offs, vitals, findings, effort, trends, labels, who judges, before and after'
 area: cockpit
 owns:
   - src/insights/**
@@ -8,6 +8,7 @@ owns:
   - src/store/{findings,labels,sendBacks}.ts
   - src/store/schema/{findings,labels,sendBacks}.ts
   - src/types/insights.ts
+  - src/types/insightQuestions.ts
   - src/wire/insights.ts
   - src/server/routes/insights.ts
   - web/src/components/InsightsPage.tsx
@@ -23,12 +24,16 @@ what it drew had nothing they could do about it. The overseer is the constraint
 ([mission](../mission.md#what-the-overseer-does)); a page that adds reading without adding a decision
 works against that.
 
-**Insights** is one page headed **What should you change?** over a fixed seven days. It draws five
-vitals, where the fleet's effort went, what the feature supervisors catch for their goals, whether
-the supervisors' advice is taken, which asks are worth the overseer's time, whether review
-triage points at the faults, the **findings** the overseer can act on ranked by what they
-cost, what was checked and is fine, and the raw records one click down. It replaces every earlier tab, window and
-scope and the routes behind them ([what it replaces](#what-it-replaces)).
+**Insights** is one page headed **What should you change?** over a fixed seven days, built around
+four questions the overseer would ask of the fleet: **Right work?** — is agent time going on goals
+that matter; **Done right?** — does what merges hold; **Your time well spent?** — is what reaches the
+overseer worth it; **Capacity going far?** — what does a shipped goal cost. Its landing answers each
+in one number with a Fine or Worse pill, sets the kinds of work side by side with the sign-offs each
+still asks for, and draws the three **findings** that cost most; each question opens a drill-down with
+everything behind its number, and each kind of work opens a page where the operator can let a
+sign-off go ([autonomy](autonomy.md)). Every number is counted by LubbDubb, every finding carries an
+action, and the raw records are one click down. It replaces every earlier tab, window and scope and
+the routes behind them ([what it replaces](#what-it-replaces)).
 
 ## Invariants
 
@@ -39,7 +44,11 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **A shipped goal's clock runs from its first task to its first arrival in an environment, or to its merge where it has none, and every moment of it is given to exactly one stage.** → [§](#where-the-time-goes) · `test/insightsStageTime.test.ts`
 - **Where the time goes is averaged, not a median**, so the stages add up to the goal's whole clock; it is not drawn as a finding, and it offers no action. → [§](#where-the-time-goes) · `test/insightsPage.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
-- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control; its one scope is fleet or pool. → [§](#the-page) · `test/cockpitPlace.test.ts`
+- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control; its one scope is fleet or pool, and where it stands is the place: `?q=` one of the four questions, `?kind=` one of the three kinds, each from a closed list, anything else the landing. → [§](#the-page) · `test/cockpitPlace.test.ts`
+- **Every finding, and every checked-and-fine line, is tagged with exactly one question, by its first line's check**; the map from check to question is total, so a new check does not compile until it is placed. → [§](#the-four-questions) · `test/insightsRoute.test.ts`
+- **The share of agent time that traces to an opportunity is counted only from the Outcomes page's kept reading, and never triggers a read**: with Outcomes off it reads _off_, with no reading kept _no reading_, never 0%, and the landing falls back to the top five ranked goals. → [§](#right-work) · `test/outcomes.test.ts`
+- **A kind of work's row counts only goals of that kind**, kind as [where the effort went](#where-the-effort-went) decides it; a week with nothing shipped is null, never a zero. → [§](#kinds-of-work) · `test/insightsKinds.test.ts`
+- **Only the operator lets a sign-off go**: _earned_ is drawn beside **Let it go**, never acted on, and merge's is disabled, saying why, without a release gate. → [§](#a-kind-of-work) · `test/insightsPage.test.ts`
 - **The pool view counts this fleet from its own document and every other fleet from the mirror, only those not stale, ahead or behind, and says how many fleets each figure is read from.** → [§](#across-the-pool) · `test/poolInsights.test.ts`
 - **A fault is counted by its code, never its message.** → [§](#what-keeps-going-wrong) · `test/faultCodes.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
@@ -68,6 +77,7 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 - **A source is only ever recorded beside a gap or a review-comment kind**, on the same subject; one with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **Review comments are counted for people and bots apart, over the fortnight**: a person's share is picky (`naming`, `style`, `docs`) or not; a bot's is the threads whose source is anything but `nowhere`. Only labelled threads count. → [§](#people-and-bots) · `test/insightsReviewSplit.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
+- **What a let-go switch settled is never an ask**: a proposal decided by `autonomy`, or a human task an autonomy pass names. → [§](#vitals) · `test/askRecords.test.ts`
 - **An ask is settled as suggested only where it suggested something** — a card's recommended answer, a story or document change, a proof plan, a proposal — and a kind reads _maybe stop asking_ or _worth asking_ only on at least five such; the longest waits' clues come from the ask as it was raised, never from what the operator looked at. → [§](#are-your-asks-worth-your-time) · `test/insightsAskKinds.test.ts`
 - **A suggestion counts in the window it is accepted or declined in, or the window it goes a week unanswered in**, never twice; a card is advice only when it recommends an answer. → [§](#is-the-advice-any-good) · `test/insightsAdvice.test.ts`
 - **A shipped goal is checked only by a reading that answered — `pass` or `fail` — recorded after its first merge**, and is counted only once the grace after its arrival, or its merge where it has none, has run; with no proof plan ever written nothing is counted. → [§](#shipped-and-checked) · `test/insightsShippedChecked.test.ts`
@@ -79,74 +89,163 @@ scope and the routes behind them ([what it replaces](#what-it-replaces)).
 
 ## The page
 
-`?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
-in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
-in `web/src/apiInsights.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
-`InsightsPagePayload { page: InsightsPage; pool: PoolInsights | null }` (`src/wire/insights.ts`, the page's shape in
-`src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
-to bottom, in eight groups. Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a
-heading and one line saying what question it answers; each section in it has a **how to read** line
-(`HowToRead`) under its heading, saying what its numbers show and what a high or low one means. A
-number dropped on the page with no account of what it is for is a number nobody acts on.
+`?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, which draws the
+landing (`insightsLanding.tsx`), a question's drill-down (`insightsDrill.tsx`) or a kind of work's page
+(`insightsKindPage.tsx`) from one read. That read is one route, `GET /api/insights` (`getInsights` in
+`web/src/apiInsights.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and
+shipped as `InsightsPagePayload { page: InsightsPage; pool: PoolInsights | null }`
+(`src/wire/insights.ts`, the page's shape in `src/types/insights.ts` and
+`src/types/insightQuestions.ts`). The sign-offs are a second read, `GET /api/autonomy`
+([autonomy](autonomy.md)), polled at the same pace. The cockpit draws what the payloads counted and
+counts nothing itself.
 
-1. **What should you change?** — the heading, with the window's dates and when it was counted.
-2. **This week at a glance** — the five vitals ([vitals](#vitals)).
-3. **What to change**
-   - **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
-     change this week.
-   - **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
-     ([labels](#labels)); not drawn when there is none and no finding sends you there.
-4. **Are your asks worth your time?**
-   - **By kind of ask** and **Longest waits** ([§](#are-your-asks-worth-your-time)); not drawn when
-     no ask was settled this week or is open.
-   - **What keeps going wrong?** — the week's faults by code ([§](#what-keeps-going-wrong)); not drawn
-     when none was logged.
-   - **What are you using?** — each feature's uses this week ([§](#what-are-people-using)).
-5. **Where the time and money went**
-   - **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
-   - **Where the effort went** — three bars ([§](#where-the-effort-went)).
-   - **Spend by layer** — the window's money by who spent it, and each goal's supervisor against its
-     workers ([§](#spend-by-layer)); not drawn when nothing spent this week.
-6. **Are the owners earning their keep?**
-   - **What the feature layer adds** — what feature supervisors settled for the goals under them
-     ([§](#what-the-feature-layer-adds)).
-   - **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
-     no supervisor woke in either week.
-   - **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
-     ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
-7. **Is review looking in the right place?**
-   - **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
-   - **Did review triage point the right way?** — bug and security threads against where the answers
-     said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
-     not drawn when there was no such thread in either fortnight.
-8. **Is it getting better?**
-   - **Does the prototype pay?** ([§](#does-the-prototype-pay)).
-   - **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-9. **Nothing to do here**
-   - **Checked and fine** — one line per check that ran and did not trip, then each open or held
-     [before and after](#after-you-act).
-   - **Records** — folded shut ([records](#records)).
+Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a heading and one line saying
+what question it answers; each section in it has a **how to read** line (`HowToRead`) under its
+heading, saying what its numbers show and what a high or low one means. A number dropped on the page
+with no account of what it is for is a number nobody acts on.
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
 page. Every section also has a pool-wide reading: the same question, answered from every fleet in the
 pool ([across the pool](#across-the-pool)).
 
-`Place` keeps `tab: 'insights'` and `insightsScope` (`fleet` or `pool`, `?scope=pool`; the head's
-**This fleet / Pool · N fleets** toggle), and drops `insightsView`, `insightsWindow`, `poolProject` and
-`poolStep`. An old `?view=`, `?win=`, `?step=` or `?project=`, or a `?scope=` other than `pool`, on an
-Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
-The page logs one usage subject, `insights`: `view` on arrival, `expand` on opening the records'
-fold (closing it is not a reading, so it logs nothing), `accept` on a finding's action, `reject` on its _Dismiss_, `send` on a CSV download, `create` on **Run the fleet's look now**, `filter` on the fleet/pool toggle; there is no `pool` subject
-(`src/usage/events.ts`).
+`Place` keeps `tab: 'insights'`, `insightsScope` (`fleet` or `pool`, `?scope=pool`; the head's
+**This fleet / Pool · N fleets** toggle), `insightsQuestion` (`?q=right_work`, `done_right`, `time` or
+`capacity`) and `insightsKind` (`?kind=feature`, `bug` or `tech_debt`); a value off those lists is
+ignored, so the address lands on the landing. A kind outranks a question. **Insights** in the top bar,
+the usage chip and Home's **All insights** open the landing, clearing both; the drill-downs and kind
+pages are reached from the landing's tiles and table and the shared tab bar. `insightsView`,
+`insightsWindow`, `poolProject` and `poolStep` are gone: an old `?view=`, `?win=`, `?step=` or
+`?project=`, or a `?scope=` other than `pool`, on an Insights address is ignored, so a saved link lands
+on the page. The pool view is unchanged by the questions: it draws the pool's reading whatever
+`?q=` says.
 
-What the page draws, as built:
+The page logs two usage subjects. `insights`: `view` on arrival; `open` on a question's tile, a tab of
+the shared bar, or a kind of work; `expand` on opening the records' fold (closing it is not a reading,
+so it logs nothing); `accept` on a finding's action, `reject` on its _Dismiss_; `send` on a CSV
+download; `create` on **Run the fleet's look now**; `filter` on the fleet/pool toggle. `autonomy` — the
+sign-off switches, a thing of their own wherever they are drawn ([autonomy](autonomy.md)): `edit` on
+**Let it go** or **Ask me again**; `accept` on **Mark checked**; `reject` on a spot-check row's **Send
+back**. There is no `pool` subject (`src/usage/events.ts`).
+
+### The four questions
+
+Each question owns some of the vitals, some findings and some sections. The cockpit's
+`QUESTION_VITALS` (`web/src/components/insightsQuestion.ts`) holds which vitals; a finding's question
+is the server's, `PageFinding.question`, set by `tagFinding` (`src/insights/questions.ts`) from its
+first line's check, and a checked-and-fine line's by `tagFine` from its key. The map is total over
+`FindingCheck`:
+
+| Question                  | Headline                                                                                                                                                     | Vitals                                     | Checks                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Right work?**           | The share of goal agent time on goals that trace to an opportunity ([right work](#right-work)); off or unread, the share on the top five ranked goals.        | none                                       | `goal_over_rank`                                                                                                                             |
+| **Done right?**           | Merged without a send-back, with shipped with proof under it.                                                                                                | merged without a send-back, shipped with proof | `module_bugs`, `review_kind`, `shipped_not_holding`, `flaky_check`, `shipped_unchecked`, `triage_missed`, `module_look`                  |
+| **Your time well spent?** | The asks' median wait, the oldest open under it.                                                                                                             | asks wait on you                           | `ask_wait`, `gap_repeats`, `other_overused`, `advice_declined`                                                                               |
+| **Capacity going far?**   | Cost per shipped goal (the median), agent time under it; agent time alone where nothing reported money.                                                       | agent time per shipped goal, allowance     | `allowance`, `unreachable_tool`, `fleet_look`                                                                                                |
+
+A question is **Worse** when any of its vitals is marked worse, else **Fine**: right work has no vital,
+so it reads Fine and leaves the judgement to its drill-down.
+
+### The landing
+
+Top to bottom, in four groups:
+
+1. **Four questions** — a tile per question: the question, its headline number in large type (in the
+   attention tone when worse), what the number is, a second line, the Fine/Worse pill, and how many
+   findings it holds. A tile opens its drill-down.
+2. **Kinds of work** — a table, a row per kind ([kinds of work](#kinds-of-work)): shipped goals, cost
+   per shipped goal, held first time (merged without a send-back), asks settled and the share taken as
+   suggested, and the sign-offs — **Asks** for those still asked, **Let go** for those let go, and
+   **Earned** for those earned and still asked. Its name opens the kind's page. With no autonomy
+   reading, the sign-offs read _not read_.
+3. **What to change** — the three findings that cost the most agent time, each drawn as on its
+   drill-down with the question it answers as a tag beside _The issue_; _Nothing to change this
+   week._ with none.
+4. **Nothing to do here** — [checked and fine](#checked-and-fine) and the [records](#records), folded
+   shut.
+
+### The drill-downs
+
+A drill-down is one group headed by its question, with the line saying what it answers, under a tab
+bar every drill-down and kind page shares: **← Insights · Right work? · Done right? · Your time well
+spent? · Capacity going far?**, the open one marked. Under the heading: its vitals as tiles (none for
+right work), then **Findings** — only its own, ranked, with **Run the fleet's look now** — then:
+
+- **Right work?** — **Is the time on the right work?** ([right work](#right-work)): the traced share
+  and the top-five share side by side, and, read, the goals with no why; **Where the effort went**; the
+  effort-by-kind trend.
+- **Done right?** — the merged-without-a-send-back trend; **Held the first time, by kind**, this week
+  and the week before; **Review comments** ([people and bots](#people-and-bots)); **Did review triage
+  point the right way?**; **Does the prototype pay?**.
+- **Your time well spent?** — **By kind of ask** and **Longest waits** ([§](#are-your-asks-worth-your-time));
+  **Labels to decide** ([labels](#labels)), where a finding's _Decide the labels_ goes; **What the
+  feature layer adds**; **Is the advice any good?**; **What are you using?**; the asks-wait trend.
+- **Capacity going far?** — **Where the time goes**; **Where the effort went**; **Spend by layer**;
+  **What the supervisors cost**; **What keeps going wrong?**; the agent-time-per-goal trend.
+
+A section not drawn when it has nothing (labels, advice, triage, prototype, spend by layer, the
+supervisors) is not drawn here either, on the terms its own section gives.
+
+### Right work
+
+`RightWork` (`buildRightWork`, `src/insights/rightWork.ts`, shipped as `InsightsPage.rightWork`): of
+the window's agent time on goals (work on no goal is not in the whole), the share on goals an
+opportunity reaches, and the share on goals the current ranking places in its top five. A goal is
+**reached** when a node of kind `opportunity`, or any node under it through any of its parents, links
+it, or links a tracker item it is under — the tracker's parent links, downward only (`tracedTickets`,
+`src/outcomes/outline.ts`). An outcome is the why of an opportunity, not of work; a ticket linked only
+from an outcome, or from a node with no opportunity above it, does not trace. The goals with the most
+agent time that are not reached, up to five, are listed as **no why**, each with its rank.
+
+The tree is the Outcomes page's ([outcomes](outcomes.md#in-insights)). Insights reads the reading the
+Outcomes desk last **kept**, through `OutcomesDesk.traced()`, and never runs the `research-tree`
+script itself: a page polled every five minutes must not read a vault on its own clock. So the
+traced share has three states (`trace`): `off` when `outcomesPage` is off — the desk is not asked at
+all — `no_reading` when nothing is kept (the Outcomes page was never opened since the server started,
+the read failed, or the script is `personal`), and `read`, with when. Off or unread, the traced share
+and the no-why list are null and empty, drawn as _off_ or _no reading_, never 0%; the landing's tile
+falls back to the top-five share and says why.
+
+### Kinds of work
+
+`KindStats` per kind (`buildKindStats`, `src/insights/kindStats.ts`, shipped as `InsightsPage.kinds`),
+always the three kinds `feature`, `bug`, `tech_debt` in that order, this week and the week before. A
+goal's kind is the one [where the effort went](#where-the-effort-went) gives it. Counted from the
+vitals' own window count (`countWindow`, `src/insights/insightsVitals.ts`), split by kind: goals
+shipped, of them **held first time** (merged without a send-back), and the median agent time and cost
+each holds; and the asks settled in the week whose origin roots in a goal of the kind
+(`issueSubtreeNumber`), with how many suggested an answer and how many were settled as suggested, as
+[are your asks worth your time](#are-your-asks-worth-your-time) counts them. An ask on no goal is in
+no kind.
+
+### A kind of work
+
+`?kind=`: the kind's page, under the shared tab bar with no tab marked.
+
+- **This week** — shipped, held first time, cost per shipped goal and asks settled, this week against
+  the week before.
+- **Sign-offs** — a row per sign-off the [autonomy](autonomy.md) reading carries for the kind: its
+  state (_Asks you_ or _Let go_), since when and by whom (_by you_, or _taken back by LubbDubb_ with
+  its reason), and what the record says of it — _Earned: N of M as suggested over six weeks_, or _Not
+  earned:_ and the reading's `short` line. An asking switch offers **Let it go** (primary when
+  earned), a let-go one **Ask me again**; each posts the switch and reads the autonomy again. Merge's
+  **Let it go** is disabled when the project declares no `release-gate` script, and says so. With no
+  autonomy reading, the section says the sign-offs could not be read.
+- **Spot-check now** — every pass of this kind since the last spot-check, newest first: the goal as a
+  reference, the sign-off, when, and the note naming the authority; each with a note box and **Send
+  back**, which sends that pass back. **Mark checked** marks the spot-check done for every kind, as the
+  daily card does.
+
+The findings of a kind are not drawn on its page: a finding's subject is often no single goal.
+
+### What the page draws, as built
 
 - **The heading** carries the window's first and last day and how long ago it was counted.
 - **Each vital** is its number in large type, a line under it with the week before and the context
   (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
   _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
-  vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
+  vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_. A drill-down
+  draws its question's vitals alone.
 - **Findings** are one card, a row each in ranked order (`FindingsSection`), each in two parts so it
   reads as a problem and its remedy. **The issue**: LubbDubb's lines, each sentence in bold with the
   finding's goal as a `<Ref>` before the first, its detail under it with any goals it names as refs
@@ -157,7 +256,7 @@ What the page draws, as built:
   _Dismiss_ ([acting on a finding](#acting-on-a-finding)), and _filed by
   LubbDubb_ at the end of the row, after _acted …_ where it was acted on. A finding with no line of
   LubbDubb's (a supervisor's own look) has its lines as the issue. With no finding it reads
-  _Nothing to change this week._
+  _Nothing to change this week._ On the landing each carries its question as a tag.
 - **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
   (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
   proposed for removal_, and the proposer's line and name under it. A provisional label offers
@@ -165,15 +264,16 @@ What the page draws, as built:
   a _Fold elsewhere…_ list of the question's other settled labels. Each posts to
   `POST /api/insights/labels/decide` and reads the page again. With nothing to decide but an
   [`other` finding](#findings) pointing here, it reads that no label is proposed yet.
-- **Where the effort went** is a card per bar, by goal (each goal drawn with `<Ref>`, its title, its
-  rank as an ordinal and ★ where the operator put it first, then _N more_ for the rest), by module
-  only when the payload carries one, and by kind. Each row is agent time with its cost under it in
-  smaller type. Time counted from start and end rather than from spans is said in the section's head.
-- **Each trend** is a small chart with its verdict as a pill: a line (with the middle half as a band
-  for agent time per goal) whose missing weeks break it, or stacked bars (review time by thread kind;
-  effort by kind as shares of each week). `too_early` reads _too early to say_; the per-goal pill adds
-  the spread verdict. The note under it gives the current week's figure and, where the trend has a
-  `since`, the date it is counted from.
+- **Where the effort went** is a card per bar (`web/src/components/insightsEffort.tsx`), by goal (each
+  goal drawn with `<Ref>`, its title, its rank as an ordinal and ★ where the operator put it first,
+  then _N more_ for the rest), by module only when the payload carries one, and by kind. Each row is
+  agent time with its cost under it in smaller type. Time counted from start and end rather than from
+  spans is said in the section's head.
+- **Each trend** is a small chart with its verdict as a pill, drawn on its question's drill-down: a
+  line (with the middle half as a band for agent time per goal) whose missing weeks break it, or
+  stacked bars (effort by kind as shares of each week). `too_early` reads _too early to say_; the
+  per-goal pill adds the spread verdict. The note under it gives the current week's figure and,
+  where the trend has a `since`, the date it is counted from.
 
 ## Home
 
@@ -226,7 +326,10 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
   kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A proposal
-  asked through an escalation is that one ask, never two. A
+  asked through an escalation is that one ask, never two. What a let-go switch settled
+  ([autonomy](autonomy.md#the-record)) is no ask, since nobody was asked: a proposal decided by
+  `autonomy`, and a human task a pass names (`human_task:<id>`, a verdict the verdict switch signed
+  off). A
   declined ask counts as settled. Time its goal spent snoozed is not a wait
   ([snooze](snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
@@ -283,6 +386,9 @@ state of several tables, so "merged without one" could not be counted. Written a
   run or the operator (`noteFailedReading`, `src/validation/sendBack.ts`).
 - `reopened` — a world read sees the goal's issue go from closed to open (the `issue_reopened`
   world event, `src/world/worldDiff.ts`) after a pull request of the goal merged.
+- `spot_check` — the operator sends a merge a switch let through back from the spot-check
+  (`src/autonomy/autonomy.ts`, ref `autonomy_pass:<id>`); a verdict or proof plan sent back that way
+  records its own kind ([autonomy](autonomy.md#sending-a-pass-back)).
 
 Agent time on a goal after its first send-back is **rework**.
 
@@ -724,8 +830,8 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
   finding. Its action, _Open a goal to connect the <source>_, files a goal to make that source
   readable by the fleet, naming each question's goal and line.
 - **`other` used too much** is, per question, at least three uses in the window with `other` over a
-  third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
-  scrolls the page to [labels to decide](#the-page).
+  third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records, opens
+  _Your time well spent?_ and scrolls to [labels to decide](#the-drill-downs).
 - **A flaky check** is a check name with a [flip](#flaky-checks) on two or more pull requests in the
   window; subject `check:<name>`. It costs no agent time and notes the flips, so it ranks with the
   tool finding. Its action, _Hand it to the fleet_, opens a goal to make the check pass or fail for a
@@ -1238,8 +1344,8 @@ Usage tabs, v1's pool scope (the fleet/pool toggle is its replacement, [across t
 `/api/api-errors` and `/api/pool/insights`; their payload types and the builders only they used,
 with the insights window those builders shared. In the cockpit that is the tab components, their
 charts and format helpers, the per-tab data hook, the pool's own status panel and the getters in
-`web/src/api.ts`; `Place` keeps only `insightsScope`. The hosted demo answers `/api/insights` alone
-(`test/support/demoInsights.ts`).
+`web/src/api.ts`; `Place` keeps only `insightsScope`, beside the question and kind it has since gained. The hosted demo answers `/api/insights` alone
+(`test/support/demoInsights.ts`), and `/api/autonomy` for the sign-offs (`test/support/demoAutonomy.ts`).
 
 What stays: `POST /api/usage/events` and the cockpit's usage logging; the Config page's MCP tab;
 the records the old routes read (`mcp_calls`, `api_errors`, `surface_reach`, `remedies`), which are

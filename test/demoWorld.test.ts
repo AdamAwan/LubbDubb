@@ -40,6 +40,7 @@ const PAGE_READS = [
   '/api/setup',
   '/api/plugin',
   '/api/insights',
+  '/api/autonomy',
   '/api/local-queue',
   '/api/signals',
   '/api/standups',

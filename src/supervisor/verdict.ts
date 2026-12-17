@@ -45,3 +45,25 @@ export function reception(plan: ProofPlan | null, evidence: readonly GoalEvidenc
   if (verdicts.includes('unknown')) return 'unknown';
   return 'met';
 }
+
+export type VerdictOutcome = 'proven' | 'not_proven' | 'regressed';
+
+export const OUTCOME_SAID: Record<VerdictOutcome, string> = {
+  proven: 'proven',
+  not_proven: 'not proven',
+  regressed: 'regressed',
+};
+
+export function verdictTitle(named: string, outcome: VerdictOutcome, usage: string): string {
+  return `Sign off the verdict on ${named}: ${OUTCOME_SAID[outcome]}, ${usage}`;
+}
+
+/** The outcome an outcome task's title states, as {@link verdictTitle} wrote it. → docs/spec/autonomy.md#earned */
+export function verdictOutcomeOf(title: string): VerdictOutcome | null {
+  const said = /: (proven|not proven|regressed), usage [^:]*$/.exec(title)?.[1];
+  if (said === undefined) return null;
+  return said === 'not proven' ? 'not_proven' : (said as VerdictOutcome);
+}
+
+/** The note on a verdict task the harness declined because a newer one replaced it: not the operator's answer. */
+export const VERDICT_SUPERSEDED = 'A newer verdict was proposed.';

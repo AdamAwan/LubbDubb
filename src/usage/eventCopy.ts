@@ -175,6 +175,16 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'scratchpad.close': { label: 'Closed the scratchpad', blurb: 'The notes were shut' },
   'insights.close': { label: 'Folded the records', blurb: 'The raw tables were shut' },
   'insights.send': { label: 'Exported Insights', blurb: 'A record was downloaded as CSV' },
+  'insights.open': {
+    label: 'Opened a question on Insights',
+    blurb: 'A question’s drill-down or a kind of work’s page',
+  },
+  'autonomy.edit': {
+    label: 'Turned a sign-off switch',
+    blurb: 'A kind of work’s sign-off was let go, or taken back to ask',
+  },
+  'autonomy.accept': { label: 'Marked the spot-check read', blurb: 'What went through without a click was checked' },
+  'autonomy.reject': { label: 'Sent back a pass', blurb: 'A sign-off let through was sent back from the spot-check' },
   'config.expand': {
     label: 'Read into configuration',
     blurb: 'Advanced keys, a prompt, the file preview or the review was opened',

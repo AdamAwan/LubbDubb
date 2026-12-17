@@ -81,6 +81,8 @@ export interface PulseDeps {
   recordingRetention?: { run(): void };
   v1BackupRetention?: { run(): void };
   burn?: SpendBurnDesk;
+  /** Takes switches back on the record and raises the day's spot-check. → docs/spec/autonomy.md#taking-it-back */
+  autonomy?: { run(): void };
   cloneUpkeep?: CloneUpkeepDesk;
   escalations?: {
     tidyDeadAgents(): unknown[];
@@ -191,6 +193,7 @@ const ENTRIES = [
     { id: 'retention', pacesItself: true, readWorld: false, run: (d) => d.retention?.run() },
     { id: 'recordingRetention', pacesItself: true, readWorld: false, run: (d) => d.recordingRetention?.run() },
     { id: 'v1BackupRetention', pacesItself: true, readWorld: false, run: (d) => d.v1BackupRetention?.run() },
+    { id: 'autonomy', every: MINUTE, readWorld: false, run: (d) => d.autonomy?.run() },
   ]),
   ...phase('afterTasks', [{ id: 'reviewWaits', uses: null, readWorld: false, run: (d, at) => foldReviewWaits(d, at) }]),
   ...phase('afterAgents', [

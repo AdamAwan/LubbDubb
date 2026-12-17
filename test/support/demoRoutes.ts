@@ -1,3 +1,4 @@
+import { demoAutonomyRoutes } from './demoAutonomy.js';
 import { demoDesksRoutes } from './demoDesks.js';
 import { demoInboxRoutes } from './demoInbox.js';
 import { demoInsightsRoutes } from './demoInsights.js';
@@ -17,6 +18,7 @@ export { demoStory } from './demoStory.js';
 export type DemoRoutes = Readonly<Record<string, (url: URL, now: number) => unknown>>;
 
 export const demoRoutes: DemoRoutes = {
+  ...demoAutonomyRoutes,
   ...demoDesksRoutes,
   ...demoInboxRoutes,
   ...demoInsightsRoutes,

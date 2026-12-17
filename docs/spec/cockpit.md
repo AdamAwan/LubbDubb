@@ -491,6 +491,8 @@ once.
 | `blended`                                                | whether the Pets page draws blended pets                                                                                                                                                                                                                                                               |
 | `band` / `steady` / `esort` / `eshow` / `etext`          | the Errors tab's band, its folded groups, its order, its filter and its text → [app-errors](app-errors.md#in-the-cockpit)                                                                                                                                                                              |
 | `scope`                                                  | Insights' fleet or pool view; `fleet` is the absent value → [insights](insights.md#across-the-pool)                                                                                                                                                                                                    |
+| `q`                                                      | Which of Insights' four questions is drilled into: `right_work` / `done_right` / `time` / `capacity`; the landing is the absent value → [insights](insights.md#the-drill-downs)                                                                                                                        |
+| `kind`                                                   | Which kind of work's page Insights has open: `feature` / `bug` / `tech_debt`; outranks `q` → [insights](insights.md#a-kind-of-work)                                                                                                                                                                    |
 | `outcome`                                                | the outcome the Outcomes tab draws; the first is the absent value → [outcomes](outcomes.md#in-the-cockpit)                                                                                                                                                                                             |
 | `wfilter`                                                | which goals the Watch tab draws                                                                                                                                                                                                                                                                        |
 | `nask` / `nfold` / `nopen` / `nshut`                     | Needs you's ask in front, whether it is folded, and the line's goals, features and modules opened and folded → [needs-you](needs-you.md#where-the-page-is)                                                                                                                                             |
@@ -2145,11 +2147,16 @@ settle the row through `human_task_settle`.
 A supervisor's proposed verdict (`verdict_propose`, an `outcome` task) rides the close-out row — the
 `close_out` ask kind, label and stage, since it is the step before the close-out and is read on the same
 Close pane — but it is **not** one of the rows that settle themselves: nothing settles a verdict but
-the operator ([post-merge](post-merge.md#the-verdict)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
+the operator, by a press here or by the verdict switch they let go for its kind, in which case the row
+never reaches the band ([post-merge](post-merge.md#the-verdict), [autonomy](autonomy.md)). So `taskBody` (`web/src/console/taskAsks.tsx`) draws `VerdictAnswers`
 (`web/src/console/taskAnswers.tsx`) for it instead of `TalkAnswers`: **Sign off** settles it `done`,
 **Send back** settles it `declined` with a note it requires, which reaches the supervisor as the
 verdict's answer (`src/supervisor/answers.ts`), and _Talk it through_ sits beside them. The presses
 are `HumanTaskActions` under its `words`.
+
+The daily `spot_check` task draws `SpotCheckAsk` (`web/src/console/spotCheckAsk.tsx`): each sign-off
+that went through without a click, with **Send back** (a note it requires) and **Ask me again**, and one
+**Done** for the lot ([needs-you](needs-you.md#the-spot-check-card)).
 
 #### An ask with a proposal is answered on its row
 

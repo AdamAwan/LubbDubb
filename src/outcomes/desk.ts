@@ -4,7 +4,7 @@ import type { Store } from '../store/store.js';
 import type { Reading } from '../types.js';
 import type { OutcomeModule, OutcomesPage } from '../wire.js';
 import type { MirroredTicket } from '../store/tickets.js';
-import { drawOutcomes } from './outline.js';
+import { drawOutcomes, tracedTickets } from './outline.js';
 import { parseResearchRows } from './rows.js';
 
 // → docs/spec/outcomes.md#the-read
@@ -61,6 +61,16 @@ export class OutcomesDesk {
       seen: reading.seen,
       dropped: parsed.dropped,
       ...drawn,
+    };
+  }
+
+  /** The goals the last kept reading traces to an opportunity, and when it was taken; null with none kept. Never runs the script. → docs/spec/outcomes.md#in-insights */
+  traced(): { readAt: string; goals: Set<number> } | null {
+    const kept = this.last;
+    if (kept?.parsed == null) return null;
+    return {
+      readAt: kept.at.toISOString(),
+      goals: tracedTickets(kept.parsed.nodes, this.deps.store.tickets.listTrackerItems()),
     };
   }
 

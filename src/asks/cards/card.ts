@@ -21,7 +21,7 @@ export const FAMILY_KINDS = {
     'assigned',
     'bot_pr',
   ],
-  work: ['bench', 'close_out', 'validate', 'watch_reading', 'unwatched'],
+  work: ['bench', 'close_out', 'validate', 'watch_reading', 'unwatched', 'spot_check'],
   descriptions: ['describe', 'description_wrong', 'description_note'],
   fleet: [
     'config',

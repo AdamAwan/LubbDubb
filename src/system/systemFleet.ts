@@ -129,6 +129,7 @@ export function buildFleet(
   base: Foundation,
   { prompts, reviewCharters }: Channels,
   crew: Crew,
+  late: LateBinding,
 ) {
   const { store, connector, sink, errors, worktrees, runtimeControl } = base;
   const { sequenceWatchPolicy, featureBoard, agents } = crew;
@@ -173,6 +174,7 @@ export function buildFleet(
     ciEvidence: opts.ciEvidence ?? connector,
     instructionTracker: (issueNumber) => ticketAmendCommands(config, issueNumber),
     featureBoard,
+    autonomy: () => late.get().autonomy,
   });
 
   const proposals = new ProposalDesk(store, escalations, executor, {

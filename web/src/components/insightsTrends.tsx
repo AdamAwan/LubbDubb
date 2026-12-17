@@ -190,7 +190,7 @@ function caveats(points: readonly Point[], since: string | null): string {
 
 type GoalPoint = Trends['agentMsPerShippedGoal']['points'][number] & { p25: number | null; p75: number | null };
 
-function GoalTimeTrend({ trend }: { trend: Trends['agentMsPerShippedGoal'] }): JSX.Element {
+export function GoalTimeTrend({ trend }: { trend: Trends['agentMsPerShippedGoal'] }): JSX.Element {
   const points: readonly GoalPoint[] = trend.points;
   const now = last(points);
   return (
@@ -216,7 +216,7 @@ function GoalTimeTrend({ trend }: { trend: Trends['agentMsPerShippedGoal'] }): J
   );
 }
 
-function MergedCleanTrend({ trend }: { trend: Trends['mergedClean'] }): JSX.Element {
+export function MergedCleanTrend({ trend }: { trend: Trends['mergedClean'] }): JSX.Element {
   const now = last(trend.points);
   return (
     <TrendCard
@@ -232,7 +232,7 @@ function MergedCleanTrend({ trend }: { trend: Trends['mergedClean'] }): JSX.Elem
   );
 }
 
-function AskWaitTrend({ trend }: { trend: Trends['askWaitMs'] }): JSX.Element {
+export function AskWaitTrend({ trend }: { trend: Trends['askWaitMs'] }): JSX.Element {
   const now = last(trend.points);
   return (
     <TrendCard
@@ -256,7 +256,7 @@ const KIND_NAMES: Record<string, string> = {
   rework: 'rework',
 };
 
-function KindTrend({ trend }: { trend: Trends['effortByKind'] }): JSX.Element {
+export function KindTrend({ trend }: { trend: Trends['effortByKind'] }): JSX.Element {
   const keys = stackKeys(trend.stacks, KINDS);
   const now = last(trend.stacks);
   const total = now === undefined ? 0 : Object.values(now.parts).reduce((sum, v) => sum + v, 0);
@@ -272,22 +272,18 @@ function KindTrend({ trend }: { trend: Trends['effortByKind'] }): JSX.Element {
   );
 }
 
-export function TrendsSection({ trends }: { trends: Trends }): JSX.Element {
+/** One question's trend: twelve weeks, a week a point, with its verdict. */
+export function TrendSection({ children }: { children: ReactNode }): JSX.Element {
   return (
     <section>
       <h3 className="cn-ins-h">
-        Trends <small>12 weeks, a week a point · the last 4 weeks against the 4 before</small>
+        Trend <small>12 weeks, a week a point · the last 4 weeks against the 4 before</small>
       </h3>
       <HowToRead>
         Twelve weeks, one point a week, to tell a bad week from a real change. The pill compares the last four weeks
         with the four before.
       </HowToRead>
-      <div className="cn-ins-grid3">
-        <GoalTimeTrend trend={trends.agentMsPerShippedGoal} />
-        <MergedCleanTrend trend={trends.mergedClean} />
-        <AskWaitTrend trend={trends.askWaitMs} />
-        <KindTrend trend={trends.effortByKind} />
-      </div>
+      <div className="cn-ins-grid2">{children}</div>
     </section>
   );
 }

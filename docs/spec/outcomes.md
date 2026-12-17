@@ -37,6 +37,7 @@ mirror, and names the gaps between the two. It is behind a flag while it is trie
 - **A node is drawn once, under its first parent; its other parents are named on it.** → [§](#the-tree) · `test/outcomes.test.ts`
 - **A link to a container (a Feature) covers the stories under it**, for the join and for the gaps. → [§](#gaps) · `test/outcomes.test.ts`
 - **A ticket the harness never placed reads "module not known", never blank**, and stays distinct from one placed in no module; with `supervisor.moduleExtension` off no module is drawn. → [§](#in-the-cockpit) · `test/outcomes.test.ts`
+- **Insights reads only the reading the desk kept, and never triggers a read**; off, it does not ask the desk at all. → [§](#in-insights) · `test/outcomes.test.ts`
 - **The tab writes nothing**: not to the vault, the tracker or the store. → [§](#what-it-does-not-do-yet) · _no test_
 
 ## The flag
@@ -162,6 +163,18 @@ feature supervisors read the vault and ask for themselves.
 
 The buttons record usage events `outcomes-tab.view`, `outcomes-tab.filter` and
 `outcomes-tab.refresh` ([usage-metrics](usage-metrics.md)).
+
+## In Insights
+
+Insights' **Right work?** asks what share of the fleet's agent time went on goals that trace to an
+opportunity ([insights](insights.md#right-work)). It reads that from this tab's reading, through
+`OutcomesDesk.traced()`: the goals the **last kept** reading reaches from any `opportunity` node, at or
+under it through any parent, and down the tracker from each ticket those nodes link
+(`tracedTickets`, `src/outcomes/outline.ts`). It never runs the `research-tree` script — Insights is
+polled every five minutes, and reading the vault on that clock would be a second schedule nobody
+set — so until this tab has been read since the server started, or while the last read failed, or
+for a `personal` script whose reading is never kept, Insights says _no reading_. With the flag off
+the route does not ask the desk, so the vault is never read for Insights either.
 
 ## What it does not do yet
 

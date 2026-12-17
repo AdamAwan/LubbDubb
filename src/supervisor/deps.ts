@@ -13,6 +13,7 @@ import type { SupervisorFeed } from './feed.js';
 import type { ShelfAgents } from './shelves.js';
 import type { SlotReading } from '../worktree/slots.js';
 import type { ProjectSkills } from '../skills/projectSkills.js';
+import type { Autonomy } from '../autonomy/autonomy.js';
 
 // → docs/spec/supervisor.md#tools
 
@@ -48,4 +49,6 @@ export interface SupervisorDeps {
   skills: ProjectSkills;
   /** Sends a plan back to be planned again from scratch, withdrawing what was asked about it. → docs/spec/planning.md#replanning-from-scratch */
   replan: (plan: Plan, fresh: Omit<FreshReplan, 'pending'>) => void;
+  /** The sign-off switches, and the passes they let through. → docs/spec/autonomy.md */
+  autonomy: Autonomy;
 }

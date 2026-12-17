@@ -1,5 +1,6 @@
 import type { GoalKind } from './goals.js';
 import type { LabelToDecide } from './labels.js';
+import type { InsightQuestion, KindStats, PageFinding, RightWork } from './insightQuestions.js';
 
 export type EffortKind = GoalKind | 'rework';
 
@@ -209,8 +210,9 @@ export interface TriageAim {
 }
 
 export interface FineCheck {
-  key: string;
+  key: FindingCheck;
   line: string;
+  question: InsightQuestion;
 }
 
 export interface RecordTable {
@@ -428,7 +430,10 @@ export interface InsightsPage {
   before: WindowSpan;
   countedAt: string;
   vitals: Vitals;
-  findings: Finding[];
+  findings: PageFinding[];
+  rightWork: RightWork;
+  /** Each kind of work, this week and the week before. */
+  kinds: KindStats[];
   /** Labels to decide: provisional ones, and approved ones unused for thirty days. */
   labels: LabelToDecide[];
   effort: EffortSplit;

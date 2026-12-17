@@ -371,6 +371,24 @@ test('Insights read across the pool is a place, kept in the address and dropped 
   assert.equal(readPlace('?tab=insights').insightsScope, 'fleet');
 });
 
+/* Insights' landing, a question's drill-down and a kind's page are places, so the back button and a
+   saved link land where they were. → docs/spec/insights.md#the-page */
+test('an Insights question and kind of work are places, from closed lists, dropped back to the landing by default', () => {
+  const question = readPlace('?tab=insights&q=done_right');
+  assert.equal(question.insightsQuestion, 'done_right');
+  assert.equal(question.insightsKind, null);
+  assert.equal(placeQuery(question), '?tab=insights&q=done_right');
+  const kind = readPlace('?tab=insights&kind=tech_debt&scope=pool');
+  assert.equal(kind.insightsKind, 'tech_debt');
+  assert.equal(placeQuery(kind), '?tab=insights&scope=pool&kind=tech_debt');
+  for (const search of ['?tab=insights', '?tab=insights&q=everything', '?tab=insights&kind=rework']) {
+    const place = readPlace(search);
+    assert.equal(place.insightsQuestion, null, search);
+    assert.equal(place.insightsKind, null, search);
+    assert.equal(placeQuery(place), '?tab=insights', search);
+  }
+});
+
 test('the Tickets layout survives a move to Insights', () => {
   const place = at({ tab: 'insights', ticketView: 'card' });
   const back = readPlace(placeQuery(place));

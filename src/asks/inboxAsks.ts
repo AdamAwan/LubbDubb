@@ -114,6 +114,7 @@ export const TASK_KIND: Record<HumanTask['kind'], AskKind> = {
   unwatched: 'unwatched',
   burn: 'burn',
   supply: 'supply',
+  spot_check: 'spot_check',
 };
 
 export function escalationRows(state: AskInputs): AskDraft[] {

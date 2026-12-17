@@ -21,6 +21,14 @@ export class SendBackStore {
     return rows.map(hydrate);
   }
 
+  /** At or after `since`, oldest first. */
+  listSince(since: string): SendBack[] {
+    const rows = this.ctx
+      .prep(`SELECT id, goal, at, kind, ref, detail FROM send_backs WHERE at >= ? ORDER BY at ASC, id ASC`)
+      .all(since) as Row[];
+    return rows.map(hydrate);
+  }
+
   get(id: number): SendBack | null {
     const row = this.ctx.prep(`SELECT id, goal, at, kind, ref, detail FROM send_backs WHERE id = ?`).get(id) as
       Row | undefined;

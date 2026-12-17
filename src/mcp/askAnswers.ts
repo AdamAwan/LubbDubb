@@ -390,6 +390,9 @@ const ANSWER_WITH: Record<AskKind, Answerer> = {
   watch: humanTask(),
   watch_reading: watchReading,
   unwatched: humanTask(watchInstead),
+  spot_check: cockpit(
+    'What the operator’s switches let through, looked over in the cockpit, where each pass is sent back or left.',
+  ),
   supply,
   burn,
   intake,

@@ -49,6 +49,27 @@ export function drawOutcomes(nodes: readonly ResearchNode[], tracker: Tracker): 
   };
 }
 
+/** Every ticket an opportunity reaches: linked at or under it, and every tracker item under those. → docs/spec/outcomes.md#in-insights */
+export function tracedTickets(nodes: readonly ResearchNode[], items: readonly MirroredTicket[]): Set<number> {
+  const { byId, under } = shapeOf(nodes);
+  const opportunities = nodes.filter((n) => n.kind === 'opportunity').map((n) => n.id);
+  const reachedNodes = reach(opportunities, (id) => (under.get(id) ?? []).map((n) => n.id));
+  const linked = [...reachedNodes].flatMap((id) => byId.get(id)?.tickets.map((t) => t.number) ?? []);
+  const covers = coveredBy(items);
+  return reach(linked, (t) => covers.get(t) ?? []);
+}
+
+function reach<K>(starts: Iterable<K>, next: (k: K) => Iterable<K>): Set<K> {
+  const seen = new Set<K>();
+  const visit = (k: K): void => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    for (const n of next(k)) visit(n);
+  };
+  for (const k of starts) visit(k);
+  return seen;
+}
+
 function shapeOf(nodes: readonly ResearchNode[]): Shape {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const primary = new Map<string, string | null>();
