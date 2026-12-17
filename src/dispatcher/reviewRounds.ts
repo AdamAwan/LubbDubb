@@ -1,5 +1,6 @@
 import { prState } from '../pr/prHealth.js';
 import type { PullRequest, ReviewDecision, ReviewRound } from '../types.js';
+import type { Store } from '../store/store.js';
 import { prCommentSignalRef } from './reviewThreads.js';
 
 // → docs/spec/review-across-parts.md#the-round
@@ -34,6 +35,15 @@ export function roundCovered(round: ReviewRound, decision: ReviewDecision | null
   if (decision === null) return false;
   const covers = new Set(decision.covers);
   return round.threads.every((t) => covers.has(t.ref));
+}
+
+/** The goal's newest review decisions, or null once a card they name has been answered since. → docs/spec/review-across-parts.md#a-ruling-that-waits-on-a-card */
+export function standingReviewDecision(store: Store, goal: number): ReviewDecision | null {
+  const decision = store.reviewDecisions.newest(goal);
+  if (decision === null) return null;
+  const named = decision.decisions.match(/\besc_[A-Za-z0-9_-]+/g) ?? [];
+  const settled = named.some((id) => (store.escalations.getEscalation(id)?.answeredAt ?? '') > decision.decidedAt);
+  return settled ? null : decision;
 }
 
 /** The section a review worker in a round is given, after its prompt and any note. */

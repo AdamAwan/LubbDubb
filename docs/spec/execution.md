@@ -723,7 +723,10 @@ dispatch prompt whenever the goal carries an instruction nobody has concluded ye
 - **Scoped by `goalOriginFor`**, the attachments' rule for the attachments' reason — an instruction is
   about the goal, and the agents that work it are dispatched for `:plan`, `:appraisal`, `:assess` and
   `:part:<slug>`. An exact match would put _change the button to primary_ in front of nobody at all on
-  a decomposed goal. The retro origin is deliberately **not** excluded the way the briefing excludes
+  a decomposed goal. A pull request's dispatch (`pr:<n>:…`) has no goal in its origin, so it is
+  resolved through `goalOfPr` (`src/asks/lines.ts`): its plan part's goal, the issue that links it, or
+  its `issue/<n>` branch. Without that, a review or CI worker on a part's pull request never heard an
+  operator release the part. The retro origin is deliberately **not** excluded the way the briefing excludes
   it: a retrospective that did not know what was asked for mid-run would write up a different run from
   the one that happened.
 - **Appended, not filled in**, for the rejection note's reason, and **quoted and attributed** — but

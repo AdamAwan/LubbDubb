@@ -113,6 +113,38 @@ test('a new thread opens a new round and holds the moves again', async () => {
   system.store.close();
 });
 
+test('a ruling that waits on a card is set aside once the card is answered, and the moves are held again', async () => {
+  const system = await twoPartsReviewed();
+  const card = system.store.escalations.createEscalation({
+    type: 'answer_question',
+    prompt: 'Rename now or after the release?',
+    context: { originRef: `issue:${GOAL}` },
+    agentId: null,
+    taskId: null,
+  });
+  await call(system, 'review_decide', {
+    decisions: `Fixes are not started until the operator answers card ${card.id}.`,
+    reason: 'waits on the operator',
+  });
+  await system.harness.runCycle('manual');
+  assert.ok(
+    reviewMoves(system).every((m) => m.held === undefined),
+    'covered while the card is open',
+  );
+  await new Promise((r) => setTimeout(r, 5));
+  system.store.escalations.answerEscalation(card.id, 'Now');
+  await system.harness.runCycle('manual');
+  assert.ok(
+    reviewMoves(system).every((m) => m.held === 'review'),
+    'the stale ruling no longer covers the round',
+  );
+  assert.match(briefLines(GOAL, goalBrief(system.store, GOAL)).join('\n'), /not covered[\s\S]*review_decide/);
+  await call(system, 'review_decide', { decisions: 'Rename now, on both.', reason: 'the operator answered' });
+  await system.harness.runCycle('manual');
+  assert.ok(reviewMoves(system).every((m) => m.held === undefined));
+  system.store.close();
+});
+
 test('a goal with one open pull request has no round: its review is not held, and review_decide is refused', async () => {
   const system = supervised();
   openPr(system, 63, 'only');
