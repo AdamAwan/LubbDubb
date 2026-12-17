@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative } from 'node:path';
 import type { Store } from '../store/store.js';
 import type { Agent, Task } from '../types.js';
@@ -160,6 +160,34 @@ export class AgentChannels {
     );
   }
 
+  settlePlanner(agentId: string, status: 'done' | 'failed'): void {
+    const agent = this.store.agents.getAgent(agentId);
+    if (!agent) return;
+    const number = planOriginIssue(this.store.tasks.getTask(agent.taskId)?.originRef ?? null);
+    if (number === null) return;
+    if (this.planWrittenSince(number, agent.startedAt)) return;
+    if (writtenSince(join(agent.cwd, PLAN_FILE), agent.startedAt)) {
+      debugLog('fileEvents', `agent=${agent.id} left ${PLAN_FILE} no hook reported — reading it`);
+      this.ingestPlan(agent, PLAN_FILE);
+      if (this.planWrittenSince(number, agent.startedAt)) return;
+    }
+    if (status !== 'done') return;
+    const calls = this.store.mcpCalls.listMcpCallsSince(agent.startedAt).filter((c) => c.agentId === agent.id);
+    if (calls.some((c) => c.ok && c.tool === 'plan_not_needed')) return;
+    const rejected = calls.filter((c) => !c.ok && c.tool === 'plan_submit').at(-1);
+    this.opts.errors?.record({
+      source: 'agent',
+      message:
+        `Planner ${agent.id} for issue #${number} ended done without a plan` +
+        (rejected ? `; its last plan_submit was rejected: ${rejected.error ?? '(no reason recorded)'}` : ''),
+    });
+  }
+
+  private planWrittenSince(number: number, since: string): boolean {
+    const plan = this.store.plans.getPlanByOrigin(issueOrigin(number));
+    return plan !== null && plan.updatedAt >= since;
+  }
+
   disposeFileEvents(agentId: string): void {
     const key = this.eventsKeys.get(agentId);
     if (!key || !this.opts.fileEvents) return;
@@ -192,3 +220,11 @@ function toWorktreeRelative(cwd: string, p: string): string {
   const rel = relative(cwd, p);
   return toPosix(rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel : p);
 }
+
+function writtenSince(path: string, since: string): boolean {
+  if (!existsSync(path)) return false;
+  return statSync(path).mtimeMs >= Date.parse(since) - MTIME_SLACK_MS;
+}
+
+// The kernel stamps mtime from a coarse clock, a few ms behind the one that stamped startedAt.
+const MTIME_SLACK_MS = 2_000;

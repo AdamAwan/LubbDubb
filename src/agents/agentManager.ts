@@ -492,6 +492,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     failureNote?: string,
   ): void {
     this.channels.drainFileEvents(agentId);
+    this.channels.settlePlanner(agentId, status);
     this.parks.forget(agentId);
     this.store.transcripts.flushTranscript(agentId);
     updateAgent(this.store, agentId, { status, endedAt: new Date().toISOString(), pid: null });
