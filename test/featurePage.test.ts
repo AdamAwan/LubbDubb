@@ -9,7 +9,7 @@ import type {
   SignalsPage,
   WatchPayload,
 } from '../web/src/types.js';
-import { featureRoute, featureSignals, featureWatch, featureWhy } from '../web/src/view/featurePage.js';
+import { featureRoute, featureSignals, featureWaves, featureWatch, featureWhy } from '../web/src/view/featurePage.js';
 
 // → docs/spec/cockpit.md#the-feature-page
 
@@ -227,6 +227,33 @@ test('why walks a linked node up to its outcome, and the topmost of a chain that
     [
       ['o', ['op', 's']],
       [null, ['loose']],
+    ],
+  );
+});
+
+test('the route gathers its stops into waves, each read from the stories worked side by side in it', () => {
+  const waves = featureWaves(
+    featureRoute(
+      progress([
+        story(1, 0, [part('a', 'merged')]),
+        story(2, 0, [part('a', 'merged')]),
+        story(3, 1, [part('a', 'merged')]),
+        story(4, 1, [part('a', 'pending')]),
+        story(5, 2, [part('a', 'pending')]),
+        story(6, 2, [part('a', 'blocked')]),
+        story(7, 3, [part('a', 'pending')]),
+      ]),
+      [],
+      [],
+    ),
+  );
+  assert.deepEqual(
+    waves.map((w) => [w.wave, w.state, w.done, w.stations.map((s) => s.number)]),
+    [
+      [0, 'done', 2, [1, 2]],
+      [1, 'here', 1, [3, 4]],
+      [2, 'stuck', 0, [5, 6]],
+      [3, 'ahead', 0, [7]],
     ],
   );
 });
