@@ -4209,8 +4209,10 @@ conversation rather than a job ([tool-channel](tool-channel.md#talking-about-a-f
 or because something is waiting on them. So the order is the order of those questions, and every
 section that has nothing to say says so in one quiet line rather than drawing an empty heading:
 
-1. **The headline.** The summariser's `headline` as the page's largest text, with the Feature's name,
-   reference and state above it and its two standing marks beside them. Without a headline it says
+1. **The headline.** The summariser's `headline` as the page's largest text. Above it is the page's own
+   heading: the page is a `Page` ([look](look.md#the-page)), one centred reading-width column like every
+   tab, titled with the Feature's name, with its [colour](#the-feature-colour), reference and state beside it and its two standing
+   marks as the page's actions. Without a headline it says
    how many stories are delivered. Under it, the attention line, the standing and the
    [account's three fields](#the-feature-summary).
 2. **The route.** The stories as stops on one line, in the order they are worked — wave, then the
