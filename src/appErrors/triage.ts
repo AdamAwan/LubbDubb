@@ -331,8 +331,9 @@ function triageOf(
 
 function verdictOf(
   stored: StoredTriage | undefined,
-): Pick<AppErrorTriage, 'verdict' | 'goalRef' | 'confidence' | 'reason' | 'at'> {
-  if (stored === undefined) return { verdict: null, goalRef: null, confidence: null, reason: null, at: null };
-  const { verdict, goalRef, confidence, reason, at } = stored;
-  return { verdict, goalRef, confidence, reason, at };
+): Pick<AppErrorTriage, 'verdict' | 'goalRef' | 'confidence' | 'reason' | 'note' | 'at'> {
+  if (stored === undefined)
+    return { verdict: null, goalRef: null, confidence: null, reason: null, note: null, at: null };
+  const { verdict, goalRef, confidence, reason, note, at } = stored;
+  return { verdict, goalRef, confidence, reason, note, at };
 }

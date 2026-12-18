@@ -843,9 +843,32 @@ The harness never parses it; it is text for a model.
 | `goalRef`    | required with `caused-by` and refused with anything else; `issue:412`, `#412` or `412`, but only one of **that group's** candidates — a refusal names them |
 | `confidence` | `low`, `medium` or `high`                                                                                                                                  |
 | `reason`     | two or three sentences, at most 600 characters (`MAX_TRIAGE_REASON`)                                                                                       |
+| `note`       | the [investigation note](#the-note): five to eight short lines for a teammate, at most 1,200 characters (`MAX_TRIAGE_NOTE`); empty is refused              |
 
 A key outside the run is refused, naming the run's keys. A verdict is stored **per episode** in
 `app_error_triages`, replacing one already there; the answer says which keys of the run are still owed.
+
+### The note
+
+The verdict answers the operator's question — which goal — and nothing else. The person the operator
+pastes the error to in a chat needs a different thing: what fails, where in the code, what changed
+near it and when, who it touches as far as the code shows, and the first thing to check. The `note`
+is that, written by the same agent from the same read of the code, so a moved error on no goal has
+something for people to go on by the time anyone looks at it.
+
+- **Required on every answer**, so it is in the tool's own schema rather than only the prompt: an
+  override of `app-error-triage` that never learned about it still gets one.
+- **Stored on the verdict** (`app_error_triages.note`, added to an existing table and so declared in
+  `APP_ERROR_TRIAGE_COLUMNS`); null on verdicts from before it, which draw no note.
+- **Drawn** under the verdict on the Errors row, as the **Found** line on any
+  [ask that names the group](needs-you.md#an-ask-about-an-app-error), and in
+  [Copy details](#copying-an-error) under _What an agent found (read the code, not verified)_.
+- **A note that quotes the sample is refused.** One that contains the group's stored message, or a
+  line of its stack, of 24 characters or more is refused with a reason (`quotesSample`): the agent has
+  read both, and a note travels further than the Errors row — onto cards and into chats. Anything else
+  the agent read is not checkable, and the prompt and the tool both tell it to quote none of it.
+- **Never in a prompt.** No briefing or supervisor wake carries it, for the reason the message is kept
+  out of them. It reaches a person, and the clipboard only on their press.
 
 ### What it is, and is not
 
@@ -1067,6 +1090,8 @@ the press, and its sample from the detail route (`copyErrorReport`, `web/src/com
   count and its per-day series, first and last seen (absolute UTC, since the paste is read later),
   the deploy window, operation, version, the link and its `why` with the window's goal count, the
   ticket, the telemetry link and the last read's query link — each left out when the harness has none.
+- **Then what an agent found**: the [triage note](#the-note) on the group's current episode, marked as
+  the agent's reading of the code and not verified; left out when there is none.
 - **Then the evidence**: the frames, and the sample's message and stack, the stack cut at sixty lines.
   A sample that would not load says so rather than leave it out, which would read as no stack.
 

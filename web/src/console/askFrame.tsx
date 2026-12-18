@@ -1,8 +1,10 @@
-import type { JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import type { AskFrame } from '../types.js';
 import { CopyButton } from '../components/CopyButton.js';
+import { ExtLink } from '../components/util.js';
 import { copyErrorReport } from '../components/copyErrorReport.js';
-import { errorKeyIn } from '../view/appErrorReport.js';
+import { useAppErrors } from '../components/useAppErrors.js';
+import { errorKeyIn, errorReportSource } from '../view/appErrorReport.js';
 
 // → docs/spec/needs-you.md#one-card
 
@@ -24,9 +26,42 @@ export function askFrameText(subject: string, frame: AskFrame): string {
 }
 
 /** An ask about an app error copies the error itself; any other ask copies its own lines. */
-async function askCopy(subject: string, frame: AskFrame, key: string | null): Promise<string> {
-  const report = key === null ? null : await copyErrorReport(key, `${subject} ${frame.issue ?? ''}`);
+async function askCopy(subject: string, frame: AskFrame, key: string | null, where: string): Promise<string> {
+  const report = key === null ? null : await copyErrorReport(key, where);
   return report ?? askFrameText(subject, frame);
+}
+
+/** For an ask that names an error: the triage agent's note and the links that open the error, read live. → docs/spec/needs-you.md#an-ask-about-an-app-error */
+function ErrorLines({ errorKey, where }: { errorKey: string; where: string }): JSX.Element | null {
+  const { reading } = useAppErrors();
+  const source = useMemo(
+    () => (reading === null ? null : errorReportSource(reading, errorKey, where)),
+    [reading, errorKey, where],
+  );
+  if (source === null) return null;
+  const { group, env } = source;
+  const triage = group.triage;
+  const note = triage?.note ?? (triage?.queued === true ? 'An agent is looking into it now.' : null);
+  const queryLink = env.reading?.queryLink ?? null;
+  return (
+    <>
+      {note !== null && (
+        <div>
+          <dt>Found</dt>
+          <dd className="cn-ask-note">{note}</dd>
+        </div>
+      )}
+      {(group.url !== null || queryLink !== null) && (
+        <div>
+          <dt>Links</dt>
+          <dd className="cn-ask-links">
+            {group.url !== null && <ExtLink href={group.url}>Open in telemetry</ExtLink>}
+            {queryLink !== null && <ExtLink href={queryLink}>Open query</ExtLink>}
+          </dd>
+        </div>
+      )}
+    </>
+  );
 }
 
 /** The lines every card carries, in the same place and the same words whatever its kind. */
@@ -34,6 +69,7 @@ export function AskFrameLines({ frame, subject }: { frame: AskFrame; subject: st
   if (frame.why === '' && frame.waiting === null && frame.issue === undefined && frame.expected === undefined)
     return null;
   const key = errorKeyIn(subject, frame.issue);
+  const where = `${subject} ${frame.issue ?? ''}`;
   return (
     <>
       <dl className="cn-ask-frame">
@@ -43,6 +79,7 @@ export function AskFrameLines({ frame, subject }: { frame: AskFrame; subject: st
             <dd>{l.value}</dd>
           </div>
         ))}
+        {key !== null && <ErrorLines errorKey={key} where={where} />}
       </dl>
       {(frame.issue !== undefined || key !== null) && (
         <CopyButton
@@ -54,7 +91,7 @@ export function AskFrameLines({ frame, subject }: { frame: AskFrame; subject: st
               : 'Copy the error, its spike and its stack, to send to someone'
           }
           label="Copy details"
-          text={() => askCopy(subject, frame, key)}
+          text={() => askCopy(subject, frame, key, where)}
         />
       )}
     </>

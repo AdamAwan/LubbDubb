@@ -101,3 +101,34 @@ test('a spike says its rate against the usual one; a sample that would not load 
   assert.match(text, /^Error spiking on liveEu: 300\/day since the deploy against 4\/day usual \(75x\)\./);
   assert.ok(text.includes('Message and stack: could not be read, see Telemetry'));
 });
+
+test('the triage agent’s note and the query link are copied with the error', () => {
+  const p = payload();
+  p.environments[1]!.reading = {
+    environment: 'liveEu',
+    status: 'ok',
+    detail: null,
+    readAt: '2026-12-17T14:40:00.000Z',
+    okAt: '2026-12-17T14:40:00.000Z',
+    query: 'exceptions | summarize count() by problemId',
+    queryLink: 'https://portal.example/query/1',
+  };
+  p.environments[1]!.groups[0] = group('liveEu', {
+    triage: {
+      verdict: 'unclear',
+      goalRef: null,
+      confidence: 'low',
+      reason: 'No candidate touched Schema.cs.',
+      note: 'Fails in Schema.GetColumn when a report names a column the tenant lacks.\nCheck first: the tenant schema.',
+      at: '2026-12-17T15:00:00.000Z',
+      queued: false,
+      detailReadAt: null,
+      detailQuery: null,
+    },
+  });
+  const text = errorReport(errorReportSource(p, 'err:nxg:9f6d7464', 'liveEu')!, null);
+  assert.ok(text.includes('Query:       https://portal.example/query/1'));
+  assert.ok(text.includes('What an agent found (read the code, not verified):'));
+  assert.ok(text.includes('  Check first: the tenant schema.'));
+  assert.ok(text.indexOf('What an agent found') < text.indexOf('Top frames:'), 'the note comes before the evidence');
+});

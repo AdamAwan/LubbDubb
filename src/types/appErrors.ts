@@ -120,6 +120,8 @@ export interface AppErrorTriage {
   goalRef: string | null;
   confidence: AppErrorTriageConfidence | null;
   reason: string | null;
+  /** The agent's investigation note for people, to paste to a teammate; null before one is written. */
+  note: string | null;
   at: string | null;
   queued: boolean;
   /** When the triage agent last asked for this episode's stored message and stack; null when it never did. */

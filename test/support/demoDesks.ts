@@ -397,6 +397,11 @@ function errorSeeds(): ErrorSeed[] {
         reason:
           'Partial refunds pass no line items, and the new ledger writer reads `lines[0].amountMinor` unguarded. ' +
           'Every occurrence is a partial refund.',
+        note:
+          'Fails in writeRefundEntry (src/ledger/refundEntry.ts:38), called from RefundService.issue.\n' +
+          'The new ledger writer from #395 reads lines[0].amountMinor without checking lines is non-empty.\n' +
+          'Partial refunds send no line items, so every partial refund since the deploy fails; full refunds work.\n' +
+          'Check first: whether any partial refund has succeeded since the deploy.',
         queued: false,
         mins: 0,
       },
@@ -419,6 +424,7 @@ function errorSeeds(): ErrorSeed[] {
         goalRef: null,
         confidence: null,
         reason: null,
+        note: null,
         queued: true,
         mins: null,
       },
@@ -443,6 +449,7 @@ function errorSeeds(): ErrorSeed[] {
         reason:
           'The timeout predates both deploys in the window and neither touched the payment client; the provider’s ' +
           'status page reports degraded latency in eu-west since 09:40.',
+        note: null,
         queued: false,
         mins: 9,
       },
@@ -502,6 +509,7 @@ function errorSeeds(): ErrorSeed[] {
         confidence: 'high',
         reason:
           'The viewport-width cover route forwards `w=0` when the image has not laid out yet; the old route clamped it.',
+        note: null,
         queued: false,
         mins: 30,
       },
@@ -526,6 +534,7 @@ function errorSeeds(): ErrorSeed[] {
         reason:
           'The shelf ranking now reads the weekly rollup, which staging only builds on Mondays; it may be data, ' +
           'not code. The cover change does not reach this path.',
+        note: null,
         queued: false,
         mins: 20,
       },
@@ -577,6 +586,7 @@ function groupView(seed: ErrorSeed, now: number): AppErrorGroupView {
           goalRef: seed.triage.goalRef,
           confidence: seed.triage.confidence,
           reason: seed.triage.reason,
+          note: seed.triage.note,
           queued: seed.triage.queued,
           at: seed.triage.mins === null ? null : at(now, seed.triage.mins),
           detailReadAt: seed.triage.mins === null ? null : at(now, seed.triage.mins + 1),

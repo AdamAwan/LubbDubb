@@ -406,6 +406,7 @@ function triaged(confidence: 'low' | 'medium' | 'high'): AppErrorGroupView['tria
     goalRef: 'issue:7',
     confidence,
     reason: '#7 made the mode optional.',
+    note: null,
     at: '2026-10-20T11:00:00.000Z',
     queued: false,
     detailReadAt: null,
