@@ -72,6 +72,11 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 | `environment` | Where, when the project has more than one. Never on a `local` item.                                                    |
 | `branch`      | A `local` item only: the branch of the pull request whose work it tests, for a goal with more than one.                |
 
+An item clears the same bar as a validation check: it shows what only running the delivered change
+can show, never what the test suite or the pull request's build already settles
+([validation — The bar](validation.md#the-bar)). A plan with nothing left for the branch has no
+`local` item.
+
 `cannotCheck` says what the plan cannot check, and why. It is required when the project has no
 proof plan skill, the one `supervisor.proofPlanSkill` names wherever it lives
 ([project-knowledge](project-knowledge.md#where-a-skill-lives)): without the project's own knowledge the plan is generic, and
@@ -106,7 +111,9 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a stat
 ### Local items
 
 With `localQueue.on`, a `local` item is queued with `local_queue_add` rather than dispatched, and
-runs on the one local environment in turn ([local-queue](local-queue.md)). For a goal split across more
+runs on the one local environment in turn ([local-queue](local-queue.md)). The supervisor is told to
+queue or dispatch only when the plan has a `local` item; `local_queue_add` on a plan with none is
+refused and queues nothing ([local-queue](local-queue.md#the-entry)). For a goal split across more
 than one pull request, each `local` item names the `branch` of the pull request it tests: that is how
 the harness knows which part's landing makes the item ready to run on the integration branch, and
 which branch `local_queue_add` runs it on ([local-queue](local-queue.md#which-branch)). The item's text is

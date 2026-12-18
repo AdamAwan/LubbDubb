@@ -41,6 +41,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **A stack nobody owns is taken down, or said to be up.** A local run settled at boot without being brought back has the stop instruction run in its checkout; Stop with nothing running takes down a v1 run or its checkout's processes that hold the environment; whatever still listens afterwards is an error the operator sees and a holder the queue names. → [§](#a-stack-nobody-owns) · `test/localQueueHolds.test.ts`
 - **_App answering_ means this run's product answered, and is never forgotten.** It is recorded only for a run that found the environment free when it started, and read from the entry's `steps`, not the desk's memory, so a restart neither forgets it nor kills a run that had answered. → [§](#running-the-head) · `test/localQueueHolds.test.ts`
 - **An item runs on the integration branch only once the work it tests has landed there.** An item that names its pull request's `branch` waits for that pull request; one that names none waits until the goal has no pull request open. → [§](#which-branch) · `test/localQueueHolds.test.ts`
+- **`local_queue_add` queues only a proof plan's `local` items.** On a goal whose newest proof plan has none, or no plan, it refuses and queues nothing. → [§](#the-entry) · `test/localQueueHolds.test.ts`
 - **`local_queue_add` never guesses a branch.** With more than one open pull request and none chosen it refuses, naming them; it never falls back to the integration branch for work that has not landed there. → [§](#which-branch) · `test/localQueueHolds.test.ts`
 - **A run tests the goal's code with the latest integration branch merged in, and pushes nothing.** A branch that is behind is merged in the run's own detached checkout. A conflict blocks the entry and tells the goal's supervisor. → [§](#up-to-date) · `test/localQueue.test.ts`
 - **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · `test/localQueue.test.ts`
@@ -76,7 +77,9 @@ An entry is added three ways, and a preview a fourth ([previews](previews.md#run
 
 - **By a goal's supervisor**, with the free move _`local_queue_add { items, pr?, reason }`_, whose `reason` is stored as the entry's `why`. It replaces
   `run_agent { readOnly: true }` for `local` items ([moves](moves.md#free-moves)). Its reply carries
-  the `ref` it chose and a line saying why, which the supervisor is told to check.
+  the `ref` it chose and a line saying why, which the supervisor is told to check. It is refused when
+  the goal's newest proof plan has no `local` item: there is nothing to run, and an entry would hold
+  the environment for nothing ([validation — The bar](validation.md#the-bar)).
 - **By the harness**, for a goal whose work has landed on the integration branch
   ([environments](environments.md#recording-a-landing)) while its proof plan still has a `local` item
   with no passing reading whose own work has landed ([which branch](#which-branch)). This replaces the
