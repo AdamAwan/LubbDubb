@@ -331,6 +331,7 @@ test('one read-only agent triages the run: fenced verdicts, recorded detail read
         goalRef: 'issue:412',
         confidence: 'medium',
         reason: 'OrderService.cs:118 is the null check #412 removed.',
+        note: 'OrderService.Submit throws on a null customer since #412 dropped the guard.',
         ...over,
       });
     assert.equal(say({ key: 'err:shop:00000000' }).ok, false, 'a key outside the run is refused');
@@ -338,6 +339,10 @@ test('one read-only agent triages the run: fenced verdicts, recorded detail read
     assert.ok(!outside.ok && outside.error.includes('#412'), 'a goal outside the candidates is refused, naming them');
     assert.equal(say({ verdict: 'pre-existing' }).ok, false, 'goalRef goes only with caused-by');
     assert.equal(say({ goalRef: null }).ok, false, 'caused-by needs a goal');
+    assert.equal(say({ note: '  ' }).ok, false, 'an empty note is refused');
+    assert.equal(say({ note: 'x'.repeat(1201) }).ok, false, 'a note past the cap is refused');
+    const sample = system.store.appErrors.getDetail(orders.environment, orders.fingerprint)!;
+    assert.equal(say({ note: `It throws: ${sample.message!}` }).ok, false, 'a note quoting the message is refused');
     assert.deepEqual(say({ goalRef: '#412' }), { ok: true, remaining: [cart.key] });
 
     const detail = await system.agents.readAppErrorDetail(agentId, orders.key);
@@ -349,6 +354,7 @@ test('one read-only agent triages the run: fenced verdicts, recorded detail read
     const triage = groupOf(data, 'Orders.Submit').triage;
     assert.equal(triage?.verdict, 'caused-by');
     assert.equal(triage?.goalRef, 'issue:412');
+    assert.match(triage?.note ?? '', /dropped the guard/, 'the note is on the wire');
     assert.equal(triage?.queued, false);
     assert.ok(triage?.detailReadAt, 'the row says the agent read the stack');
     assert.equal(groupOf(data, 'Orders.Submit').link?.goalRef, null, 'the deterministic link is untouched');

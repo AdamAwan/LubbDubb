@@ -14,6 +14,7 @@ import { appErrorTriageRunId } from './triageOrigin.js';
 // → docs/spec/app-errors.md#agent-triage
 
 export const MAX_TRIAGE_REASON = 600;
+export const MAX_TRIAGE_NOTE = 1200;
 
 export interface AppErrorTriageInput {
   key: string;
@@ -21,6 +22,7 @@ export interface AppErrorTriageInput {
   goalRef: string | null;
   confidence: AppErrorTriageConfidence;
   reason: string;
+  note: string;
 }
 
 export type AppErrorTriageRecorded = { ok: true; remaining: string[] } | { ok: false; error: string };
@@ -78,6 +80,27 @@ function candidateNamed(subject: AppErrorTriageSubject, named: string): string |
   return ref !== null && subject.candidates.includes(ref) ? ref : null;
 }
 
+type Bounded = { ok: true; text: string } | { ok: false; error: string };
+
+function bounded(field: string, raw: string, max: number, hint: string): Bounded {
+  const text = raw.trim();
+  if (text === '') return { ok: false, error: `${field} is empty: ${hint}.` };
+  if (text.length > max)
+    return {
+      ok: false,
+      error: `${field} is ${String(text.length)} characters; keep it to ${String(max)}: ${hint}.`,
+    };
+  return { ok: true, text };
+}
+
+const QUOTE_MIN = 24;
+
+/** Whether `text` quotes the group's stored message, or a line of its stack, of a length that could carry user data. */
+function quotesSample(text: string, sample: { message: string | null; stack: string | null } | null): boolean {
+  const pieces = [sample?.message ?? '', ...(sample?.stack ?? '').split('\n')].map((p) => p.trim());
+  return pieces.some((p) => p.length >= QUOTE_MIN && text.includes(p));
+}
+
 export function recordAppErrorTriage(
   store: Store,
   originRef: string | null,
@@ -106,12 +129,19 @@ export function recordAppErrorTriage(
               .map((c) => `#${String(issueOriginNumber('root', c) ?? c)}`)
               .join(', ')}). Name one of them, or say pre-existing or unclear.`,
     };
-  const reason = input.reason.trim();
-  if (reason === '') return { ok: false, error: 'reason is empty: say what you found, in a sentence or two.' };
-  if (reason.length > MAX_TRIAGE_REASON)
+  const reason = bounded('reason', input.reason, MAX_TRIAGE_REASON, 'say what you found in two or three sentences');
+  if (!reason.ok) return reason;
+  const note = bounded(
+    'note',
+    input.note,
+    MAX_TRIAGE_NOTE,
+    'five to eight short lines a teammate can pick this error up from',
+  );
+  if (!note.ok) return note;
+  if (quotesSample(note.text, store.appErrors.getDetail(subject.environment, subject.fingerprint)))
     return {
       ok: false,
-      error: `reason is ${String(reason.length)} characters; keep it to ${String(MAX_TRIAGE_REASON)} — two or three sentences.`,
+      error: 'note quotes the error message or stack, which can carry user data: say what it means instead.',
     };
   store.appErrorTriage.recordVerdict({
     environment: subject.environment,
@@ -122,7 +152,8 @@ export function recordAppErrorTriage(
     verdict: input.verdict,
     goalRef,
     confidence: input.confidence,
-    reason,
+    reason: reason.text,
+    note: note.text,
     runId: run.id,
   });
   const done = store.appErrorTriage.answeredIn(run.id);

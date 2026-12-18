@@ -494,6 +494,21 @@ the ask card on Needs you, the band on a goal page, and the row `ask_next` hands
 `buildAskQueue` computes the frame once per row, so the cockpit and Claude Code read the same
 words, and drops a closing full stop from either line so every card reads alike.
 
+### An ask about an app error
+
+A card whose subject or **The issue** names an app error's key (`errorKeyIn`) draws two more lines
+in its frame, read live from the one Errors poll (`useAppErrors`) for the group the card names
+(`errorReportSource`, the same pick as [Copy details](#copying-a-card)). The supervisor wrote the card
+once; these lines move with the error after it.
+
+- **Found**: the [triage agent's note](app-errors.md#the-note) on the group's current episode, or
+  _An agent is looking into it now._ while a run holding it is out. No line before either.
+- **Links**: **Open in telemetry** off the group's `url` and **Open query** off its environment's
+  last answered `queryLink` ([the output contract](app-errors.md#the-output-contract)), each drawn only
+  when the environment's script printed it.
+
+A key the Errors route does not hold draws neither line: the card keeps its own words.
+
 ### Copying a card
 
 A card about something on an environment is often one the operator wants to hand to someone else,

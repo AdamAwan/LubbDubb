@@ -238,6 +238,7 @@ test('confirming the triage agent’s guess files the bug related to the goal it
     goalRef: 'issue:412',
     confidence: 'high',
     reason: 'OrderService.cs:118 is the null check #412 removed.',
+    note: null,
     runId: 'run-1',
   });
   assert.equal((await errorsTab(system)).triage?.goalRef, 'issue:412');

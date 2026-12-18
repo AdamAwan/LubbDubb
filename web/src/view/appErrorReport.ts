@@ -124,6 +124,8 @@ export function errorReport(source: ErrorReportSource, detail: AppErrorDetail | 
   ];
   const lines = [headline(source), ''];
   for (const [label, value] of fields) if (value !== null) lines.push(`${`${label}:`.padEnd(13)}${value}`);
+  const note = group.triage?.note ?? null;
+  if (note !== null) lines.push('', 'What an agent found (read the code, not verified):', ...indented(note));
   if (group.frames.length > 0) lines.push('', 'Top frames:', ...group.frames.map((f) => `  ${f}`));
   if (detail === 'failed') lines.push('', 'Message and stack: could not be read, see Telemetry');
   else if (detail !== null) {

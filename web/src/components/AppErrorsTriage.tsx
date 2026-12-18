@@ -73,6 +73,7 @@ function AgentSaid({ triage, now }: { triage: ErrorTriage; now: number }): JSX.E
         </Tag>
       )}
       {triage.reason !== null && <span className="ae-note">{triage.reason}</span>}
+      {triage.note !== null && <span className="ae-note ae-agent-note">{triage.note}</span>}
     </span>
   );
 }

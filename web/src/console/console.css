@@ -4918,6 +4918,10 @@ button.cn-grow {
   font-size: 11.5px;
   color: var(--cn-fg-faint);
 }
+.ae-agent-note {
+  display: block;
+  white-space: pre-line;
+}
 .ae-warn {
   margin: 4px 0 0;
   font-size: 12px;
@@ -6846,6 +6850,18 @@ button.cn-grow {
 .cn-ny-ask-open .cn-ask-frame dd,
 .cn-needs .cn-ask-frame dd {
   white-space: normal;
+}
+.cn-ny-ask-open .cn-ask-frame dd.cn-ask-note,
+.cn-needs .cn-ask-frame dd.cn-ask-note {
+  white-space: pre-line;
+}
+.cn-ask-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cn-ask-links a {
+  pointer-events: auto;
 }
 .cn-ask-copy {
   position: relative;

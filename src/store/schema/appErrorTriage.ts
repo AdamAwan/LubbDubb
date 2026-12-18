@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS app_error_triages (
   goal_ref    TEXT,
   confidence  TEXT NOT NULL,        -- 'low' | 'medium' | 'high'
   reason      TEXT NOT NULL,
+  note        TEXT,                 -- the investigation note for people; null on verdicts from before it
   run_id      TEXT NOT NULL,
   at          TEXT NOT NULL,
   PRIMARY KEY (environment, fingerprint, state, anchor)

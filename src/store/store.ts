@@ -37,7 +37,7 @@ import { McpCallStore } from './mcpCalls.js';
 import { ApiErrorStore } from './apiErrors.js';
 import { APP_ERROR_COLUMNS, AppErrorStore } from './appErrors.js';
 import { AppErrorTicketStore } from './appErrorTickets.js';
-import { AppErrorTriageStore } from './appErrorTriage.js';
+import { APP_ERROR_TRIAGE_COLUMNS, AppErrorTriageStore } from './appErrorTriage.js';
 import { LessonStore } from './lessons.js';
 import { SurfaceReachStore } from './surfaceReach.js';
 import { declineRetiredOutcomeRows, HumanTaskStore, HUMAN_TASK_COLUMNS, indexHumanTasksByKind } from './humanTasks.js';
@@ -191,6 +191,7 @@ const COLUMN_MIGRATIONS: readonly ColumnMigrations[] = [
   SHELF_COLUMNS,
   PR_DESCRIPTION_COLUMNS,
   APP_ERROR_COLUMNS,
+  APP_ERROR_TRIAGE_COLUMNS,
   SIGNAL_COLUMNS,
   SUPERVISOR_COLUMNS,
   MODULE_SUPERVISOR_COLUMNS,

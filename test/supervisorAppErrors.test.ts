@@ -57,6 +57,7 @@ function guess(confidence: 'low' | 'medium' | 'high', over: Partial<AppErrorGrou
       goalRef: `issue:${GOAL}`,
       confidence,
       reason: 'the stack runs through the changed handler',
+      note: null,
       at: null,
       queued: false,
       detailReadAt: null,

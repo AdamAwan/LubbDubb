@@ -11,8 +11,13 @@ import type {
   PendingAppErrorTriageRun,
 } from '../types.js';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 
 // → docs/spec/store.md, docs/spec/app-errors.md#agent-triage
+
+export const APP_ERROR_TRIAGE_COLUMNS: ColumnMigrations = {
+  app_error_triages: { note: 'TEXT' },
+};
 
 const RUN_COLUMNS = 'id, status, trigger, subjects, task_id, created_at, settled_at';
 
@@ -26,6 +31,7 @@ export interface StoredTriage extends TriageEpisode {
   goalRef: string | null;
   confidence: AppErrorTriageConfidence;
   reason: string;
+  note: string | null;
   runId: string;
   at: string;
 }
@@ -115,11 +121,11 @@ export class AppErrorTriageStore {
     this.ctx
       .prep(
         `INSERT INTO app_error_triages
-           (environment, fingerprint, state, anchor, error_key, verdict, goal_ref, confidence, reason, run_id, at)
-         VALUES (@environment, @fingerprint, @state, @anchor, @key, @verdict, @goalRef, @confidence, @reason, @runId, @at)
+           (environment, fingerprint, state, anchor, error_key, verdict, goal_ref, confidence, reason, note, run_id, at)
+         VALUES (@environment, @fingerprint, @state, @anchor, @key, @verdict, @goalRef, @confidence, @reason, @note, @runId, @at)
          ON CONFLICT(environment, fingerprint, state, anchor) DO UPDATE SET
            error_key = excluded.error_key, verdict = excluded.verdict, goal_ref = excluded.goal_ref,
-           confidence = excluded.confidence, reason = excluded.reason, run_id = excluded.run_id, at = excluded.at`,
+           confidence = excluded.confidence, reason = excluded.reason, note = excluded.note, run_id = excluded.run_id, at = excluded.at`,
       )
       .run({ ...input, at: this.ctx.now() });
   }
@@ -135,6 +141,7 @@ export class AppErrorTriageStore {
       goalRef: r.goal_ref,
       confidence: r.confidence as AppErrorTriageConfidence,
       reason: r.reason,
+      note: r.note,
       runId: r.run_id,
       at: r.at,
     }));
@@ -251,6 +258,7 @@ interface TriageRow {
   goal_ref: string | null;
   confidence: string;
   reason: string;
+  note: string | null;
   run_id: string;
   at: string;
 }
