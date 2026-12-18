@@ -85,7 +85,7 @@ export function NeedsBand({
         </BareButton>
       </header>
       <div className="cn-in">
-        <AskFrameLines frame={row.frame} />
+        <AskFrameLines frame={row.frame} subject={row.summary ?? row.title} />
         {body}
       </div>
     </div>

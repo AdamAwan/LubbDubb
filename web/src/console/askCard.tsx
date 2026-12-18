@@ -79,7 +79,7 @@ export function AskCard({
         <AskTop row={row} now={view.now} open={expanded} />
         <AskHeadline row={row} view={view} about={about} ask={ask} body={body} inGoal={inGoal} />
         {about !== null && body === null && <p className="cn-ny-body">{ask}</p>}
-        <AskFrameLines frame={row.frame} />
+        <AskFrameLines frame={row.frame} subject={ask} />
         {expanded && lead}
         {body === null ? (
           why !== undefined && <p className="cn-ny-why">{why}</p>

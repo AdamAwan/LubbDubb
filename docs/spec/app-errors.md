@@ -44,6 +44,7 @@ baseline — rather than drawn as an error list an operator has to read in full.
 - **A link made by a route hint alone relates a filed bug to nothing.** A relation on the tracker claims the goal caused the error; a hint is only a reason to look. → [§](#the-presses) · `test/appErrorTracker.test.ts`
 - **A triage guess relates a filed bug only when the operator confirms it (`confirmGuess`), and a "Not it" goal is related by nothing and counted by nothing.** A relation is a person's claim, never the agent's, and an operator who said no must not be asked again. → [§](#not-it) · `test/appErrorTracker.test.ts`
 - **A Snooze or an Ignore mutes the key on every environment and goal exactly as `appErrorIgnore` does, and a Snooze past its end mutes nothing.** A muted group is `steady`, so it is linked to no goal, put on none, triaged by nobody and asked about nowhere. → [§](#snooze-and-ignore) · `test/appErrorSnooze.test.ts`
+- **Copy details is the error, not a summary of it**: what moved and since which deploy, the rate against usual, the window and the stack, read fresh on the press; a sample that would not load is said, never dropped. → [§](#copying-an-error) · `test/appErrorReport.test.ts`
 - **No reading, group, link, tracker cache or triage verdict is a `WorldEvent` or a dispatch input.** `deliveryHold` expires a delivery verdict on any world event matching the goal, un-parking delivered goals. → [§](#what-it-is-not) · _no test_
 
 ## What it is not
@@ -1051,6 +1052,28 @@ liveUs`), and an environment in no group is a band of one under its own name. Ea
   ([cockpit](cockpit.md#links)). A refused press says why on the button. Investigate is offered only where the
   link names no goal — no link at all, or a link whose `goalRef` is null (undecided, tied, or no
   evidence) — because a group whose link names a goal already says where to look.
+
+### Copying an error
+
+**Copy details** on an Errors row, and on an ask card that names an error's key
+([needs-you](needs-you.md#copying-a-card)), puts the error on the clipboard as plain text for someone
+who has never opened the cockpit — enough for them to see it is theirs and that it is new. Built by
+`errorReport` (`web/src/view/appErrorReport.ts`) from the group as `GET /api/app-errors` holds it at
+the press, and its sample from the detail route (`copyErrorReport`, `web/src/components/copyErrorReport.ts`):
+
+- **A first line that says what moved**: new since the deploy and when (or in the last day, with no
+  deploy on record), spiking at _N/day against N/day usual (Nx)_, back after going quiet and when.
+- **Then the fields**: title, key, environment and the others it is seen on, state, the fortnight's
+  count and its per-day series, first and last seen (absolute UTC, since the paste is read later),
+  the deploy window, operation, version, the link and its `why` with the window's goal count, the
+  ticket, the telemetry link and the last read's query link — each left out when the harness has none.
+- **Then the evidence**: the frames, and the sample's message and stack, the stack cut at sixty lines.
+  A sample that would not load says so rather than leave it out, which would read as no stack.
+
+The group is picked by key: on the environment the row presses for, or the one an ask's words name;
+otherwise the most moved and busiest. The sample's message and stack reach the clipboard only on the
+operator's own press — no briefing, ticket or prompt carries them, as [the invariant](#invariants)
+holds.
 
 ### On the goal
 
