@@ -70,12 +70,11 @@ next.
      `ToolSearch` `"select:mcp__ccd_session__start_session"` if it is deferred),
      with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false`;
      `title`: `#500 · ` and what the item is ("#500 · Review #212", "#500 · Talk
-     through ask <id>"); `prompt`: the item's `skill` line, then "Plain markdown
-     only — no widgets. Talk it through with the operator; do not decide. When
-     the operator decides something, leave it at once with goal_instruct on the
-     goal it is about, and name the note. End with one line: what landed, or
-     'left open'." For a goal item, put its `why` before that; `background`:
-     that this is one item of Feature #500's work, sent from its main chat, and
+     through ask <id>"); `prompt`: the item's `skill` line, then "Talk it
+     through with the operator; do not decide. When the operator decides
+     something, leave it at once with goal_instruct on the goal it is about,
+     and name the note. End with one line: what landed, or 'left open'." For
+     a goal item, put its `why` before that; `background`: that this is one item of Feature #500's work, sent from its main chat, and
      what this chat knows that bears on it — the Feature's state from
      `feature_read` and anything decided earlier today on the Feature. Then say
      in one line that the child chat sits under this one in the sidebar.
