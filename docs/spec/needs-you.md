@@ -983,7 +983,8 @@ the title, one line of goal and links, the question and a few facts where they c
 Claude's view as a quoted line of its own — and is spelt out in the `next` skill's step 4. `card` on
 `ask_next` carries the data ([tool-channel](tool-channel.md#the-card)), and the rest of its rules hold
 here: no position, every ticket and pull request a link, Claude's view set apart and never the
-harness's.
+harness's. The rule is the card's, not the conversation's: past the card, a session or fork may draw a
+widget when it helps explain something or the operator asks for one.
 
 ## The demo
 

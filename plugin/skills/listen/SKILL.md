@@ -67,8 +67,8 @@ item is worked the way its `skill` line says, and the operator answers.
    - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false`;
    - `title`: the `title` `ask_wait` returned ("Review #212", "Ready #212",
      "Talk through #212", "Talk through ask <id>");
-   - `prompt`: the `skill` line, then "Plain markdown only — no widgets.
-     Talk it through with the operator; do not decide. End with one line: what landed, or 'left open'." For a goal
+   - `prompt`: the `skill` line, then "Talk it through with the operator; do
+     not decide. End with one line: what landed, or 'left open'." For a goal
      item, put `why` before that, and add: "When the operator has decided, leave
      a note on goal <goal> with goal_instruct saying what was decided.";
    - `background`: this item came from the cockpit's Needs you page through the
@@ -105,12 +105,11 @@ behind it.
   starts it again.
 - **"stop"** — stop the loop. Say so in one line.
 
-### Stay in plain chat
+### Widgets
 
-Everything this loop and its threads show is plain markdown: never draw a
-widget or call `show_widget`. An ask's card is the markdown card `/lubbdubb:next`
-step 4 gives; say so in the prompt of every session or fork you start
-("Plain markdown only — no widgets.").
+An ask's card is always the plain-markdown card `/lubbdubb:next` step 4 gives —
+never a widget that copies the cockpit. Past the card, draw a widget only when it
+helps explain something or the operator asks for one.
 
 ### What not to do
 
