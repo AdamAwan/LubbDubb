@@ -70,6 +70,15 @@ Most sharp edges belong to one directory and live in a `CLAUDE.md` beside its co
 loads when you read or edit a file there ([Directory notes](#directory-notes)). The ones below can be
 tripped from anywhere.
 
+### Customer names
+
+- **Nothing committed names a customer, their product, their people or their incident** — not code,
+  tests, fixtures, docs, specs, commit messages or pull request bodies. A screenshot or story from the
+  owner is evidence of a _shape_ of problem; write the shape, with neutral placeholders (`Acme`,
+  `example.com`, `issue 101`), and leave out who hit it. Names listed in the gitignored
+  `.private-terms` file (or `LUBBDUBB_PRIVATE_TERMS`) are refused by a hook and the git hooks; a name
+  not on the list is caught by nothing but you. → [development](docs/spec/development.md#customer-names)
+
 ### Prompts and templates
 
 - **Anything new an agent must read is _appended_ to the rendered prompt, never interpolated.**

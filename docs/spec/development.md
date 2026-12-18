@@ -4,7 +4,7 @@ area: core
 owns:
   - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,specRefs,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke,proofReport}.ts
   - scripts/video/**
-  - .claude/hooks/{spec-reminder,mission-guard,mission-start,review-reminder,session-start}.sh
+  - .claude/hooks/{spec-reminder,mission-guard,mission-start,review-reminder,session-start,private-terms-guard}.sh
   - .claude/settings.json
   - .claude/launch.json
   - .github/workflows/**
@@ -293,6 +293,31 @@ the owner's consent. Two hooks hold that, in every Claude Code session in the re
   shell command is judged one part at a time (split at `&&`, `||`, `;`, `|` and new lines), so
   reading the mission and writing another file in one command does not ask. A body passed as a file
   (`body=@file`, `--body-file`) is read from that file.
+
+## Customer names
+
+LubbDubb is generic, so nothing committed to it names a customer, their product, their people or
+their incident. A problem the owner reports from a customer — a screenshot, a story, a log — is
+written into code, tests and docs as the general shape it shows, with neutral placeholders
+(`Acme`, `example.com`). A customer-specific behaviour belongs in that customer's own repository
+([the mission](../mission.md#principles): the project defines how).
+
+The rule is prose first, in `CLAUDE.md`, because a name nobody listed cannot be matched. Names that
+are known are listed where the repository never sees them: one per line (or comma-separated) in
+`.private-terms` at the checkout's root, which is gitignored, and in the `LUBBDUBB_PRIVATE_TERMS`
+environment variable, for a cloud session whose fresh clone has no such file. Lines starting `#` are
+comments. A term matches case-insensitively as a whole word. `.githooks/private-terms.mjs` checks
+them in three places:
+
+- **`.claude/hooks/private-terms-guard.sh`**, before a tool runs, refuses an edit or write whose input
+  holds a term, and a shell command that commits, tags or talks to GitHub (`git commit`, `git tag`,
+  `gh pr|issue|release|api`) whose text holds one. Other shell commands pass, so searching logs for a
+  customer's name still works.
+- **`.githooks/pre-commit`** refuses a commit whose added lines hold a term, before it formats.
+- **`.githooks/commit-msg`** refuses a commit message that holds one.
+
+With no terms listed all three pass. CI has no list, so it does not check; `--no-verify` skips the
+git hooks.
 
 ## Fresh clone
 

@@ -18,6 +18,15 @@
             "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/mission-guard.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|mcp__github__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/private-terms-guard.sh\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
