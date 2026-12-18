@@ -8,6 +8,7 @@ import { isActiveTask } from '../tasks.js';
 import type { Escalation, Plan, PullRequest } from '../types.js';
 import { roundCovered, standingReviewDecision } from '../dispatcher/reviewRounds.js';
 import { supervisorMenus } from './menus.js';
+import { goalAmendments, type GoalAmendment } from '../plans/amendmentCards.js';
 import { prGoals } from './sources.js';
 
 // → docs/spec/supervisor.md#the-wake
@@ -37,6 +38,8 @@ export interface GoalBrief {
   previews?: PreviewBrief[];
   /** The review round across the goal's open pull requests, where it has one. → docs/spec/review-across-parts.md#the-wake */
   review?: { prs: number[]; threads: number; covered: boolean } | null;
+  /** Each pending amendment to the running plan, with the card it is on or none. → docs/spec/supervisor.md#the-wake */
+  amendments?: GoalAmendment[];
 }
 
 interface PreviewBrief {
@@ -165,6 +168,7 @@ export function goalBrief(store: Store, goal: number): GoalBrief {
     ...postMergeBrief(store, goal),
     previews: previewBriefs(store, goal, mine),
     review: reviewBrief(store, goal),
+    amendments: goalAmendments(store, goal),
   };
 }
 
@@ -207,7 +211,16 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
       : `- Waiting on the operator: ${brief.asks.map((a) => `${a.type} "${shortened(a.prompt)}"`).join('; ')}`,
   );
   if (brief.review != null) lines.push(`- Review across your pull requests: ${reviewText(brief.review)}`);
+  for (const a of brief.amendments ?? []) lines.push(amendmentLine(a));
   return [...lines, ...afterMergeLines(brief)];
+}
+
+function amendmentLine(a: GoalAmendment): string {
+  const head = `- Plan amendment ${a.id} (by the ${a.author}, "${shortened(a.note)}"):`;
+  if (a.card !== null) return `${head} on the operator's card ${a.card}, unanswered.`;
+  if (a.author === 'operator')
+    return `${head} NO card yet — the harness raises it on the next cycle without a pick; nobody has been asked until then.`;
+  return `${head} NO card — nobody has been asked. Pick its \`propose_plan_amendment\` move to put it to the operator; until you do, nothing waits on them for it.`;
 }
 
 function reviewText(r: NonNullable<GoalBrief['review']>): string {

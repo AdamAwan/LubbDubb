@@ -46,6 +46,7 @@ import type {
   WatchOutcome,
   WatchPlanRecord,
   WatchSourceDeclaration,
+  UncardedAmendment,
 } from '../types.js';
 import type { LocalRunTargetView, LocalRunView } from './localRuns.js';
 import type { LocalQueueGlance } from './localQueue.js';
@@ -187,6 +188,8 @@ export interface CockpitState {
    * → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
    */
   undescribedParts: UndescribedPart[];
+  /** Pending amendments to running plans that nobody has been asked about. → docs/spec/needs-you.md#an-amendment-nobody-was-asked-about */
+  uncardedAmendments: UncardedAmendment[];
   /** Checked descriptions on open pull requests that found something. */
   descriptionFeedback: DescriptionFeedback[];
   planAtoms: PlanAtom[];

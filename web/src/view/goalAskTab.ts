@@ -31,6 +31,7 @@ export const GOAL_ASK_TAB: Record<NeedKind, GoalTab | null> = {
   description_note: 'plan',
   permission: 'plan',
   plan: 'plan',
+  amendment: 'plan',
   reply: 'plan',
   validate: 'validate',
   validation_plan: 'validate',

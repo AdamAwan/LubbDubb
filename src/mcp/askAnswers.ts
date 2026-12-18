@@ -376,6 +376,10 @@ const ANSWER_WITH: Record<AskKind, Answerer> = {
   escalation,
   permission,
   plan: proposal,
+  amendment: cockpit(
+    'A change to a running plan that no card was raised for. It is read and accepted or rejected on the goal’s ' +
+      'plan sheet, where it is drawn against the plan as it runs.',
+  ),
   order,
   merge: proposal,
   reply: proposal,

@@ -771,6 +771,12 @@ dispatch never attempted stalls the fleet too — and its title quotes the newes
 one. It has no control and opens nothing, for `dispatch`'s reason, and it clears itself the cycle a
 dispatch is executed.
 
+**`amendment` is a pending plan amendment that no card was raised for**, off `state.uncardedAmendments`
+(`src/asks/amendmentAsks.ts`): one row per amendment, on its goal, mapped to the Plan pane in
+`GOAL_ASK_TAB`, whose body links to the goal's plan, where it is accepted or rejected
+([needs-you](needs-you.md#an-amendment-nobody-was-asked-about)). It clears itself when the card goes up
+or the amendment is settled.
+
 **`describe` is the one kind built from an _absence_, and the server decides it.** Every other row is
 raised by something — an escalation, a bench task, a reading. This one is the parts whose pull request
 is open and which nobody has written a word about, so there is nothing to read it off in the cockpit:

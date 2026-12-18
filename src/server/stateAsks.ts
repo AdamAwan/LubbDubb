@@ -6,9 +6,11 @@ import type { SetupReading } from '../setup/reading.js';
 import type { System } from '../system/system.js';
 import type { Store } from '../store/store.js';
 import type { CockpitState, DescriptionFeedback, StateSection, UndescribedPart } from '../wire.js';
+import type { UncardedAmendment } from '../types.js';
 import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
 import { withOffered } from '../supervisor/menus.js';
+import { uncardedAmendments } from '../plans/amendmentCards.js';
 
 /** The current ranking's urgent asks; none while priorities is off. → docs/spec/priorities.md#urgent-asks */
 export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<string, string> {
@@ -29,6 +31,11 @@ export function undescribedParts(store: Store, open: Set<number>): UndescribedPa
 /** Checked descriptions that found something, on pull requests still open. → docs/spec/pull-request-descriptions.md#what-the-check-raises */
 export function descriptionFeedback(store: Store, open: Set<number>): DescriptionFeedback[] {
   return store.prDescriptions.descriptionFeedback().filter((f) => open.has(f.prNumber));
+}
+
+/** A cycle's grace, twice the heartbeat, before an amendment with no card is an ask. → docs/spec/needs-you.md#an-amendment-nobody-was-asked-about */
+export function amendmentsWithoutCards(r: Reads): UncardedAmendment[] {
+  return uncardedAmendments(r.store, Date.now(), 2 * r.config.heartbeatIntervalMs);
 }
 
 /** The open escalations and the proposals. */
@@ -62,6 +69,7 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
     plans: r.wirePlans,
     planParts: r.wirePlanParts(),
     undescribedParts: undescribedParts(r.store, r.openPrNumbers),
+    uncardedAmendments: amendmentsWithoutCards(r),
     descriptionFeedback: descriptionFeedback(r.store, r.openPrNumbers),
   }),
   fleet: (r) => ({

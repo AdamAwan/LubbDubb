@@ -10,6 +10,7 @@ import { findingsRows, intakeRows, placementRows, profileRows, questionRows } fr
 import { refusedDispatchRows } from './refusedDispatches.js';
 import { orderRows } from './orderAsks.js';
 import { fleetStallRows } from './stallAsks.js';
+import { uncardedAmendmentRows } from './amendmentAsks.js';
 import { assignAskRows, assignedPrRows, botPrRows, descriptionFeedbackRows, undescribedPartRows } from './prAsks.js';
 import { configRows, escalationRows, humanTaskRows, limitRows, recoveryRows } from './inboxAsks.js';
 
@@ -38,6 +39,7 @@ export type AskInputs = Pick<
   | 'retainedRuns'
   | 'upcoming'
   | 'featureSequences'
+  | 'uncardedAmendments'
 > & {
   world: Pick<CockpitState['world'], 'takenAt' | 'pullRequests' | 'closedPullRequests' | 'issues'>;
   config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder' | 'issueSequencing'>;
@@ -131,6 +133,7 @@ export function buildAskQueue(
     ...assignAskRows(state),
     ...undescribedPartRows(state),
     ...descriptionFeedbackRows(state),
+    ...uncardedAmendmentRows(state),
     ...recoveryRows(state),
     ...escalationRows(state),
     ...limitRows(state),

@@ -92,7 +92,14 @@ export class MoveSort implements DispatchGate {
   }
 
   private passes(act: Act): boolean {
-    return act.type === 'propose_plan' || this.passThrough.has(String(act.type));
+    return act.type === 'propose_plan' || this.operatorAmendment(act) || this.passThrough.has(String(act.type));
+  }
+
+  /** → docs/spec/moves.md#an-operators-amendment-goes-straight-to-the-operator */
+  private operatorAmendment(act: Act): boolean {
+    if (act.type !== 'propose_plan_amendment') return false;
+    const amendment = (this.ctx.planAmendments ?? []).find((a) => a.id === act.amendmentId);
+    return amendment?.author === 'operator';
   }
 
   private route(act: Act, candidate: Candidate | null, s: StageContext): Act | null {

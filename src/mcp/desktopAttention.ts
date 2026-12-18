@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uncardedAmendments } from '../plans/amendmentCards.js';
 import { stuckGoals } from '../environments/stuck.js';
 import { toolSchema } from './schema.js';
 import { formatAnswers } from '../escalation/questionnaire.js';
@@ -81,7 +82,8 @@ export const attentionRead: DesktopToolFactory = (deps) => ({
   description:
     'Everything the harness is waiting on a person for: questions agents have parked on, tool calls blocked ' +
     'awaiting permission, acts proposed for approval, work only a person can do, runs orphaned by a crash, and ' +
-    'delivered goals held behind an environment their work has not reached. ' +
+    'delivered goals held behind an environment their work has not reached, and amendments to running plans ' +
+    'that no card was raised for. ' +
     'Each row says what kind it is and what settles it. Call this to find out whether anything is stuck.',
   inputSchema: toolSchema(z.object({})),
   handler: () => {
@@ -112,6 +114,12 @@ export const attentionRead: DesktopToolFactory = (deps) => ({
           waitingReason: o.waitingReason,
         })),
       heldGoals: heldGoals(deps),
+      uncardedAmendments: uncardedAmendments(deps.store, Date.now(), 2 * deps.briefConfig().heartbeatIntervalMs).map(
+        (a) => ({
+          ...a,
+          settledBy: 'the cockpit — the goal’s plan sheet, where the amendment is drawn against the running plan',
+        }),
+      ),
       next: ATTENTION_NEXT,
     });
   },

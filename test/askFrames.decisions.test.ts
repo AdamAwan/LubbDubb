@@ -38,6 +38,7 @@ function inputs(over: Record<string, unknown> = {}): AskInputs {
 
 const CASES: Record<keyof typeof DECISION_CARDS, Partial<AskDraft>> = {
   plan: {},
+  amendment: { subject: { type: 'plan_amendment', amendmentId: 'amd_1' } },
   order: { subject: { type: 'feature_order', featureNumber: 500 }, note: '#12' },
   merge: {},
   shortfall: {},

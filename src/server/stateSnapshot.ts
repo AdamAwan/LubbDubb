@@ -33,7 +33,7 @@ import {
   tenantCommandViews,
 } from './stateEnvironmentViews.js';
 import { localRunView, localRunRefFacts, localRunTargetViews, tasksByBranch } from './stateLocalRunViews.js';
-import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
+import { amendmentsWithoutCards, askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
 import { withOffered } from '../supervisor/menus.js';
 import { supervisorSection } from './stateSupervisor.js';
 import { cockpitEnvironments, trackerName, workItemStateRules } from './stateConfigRules.js';
@@ -364,6 +364,7 @@ function plansSection(
   | 'plans'
   | 'planParts'
   | 'undescribedParts'
+  | 'uncardedAmendments'
   | 'descriptionFeedback'
   | 'planAtoms'
   | 'planCaveatAnswers'
@@ -379,6 +380,7 @@ function plansSection(
     plans: r.wirePlans,
     planParts: r.wirePlanParts(),
     undescribedParts: undescribedParts(store, openPrNumbers),
+    uncardedAmendments: amendmentsWithoutCards(r),
     descriptionFeedback: descriptionFeedback(store, openPrNumbers),
     planAtoms: store.plans.listAllPlanAtoms(),
     planCaveatAnswers: store.plans.listAllPlanCaveatAnswers(),

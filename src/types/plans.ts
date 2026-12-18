@@ -106,6 +106,15 @@ export type PlanAmendmentAuthor = 'agent' | 'operator';
 
 export type PlanAmendmentStatus = 'pending' | 'applied' | 'declined' | 'superseded';
 
+/** A pending amendment to a running plan with no card up for it, past the time one should have been. → docs/spec/needs-you.md#an-amendment-nobody-was-asked-about */
+export interface UncardedAmendment {
+  amendmentId: string;
+  goal: number;
+  author: PlanAmendmentAuthor;
+  note: string;
+  createdAt: string;
+}
+
 export interface PlanAmendment {
   id: string;
   planId: string;
