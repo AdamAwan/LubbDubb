@@ -12,6 +12,7 @@ import { held, Sequence } from './featureOrder.js';
 import { FleetLine, ProgressDetail, useFeatureProgress } from './featureProgress.js';
 import { Children, Delivered, money } from './featureStories.js';
 import { Collapsible } from './collapsible.js';
+import { Page } from './Page.js';
 import { DesktopLink } from './DesktopLink.js';
 import { DiscussionPane } from './DiscussionPane.js';
 import { featurePrompt } from '../cockpit/desktopLink.js';
@@ -49,8 +50,22 @@ export function FeatureOverview({
   );
   const stories = feature.children.map((c) => c.number);
   return (
-    <div className="cn-fpg">
-      <Head feature={feature} holds={holds} view={view} actions={actions} onAnswered={onAnswered} />
+    <Page
+      width="reading"
+      title={feature.title}
+      count={
+        <span className="cn-fpg-top">
+          <i className={`cn-fb-hue f${feature.slot}`} aria-hidden="true" />
+          <span className="cn-refs">
+            <Ref to={`issue:${feature.number}`} />
+          </span>
+          {feature.workItemState !== null && <Tag>{feature.workItemState}</Tag>}
+          <Presence agents={holds.agents} actions={actions} />
+        </span>
+      }
+      actions={<FeatureMarks feature={feature} onChanged={onAnswered} />}
+    >
+      <Head feature={feature} view={view} />
       <Route stations={stations} feature={feature} loading={progress === null && !failed} />
       <NeedsYou feature={feature} holds={holds} view={view} actions={actions} onAnswered={onAnswered} />
       <div className="cn-fpg-pair">
@@ -63,39 +78,15 @@ export function FeatureOverview({
         <Signals feature={feature.number} now={view.now} />
       </div>
       <Detail feature={feature} progress={progress} view={view} actions={actions} onAnswered={onAnswered} />
-    </div>
+    </Page>
   );
 }
 
-function Head({
-  feature,
-  holds,
-  view,
-  actions,
-  onAnswered,
-}: {
-  feature: FeatureRollup;
-  holds: FeatureHolds;
-  view: CockpitView;
-  actions: CockpitActions;
-  onAnswered: () => void;
-}): JSX.Element {
+function Head({ feature, view }: { feature: FeatureRollup; view: CockpitView }): JSX.Element {
   const attention = wantsYou(feature, view);
   const headline = feature.summary?.headline ?? null;
   return (
-    <header className="cn-fpg-head">
-      <div className="cn-fpg-top">
-        <i className={`cn-fb-hue f${feature.slot}`} aria-hidden="true" />
-        <h2>{feature.title}</h2>
-        <span className="cn-refs">
-          <Ref to={`issue:${feature.number}`} />
-        </span>
-        {feature.workItemState !== null && <Tag>{feature.workItemState}</Tag>}
-        <Presence agents={holds.agents} actions={actions} />
-        <span className="cn-fpg-marks">
-          <FeatureMarks feature={feature} onChanged={onAnswered} />
-        </span>
-      </div>
+    <div className="cn-fpg-head">
       {headline !== null ? (
         <p className="cn-fpg-headline">{headline}</p>
       ) : (
@@ -111,7 +102,7 @@ function Head({
       {attention !== null && feature.paused === null && <p className="cn-fb-attn">{attention}</p>}
       <Standing feature={feature} view={view} />
       <FeatureAccount summary={feature.summary} />
-    </header>
+    </div>
   );
 }
 

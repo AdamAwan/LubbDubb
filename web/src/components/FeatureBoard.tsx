@@ -217,8 +217,18 @@ export function FeaturePage({
   actions: CockpitActions;
 }): JSX.Element {
   const { board, failed, read } = useFeatureBoard();
-  if (failed) return <p className="muted">This deployment has no feature board.</p>;
-  if (board === null) return <p className="muted">Reading the tracker’s hierarchy…</p>;
+  if (failed)
+    return (
+      <Page title={`#${number}`} width="reading">
+        <p className="muted">This deployment has no feature board.</p>
+      </Page>
+    );
+  if (board === null)
+    return (
+      <Page title={`#${number}`} width="reading">
+        <p className="muted">Reading the tracker’s hierarchy…</p>
+      </Page>
+    );
   return (
     <FeatureDetail
       number={number}
@@ -251,13 +261,13 @@ function FeatureDetail({
   return (
     <RefLinksExtended refUrls={board.refUrls}>
       <Crumb trail={[back]} here={title === null ? `#${number}` : `#${number} ${title}`} />
-      <div className="cn-fb cn-fb-page">
-        {card === undefined ? (
+      {card === undefined ? (
+        <Page title={`#${number}`} width="reading">
           <p className="muted">#{number} is not on the feature board — only Features are.</p>
-        ) : (
-          <FeatureOverview card={card} view={view} actions={actions} onAnswered={onAnswered} />
-        )}
-      </div>
+        </Page>
+      ) : (
+        <FeatureOverview card={card} view={view} actions={actions} onAnswered={onAnswered} />
+      )}
     </RefLinksExtended>
   );
 }

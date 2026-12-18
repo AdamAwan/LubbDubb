@@ -9929,12 +9929,6 @@ button.rv.rv {
 }
 
 /* The feature page. → docs/spec/cockpit.md#the-feature-page */
-.cn-fpg {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 1120px;
-}
 .cn-fpg-card {
   background: var(--cn-panel);
   border: 1px solid var(--cn-line-soft);
@@ -9965,20 +9959,9 @@ button.rv.rv {
   gap: 10px;
 }
 .cn-fpg-top {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-}
-.cn-fpg-top h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--cn-fg-dim);
-}
-.cn-fpg-marks {
-  margin-left: auto;
-  display: flex;
   gap: 8px;
 }
 .cn-fpg-headline {
