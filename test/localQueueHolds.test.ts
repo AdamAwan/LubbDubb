@@ -353,3 +353,23 @@ test('local_queue_add on a goal with two open pull requests refuses to guess, an
     close(b);
   }
 });
+
+test('local_queue_add on a goal whose proof plan has no local item queues nothing', async () => {
+  const b = bench();
+  try {
+    twoParts(b, false);
+    b.sys.store.supervisor.writeProofPlan({
+      goal: GOAL,
+      items: [{ ...item('after-release'), kind: 'test' }],
+      doneWhen: "branch-level correctness is covered by the PR build's test run",
+      cannotCheck: null,
+    });
+    const tools = buildSupervisorTools(b.sys.supervisor.deps, { goal: GOAL, wakeId: 'w1' });
+    const refused = await add(tools, { pr: 41, reason: 'test my branch' });
+    assert.equal(refused.isError, true);
+    assert.match(refused.content[0]?.text ?? '', /no `local` item/);
+    assert.equal(b.sys.store.localQueue.queued().length, 0);
+  } finally {
+    close(b);
+  }
+});

@@ -37,6 +37,8 @@ function chosenRef(ctx: SupervisorToolContext, asked: readonly string[], pr: num
   const { goal } = ctx.caller;
   const { store, config } = ctx.deps;
   const local = (store.supervisor.newestProofPlan(goal)?.items ?? []).filter((i) => i.kind === 'local');
+  if (local.length === 0)
+    return { ok: false, why: 'your proof plan has no `local` item, so there is nothing to run on the branch' };
   const unknown = asked.filter((id) => !local.some((i) => i.id === id));
   if (unknown.length > 0) return { ok: false, why: `your proof plan has no \`local\` item ${unknown.join(', ')}` };
   const resolved = queueRefFor({

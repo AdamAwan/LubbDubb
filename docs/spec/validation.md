@@ -84,6 +84,15 @@ composition root" sends a person out to redo work that is done. Per-part `accept
 a reviewer ticks off from the diff belongs ([planning](planning.md)); a check is executed against the
 goal.
 
+The same bar holds for a goal's proof plan items ([post-merge](post-merge.md#the-proof-plan)), whether or
+not the project supplies a proof plan skill: rerunning the project's test suite, or a test the pull
+request adds, is not a proof item, because the pull request's build runs it on every push and a new
+test is a part's `acceptance`, checked in review. A `local` item that only reruns tests takes the
+machine's one local environment ([local-queue](local-queue.md)) to show what the build already showed.
+A plan left with no `local` item says so in its `doneWhen` rather than inventing one. The supervisor is
+told this in its prompt (`proof_plan_write` and step 8); nothing in `proofPlanProblems` reads an item's
+`how` for it, because whether an item only reruns tests is the planner's judgement.
+
 The cost is not the wasted trip. The sheet is read as the list of things somebody still has to do, so
 filler crowds out the one check that genuinely had to be carried out by hand, and an operator who
 finds the first three trivial does not read the fourth. That is the same silence the rest of this
