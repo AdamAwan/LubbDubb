@@ -32,6 +32,7 @@ import type {
   SetupPayload,
 } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
+import { checkoutSummary } from './demo/features.js';
 
 const REPO = '/Users/you/code/inkwell-books';
 const CONFIG_FILE = `${REPO}/lubbdubb.config.json`;
@@ -275,7 +276,7 @@ function checkout(now: number): FeatureRollup {
       { environment: 'prod', status: 'absent', goals: 0, total: 4 },
       { environment: 'preview', status: 'unknown', goals: 0, total: 4 },
     ],
-    summary: null,
+    summary: checkoutSummary(now),
     sequence: null,
     lastLandingAt: null,
     landings: [],

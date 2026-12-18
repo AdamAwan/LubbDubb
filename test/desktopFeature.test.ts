@@ -110,5 +110,5 @@ test('the skill and the cockpit name the same command', () => {
   const skill = pluginSkills().find((s) => s.name === 'feature')?.text ?? '';
   assert.match(skill, /## Talk about a feature/);
   assert.match(skill, /feature_read/);
-  assert.match(repoText('web/src/components/featureCards.tsx'), /prompt=\{featurePrompt\(feature\)\}/);
+  assert.match(repoText('web/src/components/featurePage.tsx'), /prompt=\{featurePrompt\(feature\.number\)\}/);
 });

@@ -4201,42 +4201,53 @@ type (`isContainerType`), `ConsoleRoot` draws `FeaturePage` instead: the same pa
 and the goal page stands.
 
 **The page carries one deep link: _Open in Claude Code_ with `/lubbdubb:feature <n> `** (`featurePrompt`,
-`web/src/cockpit/desktopLink.ts`), drawn by `FeatureCard` on its page. Like the goal's `ask`, it fills the composer and waits, because it starts a
+`web/src/cockpit/desktopLink.ts`), drawn at the foot of the page. Like the goal's `ask`, it fills the composer and waits, because it starts a
 conversation rather than a job ([tool-channel](tool-channel.md#talking-about-a-feature)).
 
-Under the detail, the page carries the Feature's **Discussion** — its own file, with the standing
-decisions and open questions of the stories under it — and, where `discussionsDir` is unset, a short note
-saying to set it. It carries a second deep link, `/lubbdubb:discuss <n> ` (`discussionPrompt`), beside the
-file's. → [discussions](discussions.md#in-the-cockpit)
+**The page reads top to bottom as the answer to _how is it going_** (`FeatureOverview`,
+`web/src/components/featurePage.tsx`). Nobody opens it to browse: they open it because somebody asked,
+or because something is waiting on them. So the order is the order of those questions, and every
+section that has nothing to say says so in one quiet line rather than drawing an empty heading:
 
-The detail is three columns from 1200px and one below: **its order, and what landed** (the story
-order when there is one, and what was delivered, in its authors' words — an accepted order is listed
-wave by wave with each story's title, what has already been delivered or settled dimmed rather than
-dropped, because the order is the record of what was agreed; and the delivery quotation sits under
-its story in that list rather than in a Delivered list of its own, which would name every landed
-story twice), **what is in the way,
-grouped by who clears it** — one heading per court rather than a court tag on every row, and each row
-leading with the story it is about before what is asked, the ask's own trailing story title trimmed
-since the row already names it — and **its stories and PRs** — in wave order when an order is accepted, but
-under no wave headings of its own: the first column already lists the waves, and each story here
-carries its own _waits on_ line. The first column is **drawn only when it has
-something in it** — both halves of it render nothing of their own when they are empty, so with the
-account on the brief it would otherwise be a heading over blank space, which is the one thing the
-[account's own fields](#the-feature-summary) are careful never to be. Without it the card falls back to
-two columns. What is being worked is the presence chips on the brief, and what is blocked is the
-middle column.
+1. **The headline.** The summariser's `headline` as the page's largest text, with the Feature's name,
+   reference and state above it and its two standing marks beside them. Without a headline it says
+   how many stories are delivered. Under it, the attention line, the standing and the
+   [account's three fields](#the-feature-summary).
+2. **The route.** The stories as stops on one line, in the order they are worked — wave, then the
+   order's own order — each _done_, _being worked_, _stuck_ or _not started_, read from its plan's
+   parts where it has any and from its standing where it has none (`featureRoute`,
+   `web/src/view/featurePage.ts`). The stop where the first change users see lands wears _users see it
+   here_; every ask on you about a story is a numbered red mark over its stop. Under the line, the
+   reach and the spend. Before the progress read arrives the stops are the board's children, so the
+   route is never blank while it loads.
+3. **Needs you.** The operator's holds, numbered as the route marks them, each with its own button; a
+   proposed order is one of them, because the answer is what moves it.
+4. **What users see first**, beside **slow, nothing for you to do** — the fleet's facts and the fleet's
+   and the world's holds, the first three and a count of the rest.
+5. **Is what shipped working?** The Feature's standing reads off `/api/watch`, each with its reason,
+   its twelve newest readings as ticks and its newest summary, and the stories under it that are on
+   their watch window or have been judged (`featureWatch`).
+6. **Why we're building it**, beside **signals about it.** The research nodes that link the Feature or
+   one of its stories, each walked up its first parent to the outcome it serves, with the outcome's
+   metric; of a chain that links twice the topmost stands for both (`featureWhy`, off `/api/outcomes`,
+   and only where `outcomesPage` is on). The signals are only the entries a signal wrote _for this
+   Feature_, never its fleet-wide headline (`featureSignals`, off `/api/signals`).
+7. **The detail, folded.** Stories and pull requests (open), its answered order and what landed, the
+   order of work part by part, and the Feature's **Discussion** — its own file, with the standing
+   decisions and open questions of the stories under it, and, where `discussionsDir` is unset, a short
+   note saying to set it, with a second deep link, `/lubbdubb:discuss <n> ` (`discussionPrompt`).
+   → [discussions](discussions.md#in-the-cockpit)
 
-**The account is not in that first column; it is on the folded card.** The page exists to answer
-_how is the X work going_, the summariser writes the answer into three fields, and behind a press the
-folded card — the thing somebody actually looks at when they are asked — would offer a bar, six counts
-and a paragraph, none of which say _the back end is done and the UI is not_. The card carries no
-written-out counts beside the bar: they would say one thing twice and leave unsaid the question the
-page is opened with.
+**The page composes reads the cockpit already has**: the board's rollup and holds, the progress read,
+the watch, the signals and the outcomes. It has no route of its own, so nothing it shows can disagree
+with the tab that owns the same facts.
+
+The board's folded card is unchanged by this: it is still the brief, and the page is where one opens.
 
 ### Where the Feature has got to
 
-Under the card, the page draws **Where it has got to** (`FeatureProgressPane`,
-`web/src/components/featureProgress.tsx`), off its own read
+The page's route, its _users see_ card and its _part by part_ fold all come from one read
+(`useFeatureProgress`, `web/src/components/featureProgress.tsx`)
 ([http-api](http-api.md#get-apifeaturesnumberprogress)). It answers what an operator otherwise asked a
 Claude session for with five tool calls: what order the work goes in, and why it is not moving.
 
@@ -4249,9 +4260,10 @@ story in the first wave when there is none — each with the stories it waits on
 `ready`, `pending`, `blocked` or `retired`, its pull request, and the parts of its own plan it comes
 after.
 
-**What is holding it up** opens with one line of fleet facts — running against the cap, or paused, and
-the account's five-hour and seven-day usage, or that none has been reported — and then the queue's
-holds on the Feature's stories, grouped by cause: _waiting on you_ (`questions`, `unapproved`, and
+**The fleet's facts** — running against the cap, or paused, and the account's five-hour and seven-day
+usage, or that none has been reported — head the page's _slow, nothing for you to do_ card. **What the
+queue is holding**, in the _part by part_ fold, is the queue's holds on the Feature's stories, grouped
+by cause: _waiting on you_ (`questions`, `unapproved`, and
 `sequenced` while the Feature's order is proposed and unanswered — the operator's answer is what moves it),
 _waiting on the fleet_ (`capped`, `cooldown`, `waiting`, `superseded`), _waiting on another goal_
 (`sequenced`), and _ready but not dispatched_. A `ready` part with no row in the last cycle's queue is
@@ -4261,12 +4273,12 @@ active. A part with a live agent is not listed: the rule skips it, and its statu
 yet. Where none applies **it says so rather than going quiet**: _no reason is recorded for it_,
 or, before the first cycle, that there is no queue yet. A part held at its cooldown's cap is still in
 that last group: the rule records no row for it. The operator's own cards and the pull request holds are not repeated
-here; they are the card's middle column.
+here; they are the page's _needs you_ and _slow_ cards.
 
 **Where there is no account, the section says why** (`noAccount`): summaries are off, no story is
 mirrored under the Feature, or nothing has been written yet.
 
-**The first change users see** opens the section: the first part in the order — wave, then story,
+**The first change users see** is its own card: the first part in the order — wave, then story,
 then `seq` — whose planner marked it [`visible`](planning.md#what-a-user-sees), skipping retired
 ones, with what users see, the flag it ships behind, and how many **unfinished** parts stand in front
 of it: the parts of its own plan it depends on, transitively, and every part of the stories its story
@@ -4400,8 +4412,8 @@ is a policy nobody has stated, and a rate shipped from the server would be the b
 
 ### The order its stories go in
 
-In the feature page's first column, under the summary, when the Feature has one: a **proposal to answer** while nobody
-has, and one line once somebody has. It groups the children list already on the card rather than
+On the feature page, when the Feature has one: a **proposal to answer** in _needs you_ while nobody
+has, and one line in the folded _its order, and what landed_ once somebody has. It groups the children list already on the card rather than
 adding a second one, and the copy on the Goal page is folded shut. Both surfaces, and why the order
 is amended by talking to Claude Code rather than by dragging, are
 [story-sequencing](story-sequencing.md#the-cockpit). Absent on every deployment with `issueSequencing` off,

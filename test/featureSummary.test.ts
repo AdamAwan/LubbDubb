@@ -444,17 +444,12 @@ test('the account is on the brief, so a folded card answers “how is this going
   );
 });
 
-test('the open card draws no heading over an empty column', () => {
-  const source = repoText('web', 'src', 'components', 'featureCards.tsx');
+test('the feature page draws no fold over nothing', () => {
+  const source = repoText('web', 'src', 'components', 'featurePage.tsx');
   assert.match(
     source,
-    /const told = feature\.sequence !== null \|\| feature\.briefing\.delivered\.length > 0;/,
-    'the column is drawn on whether either half of it has anything to say',
-  );
-  assert.match(
-    source,
-    /cn-fb-detail\$\{told \? '' : ' cn-fb-detail-2'\}/,
-    'and the card falls back to the two-column shape without it, rather than leaving a dead track',
+    /\(answered \|\| feature\.briefing\.delivered\.length > 0\) && \(\s*<Fold title="Its order, and what landed">/,
+    'the order-and-landings fold is drawn only when either half of it has anything to say',
   );
 });
 
@@ -559,11 +554,8 @@ test('a row says the one thing a scan needs, and an opened card is a page of its
     /view\.featureMode === 'board' && view\.featureCard !== null\) \{\s*return \(\s*<FeatureDetail/,
     'a card opened on `?card=` is the Feature’s page, not a card unfolded in the list',
   );
-  assert.match(
-    cards,
-    /\{page && \(\s*<div className=\{`cn-fb-detail/,
-    'the detail is drawn on the page and nowhere else',
-  );
+  assert.match(board, /<FeatureOverview card=\{card\}/, 'the detail is drawn on the page');
+  assert.doesNotMatch(cards, /cn-fb-detail|<Children\b/, 'and nowhere else — the board card stays a brief');
 
   const root = repoText('web', 'src', 'console', 'ConsoleRoot.tsx');
   assert.match(
