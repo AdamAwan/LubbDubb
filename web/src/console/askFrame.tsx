@@ -1,6 +1,8 @@
 import type { JSX } from 'react';
 import type { AskFrame } from '../types.js';
 import { CopyButton } from '../components/CopyButton.js';
+import { copyErrorReport } from '../components/copyErrorReport.js';
+import { errorKeyIn } from '../view/appErrorReport.js';
 
 // → docs/spec/needs-you.md#one-card
 
@@ -21,10 +23,17 @@ export function askFrameText(subject: string, frame: AskFrame): string {
   return [subject, '', ...lines.map((l) => `${l.label}: ${l.value}`)].join('\n');
 }
 
+/** An ask about an app error copies the error itself; any other ask copies its own lines. */
+async function askCopy(subject: string, frame: AskFrame, key: string | null): Promise<string> {
+  const report = key === null ? null : await copyErrorReport(key, `${subject} ${frame.issue ?? ''}`);
+  return report ?? askFrameText(subject, frame);
+}
+
 /** The lines every card carries, in the same place and the same words whatever its kind. */
 export function AskFrameLines({ frame, subject }: { frame: AskFrame; subject: string }): JSX.Element | null {
   if (frame.why === '' && frame.waiting === null && frame.issue === undefined && frame.expected === undefined)
     return null;
+  const key = errorKeyIn(subject, frame.issue);
   return (
     <>
       <dl className="cn-ask-frame">
@@ -35,13 +44,17 @@ export function AskFrameLines({ frame, subject }: { frame: AskFrame; subject: st
           </div>
         ))}
       </dl>
-      {frame.issue !== undefined && (
+      {(frame.issue !== undefined || key !== null) && (
         <CopyButton
           usage="escalation.copy"
           className="cn-ask-copy"
-          title="Copy this ask as plain text, to send to someone"
+          title={
+            key === null
+              ? 'Copy this ask as plain text, to send to someone'
+              : 'Copy the error, its spike and its stack, to send to someone'
+          }
           label="Copy details"
-          text={() => askFrameText(subject, frame)}
+          text={() => askCopy(subject, frame, key)}
         />
       )}
     </>

@@ -32,6 +32,8 @@ import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { ExtLink, relTime } from './util.js';
 import { useAppErrors } from './useAppErrors.js';
+import { CopyButton } from './CopyButton.js';
+import { copyErrorReport } from './copyErrorReport.js';
 import { Page } from './Page.js';
 
 // → docs/spec/app-errors.md#in-the-cockpit
@@ -423,6 +425,13 @@ function ErrorTableRow({
           {row.frames[0] !== undefined && <code className="ae-frame">{row.frames[0]}</code>}
           {multi && <span>on {row.environments.join(', ')}</span>}
           {row.url !== null && <ExtLink href={row.url}>Open in telemetry</ExtLink>}
+          <CopyButton
+            usage="app-error.copy"
+            className="ae-copy"
+            title="Copy the error, its spike and its stack, to send to someone"
+            label="Copy details"
+            text={async () => (await copyErrorReport(row.key, row.environment)) ?? Promise.reject(new Error('gone'))}
+          />
         </span>
         <SnoozeControl errorKey={row.key} snooze={row.snooze} onPressed={onPressed} />
         <AppErrorDetailFold row={row} />

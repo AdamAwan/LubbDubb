@@ -5031,6 +5031,12 @@ button.cn-grow {
   font-family: var(--cn-mono);
   font-size: 11px;
 }
+.ae-copy {
+  color: var(--cn-accent);
+}
+.ae-copy:hover {
+  text-decoration: underline;
+}
 .ae-snooze {
   display: inline-flex;
   align-items: center;

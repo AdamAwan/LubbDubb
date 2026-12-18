@@ -425,6 +425,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'app-error.close': { label: 'Folded an app error', blurb: 'An error group’s message and stack were folded away' },
   'app-error.defer': { label: 'Snoozed an app error', blurb: 'An error key was muted everywhere for a week' },
   'app-error.waive': { label: 'Ignored an app error', blurb: 'An error key was muted everywhere for good' },
+  'app-error.copy': { label: 'Copied an error', blurb: 'An app error’s report was copied to send to someone' },
   'app-error.stop': { label: 'Un-muted an app error', blurb: 'A snoozed or ignored error key was let back in' },
   'theme.edit': { label: 'Picked a theme', blurb: 'A preset was chosen' },
   'theme.accept': { label: 'Saved a theme', blurb: 'The drafted theme was saved to this browser' },
