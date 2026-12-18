@@ -32,6 +32,28 @@ function landedOnIntegration(goal: number, landings: readonly GoalLanding[]): Se
 export type QueueRef = { ok: true; ref: string; pr: number | null } | { ok: false; why: string };
 
 /**
+ * The open pull request asked for, else the goal's only open one; a refusal rather than a guess between several.
+ * `null` when there is no pull request to choose, for the caller's own fallback.
+ */
+export function openPrChoice(prs: readonly GoalPullRequest[], pr: number | null): QueueRef | null {
+  const open = prs.filter((p) => p.open);
+  const named = open.map((p) => `#${p.number} (\`${p.branch}\`)`).join(', ');
+  if (pr !== null) {
+    const chosen = open.find((p) => p.number === pr);
+    if (chosen === undefined)
+      return {
+        ok: false,
+        why: `#${pr} is not one of your goal's open pull requests${open.length === 0 ? '' : `; those are ${named}`}`,
+      };
+    return { ok: true, ref: chosen.branch, pr: chosen.number };
+  }
+  if (open.length === 1) return { ok: true, ref: open[0]!.branch, pr: open[0]!.number };
+  if (open.length > 1)
+    return { ok: false, why: `your goal has ${open.length} open pull requests, ${named}: say which with \`pr\`` };
+  return null;
+}
+
+/**
  * Where a goal's `local` items run: the pull request asked for, else the one their `branch` names, else the goal's
  * only open one, else the integration branch once something of the goal has landed there. Never a guess between
  * several open pull requests, and never the integration branch for work that has not landed.
@@ -47,17 +69,7 @@ export function queueRefFor(input: {
   const { prs, integrationBranch } = input;
   const open = prs.filter((p) => p.open);
   const landed = landedOnIntegration(input.goal, input.landings);
-  const named = (list: readonly GoalPullRequest[]): string =>
-    list.map((p) => `#${p.number} (\`${p.branch}\`)`).join(', ');
-  if (input.pr !== null) {
-    const chosen = open.find((p) => p.number === input.pr);
-    if (chosen === undefined)
-      return {
-        ok: false,
-        why: `#${input.pr} is not one of your goal's open pull requests${open.length === 0 ? '' : `; those are ${named(open)}`}`,
-      };
-    return { ok: true, ref: chosen.branch, pr: chosen.number };
-  }
+  if (input.pr !== null) return openPrChoice(prs, input.pr)!;
   const branches = [...new Set(input.items.flatMap((i) => (i.branch === undefined ? [] : [i.branch])))];
   if (branches.length > 1)
     return {
@@ -75,9 +87,8 @@ export function queueRefFor(input: {
       why: `no pull request of your goal on \`${branch}\` is open or has landed on ${integrationBranch}`,
     };
   }
-  if (open.length === 1) return { ok: true, ref: open[0]!.branch, pr: open[0]!.number };
-  if (open.length > 1)
-    return { ok: false, why: `your goal has ${open.length} open pull requests, ${named(open)}: say which with \`pr\`` };
+  const choice = openPrChoice(prs, null);
+  if (choice !== null) return choice;
   if (landed.size > 0) return { ok: true, ref: integrationBranch, pr: null };
   return {
     ok: false,

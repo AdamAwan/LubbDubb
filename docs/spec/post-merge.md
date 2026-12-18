@@ -32,7 +32,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A proof plan written without the project's proof plan skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when the skill `supervisor.proofPlanSkill` names (`proof-plan` by default) is not one of the project's skills, a `.claude/skills` folder or the declared plugin's ([project-knowledge](project-knowledge.md#where-a-skill-lives)), and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
 - **An operator's edit of a proof item is a new version of an accepted plan, never a change to the old one, and its harness read follows the new wording on the next pass**; an edit may not add a problem the plan did not already have, and the supervisor is told what changed. → [§](#the-operator-edits-or-reads-an-item) · `test/proofItemEdits.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
-- **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
+- **A `local` item names no environment**: it runs on the pull request's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
@@ -118,8 +118,9 @@ checkout and drives it, usually recording a video (the project's `test-local` sk
 structure it for every product; here how to start and drive the product is the project's, and the
 harness only dispatches the worker and keeps what it records.
 
-- The supervisor runs it with `run_agent { kind: 'code', readOnly: true }`, a detached checkout of
-  the goal's open pull request's branch ([moves](moves.md#free-moves)). With no pull request open the
+- The supervisor runs it with `run_agent { kind: 'code', readOnly: true, pr? }`, a detached checkout of
+  the pull request's branch — the one named with `pr`, which a goal with several open (a planned
+  goal's parts) must name ([moves](moves.md#free-moves)). With no pull request open the
   checkout is of the default branch, which holds none of the change; the brief names the branch, and
   the `test-local` skill then records `unknown` rather than testing it.
 - It counts toward [the verdict](#the-verdict) like a `test`: its newest reading must pass. A push

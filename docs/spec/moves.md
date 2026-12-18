@@ -97,16 +97,27 @@ the supervisor ([the menu](#the-menu)); a move it had already picked is admitted
 A free move is one no rule offers. It exists so a supervisor can do work that is specific to its
 goal, which is what post-merge testing and watching are ([post-merge](post-merge.md)).
 
-`run_agent { kind, title, brief, readOnly?, reason }` dispatches one worker:
+`run_agent { kind, title, brief, pr?, readOnly?, reason }` dispatches one worker:
 
-- `kind` is `code` or `desk` (a scratch directory). A `code` worker works on the goal's working
-  branch: its open pull request's branch, else `issue/<n>`. With `readOnly` it gets a detached
-  checkout of that branch (or of the default branch) labelled `run/issue/<n>/<id>`, as the
-  assessor's is.
+- `kind` is `code` or `desk` (a scratch directory). A `code` worker works on **the pull request's
+  branch**: the goal's open pull request named by `pr`, else its only open one. A planned goal's pull
+  requests are its parts', on `issue/<n>/<slug>`; which pull requests are the goal's is
+  `goalPullRequests` (`src/localQueue/goalPrs.ts`), the same answer `local_queue_add` uses. With
+  `readOnly` it gets a detached checkout of that branch (or, with none open, of the default branch)
+  labelled `run/issue/<n>/<id>`, as the assessor's is.
+- **It never guesses a branch.** A `pr` that is not one of the goal's open pull requests is refused,
+  naming the ones that are; with none named and more than one open it is refused the same way; `pr`
+  on a `desk` worker is refused.
+- **It never makes up `issue/<n>` for a goal with a plan.** With no pull request open, a writable
+  `code` worker is cut on `issue/<n>` only for a goal with no plan (or an abandoned one), or one whose
+  parts are all on `issue/<n>` itself (a plan from before parts had branches of their own); any other
+  planned goal is refused, because its work is on its parts' branches and git cannot create `issue/<n>` while
+  any `issue/<n>/<slug>` exists ([planning](planning.md), and [worktrees](worktrees.md#a-branch-name-git-cannot-create)
+  for what the pool does if it is asked anyway).
 - `brief` is the worker's prompt, after a short fixed preamble saying it gathers evidence for goal
   #n, reports what it checked with `evidence_record`, saves any screenshot or video under
   `<the goal's validation directory>/<run id>/` ([post-merge](post-merge.md#evidence)), gives anything it
-  starts a free port rather than a fixed one, names the branch a `code` worker's checkout is of, and
+  starts a free port rather than a fixed one, names the branch a `code` worker's checkout is of (and the pull request it belongs to), and
   ends its turn normally. It usually names a
   project skill to run.
 - The action is validated by `parseActions` before it is stored, as a pick with no key.
