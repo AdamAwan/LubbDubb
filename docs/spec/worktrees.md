@@ -17,6 +17,7 @@ Desk tasks never call this.
 - **A slot handed to a different branch is swept of processes, wiped with `git clean -ffdx`, then switched, and the reset forms are unreachable.** A weaker wipe hands another branch's build output on as the agent's own; `switch -C` silently discards a branch's commits. → [§](#handing-a-slot-over) · `test/worktreeManager.test.ts`
 - **A slot is never handed to another branch while it is leased, while its branch has outstanding work, or while it carries uncommitted tracked changes.** The lease is the only thing keeping two agents out of one directory. → [§](#the-lease) · `test/worktreeManager.test.ts`
 - **The pool bound is a live view of `RuntimeControl.cap` plus slack, read on every acquire.** Frozen at boot it silently becomes the fleet's real cap: a full queue, an idle fleet, nothing red. → [§](#exhaustion) · `test/worktreePoolSelfHealing.test.ts`
+- **A branch name git cannot create costs no slot.** A new branch that would sit inside an existing one, or hold one inside it (`issue/<n>` beside `issue/<n>/<slug>`), fails the dispatch before any slot is touched. A read-only checkout is detached and creates no branch, so it never asks. → [§](#a-branch-name-git-cannot-create) · `test/worktreeManager.test.ts`
 - **A stranded slot is reclaimed only at `ensure`'s dead end, only when nothing holds it, and only after stashing its work to `refs/lubbdubb/salvage/…`.** Nothing uncommitted is ever classified or discarded. → [§](#reclaiming-a-stranded-slot) · `test/worktreePoolSelfHealing.test.ts`
 
 ## The pool
@@ -406,6 +407,23 @@ A removal is recorded to the error log as the repair it is, naming the lock and 
 slot needing it after every dispatch is a git process being killed mid-write in it and that is the
 thing to go and find. A lock too young, held, or outside the git directory is left exactly where it
 is and the slot is condemned with it named.
+
+## A branch name git cannot create
+
+Refs are files, not directories: git cannot create `issue/7` while `issue/7/api` exists, nor
+`issue/7/api/x` while `issue/7/api` does, and refuses with `cannot lock ref '…': '…' exists`. That
+refusal is about the **name**, not the slot — every slot would give the same answer — so condemning
+the slot it happened in (as [the switch arm](#a-lock-left-behind-in-a-slot) otherwise would) costs one
+slot per attempt and empties the pool for one bad ref.
+
+So `ensure` asks first, before it takes any slot: for a branch that does not exist yet, is any branch
+an ancestor of its name, or under it? One `for-each-ref refs/heads/<first segment>` answers both
+(`clashingBranch`, `refClash.ts`). If so the dispatch fails once, naming the branch in the way
+(`branchNameClash`, `slotRefusals.ts`), and no slot is touched. It is a question asked of the refs,
+never a reading of git's refusal text, whose wording changes between versions and locales.
+
+The caller is what has to change. [`run_agent`](moves.md#free-moves) is the one that used to ask for
+`issue/<n>` on a planned goal; it no longer does.
 
 ## A slot that cannot be emptied
 

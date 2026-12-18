@@ -167,6 +167,21 @@ test('an unresolvable base leaves a free slot exactly as it was, not cleaned and
   assert.equal(git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']), 'issue/1');
 });
 
+test('a branch name git cannot create beside an existing one fails the dispatch, and costs no slot', async () => {
+  const repo = initRepo();
+  const wt = manager(repo, 2);
+  const dir = await wt.ensure('issue/7/api');
+  await wt.remove('issue/7/api');
+
+  for (let i = 0; i < 3; i += 1)
+    await assert.rejects(() => wt.ensure('issue/7'), /the branch issue\/7\/api exists[\s\S]*No slot was taken/);
+  await assert.rejects(() => wt.ensure('issue/7/api/more'), /the branch issue\/7\/api exists/);
+
+  assert.equal(git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']), 'issue/7/api', 'the free slot was not touched');
+  const taken = [await wt.ensure('issue/8'), await wt.ensure('issue/9')].map((d) => d.slice(-6)).sort();
+  assert.deepEqual(taken, ['slot-0', 'slot-1'], 'both slots of a pool of two are still there to give');
+});
+
 test('an orphaned slot directory is reclaimed instead of shrinking the pool forever', async () => {
   const repo = initRepo();
   commitOn(repo, 'trunk', 'trunk.txt');

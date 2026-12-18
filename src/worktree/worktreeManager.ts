@@ -11,6 +11,7 @@ import {
   type SlotProcesses,
 } from './slotProcesses.js';
 import {
+  branchNameClash,
   checkedOutElsewhere,
   exhausted,
   firstLine,
@@ -37,6 +38,7 @@ import {
   type Survey,
   type WorktreeEntry,
 } from './slots.js';
+import { clashingBranch } from './refClash.js';
 import { slotReading, stashToSalvage } from './salvage.js';
 import { lockAge, lockPaths, slotNotSwitchable, STALE_LOCK_MS, staleLockCleared } from './staleLocks.js';
 
@@ -161,6 +163,8 @@ export class WorktreeManager implements Worktrees {
       if (existing) return this.lease(req.name, existing);
       const outside = await this.findExisting(req.name);
       if (outside !== null) throw new Error(checkedOutElsewhere(req.name, outside, this.worktreeRoot));
+      const clash = await clashingBranch(this.repoRoot, req.name);
+      if (clash !== null) throw new Error(branchNameClash(req.name, clash));
     }
 
     mkdirSync(this.worktreeRoot, { recursive: true });

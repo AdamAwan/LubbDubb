@@ -217,6 +217,72 @@ test('run_agent dispatches a worker under supervisor-run on a run origin, within
   system.store.close();
 });
 
+async function plannedWithParts(system: System, n: number, prs: [number, string][]): Promise<void> {
+  await watchedPart(system, n);
+  for (const [number, branch] of prs)
+    system.connector.inject({ kind: 'new_pr', number, title: branch, branch, baseBranch: 'main' });
+  await system.harness.runCycle('manual');
+  system.store.graph.recordWorkGraph([
+    { ref: `issue:${n}`, kind: 'issue', parentRef: null, title: `Bug ${n}`, status: 'open', terminal: false },
+    ...prs.map(([number, branch]) => ({
+      ref: `pr:${number}`,
+      kind: 'pr' as const,
+      parentRef: `issue:${n}`,
+      title: branch,
+      status: 'open',
+      terminal: false,
+    })),
+  ]);
+}
+
+const CODE = { kind: 'code', title: 'Fix the API part', brief: 'Address the review.', reason: 'asked to' };
+
+test('run_agent with several open part pull requests refuses to guess, and checks out the one named', async () => {
+  const system = supervised();
+  await plannedWithParts(system, 962, [
+    [71, 'issue/962/api'],
+    [72, 'issue/962/ui'],
+  ]);
+  system.connector.inject({ kind: 'new_pr', number: 73, title: 'other', branch: 'issue/5', baseBranch: 'main' });
+  await system.harness.runCycle('manual');
+
+  const unnamed = await call(system, 962, 'run_agent', CODE);
+  assert.equal(unnamed.isError, true);
+  assert.match(textOf(unnamed), /2 open pull requests, #71 \(`issue\/962\/api`\), #72 \(`issue\/962\/ui`\)/);
+  const foreign = await call(system, 962, 'run_agent', { ...CODE, pr: 73 });
+  assert.equal(foreign.isError, true);
+  assert.match(textOf(foreign), /#73 is not one of your goal's open pull requests/);
+
+  const named = await call(system, 962, 'run_agent', { ...CODE, pr: 72 });
+  assert.equal(named.isError, undefined, textOf(named));
+  await system.harness.runCycle('manual');
+  const task = system.store.tasks.listTasks().find((t) => t.rule === 'supervisor-run');
+  assert.equal(task?.branch, 'issue/962/ui');
+  assert.match(
+    system.store.tasks.getTask(task.id)!.prompt,
+    /checkout is of `issue\/962\/ui`, pull request #72's branch/,
+  );
+  system.store.close();
+});
+
+test('run_agent never makes up issue/<n> for a goal with a plan, and uses its only open pull request', async () => {
+  const system = supervised();
+  await watchedPart(system, 963);
+  const none = await call(system, 963, 'run_agent', CODE);
+  assert.equal(none.isError, true);
+  assert.match(textOf(none), /your goal has a plan/);
+  const part = system.store.plans.listPlanParts(system.store.plans.getPlanByOrigin('issue:963')!.id)[0]!;
+  system.store.plans.updatePlanPart(part.id, { branch: 'issue/963' });
+  assert.equal((await call(system, 963, 'run_agent', CODE)).isError, undefined, 'a part on issue/<n> is that branch');
+
+  await plannedWithParts(system, 964, [[74, 'issue/964/whole']]);
+  const only = await call(system, 964, 'run_agent', CODE);
+  assert.equal(only.isError, undefined, textOf(only));
+  await system.harness.runCycle('manual');
+  assert.equal(system.store.tasks.listTasks().find((t) => t.rule === 'supervisor-run')?.branch, 'issue/964/whole');
+  system.store.close();
+});
+
 test('a sixth pending pick for one goal is refused', async () => {
   const system = supervised();
   await watchedPart(system, 957);

@@ -29,6 +29,14 @@ export function checkedOutElsewhere(branch: string, path: string, worktreeRoot: 
   );
 }
 
+export function branchNameClash(branch: string, clash: string): string {
+  return (
+    `Cannot create the branch ${branch}: the branch ${clash} exists, and git cannot hold both (refs are files, ` +
+    `not directories). No slot was taken for it and none leaves the pool — the name is wrong, not the checkout. ` +
+    `Whatever asked for ${branch} has to ask for a branch that can exist beside ${clash}.`
+  );
+}
+
 export function reapBlockedByCheckout(branch: string, path: string): string {
   return (
     `Cannot reap ${branch}: it is checked out at ${path}, the repository's own working copy, which is not ` +
