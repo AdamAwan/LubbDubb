@@ -16,3 +16,6 @@ lubbdubb.config.json
 .claude/worktrees/
 dist-demo/
 dist-video/
+
+# Customer names the private-terms guard refuses (one per line). Never committed.
+.private-terms

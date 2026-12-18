@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit message that names a term listed in .private-terms or LUBBDUBB_PRIVATE_TERMS.
+exec node "$(dirname "$0")/private-terms.mjs" message "$1"
