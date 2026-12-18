@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { CockpitView } from '../view/viewModel.js';
 import type { FeatureHolds } from '../view/featureHolds.js';
 import type { FeatureProgress, FeatureRollup } from '../types.js';
-import { featureRoute, type RouteStation } from '../view/featurePage.js';
+import { featureRoute, featureWaves, type RouteStation } from '../view/featurePage.js';
 import { Signals, Why, Working } from './featureEvidence.js';
 import { FeatureAccount, FeatureMarks } from './featureAccount.js';
 import { Presence, Reach, Standing, wantsYou } from './featureBrief.js';
@@ -122,37 +122,46 @@ function Route({
   feature: FeatureRollup;
   loading: boolean;
 }): JSX.Element {
+  const waves = featureWaves(stations);
   return (
     <section className="cn-fpg-card cn-fr" aria-label="The route to done">
-      {stations.length === 0 ? (
+      {waves.length === 0 ? (
         <p className="cn-fb-quiet">{loading ? 'Reading the order of work…' : 'No stories under this Feature yet.'}</p>
       ) : (
         <ol className="cn-fr-line">
-          {stations.map((s, i) => (
-            <li
-              key={s.number}
-              className={`cn-fr-stop cn-fr-${s.state}${s.usersSee ? ' cn-fr-users' : ''}`}
-              data-wave={i === 0 || stations[i - 1]?.wave !== s.wave ? `wave ${s.wave + 1}` : undefined}
-            >
-              <div className="cn-fr-above">
-                {s.usersSee && <span className="cn-fr-users-tag">users see it here</span>}
-                {s.asks.map((n) => (
-                  <span key={n} className="cn-fr-mark" title="Waiting on you — see Needs you">
-                    {n}
-                  </span>
-                ))}
-              </div>
+          {waves.map((w) => (
+            <li key={w.wave} className={`cn-fr-wave cn-fr-${w.state}`}>
               <span className="cn-fr-dot" aria-hidden="true" />
-              <div className="cn-fr-name">
-                <Ref to={`issue:${s.number}`} /> <span>{s.title}</span>
+              <div className="cn-fr-head">
+                <span className="cn-fr-label">{waves.length > 1 ? `Wave ${w.wave + 1}` : 'Stories'}</span>
+                <span className="cn-fr-count">
+                  {w.done} of {w.stations.length} done
+                </span>
               </div>
-              <div className="cn-fr-state">{STATION_WORD[s.state]}</div>
+              <ul className="cn-fr-stories">
+                {w.stations.map((s) => (
+                  <li key={s.number} className={`cn-fr-story cn-fr-${s.state}`}>
+                    <span className="cn-fr-pip" aria-hidden="true" />
+                    <span className="cn-fr-name">
+                      <Ref to={`issue:${s.number}`} /> {s.title}
+                    </span>
+                    {s.usersSee && <span className="cn-fr-users-tag">users see it here</span>}
+                    {s.asks.map((n) => (
+                      <span key={n} className="cn-fr-mark" title="Waiting on you — see Needs you">
+                        {n}
+                      </span>
+                    ))}
+                    <span className="cn-fr-state">{STATION_WORD[s.state]}</span>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
-          <li className="cn-fr-stop cn-fr-end">
-            <div className="cn-fr-above" />
+          <li className="cn-fr-wave cn-fr-end">
             <span className="cn-fr-dot" aria-hidden="true" />
-            <div className="cn-fr-name">Done</div>
+            <div className="cn-fr-head">
+              <span className="cn-fr-label">Done</span>
+            </div>
           </li>
         </ol>
       )}

@@ -10047,54 +10047,39 @@ button.rv.rv {
   flex-direction: column;
   gap: 8px;
 }
-/* The route: each story a stop, the line into a stop green once the stop before it is done. */
+/* The route: each wave a stop on a vertical line, its stories worked side by side listed beside it. */
 .cn-fr-line {
   list-style: none;
-  display: flex;
   margin: 0;
-  padding: 22px 0 6px;
-  overflow-x: auto;
+  padding: 0;
 }
-.cn-fr-stop {
+.cn-fr-wave {
   position: relative;
-  flex: 1 0 128px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 6px;
+  padding: 0 0 18px 34px;
 }
-.cn-fr-stop + .cn-fr-stop::before {
+.cn-fr-wave::before {
   content: '';
   position: absolute;
-  top: 36px;
-  right: 50%;
-  width: 100%;
-  height: 6px;
+  left: 9px;
+  top: 4px;
+  bottom: -4px;
+  width: 4px;
   background: var(--cn-track);
 }
-.cn-fr-done + .cn-fr-stop::before {
+.cn-fr-wave.cn-fr-done::before {
   background: var(--cn-green);
 }
-.cn-fr-stop[data-wave]::after {
-  content: attr(data-wave);
-  position: absolute;
-  top: -20px;
-  left: 6px;
-  font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
+.cn-fr-end {
+  padding-bottom: 0;
 }
-.cn-fr-above {
-  height: 24px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.cn-fr-end::before {
+  display: none;
 }
 .cn-fr-dot {
-  position: relative;
+  position: absolute;
   z-index: 1;
+  left: 0;
+  top: 0;
   width: 22px;
   height: 22px;
   box-sizing: border-box;
@@ -10102,39 +10087,88 @@ button.rv.rv {
   background: var(--cn-panel);
   border: 4px solid var(--cn-inert);
 }
-.cn-fr-done .cn-fr-dot {
+.cn-fr-done > .cn-fr-dot {
   border-color: var(--cn-green);
+  background: var(--cn-green);
 }
-.cn-fr-here .cn-fr-dot {
-  background: var(--cn-accent);
+.cn-fr-here > .cn-fr-dot {
   border-color: var(--cn-accent);
-  box-shadow: 0 0 0 6px var(--accent-fill);
+  box-shadow: 0 0 0 5px var(--accent-fill);
 }
-.cn-fr-stuck .cn-fr-dot {
+.cn-fr-stuck > .cn-fr-dot {
   border-color: var(--cn-red);
 }
-.cn-fr-users .cn-fr-dot {
-  border-color: var(--cn-blue-ink);
-  border-width: 5px;
-  transform: scale(1.25);
-}
-.cn-fr-end .cn-fr-dot {
+.cn-fr-end > .cn-fr-dot {
   border-radius: var(--cn-r-sm);
   background: var(--cn-fg);
   border-color: var(--cn-fg);
 }
+.cn-fr-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 22px;
+  line-height: 22px;
+}
+.cn-fr-label {
+  font-size: var(--label-size-sm);
+  font-weight: 600;
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-dim);
+}
+.cn-fr-count {
+  font-size: 11.5px;
+  color: var(--cn-fg-faint);
+}
+.cn-fr-stories {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cn-fr-story {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel-2);
+}
+.cn-fr-pip {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-inert);
+  box-sizing: border-box;
+}
+.cn-fr-story.cn-fr-done .cn-fr-pip {
+  background: var(--cn-green);
+  border-color: var(--cn-green);
+}
+.cn-fr-story.cn-fr-here .cn-fr-pip {
+  background: var(--cn-accent);
+  border-color: var(--cn-accent);
+}
+.cn-fr-story.cn-fr-stuck .cn-fr-pip {
+  border-color: var(--cn-red);
+}
 .cn-fr-name {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--cn-fg);
-  max-width: 170px;
-  padding: 0 6px;
 }
-.cn-fr-ahead .cn-fr-name,
-.cn-fr-done .cn-fr-name {
+.cn-fr-story.cn-fr-done .cn-fr-name,
+.cn-fr-story.cn-fr-ahead .cn-fr-name {
   color: var(--cn-fg-dim);
 }
 .cn-fr-state {
+  flex: none;
   font-size: 11.5px;
   color: var(--cn-fg-faint);
 }
@@ -10148,6 +10182,7 @@ button.rv.rv {
   color: var(--cn-green-ink);
 }
 .cn-fr-users-tag {
+  flex: none;
   font-size: var(--label-size-sm);
   font-weight: 600;
   letter-spacing: var(--label-track);

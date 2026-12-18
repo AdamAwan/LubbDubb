@@ -4215,13 +4215,17 @@ section that has nothing to say says so in one quiet line rather than drawing an
    marks as the page's actions. Without a headline it says
    how many stories are delivered. Under it, the attention line, the standing and the
    [account's three fields](#the-feature-summary).
-2. **The route.** The stories as stops on one line, in the order they are worked — wave, then the
-   order's own order — each _done_, _being worked_, _stuck_ or _not started_, read from its plan's
-   parts where it has any and from its standing where it has none (`featureRoute`,
-   `web/src/view/featurePage.ts`). The stop where the first change users see lands wears _users see it
-   here_; every ask on you about a story is a numbered red mark over its stop. Under the line, the
-   reach and the spend. Before the progress read arrives the stops are the board's children, so the
-   route is never blank while it loads.
+2. **The route.** A vertical line with one stop per wave, in the order they are worked, ending at
+   _Done_. The stories of a wave are worked side by side, so they are listed beside their wave's stop
+   rather than strung along the line one after another — a line of stories drew parallel work as a
+   queue and ran off the side of the page. Each story is _done_, _being worked_, _stuck_ or _not
+   started_, read from its plan's parts where it has any and from its standing where it has none
+   (`featureRoute`, `web/src/view/featurePage.ts`); a wave is done when all its stories are, stuck
+   when any is, being worked once any has started, and says how many of its stories are done
+   (`featureWaves`). The line below a done wave is green. The story where the first change users see
+   lands wears _users see it here_; every ask on you about a story is a numbered red mark on its row.
+   Under the line, the reach and the spend. Before the progress read arrives the stories are the
+   board's children in one group, so the route is never blank while it loads.
 3. **Needs you.** The operator's holds, numbered as the route marks them, each with its own button; a
    proposed order is one of them, because the answer is what moves it.
 4. **What users see first**, beside **slow, nothing for you to do** — the fleet's facts and the fleet's

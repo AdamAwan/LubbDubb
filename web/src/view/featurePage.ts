@@ -86,6 +86,39 @@ export function featureRoute(
     }));
 }
 
+export interface RouteWave {
+  wave: number;
+  state: StationState;
+  done: number;
+  stations: RouteStation[];
+}
+
+function waveState(stations: readonly RouteStation[]): StationState {
+  if (stations.every((s) => s.state === 'done')) return 'done';
+  if (stations.some((s) => s.state === 'stuck')) return 'stuck';
+  if (stations.some((s) => s.state !== 'ahead')) return 'here';
+  return 'ahead';
+}
+
+/**
+ * The route's stops gathered into waves, in order: the stories of one wave are worked side by side,
+ * so the wave is the stop on the line and its stories hang off it. A wave is done when every story
+ * in it is, stuck when any is, being worked once any has started, and otherwise not started.
+ */
+export function featureWaves(stations: readonly RouteStation[]): RouteWave[] {
+  const waves: RouteWave[] = [];
+  for (const s of stations) {
+    const last = waves.at(-1);
+    if (last?.wave === s.wave) last.stations.push(s);
+    else waves.push({ wave: s.wave, state: 'ahead', done: 0, stations: [s] });
+  }
+  return waves.map((w) => ({
+    ...w,
+    state: waveState(w.stations),
+    done: w.stations.filter((s) => s.state === 'done').length,
+  }));
+}
+
 /** A standing read of the Feature, or one a story handed up, with its newest readings oldest first. */
 interface FeatureWatchRow {
   read: WatchFeatureRead;
