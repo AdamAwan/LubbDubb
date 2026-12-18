@@ -21,7 +21,7 @@ function group(environment: string, over: Partial<AppErrorGroupView> = {}): AppE
     lastSeen: '2026-12-17T14:38:00.000Z',
     returnedAt: null,
     daily: DAYS.map((day, i) => ({ day, count: i === 13 ? 1964 : 0 })),
-    key: 'err:nxg:9f6d7464',
+    key: 'err:acme:9f6d7464',
     state: 'new',
     count: 1964,
     ignored: false,
@@ -53,34 +53,34 @@ function env(environment: string, groups: AppErrorGroupView[]): AppErrorEnvironm
 }
 
 const payload = (): AppErrorsPayload => ({
-  project: 'nxg',
+  project: 'acme',
   environments: [env('liveUs', [group('liveUs', { state: 'steady', count: 3 })]), env('liveEu', [group('liveEu')])],
   bands: [],
 });
 
 test('the error key is found in an ask’s words', () => {
-  assert.equal(errorKeyIn(undefined, 'err:nxg:9f6d7464 is a returned error on liveEu'), 'err:nxg:9f6d7464');
+  assert.equal(errorKeyIn(undefined, 'err:acme:9f6d7464 is a returned error on liveEu'), 'err:acme:9f6d7464');
   assert.equal(errorKeyIn('liveEu is throwing'), null);
 });
 
 test('the environment the ask names is the one reported, else the most moved', () => {
   assert.equal(
-    errorReportSource(payload(), 'err:nxg:9f6d7464', 'a returned error on liveUs')?.env.environment,
+    errorReportSource(payload(), 'err:acme:9f6d7464', 'a returned error on liveUs')?.env.environment,
     'liveUs',
   );
-  const moved = errorReportSource(payload(), 'err:nxg:9f6d7464');
+  const moved = errorReportSource(payload(), 'err:acme:9f6d7464');
   assert.equal(moved?.env.environment, 'liveEu');
   assert.deepEqual(moved?.seenOn, ['liveUs', 'liveEu']);
-  assert.equal(errorReportSource(payload(), 'err:nxg:00000000'), null);
+  assert.equal(errorReportSource(payload(), 'err:acme:00000000'), null);
 });
 
 test('a new error copies as what moved, since which deploy, and the evidence', () => {
-  const source = errorReportSource(payload(), 'err:nxg:9f6d7464')!;
+  const source = errorReportSource(payload(), 'err:acme:9f6d7464')!;
   const text = errorReport(source, { message: 'Column "Region" not found', stack: 'at Schema.GetColumn\nat Build' });
   assert.match(text, /^New error on liveEu since the deploy at 2026-12-17 14:02 UTC: it was never seen before it\./);
   for (const line of [
     'Error:       FlowerBIException in Schema.GetColumn',
-    'Key:         err:nxg:9f6d7464',
+    'Key:         err:acme:9f6d7464',
     'Environment: liveEu (also on liveUs)',
     'Count:       1,964 over the last 14 days',
     'First seen:  2026-12-17 14:12 UTC',
@@ -97,7 +97,7 @@ test('a new error copies as what moved, since which deploy, and the evidence', (
 test('a spike says its rate against the usual one; a sample that would not load says so', () => {
   const p = payload();
   p.environments[1]!.groups[0] = group('liveEu', { state: 'spiking', spike: { perDay: 300, baselinePerDay: 4 } });
-  const text = errorReport(errorReportSource(p, 'err:nxg:9f6d7464', 'liveEu')!, 'failed');
+  const text = errorReport(errorReportSource(p, 'err:acme:9f6d7464', 'liveEu')!, 'failed');
   assert.match(text, /^Error spiking on liveEu: 300\/day since the deploy against 4\/day usual \(75x\)\./);
   assert.ok(text.includes('Message and stack: could not be read, see Telemetry'));
 });
@@ -126,7 +126,7 @@ test('the triage agent’s note and the query link are copied with the error', (
       detailQuery: null,
     },
   });
-  const text = errorReport(errorReportSource(p, 'err:nxg:9f6d7464', 'liveEu')!, null);
+  const text = errorReport(errorReportSource(p, 'err:acme:9f6d7464', 'liveEu')!, null);
   assert.ok(text.includes('Query:       https://portal.example/query/1'));
   assert.ok(text.includes('What an agent found (read the code, not verified):'));
   assert.ok(text.includes('  Check first: the tenant schema.'));

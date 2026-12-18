@@ -43,7 +43,7 @@ test('parts held behind an ask are said once, after whatever else waits', () => 
 test('a card with an issue copies as plain text a teammate can read', async () => {
   const { askFrameText } = await import('../web/src/console/askFrame.js');
   const text = askFrameText('liveEu is throwing FlowerBIException. Should someone look at it now?', {
-    issue: 'err:nxg:9f6d7464 is a returned error on liveEu, last seen 14:38Z',
+    issue: 'err:acme:9f6d7464 is a returned error on liveEu, last seen 14:38Z',
     expected: 'Pick one of the options',
     why: 'No goal owns it',
     waiting: null,
@@ -53,7 +53,7 @@ test('a card with an issue copies as plain text a teammate can read', async () =
     [
       'liveEu is throwing FlowerBIException. Should someone look at it now?',
       '',
-      'The issue: err:nxg:9f6d7464 is a returned error on liveEu, last seen 14:38Z',
+      'The issue: err:acme:9f6d7464 is a returned error on liveEu, last seen 14:38Z',
       'Why you: No goal owns it',
       'Waiting: Nothing — answer when it suits you',
     ].join('\n'),
