@@ -17,9 +17,8 @@ import { BareButton, Button } from './button.js';
 import { fmtUsd } from './util.js';
 import type { FeatureBoardPayload } from '../types.js';
 import { Crumb, type CrumbStep } from '../console/Crumb.js';
-import { BoardCard, buildCards, FeatureCard, orderCards } from './featureCards.js';
-import { DiscussionPane } from './DiscussionPane.js';
-import { FeatureProgressPane } from './featureProgress.js';
+import { BoardCard, buildCards, orderCards } from './featureCards.js';
+import { FeatureOverview } from './featurePage.js';
 import { Page } from './Page.js';
 
 // → docs/spec/cockpit.md
@@ -256,11 +255,7 @@ function FeatureDetail({
         {card === undefined ? (
           <p className="muted">#{number} is not on the feature board — only Features are.</p>
         ) : (
-          <>
-            <FeatureCard card={card} view={view} actions={actions} onAnswered={onAnswered} page />
-            <FeatureProgressPane number={number} world={view.state.world} />
-            <DiscussionPane number={number} view={view} actions={actions} />
-          </>
+          <FeatureOverview card={card} view={view} actions={actions} onAnswered={onAnswered} />
         )}
       </div>
     </RefLinksExtended>

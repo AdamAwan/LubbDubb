@@ -28,78 +28,36 @@ export function Courts({ holds, yoursOnly }: { holds: FeatureHolds; yoursOnly?: 
   );
 }
 
-const COURT_WORD = { you: 'you', fleet: 'fleet', world: 'world' } as const;
-
 const RED_KINDS: ReadonlySet<string> = new Set(['escalation', 'permission', 'recovery']);
 
 function isRed(hold: FeatureHold): boolean {
   return hold.tone === 'red' || RED_KINDS.has(hold.kind);
 }
 
-export function Holds({
-  holds,
-  stories,
-  now,
-  actions,
-}: {
-  holds: FeatureHolds;
-  stories: readonly { number: number; title: string }[];
-  now: number;
-  actions: CockpitActions;
-}): JSX.Element {
-  const groups: { court: keyof typeof COURT_WORD; rows: FeatureHold[]; empty: string }[] = [
-    { court: 'you', rows: holds.you, empty: 'Nothing here is waiting on you.' },
-    { court: 'fleet', rows: holds.fleet, empty: '' },
-    { court: 'world', rows: holds.world, empty: '' },
-  ];
-  const any = groups.some((g) => g.rows.length > 0);
-  if (!any) return <p className="cn-fb-quiet cn-fb-empty">Nothing is in the way.</p>;
-  return (
-    <div className="cn-fb-holds">
-      {groups.map(({ court, rows, empty }) =>
-        rows.length === 0 ? (
-          empty === '' ? null : (
-            <p key={court} className="cn-fb-quiet cn-fb-empty">
-              {empty}
-            </p>
-          )
-        ) : (
-          <section key={court} className={`cn-fb-court cn-fb-court-${court}`}>
-            <h5>
-              {COURT_WORD[court]} <span className="cn-fb-quiet">{rows.length}</span>
-            </h5>
-            {rows.map((hold) => (
-              <HoldRow
-                key={`${hold.court}:${hold.kind}:${hold.ref ?? ''}:${hold.needId ?? hold.title}`}
-                hold={hold}
-                story={stories.find((s) => s.number === hold.goal) ?? null}
-                now={now}
-                actions={actions}
-              />
-            ))}
-          </section>
-        ),
-      )}
-    </div>
-  );
+function withoutStory(title: string, story: { title: string } | null): string {
+  const suffix = story === null ? '' : ` · ${story.title}`;
+  return suffix !== '' && title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
 }
 
-function HoldRow({
+export function HoldRow({
   hold,
   story,
   now,
   actions,
+  mark,
 }: {
   hold: FeatureHold;
   story: { number: number; title: string } | null;
   now: number;
   actions: CockpitActions;
+  /** The number the feature page's route map wears for this ask. */
+  mark?: number;
 }): JSX.Element {
   const open = openHold(hold, actions);
-  const suffix = story === null ? '' : ` · ${story.title}`;
-  const said = suffix !== '' && hold.title.endsWith(suffix) ? hold.title.slice(0, -suffix.length) : hold.title;
+  const said = withoutStory(hold.title, story);
   return (
     <div className={`cn-fb-hold cn-fb-hold-${hold.court}${isRed(hold) ? ' cn-fb-hold-red' : ''}`}>
+      {mark !== undefined && <span className="cn-fr-mark">{mark}</span>}
       <div className="cn-fb-hold-body">
         {(story !== null || hold.ref !== null) && <HoldAbout holdRef={hold.ref} story={story} />}
         <div className="cn-fb-hold-title">{said}</div>

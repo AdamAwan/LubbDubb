@@ -6,14 +6,10 @@ import { featureHolds, type FeatureHolds } from '../view/featureHolds.js';
 import type { FeatureBoardPayload, FeatureCounts, FeatureRollup } from '../types.js';
 import { Panel } from './panel.js';
 import { BareButton } from './button.js';
-import { DesktopLink } from './DesktopLink.js';
-import { featurePrompt } from '../cockpit/desktopLink.js';
 import { relAge } from './util.js';
 import { FeatureAccount, FeatureMarks } from './featureAccount.js';
 import { Bar, Brief, Reach, Standing, wantsYou } from './featureBrief.js';
-import { Courts, Holds } from './featureHoldList.js';
-import { held, Sequence } from './featureOrder.js';
-import { Children, Delivered } from './featureStories.js';
+import { Courts } from './featureHoldList.js';
 
 type Card = { rollup: FeatureRollup; holds: FeatureHolds };
 
@@ -129,32 +125,23 @@ function FeatureRow({
   );
 }
 
-export function FeatureCard({
+function FeatureCard({
   card,
   view,
   actions,
   onAnswered,
-  page = false,
 }: {
   card: Card;
   view: CockpitView;
   actions: CockpitActions;
   onAnswered: () => void;
-  page?: boolean;
 }): JSX.Element {
   const { rollup: feature, holds } = card;
   const rested = feature.paused !== null;
-  // Both halves of the first column draw nothing of their own when they have
-  // nothing — so with the account moved onto the brief, the column can be a
-  // heading over empty space. It is the same rule the account's own fields keep:
-  // an absent thing is absent, never an empty heading.
-  const told = feature.sequence !== null || feature.briefing.delivered.length > 0;
   return (
     <Panel
       density="flush"
-      className={`cn-fb-card${holds.you.length > 0 && !rested ? ' cn-fb-wants' : ''}${page ? ' cn-fb-open' : ''}${
-        rested ? ' cn-fb-rested' : ''
-      }`}
+      className={`cn-fb-card${holds.you.length > 0 && !rested ? ' cn-fb-wants' : ''}${rested ? ' cn-fb-rested' : ''}`}
     >
       <Brief
         hue={<i className={`cn-fb-hue f${feature.slot}`} aria-hidden="true" />}
@@ -162,7 +149,7 @@ export function FeatureCard({
         number={feature.number}
         state={feature.workItemState}
         holds={holds}
-        onOpen={page ? null : () => actions.setFeatureQuery({ featureCard: feature.number })}
+        onOpen={() => actions.setFeatureQuery({ featureCard: feature.number })}
         actions={actions}
         headline={feature.summary?.headline ?? null}
         standing={<Standing feature={feature} view={view} />}
@@ -176,52 +163,7 @@ export function FeatureCard({
       >
         <FeatureCardNotes feature={feature} view={view} />
       </Brief>
-      {page && <TalkAbout feature={feature.number} folder={view.state.config.desktopFolder} />}
-      {page && (
-        <div className={`cn-fb-detail${told ? '' : ' cn-fb-detail-2'}`}>
-          {told && (
-            <div className="cn-fb-col">
-              <h4 className="cn-fb-colhead">Its order, and what landed</h4>
-              <Sequence feature={feature} view={view} onAnswered={onAnswered} />
-              {held(feature) === null && (
-                <Delivered
-                  rows={feature.briefing.delivered}
-                  total={feature.briefing.deliveredTotal}
-                  now={view.now}
-                  actions={actions}
-                />
-              )}
-            </div>
-          )}
-          <div className="cn-fb-col">
-            <h4 className="cn-fb-colhead">In the way · grouped by who clears it</h4>
-            <Holds holds={holds} stories={feature.children} now={view.now} actions={actions} />
-          </div>
-          <div className="cn-fb-col">
-            <Children
-              rows={feature.children}
-              total={feature.counts.total}
-              view={view}
-              actions={actions}
-              sequence={held(feature)}
-            />
-          </div>
-        </div>
-      )}
     </Panel>
-  );
-}
-
-function TalkAbout({ feature, folder }: { feature: number; folder: string }): JSX.Element | null {
-  if (!folder) return null;
-  return (
-    <DesktopLink
-      usage="feature.open"
-      folder={folder}
-      prompt={featurePrompt(feature)}
-      ready="ready for your question"
-      explain="answered from what the harness holds about this Feature — its account, its order, and where every story under it is up to."
-    />
   );
 }
 

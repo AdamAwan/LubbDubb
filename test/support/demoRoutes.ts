@@ -7,6 +7,7 @@ import { demoSearchRoutes } from './demoSearch.js';
 import { demoSettingsRoutes } from './demoSettings.js';
 import { demoTicketsRoutes } from './demoTickets.js';
 import { demoWatchRoutes } from './demoWatch.js';
+import { featureReading } from './demo/features.js';
 import { fleetReading } from './demo/fleet.js';
 import { workReading } from './demo/work.js';
 
@@ -34,5 +35,5 @@ const FILING_TARGET = { available: true, reason: null, watchable: false, target:
 /** The reads no exact path answers — signals, standups, the feed, the pool, and the per-agent and per-goal pages. */
 export function demoReading(url: URL, now: number): unknown {
   if (url.pathname === '/api/issues/filing-target') return FILING_TARGET;
-  return fleetReading(now, url) ?? workReading(now, url);
+  return fleetReading(now, url) ?? workReading(now, url) ?? featureReading(now, url);
 }

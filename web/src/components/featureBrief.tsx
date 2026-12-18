@@ -96,7 +96,7 @@ export function Brief({
   );
 }
 
-function Presence({
+export function Presence({
   agents,
   actions,
 }: {

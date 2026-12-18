@@ -31,7 +31,7 @@ const CAUSE: { cause: FeatureHoldCause; heading: string }[] = [
   { cause: 'notQueued', heading: 'Ready but not dispatched' },
 ];
 
-function useFeatureProgress(
+export function useFeatureProgress(
   number: number,
   world: WorldSnapshot,
 ): { progress: FeatureProgress | null; failed: boolean } {
@@ -56,42 +56,27 @@ function useFeatureProgress(
   return { progress: progress?.number === number ? progress : null, failed };
 }
 
-export function FeatureProgressPane({ number, world }: { number: number; world: WorldSnapshot }): JSX.Element {
-  const { progress, failed } = useFeatureProgress(number, world);
-  if (progress === null) {
-    return (
-      <section className="cn-card cn-fp">
-        <p className="muted">
-          {failed ? 'Where the Feature has got to could not be read.' : 'Reading where it has got to…'}
-        </p>
-      </section>
-    );
-  }
+/** The order of work part by part, and the queue's holds by cause: the detail under the feature page's summary. */
+export function ProgressDetail({ progress }: { progress: FeatureProgress }): JSX.Element {
   return (
-    <section className="cn-card cn-fp">
-      <h3>Where it has got to</h3>
-      {progress.noAccount !== null && <p className="cn-fb-quiet">No account: {progress.noAccount}</p>}
-      <FirstVisible progress={progress} />
-      <div className="cn-fp-cols">
-        <div>
-          <h4>Order of work</h4>
-          {progress.stories.length === 0 ? (
-            <p className="cn-fb-quiet">No stories under this Feature.</p>
-          ) : (
-            <ol className="cn-fp-stories">
-              {progress.stories.map((story) => (
-                <StoryRow key={story.number} story={story} />
-              ))}
-            </ol>
-          )}
-        </div>
-        <div>
-          <h4>What is holding it up</h4>
-          <FleetLine fleet={progress.fleet} />
-          <HoldGroups holds={progress.holds} />
-        </div>
+    <div className="cn-fp-cols">
+      <div>
+        <h4>Order of work</h4>
+        {progress.stories.length === 0 ? (
+          <p className="cn-fb-quiet">No stories under this Feature.</p>
+        ) : (
+          <ol className="cn-fp-stories">
+            {progress.stories.map((story) => (
+              <StoryRow key={story.number} story={story} />
+            ))}
+          </ol>
+        )}
       </div>
-    </section>
+      <div>
+        <h4>What the queue is holding</h4>
+        <HoldGroups holds={progress.holds} />
+      </div>
+    </div>
   );
 }
 
@@ -148,28 +133,7 @@ function StoryRow({ story }: { story: FeatureProgressStory }): JSX.Element {
   );
 }
 
-function FirstVisible({ progress }: { progress: FeatureProgress }): JSX.Element {
-  const first = progress.firstVisible;
-  if (first === null)
-    return (
-      <p className="cn-fb-quiet">No part is marked as one users can see, so the page cannot say when they will.</p>
-    );
-  const when =
-    first.state === 'merged'
-      ? 'already merged'
-      : first.ahead === 0
-        ? 'nothing unfinished in front of it'
-        : `${first.ahead} unfinished ${first.ahead === 1 ? 'part' : 'parts'} in front of it`;
-  return (
-    <p className="cn-fp-first">
-      <strong>First change users see:</strong> {first.visible} — <Ref to={`issue:${first.story}`} /> {first.title}
-      {first.flag !== null && <span className="cn-fb-quiet"> · behind flag {first.flag}</span>}
-      <span className="cn-fb-quiet"> · {when}</span>
-    </p>
-  );
-}
-
-function FleetLine({ fleet }: { fleet: FeatureProgress['fleet'] }): JSX.Element {
+export function FleetLine({ fleet }: { fleet: FeatureProgress['fleet'] }): JSX.Element {
   const usage = [
     fleet.fiveHourUsed === null ? null : `5h ${Math.round(fleet.fiveHourUsed)}%`,
     fleet.sevenDayUsed === null ? null : `7d ${Math.round(fleet.sevenDayUsed)}%`,
