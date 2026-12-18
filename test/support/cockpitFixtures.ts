@@ -2963,6 +2963,7 @@ export function buildFixtureState(): AppState {
     /* The one part whose pull request is open and which nobody has described, so the rail
        asks — and the ask holds nothing up, which is the feature.
        → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */
+    uncardedAmendments: [],
     undescribedParts: [{ originRef: 'issue:396:part:header', prNumber: 426, openedAt: ago(30) }],
     descriptionFeedback: [],
     planParts: [

@@ -1362,6 +1362,10 @@ neither is obvious from every other plan verdict an operator has answered: accep
 anything, and rejecting does not send the plan back to a planner.
 → [planning](planning.md#amending-a-running-plan)
 
+The action has a goal, so it goes on that goal's menu, except when the operator wrote the amendment:
+that card is passed straight to the executor
+([moves](moves.md#an-operators-amendment-goes-straight-to-the-operator)).
+
 ## `issue-retro` — the retrospective
 
 Rule `issue-retro` is **unconditional** and puts one **desk** agent on a goal the harness has already

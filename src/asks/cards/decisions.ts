@@ -53,6 +53,18 @@ export const DECISION_CARDS: FamilyCards<'decisions'> = {
       });
     },
   },
+  amendment: {
+    label: 'Amendment',
+    symbol: '△',
+    tone: 'amber',
+    verb: 'Open the plan',
+    urgency: 'next',
+    stage: 3,
+    frame: (row) => ({
+      why: 'A change to the running plan is recorded and only you can accept it, yet no card was ever raised to ask you.',
+      waiting: `${goalOrThis(row, 'The goal')}’s plan carries on unchanged until it is answered`,
+    }),
+  },
   order: {
     label: 'Order',
     symbol: '≡',

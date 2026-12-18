@@ -33,7 +33,8 @@ export type AskSubject =
   | { type: 'issue'; issueNumber: number }
   | { type: 'feature_order'; featureNumber: number }
   | { type: 'build'; target: 'upgrade' | 'project_pull' }
-  | { type: 'fleet_stall' };
+  | { type: 'fleet_stall' }
+  | { type: 'plan_amendment'; amendmentId: string };
 
 /** What a refused dispatch's row carries, so the band can say what the refusal said. */
 interface AskRefusal {

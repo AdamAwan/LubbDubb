@@ -1292,6 +1292,8 @@ Four reads, and verbs for the rest. The reads:
   on, a permission request it is blocked _inside_, an act proposed for approval, and a run orphaned
   by a crash. The **human tasks** come back beside them as their own list, and they name
   `human_task_settle` — see [below](#a-bench-row-is-not-an-escalation-and-does-not-answer-to-one).
+  So do the **amendments with no card** (`uncardedAmendments`), settled on the goal's plan sheet in the
+  cockpit ([needs-you](needs-you.md#an-amendment-nobody-was-asked-about)).
 - **`agent_read`** is one agent close up, and it returns the **tail** of the transcript with the total
   length beside it. A long run's transcript is megabytes; the question a session is answering — why is
   this parked, what is it stuck on — is in the last few thousand characters, and an agent judged on a

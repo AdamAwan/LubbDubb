@@ -265,6 +265,7 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   dispatch: dispatchBody,
   recovery: recoveryBody,
   fleet_stall: fleetStallBody,
+  amendment: amendmentBody,
 };
 
 /**
@@ -348,6 +349,24 @@ function assignedBody(row: NeedRow, view: CockpitView): ReactNode {
         it, and it stops being drawn the moment they take it off you again.
       </p>
       <RefLine to={`pr:${pr.number}`} title="Open the pull request" />
+    </>
+  );
+}
+
+function amendmentBody(row: NeedRow, view: CockpitView): ReactNode {
+  const amendment = (view.state.uncardedAmendments ?? []).find((a) => `amendment:${a.amendmentId}` === row.id);
+  if (amendment === undefined) return null;
+  return (
+    <>
+      {/* → docs/spec/needs-you.md#an-amendment-nobody-was-asked-about */}
+      <p>
+        <strong>{amendment.author === 'operator' ? 'You proposed' : 'An agent proposed'}:</strong> {amendment.note}
+      </p>
+      <p className="cn-tick">
+        It was recorded {relTime(amendment.createdAt, view.now)} and no card was raised to ask you. The plan carries on
+        unchanged until it is answered on the plan sheet.
+      </p>
+      <RefLine to={`issue:${amendment.goal}`} title="Open the goal’s plan" />
     </>
   );
 }

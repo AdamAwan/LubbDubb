@@ -400,6 +400,24 @@ under the line.
 - Being off the queue, an app error is not an ask: `ask_next`, `attention_read` and the listen loop
   do not see it. This page and the goal strip are where it is answered.
 
+### An amendment nobody was asked about
+
+A pending amendment to a running plan is only an ask once its card is up. One left with no card is
+otherwise invisible outside the plan sheet, and the plan waits on an approval nobody was asked for. So
+the server lists, as `uncardedAmendments` on the snapshot (`uncardedAmendments`,
+`src/plans/amendmentCards.ts`), each pending amendment on an `active` plan with no pending
+`plan_amendment` proposal, older than two heartbeats, and either:
+
+- the operator's own, whose card should have gone up on the next cycle without a pick
+  ([moves](moves.md#an-operators-amendment-goes-straight-to-the-operator)); or
+- an agent's, once a wake of its goal's supervisor that started after the amendment was recorded has
+  ended without picking it, or where the goal has no live supervisor to pick it.
+
+Each is an `amendment` ask in the _decisions_ family (`uncardedAmendmentRows`,
+`src/asks/amendmentAsks.ts`), on its goal, opening the goal's plan pane, where the amendment is
+accepted or rejected. `attention_read` lists the same rows as `uncardedAmendments`. The row leaves when
+the card goes up or the amendment is settled.
+
 ### The fleet panel
 
 Below the ask, a full-width card (`FleetPanel`, `web/src/console/NeedsYouPage.tsx`). Its top line is

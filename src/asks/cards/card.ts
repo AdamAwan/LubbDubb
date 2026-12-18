@@ -10,6 +10,7 @@ export const FAMILY_KINDS = {
   questions: ['escalation', 'questions', 'permission', 'profile', 'reply'],
   decisions: [
     'plan',
+    'amendment',
     'order',
     'merge',
     'shortfall',

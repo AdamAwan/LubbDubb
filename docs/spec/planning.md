@@ -1765,6 +1765,10 @@ that make it worth having are all properties of _not_ writing:
   the fleet's `plan_correct`, an operator's own Claude Code through `plan_amend` on an `active` plan.
   A live plan that rewrote itself on an agent's say-so would change what other agents were dispatched
   against mid-flight, which is precisely what the approval gate exists to stop happening once.
+  The card for an operator's own amendment goes up on the next cycle without waiting on the goal's
+  supervisor; an agent's is a move the supervisor picks, and one left with no card is an ask on Needs
+  you ([moves](moves.md#an-operators-amendment-goes-straight-to-the-operator),
+  [needs-you](needs-you.md#an-amendment-nobody-was-asked-about)).
 - **Applying it is the ordinary ingestion.** `ingestPlanDocument` with `approved: true` — the plan
   stays `active` and `rollUpPlanStatus` is asked, and that flag is the whole of the difference.
   Without it the ingestion writes `awaiting_approval` back over a running plan and stops every part of

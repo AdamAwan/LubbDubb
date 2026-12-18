@@ -167,12 +167,13 @@ function amendRunningPlan(deps: DesktopToolDeps, plan: Plan, args: Record<string
     changes: proposed.proposed.diff?.parts.filter((p) => p.kind !== 'unchanged').map((p) => `${p.kind} ${p.slug}`),
     ...(proposed.proposed.warnings.length > 0 ? { warnings: proposed.proposed.warnings } : {}),
     means:
-      'the amendment is recorded and waiting on the operator. **The plan has not changed**: every part that ' +
+      'the amendment is recorded, and its accept/reject card is raised to the operator on the next cycle, ' +
+      'without waiting on the goal’s supervisor. **The plan has not changed**: every part that ' +
       'was scheduling still is, no agent has been paused, stopped or re-dispatched, and nothing is ingested ' +
       'until they accept it.',
     next:
-      'Tell them, in your own words, that the change is waiting for them in the cockpit — on the goal’s ' +
-      'plan sheet, where it is drawn against the version they were reading — and that the plan carries on as ' +
+      'Tell them, in your own words, that the change will be on Needs you in the cockpit within a cycle, to accept or reject on ' +
+      'the goal’s plan sheet, where it is drawn against the version they were reading — and that the plan carries on as ' +
       'it is meanwhile. Do not propose a second amendment; there can only be one pending, and a further ' +
       'change is folded into this one once they have answered.',
   });
