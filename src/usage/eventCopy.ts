@@ -434,6 +434,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'project.accept': { label: 'Pulled the project', blurb: 'The project checkout took its waiting commits' },
   'scan.create': { label: 'Ran a scan', blurb: 'A pulse was run on demand' },
   'code.copy': { label: 'Copied a code block', blurb: 'A fenced block’s text was copied' },
+  'escalation.copy': { label: 'Copied an ask', blurb: 'An ask’s details were copied to pass to someone' },
   'menu.expand': { label: 'Opened the bar menu', blurb: 'The top bar’s More menu was opened' },
   'menu.close': { label: 'Closed the bar menu', blurb: 'The top bar’s More menu was shut from its button' },
   'reason.expand': { label: 'Read why a row is there', blurb: 'A row’s why-mark was pressed' },

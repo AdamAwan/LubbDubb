@@ -46,6 +46,7 @@ button.
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
+- **A card that names its issue can be copied as plain text** to send to someone: **Copy details** under its frame. → [§](#copying-a-card) · `test/askCards.test.ts`
 - **Every card says why it is yours and what waits on it**, in the same two lines in the same place, whatever its kind; a kind cannot exist without saying how. → [§](#one-card) · `test/askCards.test.ts`
 - **An agent cannot raise a card without saying why a person is needed**: `escalate` and `request_human_task` refuse one with no `why_you`, and the author's words win over the kind's default. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
 - **An agent cannot raise a card without saying what the issue is and what it wants from you**: `escalate` and `ask_operator` refuse one with no `situation` or no `expected`, and `request_human_task` one with no `situation` (its title already says what to do). The card draws them as **The issue** and **From you**. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
@@ -492,6 +493,14 @@ the ask card on Needs you, the band on a goal page, and the row `ask_next` hands
 
 `buildAskQueue` computes the frame once per row, so the cockpit and Claude Code read the same
 words, and drops a closing full stop from either line so every card reads alike.
+
+### Copying a card
+
+A card that says what **The issue** is — an error spiking on an environment, say — is often one
+the operator wants to hand to someone else. Under its frame it draws **Copy details**, which puts the
+ask, the issue, why it is yours and what waits on it on the clipboard as plain text
+(`askFrameText`, `web/src/console/askFrame.tsx`), ready to paste into a message. A card with no
+issue has nothing worth passing on and draws no copy.
 
 ### The spot-check card
 

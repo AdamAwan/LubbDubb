@@ -6841,6 +6841,16 @@ button.cn-grow {
 .cn-needs .cn-ask-frame dd {
   white-space: normal;
 }
+.cn-ask-copy {
+  position: relative;
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--cn-accent);
+}
+.cn-ask-copy:hover {
+  text-decoration: underline;
+}
 .cn-ny-acts {
   position: absolute;
   top: 6px;
@@ -6869,6 +6879,7 @@ button.cn-grow {
 }
 .cn-ny-ask .cn-refs,
 .cn-ny-ask .cn-ny-acts,
+.cn-ny-ask .cn-ask-copy,
 .cn-ny-ask .cn-ny-nowdot,
 .cn-ny-askmore {
   pointer-events: auto;

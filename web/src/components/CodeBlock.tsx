@@ -1,7 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { useState } from 'react';
-import { BareButton } from './button.js';
-import { copyText } from './util.js';
+import { CopyButton } from './CopyButton.js';
 
 // → docs/spec/cockpit.md
 
@@ -16,25 +14,14 @@ import { copyText } from './util.js';
  * @public rendered by `renderMarkdown` for a fence carrying an info string
  */
 export function CodeBlock({ code, lang }: { code: string; lang: string }): JSX.Element {
-  const [copied, setCopied] = useState(false);
   return (
     <pre className={`md-code md-code-${lang}`}>
-      <BareButton
+      <CopyButton
         usage="code.copy"
         className="md-copy"
         title="Copy this exactly as the harness put it, however it is drawn here"
-        onClick={() => {
-          void copyText(code).then(
-            () => {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1400);
-            },
-            () => setCopied(false),
-          );
-        }}
-      >
-        {copied ? 'Copied' : 'Copy'}
-      </BareButton>
+        text={() => code}
+      />
       <code>{lang === 'kql' ? kqlLines(code) : code}</code>
     </pre>
   );
