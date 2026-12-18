@@ -64,15 +64,15 @@ test('an area-path ask answers on its row and says Pick a board', () => {
   const base = buildFixtureState();
   const issue = base.world.issues.find((i) => i.appraisal?.placement.some((p) => p.field === 'parent'));
   assert.ok(issue?.appraisal);
-  issue.appraisal.placement = [{ field: 'areaPath', proposedParent: null, proposedAreaPath: 'NXG\\Statements' }];
+  issue.appraisal.placement = [{ field: 'areaPath', proposedParent: null, proposedAreaPath: 'Acme\\Statements' }];
   const v = view(base);
   const row = v.needsYou.find((n) => n.id === `placement:areaPath:issue:${issue.number}`);
   assert.ok(row);
   assert.equal(row.verb, 'Pick a board');
   const quick = quickAnswer(row, v.state);
   assert.equal(quick?.field, 'areaPath');
-  assert.equal(quick?.proposed, 'NXG\\Statements');
-  assert.match(line(v, row), /✓ NXG\\Statements/);
+  assert.equal(quick?.proposed, 'Acme\\Statements');
+  assert.match(line(v, row), /✓ Acme\\Statements/);
 });
 
 test('a parent ask gets no quick answer and keeps its verb', () => {

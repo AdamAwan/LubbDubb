@@ -312,7 +312,7 @@ test('a slot that reports progress with no listener answers as before', async ()
 test('a throw from a handler an extension left behind is contained and recorded, and fails its slot while open', async () => {
   const faults: boolean[] = [];
   const holder = globalThis as { __extFault?: (message: string) => void };
-  const { recorded, host: h } = await host(`export default { apiVersion: 1, name: 'nxg', slots: {
+  const { recorded, host: h } = await host(`export default { apiVersion: 1, name: 'acme', slots: {
     greet: () => { setTimeout(() => globalThis.__extFault('written after the slot gave up'), 10); return 'hi'; },
     count: () => { setTimeout(() => globalThis.__extFault('stream handler threw'), 10); return new Promise(() => {}); },
   } };`);
@@ -321,7 +321,7 @@ test('a throw from a handler an extension left behind is contained and recorded,
     assert.equal(h.contain(new Error('the harness’s own')), false, 'a throw outside any slot is not claimed');
 
     const open = await h.call('count', null);
-    assert.deepEqual(open, { ok: false, detail: 'extension "nxg" failed the "count" slot: stream handler threw' });
+    assert.deepEqual(open, { ok: false, detail: 'extension "acme" failed the "count" slot: stream handler threw' });
 
     assert.deepEqual(await h.call('greet', { who: 'x' }), { ok: true, value: 'hi' });
     await new Promise((done) => setTimeout(done, 50));
@@ -333,29 +333,29 @@ test('a throw from a handler an extension left behind is contained and recorded,
   assert.deepEqual(
     recorded.map((r) => r.message),
     [
-      'extension "nxg" failed the "count" slot: stream handler threw',
-      'extension "nxg" threw after its "greet" slot ended: written after the slot gave up',
+      'extension "acme" failed the "count" slot: stream handler threw',
+      'extension "acme" threw after its "greet" slot ended: written after the slot gave up',
     ],
   );
 });
 
 test('a second throw while the slot is still open is recorded on its own, not lost', async () => {
   const holder = globalThis as { __extFault?: (message: string) => void };
-  const { recorded, host: h } = await host(`export default { apiVersion: 1, name: 'nxg', slots: {
+  const { recorded, host: h } = await host(`export default { apiVersion: 1, name: 'acme', slots: {
     count: () => new Promise(() => { globalThis.__extFault('first'); globalThis.__extFault('second'); }),
   } };`);
   holder.__extFault = (message) => assert.equal(h.contain(new Error(message)), true);
   try {
     assert.deepEqual(await h.call('count', null), {
       ok: false,
-      detail: 'extension "nxg" failed the "count" slot: first',
+      detail: 'extension "acme" failed the "count" slot: first',
     });
   } finally {
     delete holder.__extFault;
   }
   assert.deepEqual(
     recorded.map((r) => r.message),
-    ['extension "nxg" threw again during its "count" slot: second', 'extension "nxg" failed the "count" slot: first'],
+    ['extension "acme" threw again during its "count" slot: second', 'extension "acme" failed the "count" slot: first'],
   );
 });
 
