@@ -192,11 +192,16 @@ reads, and what `remove` is called with when the agent is reaped — and it neve
   a read-only hand-over and cleared by every other, so a tree the harness cannot vouch for is wiped.
 - **What a warm tree keeps is the _source's_ build state, and never the _harness's_ own artefacts.**
   `clean -ffd` spares ignored files, which is the whole point for `node_modules/` and `dist/` — and is
-  exactly wrong for `.lubbdubb/`, which is gitignored in every target repository and is where an agent
-  leaves what the harness reads back. So the hand-over removes that directory outright, ahead of the
-  clean. Without it the planner's read-only slot hands the **previous goal's** `plan.json` to the next
-  planner, sitting in its checkout as though it wrote it: ingestion fires on a write event and so never
-  looks at it, nothing is red, and the only reader is the agent it misleads.
+  exactly wrong for `.lubbdubb/`, which target repositories gitignore and which is where an agent
+  leaves what the harness reads back. So a hand-over also runs `git clean -ffdx -- .lubbdubb`,
+  which takes the ignored files there too. Without it the planner's read-only slot hands the
+  **previous goal's** `plan.json` to the next planner, sitting in its checkout as though it wrote it:
+  ingestion fires on a write event and so never looks at it, nothing is red, and the only reader is
+  the agent it misleads.
+- **Files the project tracks under `.lubbdubb/` are the project's, and a hand-over leaves them.** A team
+  may commit review charters or prompts there. Removing the directory outright deletes them, the switch
+  does not put them back, and the agent starts without them in a tree already dirty: every slot is then
+  stranded the moment its lease ends, and salvaged with nothing in it but the harness's own deletions.
 - **Reuse follows the ref, not the tree.** A key coming back to its own slot after the default branch
   has moved is re-pointed at the new commit. An assessor judging "was this delivered" against
   yesterday's tip answers the wrong question — where a branch's slot going stale is just its own
