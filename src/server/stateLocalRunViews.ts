@@ -56,11 +56,9 @@ export function localRunRefFacts(
   const part = parts.find((p) => p.branch === ref) ?? null;
   const pr = ctx.prByBranch.get(ref) ?? null;
   const onBranch = ctx.tasksByBranch.get(ref) ?? [];
-  const isDefaultBranch = ref === ctx.defaultBranch;
-  const leftOut = part === null && !isDefaultBranch ? [] : partsLeftOut(parts, part);
   return {
     ref,
-    isDefaultBranch,
+    isDefaultBranch: ref === ctx.defaultBranch,
     part:
       part === null
         ? null
@@ -77,7 +75,7 @@ export function localRunRefFacts(
             unresolved: pr.unresolvedComments.length,
           },
     mergedParts: parts.filter((p) => p.status === 'merged').length,
-    leftOut: leftOut.map((p) => ({ slug: p.slug, title: p.title, seq: p.seq, started: Boolean(p.branch) })),
+    leftOut: partsLeftOut(parts, ref, ctx.defaultBranch),
     agentOnIt: onBranch.some((t) => isActiveTask(t)),
     lastActivityAt: onBranch.reduce<string | null>(
       (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),

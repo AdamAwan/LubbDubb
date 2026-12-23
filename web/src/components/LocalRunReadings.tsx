@@ -163,7 +163,7 @@ export function RefSummary({ facts, now }: { facts: LocalRunRefFacts; now: numbe
         facts.lastActivityAt !== null && ` · last agent activity ${relTime(facts.lastActivityAt, now)}`
       )}
       {facts.leftOut.length > 0 && (
-        <span className="lrun-left-out lrun-warn">Not on this branch: {facts.leftOut.map(leftOutName).join(', ')}</span>
+        <span className="lrun-row-sub lrun-warn">Not on this branch: {facts.leftOut.map(leftOutName).join(', ')}</span>
       )}
     </span>
   );

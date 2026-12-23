@@ -1091,8 +1091,8 @@ test('the local run panel names the ref each goal would run', () => {
 test('the local run panel names the parts a branch leaves out, and calls no other part earlier', () => {
   const v = view({ consolePanel: 'localRun' });
   const leftOut = [
-    { slug: 'b', title: 'Second lane', seq: 2, started: true },
-    { slug: 'd', title: 'Docs', seq: 4, started: false },
+    { title: 'Second lane', seq: 2, started: true },
+    { title: 'Docs', seq: 4, started: false },
   ];
   const localRunTargets = v.state.localRunTargets.map((t) => ({ ...t, target: { ...t.target, leftOut } }));
   const html = decode(render({ ...v, state: { ...v.state, localRunTargets } })).replaceAll('<!-- -->', '');

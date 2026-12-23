@@ -5018,15 +5018,6 @@ export function buildFixtureState(): AppState {
     runOutcomes: { settled: 24, live: 4, completed: 20, lost: 3, stopped: 1, completionRate: 20 / 24 },
   };
 
-  const leftOut = (parts: PlanPart[], part: PlanPart | null, ref: string): LocalRunRefFacts['leftOut'] =>
-    part === null && ref !== 'main'
-      ? []
-      : partsLeftOut(parts, part).map((p) => ({
-          slug: p.slug,
-          title: p.title,
-          seq: p.seq,
-          started: Boolean(p.branch),
-        }));
   const allPrs: PullRequest[] = [...state.world.pullRequests, ...(state.world.closedPullRequests ?? [])];
   state.localRunTargets = state.world.issues.map((issue) => {
     const origin = `issue:${String(issue.number)}`;
@@ -5062,7 +5053,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
-        leftOut: leftOut(parts, part, ref),
+        leftOut: partsLeftOut(parts, ref, 'main'),
         agentOnIt: onBranch.some((t) => t.status === 'queued' || t.status === 'running' || t.status === 'waiting'),
         lastActivityAt: onBranch.reduce<string | null>(
           (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),
@@ -5107,7 +5098,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
-        leftOut: leftOut(parts, part, run),
+        leftOut: partsLeftOut(parts, run, 'main'),
         agentOnIt: false,
         lastActivityAt: null,
       },

@@ -5857,9 +5857,6 @@ select:disabled {
 .lrun-warn {
   color: var(--amber);
 }
-.lrun-left-out {
-  display: block;
-}
 .lrun-refs {
   display: flex;
   align-items: center;

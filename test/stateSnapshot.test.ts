@@ -321,7 +321,7 @@ test('buildStateSnapshot ships the local run’s targets, matched by branch', as
   assert.equal(earlier?.facts.pr?.number, 61);
 
   assert.deepEqual(stacked?.target.leftOut, []);
-  assert.deepEqual(earlier?.facts.leftOut, [{ slug: 'second', title: 'Part 2', seq: 2, started: true }]);
+  assert.deepEqual(earlier?.facts.leftOut, [{ title: 'Part 2', seq: 2, started: true }]);
 
   const bare = snap.localRunTargets.find((t) => t.issueNumber === 22);
   assert.equal(bare?.runnable, false);

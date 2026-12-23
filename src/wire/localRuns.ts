@@ -1,4 +1,4 @@
-import type { LocalRunOption } from '../localRun/ref.js';
+import type { LeftOutPart, LocalRunOption } from '../localRun/ref.js';
 import type {
   AgentStatus,
   CiStatus,
@@ -25,7 +25,7 @@ export interface LocalRunRefFacts {
     unresolved: number;
   } | null;
   mergedParts: number;
-  leftOut: { slug: string; title: string; seq: number; started: boolean }[];
+  leftOut: LeftOutPart[];
   agentOnIt: boolean;
   lastActivityAt: string | null;
 }

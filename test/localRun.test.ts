@@ -765,18 +765,20 @@ function part(over: Partial<PlanPart> & { slug: string; seq: number }): PlanPart
   };
 }
 
-const slugs = (parts: PlanPart[]): string[] => parts.map((p) => p.slug);
+const leftOut = (parts: PlanPart[], ref: string): number[] => partsLeftOut(parts, ref, 'main').map((p) => p.seq);
 
 test('on a straight stack the default ref is the last unmerged part', () => {
-  const b = part({ slug: 'b', seq: 2, branch: 'issue/1/b', dependsOn: ['a'] });
-  const parts = [b, part({ slug: 'a', seq: 1, branch: 'issue/1/a' })];
+  const parts = [
+    part({ slug: 'b', seq: 2, branch: 'issue/1/b', dependsOn: ['a'] }),
+    part({ slug: 'a', seq: 1, branch: 'issue/1/a' }),
+  ];
   const choices = localRunChoices(parts);
   assert.equal(choices.target, 'issue/1/b');
   assert.deepEqual(
     choices.options.map((o) => o.ref),
     ['issue/1/a', 'issue/1/b'],
   );
-  assert.deepEqual(partsLeftOut(parts, b), []);
+  assert.deepEqual(leftOut(parts, 'issue/1/b'), []);
 });
 
 test('an independent last part is not the default, and siblings on one parent leave each other out', () => {
@@ -791,10 +793,10 @@ test('an independent last part is not the default, and siblings on one parent le
 
   assert.equal(localRunChoices([a, b, c]).target, 'issue/1/c', 'a tie goes to the latest seq');
   assert.equal(localRunChoices([c, b, a]).target, 'issue/1/c', 'whatever order the parts arrive in');
-  assert.deepEqual(slugs(partsLeftOut([a, b, c], c)), ['b']);
+  assert.deepEqual(leftOut([a, b, c], 'issue/1/c'), [2]);
 
   assert.equal(localRunChoices([a, b, c, d]).target, 'issue/1/c');
-  assert.deepEqual(slugs(partsLeftOut([d, c, b, a], c)), ['b', 'd']);
+  assert.deepEqual(leftOut([d, c, b, a], 'issue/1/c'), [2, 4]);
 });
 
 test('what a branch leaves out is only unmerged code, and the walk stops where the stacking does', () => {
@@ -811,8 +813,13 @@ test('what a branch leaves out is only unmerged code, and the walk stops where t
   const later = part({ slug: 'later', seq: 5, dependsOn: ['c'] });
   const parts = [a, report, c, person, later];
 
-  assert.deepEqual(slugs(partsLeftOut(parts, c)), ['a', 'later'], 'c was cut from the integration branch, not from a');
-  assert.deepEqual(slugs(partsLeftOut(parts, null)), ['a', 'c', 'later'], 'the integration branch holds none of them');
+  assert.deepEqual(leftOut(parts, 'issue/1/c'), [1, 5], 'c was cut from the integration branch, not from a');
+  assert.deepEqual(leftOut(parts, 'main'), [1, 3, 5], 'the integration branch holds none of them');
+  assert.deepEqual(leftOut(parts, 'issue/1'), [], 'nothing records what the goal’s own branch holds');
+  assert.deepEqual(
+    partsLeftOut(parts, 'issue/1/c', 'main').map((p) => p.started),
+    [true, false],
+  );
 });
 
 test('merged, retired and concluded parts are never the default, but stay on offer', () => {

@@ -618,11 +618,10 @@ one thing allowed to draw `ciVerdict`, and a second classification written for t
 second chance to disagree with the policy. So the server ships the classification it has already made
 and the row draws it in words.
 
-Rows with more than one option get an expander, "run another part": the others may hold work the
-default does not, so it never calls them earlier. Each row names the parts
-[its branch leaves out](#which-ref-and-what-else-is-on-offer). **Freshness is agent
-activity, never a commit date**: the snapshot is synchronous and git is not on that path, so the row
-says "last agent activity" and means it.
+Rows with more than one option get an expander, "run another part", and each row names the parts
+[its branch leaves out](#which-ref-and-what-else-is-on-offer). **Freshness is agent activity, never a
+commit date**: the snapshot is synchronous and git is not on that path, so the row says "last agent
+activity" and means it.
 
 Two more rules the layout obeys:
 
