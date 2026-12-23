@@ -21,6 +21,7 @@ import {
 } from '../tools/context.js';
 import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
 import { caseWrite } from '../tools/caseWrite.js';
+import { cardWithdraw } from '../tools/cardWithdraw.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
@@ -41,6 +42,7 @@ export const MODULE_TOOL_NAMES = [
   'notify_goal',
   'suggest_doc_change',
   'ask_operator',
+  'card_withdraw',
   'timer_set',
   'read_try',
   'question_ask',
@@ -364,6 +366,7 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   notify_goal: notifyGoal,
   suggest_doc_change: suggestDocChange,
   ask_operator: moduleAskOperator,
+  card_withdraw: cardWithdraw,
   timer_set: timerSet,
   read_try: readTry,
   question_ask: questionAsk,

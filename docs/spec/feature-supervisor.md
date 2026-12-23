@@ -505,6 +505,7 @@ reads it.
 | `judge_goal`       | Judges a goal's whole once its every part is done; a miss is a card with a follow-up ([the whole](#the-whole)).                                                                                            |
 | `replan_goal`      | Sends a goal's unstarted plan back to be planned from scratch, within its limits ([§](#a-plan-the-code-has-moved-past)).                                                                                   |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([module-supervisor](module-supervisor.md#questions)).                                                                                         |
+| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
 | `timer_set`        | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                                                                        |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                                |
 | `case_write`       | Replaces its case for the ranking ([priorities](priorities.md#the-owners-case)).                                                                                                                           |

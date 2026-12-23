@@ -76,7 +76,7 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
 
 function enqueueFinished(deps: SourceDeps, agentId: string, taskId: string, status: string, by?: string): void {
   const task = deps.store.tasks.getTask(taskId);
-  const goal = task === null ? null : goalOfOrigin(deps, task.originRef);
+  const goal = task === null ? null : storedGoalOfOrigin(deps.store, task.originRef);
   if (!task || goal === null || deps.store.supervisor.get(goal) === null) return;
   const said = task.originRef === null ? null : deps.store.verdicts.getIssueConclusion(task.originRef);
   const conclusion = said?.agentId === agentId ? { verdict: said.verdict, note: said.note } : null;
@@ -90,10 +90,15 @@ function enqueueFinished(deps: SourceDeps, agentId: string, taskId: string, stat
   });
 }
 
-function goalOfOrigin(deps: SourceDeps, originRef: string | null): number | null {
+/** The goal an origin belongs to: its own `issue:` subtree, or the one its pull request delivers. */
+export function goalOfOrigin(originRef: string | null, goalOf: (pr: number) => number | null): number | null {
   const pr = prOriginNumber(originRef);
-  if (pr === null) return issueSubtreeNumber(originRef);
-  return prGoals(deps.store, deps.store.world.getWorldBaseline() ?? { issues: [] })(pr);
+  return pr === null ? issueSubtreeNumber(originRef) : goalOf(pr);
+}
+
+/** `goalOfOrigin` for one origin, read off the store. */
+export function storedGoalOfOrigin(store: Store, originRef: string | null): number | null {
+  return goalOfOrigin(originRef, (pr) => prGoals(store, store.world.getWorldBaseline() ?? { issues: [] })(pr));
 }
 
 const LEFT_WORK_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -109,7 +114,7 @@ function enqueueLeftWork(deps: SourceDeps): void {
     if (pr === undefined || pr.headSha !== task.startHead) continue;
     const open = pr.unresolvedComments.filter((c) => !c.handled).length;
     if (open === 0) continue;
-    const goal = goalOfOrigin(deps, task.originRef);
+    const goal = storedGoalOfOrigin(deps.store, task.originRef);
     if (goal === null || deps.store.supervisor.get(goal) === null) continue;
     const title = task.title.split('\n')[0]?.trim() ?? task.title;
     deps.events.enqueue({

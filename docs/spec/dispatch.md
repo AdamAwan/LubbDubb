@@ -397,6 +397,13 @@ the gate with it:
   report the gate cleared.
 - **No `requeueRef`.** The provider reported the expiry and handed over nothing to address.
 
+**The retry waits for nothing else on the pull request.** `prConcerns` takes the act out of the concern
+fold and stages it beside whatever leads it, so an expired build is requeued while review comments wait
+for a decision, or while a worker on the branch is parked on the operator. A requeue writes to a policy
+evaluation and not to the branch, so there is no collision to avoid. The one exception is a worker
+**running** on the branch: it is told, as above, because its next push would expire the new run. Nor does
+it wait for the goal's supervisor ([moves](moves.md#an-expired-build-is-retried-without-a-pick)).
+
 **The fallback is the same shape, and a pulse later.** A provider that cannot requeue answers
 `ok: false` from the composite, and so does Azure answering 200 for a policy it declined to restart —
 `skipped` either way, audited and not an error; a call that fails is `rejected` and _is_ recorded.
@@ -881,7 +888,9 @@ because the question is how many times the harness has
 tried to clear an origin, not how many agents it spent, and an act that runs and leaves the PR behind
 is the same loop a dispatch that leaves it behind is. A _failed_ one is not an attempt: it never
 happened, and the agent it falls back to gets the origin's full budget. "Now" is the world
-snapshot's `takenAt`. An `escalate` verdict emits `escalate_to_human` carrying the throttled rule as
+snapshot's `takenAt`. Everything on an origin at or before the harness took down an ask about it
+(`settlesOrigin`, [pull-requests](pull-requests.md#an-ask-about-a-problem-that-has-gone)) is ignored, here and
+in `askedAlready`. An `escalate` verdict emits `escalate_to_human` carrying the throttled rule as
 its `rule` and `cooldown-escalate` as its `admission`, and claims no headroom.
 
 ### Every proposing rule reads the verdict through `consider`

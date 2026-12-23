@@ -1,6 +1,7 @@
 import type { Escalation, GoalBlock } from '../types.js';
 import type { Store } from '../store/store.js';
 import type { AgentManager } from '../agents/agentManager.js';
+import { dismissalOf } from './context.js';
 import type { EscalationInbox } from './escalationInbox.js';
 
 // → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
@@ -22,8 +23,7 @@ function joinBlocks(standing: GoalBlock, next: GoalBlock): GoalBlock {
 }
 
 function settledByHarness(escalation: Escalation): boolean {
-  const dismissal = escalation.context.dismissal;
-  return typeof dismissal === 'object' && dismissal !== null && (dismissal as { by?: unknown }).by === 'harness';
+  return dismissalOf(escalation.context)?.by === 'harness';
 }
 
 export function blockedGoals(escalations: readonly Escalation[]): ReadonlyMap<string, GoalBlock> {

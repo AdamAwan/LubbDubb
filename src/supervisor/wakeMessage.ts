@@ -8,6 +8,7 @@ import type {
   SendBack,
 } from '../types.js';
 import type { Decline } from './declines.js';
+import { cardNewsNote, type OpenCard } from './cardNews.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 import { keepToldLines } from './keepTold.js';
 import type { SlotReading } from '../worktree/slots.js';
@@ -17,9 +18,7 @@ import type { SlotReading } from '../worktree/slots.js';
 const PAYLOAD_MAX = 400;
 const FEED_EVENT_MAX = 80;
 
-interface WakeCard {
-  id: string;
-  prompt: string;
+interface WakeCard extends OpenCard {
   /** The card's mark; a kind outside `OWN_CARD_KINDS` was raised by the harness, not by this supervisor. */
   kind?: string;
 }
@@ -136,7 +135,7 @@ function menuLines(menu: readonly MenuItem[]): string[] {
 
 function cardLine(card: WakeCard): string {
   if (card.kind === undefined || OWN_CARD_KINDS.has(card.kind))
-    return `- Card ${card.id} you raised to the operator, unanswered: ${oneLine(card.prompt)}`;
+    return `- Card ${card.id} you raised to the operator, unanswered: ${oneLine(card.prompt)}${cardNewsNote(card)}`;
   return `- Card ${card.id} raised by the harness (${card.kind}), not by you — it asks nothing on your behalf: ${oneLine(card.prompt)}`;
 }
 

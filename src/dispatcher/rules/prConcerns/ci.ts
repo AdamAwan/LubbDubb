@@ -61,6 +61,7 @@ export function ciFailingConcern(
           originRef: ciOrigin,
           prNumber: pr.number,
           taskTitle: pr.title,
+          ciChecks: ciVerdict.escalate.map((m) => m.name),
           detail: ciVerdict.escalate.map((m) => `- \`${m.name}\``).join('\n'),
           detailFrom: 'Failing, and configured to be left alone',
         },

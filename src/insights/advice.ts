@@ -1,5 +1,5 @@
 import type { AdviceKind, AdviceRecord, AdviceSplit, AdviceTally, Escalation, SupervisorLevel } from '../types.js';
-import { supervisorMark } from '../escalation/context.js';
+import { dismissalOf, supervisorMark } from '../escalation/context.js';
 import { proofPlanAnswer } from '../supervisor/proofPlans.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
@@ -76,7 +76,7 @@ function adviceOutcome(
   e: Escalation,
 ): { kind: AdviceKind; mark: { goal: number }; outcome: AdviceRecord['outcome'] } | null {
   const mark = supervisorMark(e.context);
-  if (mark === null) return null;
+  if (mark === null || dismissalOf(e.context)?.by === 'supervisor') return null;
   const recommend = typeof e.context.recommend === 'string' ? e.context.recommend : null;
   const kind = adviceKind(mark.kind, recommend);
   if (kind === null) return null;

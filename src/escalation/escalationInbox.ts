@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import type { Store } from '../store/store.js';
 import type { AgentManager } from '../agents/agentManager.js';
-import type { AgentStatus, Escalation, EscalationContext, EscalationType, WorldSnapshot } from '../types.js';
+import type { Action, AgentStatus, Escalation, EscalationContext, EscalationType, WorldSnapshot } from '../types.js';
+import { clearedOrigins, settledPrAsks } from './settledPrAsks.js';
 import { settledMergeAsks } from '../proposals/settledMerges.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { blockOf } from './blocked.js';
@@ -167,27 +168,79 @@ export class EscalationInbox extends EventEmitter {
   tidyClosedBlocks(world: WorldSnapshot): Escalation[] {
     if ((world.staleSources ?? []).length > 0) return [];
     const open = new Set(world.issues.filter((i) => i.state === 'open').map((i) => i.number));
-    const at = new Date().toISOString();
     const settled: Escalation[] = [];
     for (const esc of this.store.escalations.listOpenEscalations()) {
       const block = blockOf(esc);
       const issueNumber = block === null ? null : issueSubtreeNumber(block.originRef);
       if (issueNumber === null || open.has(issueNumber)) continue;
       const reason = `#${issueNumber} is no longer open, so there is nothing left to release`;
-      const updated = this.store.escalations.dismissEscalation(esc.id, {
-        ...esc.context,
-        dismissal: { reason, at, by: 'harness' },
-      });
-      this.store.decisions.recordDecision({
-        cycleId: 'issue-lifecycle',
-        action: { type: 'no_op', reason: 'settle a block whose issue closed' },
-        outcome: 'executed',
-        detail: `Settled escalation ${esc.id}: ${reason}`,
-      });
-      this.emit('dismissed', updated);
-      settled.push(updated);
+      settled.push(
+        this.settleMoot(esc, reason, 'harness', 'issue-lifecycle', {
+          type: 'no_op',
+          reason: 'settle a block whose issue closed',
+        }),
+      );
     }
     return settled;
+  }
+
+  /**
+   * Settle every ask of the harness's own about a pull request that has ended, or whose problem has
+   * gone. Run once per pulse on a fresh read, and idempotent.
+   *
+   * → docs/spec/pull-requests.md#an-ask-about-a-problem-that-has-gone
+   *
+   * @public reached through `HarnessDeps.escalations`, a structural seam.
+   */
+  tidySettledPrAsks(world: WorldSnapshot): Escalation[] {
+    if ((world.staleSources ?? []).length > 0) return [];
+    const openEscalations = this.store.escalations.listOpenEscalations();
+    const openPrs = world.pullRequests;
+    const settled = settledPrAsks({ openEscalations, openPrs, settledPrs: () => this.store.graph.settledPrs() });
+    const recentDecisions = this.store.decisions.listDecisions(200);
+    for (const { originRef, reason } of clearedOrigins({ openEscalations, openPrs, recentDecisions }))
+      this.store.decisions.recordDecision({
+        cycleId: 'pr-lifecycle',
+        action: { type: 'no_op', reason: 'start the attempts on a cleared problem again', settlesOrigin: originRef },
+        outcome: 'executed',
+        detail: `Attempts on ${originRef} start again: ${reason}`,
+      });
+    return settled.map(({ escalation, originRef, reason }) =>
+      this.settleMoot(escalation, reason, 'harness', 'pr-lifecycle', {
+        type: 'no_op',
+        reason: 'settle an ask whose problem has gone',
+        settlesOrigin: originRef,
+      }),
+    );
+  }
+
+  /** Takes down a card its own supervisor no longer needs answered. → docs/spec/reaching-the-operator.md#taking-a-card-down */
+  withdraw(esc: Escalation, reason: string): Escalation {
+    return this.settleMoot(esc, reason, 'supervisor', `supervisor:${esc.id}`, {
+      type: 'no_op',
+      reason: 'withdraw a card its supervisor no longer needs answered',
+    });
+  }
+
+  private settleMoot(
+    esc: Escalation,
+    reason: string,
+    by: 'harness' | 'supervisor',
+    cycleId: string,
+    action: Action,
+  ): Escalation {
+    const updated = this.store.escalations.dismissEscalation(esc.id, {
+      ...esc.context,
+      dismissal: { reason, at: new Date().toISOString(), by },
+    });
+    this.store.decisions.recordDecision({
+      cycleId,
+      action,
+      outcome: 'executed',
+      detail: `${by === 'harness' ? 'Settled' : 'Withdrew'} escalation ${esc.id}: ${reason}`,
+    });
+    this.emit('dismissed', updated);
+    return updated;
   }
 
   /**

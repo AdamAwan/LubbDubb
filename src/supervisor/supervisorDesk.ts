@@ -12,7 +12,7 @@ import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief, goalPlanState } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
-import { openCards, refusedAsks } from './wakeCards.js';
+import { cardsWithNews, openCards, refusedAsks } from './wakeCards.js';
 import { gapLabelsText, labelsText } from '../insights/labels.js';
 import { labelDepsOf } from './labelling.js';
 import { declinesToLabel } from './declines.js';
@@ -281,7 +281,7 @@ export class SupervisorDesk {
     if (isFleet(wake.goal))
       return renderFleetWakeMessage({
         events: wake.events,
-        cards: openCards(this.d.deps, wake.goal),
+        cards: cardsWithNews(this.d.deps, wake.goal),
         timers: store.supervisor.pendingTimers(wake.goal),
         notes: supervisor?.notes ?? '',
         renewed: wake.renewed,
@@ -290,7 +290,7 @@ export class SupervisorDesk {
     if (isEnvironment(wake.goal))
       return renderEnvironmentWakeMessage({
         events: wake.events,
-        cards: openCards(this.d.deps, wake.goal),
+        cards: cardsWithNews(this.d.deps, wake.goal),
         timers: store.supervisor.pendingTimers(wake.goal),
         notes: supervisor?.notes ?? '',
         renewed: wake.renewed,
@@ -307,7 +307,7 @@ export class SupervisorDesk {
       menu: menu.menuFor(wake.goal),
       picks: store.supervisor.pendingPicks(wake.goal),
       signoff: unsignedPlanId(this.d.deps, wake.goal),
-      cards: openCards(this.d.deps, wake.goal),
+      cards: cardsWithNews(this.d.deps, wake.goal),
       refusedAsks: refusedAsks(this.d.deps, wake.goal, wake.wakeId),
       slots: wake.slots,
       timers: store.supervisor.pendingTimers(wake.goal),
@@ -343,7 +343,7 @@ export class SupervisorDesk {
       })),
       questions: store.features.openQuestions(wake.goal),
       events: wake.events,
-      cards: openCards(this.d.deps, wake.goal),
+      cards: cardsWithNews(this.d.deps, wake.goal),
       timers: store.supervisor.pendingTimers(wake.goal),
       notes,
       renewed: wake.renewed,
@@ -370,7 +370,7 @@ export class SupervisorDesk {
       })),
       questions: store.modules.openQuestions(-wake.goal),
       events: wake.events,
-      cards: openCards(this.d.deps, wake.goal),
+      cards: cardsWithNews(this.d.deps, wake.goal),
       timers: store.supervisor.pendingTimers(wake.goal),
       notes,
       renewed: wake.renewed,

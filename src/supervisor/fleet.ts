@@ -1,3 +1,4 @@
+import { openCardLines, type OpenCard } from './cardNews.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { FleetStall, SupervisorEvent, SupervisorTimer } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
@@ -48,7 +49,7 @@ export function supervisorOn(
 
 interface FleetWakeInput {
   events: readonly SupervisorEvent[];
-  cards: readonly { id: string; prompt: string }[];
+  cards: readonly OpenCard[];
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
@@ -70,7 +71,7 @@ const CLOSING =
   'operator, and end your turn.';
 
 export function renderFleetWakeMessage(input: FleetWakeInput): string {
-  const cards = input.cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${c.prompt.split('\n')[0]}`);
+  const cards = openCardLines(input.cards);
   return [
     '# Wake: the fleet',
     '',

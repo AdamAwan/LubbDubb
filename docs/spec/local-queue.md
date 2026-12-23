@@ -247,7 +247,7 @@ its own timer.
 - _`local_queue_drop { id, reason }`_ removes an entry and tells the goal's supervisor why.
 - _`local_queue_requeue { id, reason }`_ puts a killed entry back, within the limit above.
 - `notify_supervisor`, to tell a goal's supervisor something about its entry.
-- `ask_operator`, `notes_write`, `timer_set` and `hold`, as every supervisor has.
+- `ask_operator`, `card_withdraw`, `notes_write`, `timer_set` and `hold`, as every supervisor has.
 
 **What it never does:** start or stop a run (the harness does both), pick a goal's move, write code,
 or change the hard limits. Its job is judgment: which entry goes next, and whether a failure is the

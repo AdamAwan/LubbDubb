@@ -4,7 +4,7 @@ import { readGoalRecord } from '../mcp/goalRecordRead.js';
 import { prView } from '../mcp/worldRead.js';
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
-import { escalationOnGoal } from './goalBrief.js';
+import { openAsksOnGoal } from './goalBrief.js';
 import { prGoals } from './sources.js';
 import type { WorldSnapshot } from '../types.js';
 
@@ -33,10 +33,12 @@ export function supervisorGoalView(
     )
     .filter(isActiveTask)
     .map((t) => ({ taskId: t.id, title: t.title, rule: t.rule ?? null, status: t.status, agentId: t.agentId }));
-  const asks = store.escalations
-    .listOpenEscalations()
-    .filter((e) => escalationOnGoal(store, goal, e))
-    .map((e) => ({ id: e.id, type: e.type, prompt: e.prompt, createdAt: e.createdAt }));
+  const asks = openAsksOnGoal(store, goal).map((e) => ({
+    id: e.id,
+    type: e.type,
+    prompt: e.prompt,
+    createdAt: e.createdAt,
+  }));
   return {
     ...(record.ok ? record.view : { issue: { number: goal }, note: record.error }),
     pullRequests: prs,

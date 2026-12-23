@@ -22,6 +22,7 @@ import {
 } from '../tools/context.js';
 import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
 import { caseWrite } from '../tools/caseWrite.js';
+import { cardWithdraw } from '../tools/cardWithdraw.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
@@ -48,6 +49,7 @@ export const FEATURE_TOOL_NAMES = [
   'judge_goal',
   'replan_goal',
   'ask_operator',
+  'card_withdraw',
   'timer_set',
   'read_try',
   'question_ask',
@@ -410,6 +412,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   judge_goal: judgeGoal,
   replan_goal: replanGoal,
   ask_operator: featureAskOperator,
+  card_withdraw: cardWithdraw,
   timer_set: timerSet,
   read_try: readTry,
   question_ask: questionAsk,

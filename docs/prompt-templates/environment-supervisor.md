@@ -24,6 +24,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **local_queue_requeue** `{id, reason}` — put an entry that ended back at the end of the queue. An entry killed twice on the same commit only the operator may put back: ask them.
 - **notify_supervisor** `{goal, note, reason}` — tell a goal's supervisor something about its run. It decides what to do.
 - **ask_operator** `{prompt, situation, expected, [options], [recommend, recommend_why], reason}` — a card for the operator, for what only a person can settle.
+- **card_withdraw** `{card, reason}` — take down a card you raised that no longer needs an answer: what it asked for has happened, or no longer matters. The wake message says when a pull request a card names has moved since you raised it. Check your open cards every wake: a stale one costs the operator a look and leaves you waiting on nobody.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: what you are watching, and why.
 - **hold** `{reason}` — do nothing now, and say why.

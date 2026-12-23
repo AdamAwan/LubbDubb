@@ -13,6 +13,7 @@ import { buildModuleTools, MODULE_TOOL_NAMES } from './module/moduleTools.js';
 import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js';
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
+import { cardWithdraw } from './tools/cardWithdraw.js';
 import { hold } from './tools/hold.js';
 import { planSignoff } from './tools/planSignoff.js';
 import { labelGap } from './tools/labelGap.js';
@@ -40,6 +41,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'preview_decide',
   'review_decide',
   'ask_operator',
+  'card_withdraw',
   'open_conversation',
   'timer_set',
   'read_register',
@@ -66,6 +68,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   preview_decide: previewDecide,
   review_decide: reviewDecide,
   ask_operator: askOperator,
+  card_withdraw: cardWithdraw,
   open_conversation: openConversation,
   timer_set: timerSet,
   read_register: readRegister,

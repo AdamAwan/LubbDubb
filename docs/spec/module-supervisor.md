@@ -287,6 +287,7 @@ card raised before `before` was kept shows its prompt as it always did.
 | `notify_goal`        | A `module_note` for one live goal in the module, and one to its feature ([§](#telling-a-goal)).                                                           |
 | `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                                                                           |
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                                                                      |
+| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
 | `timer_set`          | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                       |
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                               |
 | `case_write`         | Replaces its case for the ranking, as a feature's ([priorities](priorities.md#the-owners-case)).                                                          |

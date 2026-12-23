@@ -92,7 +92,12 @@ export class MoveSort implements DispatchGate {
   }
 
   private passes(act: Act): boolean {
-    return act.type === 'propose_plan' || this.operatorAmendment(act) || this.passThrough.has(String(act.type));
+    return (
+      act.type === 'propose_plan' ||
+      this.operatorAmendment(act) ||
+      expiredBuild(act) ||
+      this.passThrough.has(String(act.type))
+    );
   }
 
   /** → docs/spec/moves.md#an-operators-amendment-goes-straight-to-the-operator */
@@ -148,6 +153,11 @@ export class MoveSort implements DispatchGate {
     if (decision === null || !roundCovered(round, decision)) return { undecided: true, withDecisions: (a) => a };
     return { undecided: false, withDecisions: (a) => withReviewDecisions(a, round, decision) };
   }
+}
+
+/** Retrying an expired build, and saying the retries are spent. → docs/spec/moves.md#an-expired-build-is-retried-without-a-pick */
+function expiredBuild(act: Act): boolean {
+  return act.type === 'requeue_ci_check' || (act.type === 'escalate_to_human' && act.rule === 'pr-ci-gate');
 }
 
 function withReviewDecisions(act: Act, round: ReviewRound, decision: ReviewDecision): Act {
