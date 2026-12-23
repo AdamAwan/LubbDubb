@@ -125,13 +125,17 @@ The default is the part branch that **holds the most of the goal's unmerged part
 and `concluded` skipped. What somebody asking to see a goal means is the goal, so on a straight stack
 that is the last unmerged part: it contains everything behind it.
 
-What a branch holds is read from `dependsOn`, never from plan order. A plan need not be one stack: a
-part can depend on nothing, and two can share a parent, so the last part by `seq` may hold none of the
-others. A branch holds its own part and, one step at a time, the part each was cut from — `stackedOn`
-(`src/plans/parts.ts`), the same answer `partBase` cuts the branch by
-([planning](planning.md#the-arity-rule-where-it-lives)). The walk stops at a settled dependency, because
-`partBase` goes to the integration branch there. A tie goes to the latest `seq`, so the default does not
-move between two reads of one plan.
+What a branch holds is read from what it was cut from, never from plan order. A plan need not be one
+stack: a part can depend on nothing, and two can share a parent, so the last part by `seq` may hold none
+of the others. A branch holds its own part and, one step at a time, the part each was cut from:
+
+- **With an open pull request, the part whose branch is its base.** An amendment may rewrite the
+  `dependsOn` of a part already in flight, and the branch does not move when it does.
+- **Otherwise `dependsOn`**, through `stackedOn` (`src/plans/parts.ts`), the same answer `partBase` cuts the
+  branch by ([planning](planning.md#the-arity-rule-where-it-lives)). The walk stops at a settled
+  dependency, because `partBase` goes to the integration branch there.
+
+A tie goes to the latest `seq`, so the default does not move between two reads of one plan.
 
 **What a branch does not hold is named.** `partsLeftOut` lists the unmerged parts missing from it, and the
 page says so on every row and on the running environment, marking those with no branch yet as not
@@ -713,10 +717,10 @@ pulse at the `buildSystem` seam re-dates a backdated row; the stamp sits above t
 asserted structurally because the two orderings are indistinguishable on any pulse that is not held;
 and nothing live is nothing to do. Then: the default is the branch
 holding the **most unmerged parts** and the options are in plan order; an independent last part is not
-the default; of two parts on one parent one is the default and the other is left out; a merged, retired
-or concluded part is never the default but stays on offer; an override runs another part and one that is
-not the goal's is refused with the goal named; the refusal names the field that fixes
-it; a start prepares the checkout, writes the row and appends the rules; a merged goal runs from the
+the default; of two parts on one parent one is the default and the other is left out; an open pull
+request's base outranks a `dependsOn` amended since; a merged, retired or concluded part is never the
+default but stays on offer; an override runs another part and one that is not the goal's is refused with
+the goal named; the refusal names the field that fixes it; a start prepares the checkout, writes the row and appends the rules; a merged goal runs from the
 integration branch; the turn ending is the environment up and kills nothing; a failure keeps what the
 session last said; a stop reaps before it signals, asserted as an **order** rather than as a pair; a
 second goal supersedes the first; a restart settles what it cannot vouch for; the newest `phase:` line

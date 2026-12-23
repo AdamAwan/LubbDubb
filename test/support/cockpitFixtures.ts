@@ -5029,7 +5029,7 @@ export function buildFixtureState(): AppState {
       state.world.pullRequests.find(
         (r) => r.merged !== true && (r.number === issue.linkedPrNumber || r.branch === `issue/${String(issue.number)}`),
       ) ?? null;
-    const choices = localRunChoices(parts, ownPr?.branch ?? null);
+    const choices = localRunChoices(parts, ownPr?.branch ?? null, state.world.pullRequests);
     const facts = (ref: string): LocalRunRefFacts => {
       const part = parts.find((p) => p.branch === ref) ?? null;
       const pr = allPrs.find((r) => r.branch === ref) ?? null;
@@ -5053,7 +5053,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
-        leftOut: partsLeftOut(parts, ref, 'main'),
+        leftOut: partsLeftOut(parts, ref, 'main', state.world.pullRequests),
         agentOnIt: onBranch.some((t) => t.status === 'queued' || t.status === 'running' || t.status === 'waiting'),
         lastActivityAt: onBranch.reduce<string | null>(
           (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),
@@ -5098,7 +5098,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
-        leftOut: partsLeftOut(parts, run, 'main'),
+        leftOut: partsLeftOut(parts, run, 'main', state.world.pullRequests),
         agentOnIt: false,
         lastActivityAt: null,
       },

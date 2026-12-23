@@ -51,7 +51,12 @@ export function localRunView(
 export function localRunRefFacts(
   ref: string,
   parts: readonly PlanPart[],
-  ctx: { prByBranch: Map<string, PullRequest>; tasksByBranch: TasksByBranch; defaultBranch: string },
+  ctx: {
+    prByBranch: Map<string, PullRequest>;
+    openPrs: PullRequest[];
+    tasksByBranch: TasksByBranch;
+    defaultBranch: string;
+  },
 ): LocalRunRefFacts {
   const part = parts.find((p) => p.branch === ref) ?? null;
   const pr = ctx.prByBranch.get(ref) ?? null;
@@ -75,7 +80,7 @@ export function localRunRefFacts(
             unresolved: pr.unresolvedComments.length,
           },
     mergedParts: parts.filter((p) => p.status === 'merged').length,
-    leftOut: partsLeftOut(parts, ref, ctx.defaultBranch),
+    leftOut: partsLeftOut(parts, ref, ctx.defaultBranch, ctx.openPrs),
     agentOnIt: onBranch.some((t) => isActiveTask(t)),
     lastActivityAt: onBranch.reduce<string | null>(
       (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),
@@ -101,7 +106,7 @@ export function localRunTargetViews(ctx: {
   return ctx.issues.map((issue) => {
     const origin = issueConclusionOrigin(issue.number);
     const parts = ctx.partsOf(origin);
-    const choices = localRunChoices(parts, openPrForIssue(issue, ctx.openPrs)?.branch ?? null);
+    const choices = localRunChoices(parts, openPrForIssue(issue, ctx.openPrs)?.branch ?? null, ctx.openPrs);
     const facts = (ref: string): LocalRunRefFacts => localRunRefFacts(ref, parts, ctx);
     return {
       originRef: origin,

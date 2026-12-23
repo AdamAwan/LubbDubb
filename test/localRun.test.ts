@@ -16,7 +16,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { AgentSession, AgentSessionSpec, AgentSessionStatus } from '../src/agents/session.js';
-import type { PlanPart } from '../src/types.js';
+import type { PlanPart, PullRequest } from '../src/types.js';
 import { repoText } from './support/paths.js';
 
 class FakeSession extends EventEmitter implements AgentSession {
@@ -765,7 +765,26 @@ function part(over: Partial<PlanPart> & { slug: string; seq: number }): PlanPart
   };
 }
 
-const leftOut = (parts: PlanPart[], ref: string): number[] => partsLeftOut(parts, ref, 'main').map((p) => p.seq);
+const leftOut = (parts: PlanPart[], ref: string, prs: PullRequest[] = []): number[] =>
+  partsLeftOut(parts, ref, 'main', prs).map((p) => p.seq);
+
+test('an open pull request says what its branch was cut from, over a plan amended since', () => {
+  const inReview = (slug: string, seq: number, dependsOn: string[]): PlanPart =>
+    part({ slug, seq, dependsOn, branch: `issue/1/${slug}`, status: 'in_review' });
+  const pr = (slug: string, baseBranch: string, state: PullRequest['state'] = 'open'): PullRequest =>
+    ({ branch: `issue/1/${slug}`, baseBranch, state }) as PullRequest;
+  const a = inReview('a', 1, []);
+  const b = inReview('b', 2, ['a']);
+  const prs = [pr('a', 'main'), pr('b', 'issue/1/a'), pr('c', 'issue/1/b')];
+
+  const dropped = [a, b, inReview('c', 3, [])];
+  assert.equal(localRunChoices(dropped, null, prs).target, 'issue/1/c');
+  assert.deepEqual(leftOut(dropped, 'issue/1/c', prs), []);
+
+  const added = [a, b, inReview('c', 3, ['b'])];
+  assert.deepEqual(leftOut(added, 'issue/1/c', [pr('c', 'main')]), [1, 2], 'a dependency added since is not on it');
+  assert.deepEqual(leftOut(added, 'issue/1/c', [pr('c', 'main', 'closed')]), [], 'a closed one says nothing');
+});
 
 test('on a straight stack the default ref is the last unmerged part', () => {
   const parts = [
@@ -817,7 +836,7 @@ test('what a branch leaves out is only unmerged code, and the walk stops where t
   assert.deepEqual(leftOut(parts, 'main'), [1, 3, 5], 'the integration branch holds none of them');
   assert.deepEqual(leftOut(parts, 'issue/1'), [], 'nothing records what the goal’s own branch holds');
   assert.deepEqual(
-    partsLeftOut(parts, 'issue/1/c', 'main').map((p) => p.started),
+    partsLeftOut(parts, 'issue/1/c', 'main', []).map((p) => p.started),
     [true, false],
   );
 });

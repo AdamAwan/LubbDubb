@@ -225,6 +225,7 @@ function harnessSection(
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {
         prByBranch: prByBranch(),
+        openPrs: r.openPullRequests(),
         tasksByBranch: r.tasksOnBranch(),
         defaultBranch: config.defaultBranch,
       }),
