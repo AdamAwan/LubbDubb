@@ -526,6 +526,10 @@ Failure modes that are not obvious:
   `.prettierignore` because ESLint rewrites it in its own format.
 
 CI additionally runs `npm run smoke` and coverage, and there are CodeQL and security workflows.
+
+The coverage report is uploaded for pull requests only and kept for three days, because nothing reads
+it after the merge. The upload leaves out `coverage/tmp`, c8's raw V8 output: it is most of the
+folder, and the report is already made from it.
 CodeQL is a hard gate: code scanning is enabled on the repository, the analysis uploads its
 results, and a failure fails the check. The security workflow is split — the runtime-dependency
 advisory gate blocks, while the full-tree scan and dependency review stay advisory.
