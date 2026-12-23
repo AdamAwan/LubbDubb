@@ -5820,7 +5820,7 @@ select:disabled {
   justify-content: space-between;
   gap: 10px;
 }
-/* An earlier part of the same goal, indented under its tip. */
+/* Another part of the same goal, indented under its default. */
 .lrun-sub {
   padding-left: 18px;
 }

@@ -2355,7 +2355,7 @@ running. **Start is also swap**: one environment, so there is no separate route 
 one transition. Refuses with a 400 and the reason when nothing is configured to start or the checkout
 will not prepare.
 
-`ref` runs an earlier part of the goal rather than the tip of its stack. The schema checks its shape
+`ref` runs another part of the goal rather than its default branch. The schema checks its shape
 only; that it is one of **that goal's own** part branches is a question about the plan, so the runner
 asks it and refuses with the goal named. Both halves are load-bearing — a schema that accepted any
 string and a runner that trusted it would make this route a way to check out anything in the

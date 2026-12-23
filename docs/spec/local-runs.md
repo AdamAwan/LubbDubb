@@ -121,10 +121,29 @@ checkout exists breaks where a short-name TEMP resolves to a different string fo
 `localRunChoices` (`src/localRun/ref.ts`, pure) answers it: the **default**, everything else the goal
 could be run at, and how much of the plan has landed.
 
-The default is the **tip of the stack** — the furthest-along part with a branch, `merged`, `retired`
-and `concluded` skipped. Plan order _is_ stacking order, since a part is cut from its predecessor's
-branch, so the last unmerged one contains everything behind it. What somebody asking to see a goal
-means is the goal, and the first unmerged part of a three-part stack is a third of it.
+The default is the part branch that **holds the most of the goal's unmerged parts**, `merged`, `retired`
+and `concluded` skipped. What somebody asking to see a goal means is the goal, so on a straight stack
+that is the last unmerged part: it contains everything behind it.
+
+What a branch holds is read from what it was cut from, never from plan order. A plan need not be one
+stack: a part can depend on nothing, and two can share a parent, so the last part by `seq` may hold none
+of the others. A branch holds its own part and, one step at a time, the part each was cut from:
+
+- **With an open pull request, the part whose branch is its base.** An amendment may rewrite the
+  `dependsOn` of a part already in flight, and the branch does not move when it does.
+- **Otherwise `dependsOn`**, through `stackedOn` (`src/plans/parts.ts`), the same answer `partBase` cuts the
+  branch by ([planning](planning.md#the-arity-rule-where-it-lives)). The walk stops at a settled
+  dependency, because `partBase` goes to the integration branch there.
+
+A tie goes to the latest `seq`, so the default does not move between two reads of one plan.
+
+**What a branch does not hold is named.** `partsLeftOut` lists the unmerged parts missing from it, and the
+page says so on every row and on the running environment, marking those with no branch yet as not
+started. Without it, code that is not in the checkout reads as a feature that is broken. Only parts that
+carry code count, here and in the choice of default: one that opens a pull request (`partOpensPr`) or
+has one. A step for a person is missing from every branch and says nothing about any of them. On the
+integration branch every unmerged part is left out. On the goal's own branch none is named, because
+nothing records which parts it holds.
 
 Failing that, the goal's **own** branch, resolved by the same `openPrForIssue` the pickup verdict uses
 — its conventional `issue/<n>` or whatever its linked pull request is on. A goal nobody decomposed has
@@ -139,7 +158,7 @@ there, so none of them is a sane _default_, and looking at what a merged part de
 perfectly sane thing to ask for. Which makes the list the **allow-list** as well as the thing the
 panel draws — `start(originRef, at)` checks an override against it, so the route is a way to run this
 goal's own work and not a way to check out an arbitrary ref. One function for all three questions
-(what runs, what may run, what to draw), because two implementations of "which one is the tip" would
+(what runs, what may run, what to draw), because two implementations of "which one is the default" would
 be free to disagree about the branch an operator is looking at — and because the panel offering a
 branch the runner would refuse is a dead control with nothing red about it.
 
@@ -525,7 +544,7 @@ Stopping **answers before it has finished**, because it is a session's turn: the
 `stopping` and the runner's own `changed` events carry the rest. Awaiting the turn in the handler would
 hold a request open for up to two minutes.
 
-`ref` runs an earlier part of the goal instead of the tip of its stack. The schema checks its
+`ref` runs another part of the goal instead of its default branch. The schema checks its
 _shape_, and the runner checks that it is one of **that goal's** part branches — a question about the
 plan, so it is asked where the plan is. A schema that took any string and a runner that trusted it
 would make this route a way to check out anything in the repository.
@@ -603,9 +622,10 @@ one thing allowed to draw `ciVerdict`, and a second classification written for t
 second chance to disagree with the policy. So the server ships the classification it has already made
 and the row draws it in words.
 
-Rows with more than one option get an expander for the parts behind the tip. **Freshness is agent
-activity, never a commit date**: the snapshot is synchronous and git is not on that path, so the row
-says "last agent activity" and means it.
+Rows with more than one option get an expander, "run another part", and each row names the parts
+[its branch leaves out](#which-ref-and-what-else-is-on-offer). **Freshness is agent activity, never a
+commit date**: the snapshot is synchronous and git is not on that path, so the row says "last agent
+activity" and means it.
 
 Two more rules the layout obeys:
 
@@ -695,10 +715,12 @@ bring back; a row with **neither** stamp is unknown rather than recent and is no
 zero window is no bound at all; the boot that adds the stamp dates the row it is upgrading over; a
 pulse at the `buildSystem` seam re-dates a backdated row; the stamp sits above the recovery hold,
 asserted structurally because the two orderings are indistinguishable on any pulse that is not held;
-and nothing live is nothing to do. Then: the default is the **tip** and the options are in plan order; a
-merged, retired or concluded part is never the tip but stays on offer; an override runs an earlier part
-and one that is not the goal's is refused with the goal named; the refusal names the field that fixes
-it; a start prepares the checkout, writes the row and appends the rules; a merged goal runs from the
+and nothing live is nothing to do. Then: the default is the branch
+holding the **most unmerged parts** and the options are in plan order; an independent last part is not
+the default; of two parts on one parent one is the default and the other is left out; an open pull
+request's base outranks a `dependsOn` amended since; a merged, retired or concluded part is never the
+default but stays on offer; an override runs another part and one that is not the goal's is refused with
+the goal named; the refusal names the field that fixes it; a start prepares the checkout, writes the row and appends the rules; a merged goal runs from the
 integration branch; the turn ending is the environment up and kills nothing; a failure keeps what the
 session last said; a stop reaps before it signals, asserted as an **order** rather than as a pair; a
 second goal supersedes the first; a restart settles what it cannot vouch for; the newest `phase:` line

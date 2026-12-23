@@ -1,9 +1,9 @@
+import { localRunChoices, partsLeftOut } from '../../src/localRun/ref.js';
 import { buildAskQueue } from '../../src/wire.js';
 import type {
   AppState,
   Issue,
   LocalRunRefFacts,
-  LocalRunTargetView,
   OpenPullRequest,
   PullRequest,
   PlanPart,
@@ -5018,8 +5018,6 @@ export function buildFixtureState(): AppState {
     runOutcomes: { settled: 24, live: 4, completed: 20, lost: 3, stopped: 1, completionRate: 20 / 24 },
   };
 
-  const stale = (status: PlanPart['status']): boolean =>
-    status === 'merged' || status === 'retired' || status === 'concluded';
   const allPrs: PullRequest[] = [...state.world.pullRequests, ...(state.world.closedPullRequests ?? [])];
   state.localRunTargets = state.world.issues.map((issue) => {
     const origin = `issue:${String(issue.number)}`;
@@ -5027,12 +5025,11 @@ export function buildFixtureState(): AppState {
     const parts = plan
       ? state.planParts.filter((p) => p.planId === plan.id).sort((a, b) => a.seq - b.seq)
       : ([] as PlanPartView[]);
-    const branched = parts.filter((p) => p.branch !== null && p.branch !== '');
-    const tip = [...branched].reverse().find((p) => !stale(p.status)) ?? null;
     const ownPr =
       state.world.pullRequests.find(
         (r) => r.merged !== true && (r.number === issue.linkedPrNumber || r.branch === `issue/${String(issue.number)}`),
       ) ?? null;
+    const choices = localRunChoices(parts, ownPr?.branch ?? null, state.world.pullRequests);
     const facts = (ref: string): LocalRunRefFacts => {
       const part = parts.find((p) => p.branch === ref) ?? null;
       const pr = allPrs.find((r) => r.branch === ref) ?? null;
@@ -5056,6 +5053,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
+        leftOut: partsLeftOut(parts, ref, 'main', state.world.pullRequests),
         agentOnIt: onBranch.some((t) => t.status === 'queued' || t.status === 'running' || t.status === 'waiting'),
         lastActivityAt: onBranch.reduce<string | null>(
           (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),
@@ -5063,21 +5061,12 @@ export function buildFixtureState(): AppState {
         ),
       };
     };
-    const options: LocalRunTargetView['options'] = [];
-    if (ownPr !== null) options.push({ option: { ref: ownPr.branch, part: null }, facts: facts(ownPr.branch) });
-    for (const part of branched) {
-      if (part.branch === null) continue;
-      options.push({
-        option: { ref: part.branch, part: { slug: part.slug, title: part.title, seq: part.seq, status: part.status } },
-        facts: facts(part.branch),
-      });
-    }
     return {
       originRef: origin,
       issueNumber: issue.number,
-      target: facts(tip?.branch ?? ownPr?.branch ?? 'main'),
-      options,
-      runnable: tip !== null || ownPr !== null,
+      target: facts(choices.target ?? 'main'),
+      options: choices.options.map((option) => ({ option, facts: facts(option.ref) })),
+      runnable: choices.target !== null,
     };
   });
   if (state.localRun !== null) {
@@ -5109,6 +5098,7 @@ export function buildFixtureState(): AppState {
                 unresolved: pr.unresolvedComments.length,
               },
         mergedParts: parts.filter((p) => p.status === 'merged').length,
+        leftOut: partsLeftOut(parts, run, 'main', state.world.pullRequests),
         agentOnIt: false,
         lastActivityAt: null,
       },
