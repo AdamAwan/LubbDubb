@@ -723,6 +723,7 @@ either side.
 | `partSettled(part)`                               | `merged` \| `concluded` — has this part reached a terminal. The one place that says so.                     |
 | `partOutcomeKind(part)`                           | `code` (derived from `merged`), the stored kind for `concluded`, else null.                                 |
 | `dependencySatisfied(dep, pushed)`                | `partSettled` unconditionally; `dispatched`/`in_review` only when the branch carries commits beyond base.   |
+| `stackedOn(part, index)`                          | The one unsettled dependency, or null. What `partBase` cuts from, and what a local run walks.               |
 | `partBase(part, index, n, defaultBranch)`         | The one unsettled dependency's branch; the integration branch once all have settled or when there are none. |
 | `liveParts(parts)`                                | Everything not `retired`. **Every** count, roll-up, prompt and rule reads this.                             |
 | `planProgress(parts)`                             | `{settled, total}` over live parts.                                                                         |

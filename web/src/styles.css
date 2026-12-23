@@ -5820,7 +5820,7 @@ select:disabled {
   justify-content: space-between;
   gap: 10px;
 }
-/* An earlier part of the same goal, indented under its tip. */
+/* Another part of the same goal, indented under its default. */
 .lrun-sub {
   padding-left: 18px;
 }
@@ -5856,6 +5856,9 @@ select:disabled {
    writing to it while you look. Not an error — a caveat on a choice. */
 .lrun-warn {
   color: var(--amber);
+}
+.lrun-left-out {
+  display: block;
 }
 .lrun-refs {
   display: flex;

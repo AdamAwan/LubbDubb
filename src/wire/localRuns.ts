@@ -25,6 +25,7 @@ export interface LocalRunRefFacts {
     unresolved: number;
   } | null;
   mergedParts: number;
+  leftOut: { slug: string; title: string; seq: number; started: boolean }[];
   agentOnIt: boolean;
   lastActivityAt: string | null;
 }

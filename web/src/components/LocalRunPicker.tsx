@@ -163,7 +163,7 @@ function GoalRow({
 
       {others.length > 0 && (
         <BareButton usage={expanded ? 'local-run.close' : 'local-run.expand'} className="lrun-more" onClick={onExpand}>
-          {expanded ? '▾' : '▸'} run an earlier part ({others.length})
+          {expanded ? '▾' : '▸'} run another part ({others.length})
         </BareButton>
       )}
       {expanded &&

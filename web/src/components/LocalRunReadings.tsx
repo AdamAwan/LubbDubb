@@ -162,8 +162,15 @@ export function RefSummary({ facts, now }: { facts: LocalRunRefFacts; now: numbe
       ) : (
         facts.lastActivityAt !== null && ` · last agent activity ${relTime(facts.lastActivityAt, now)}`
       )}
+      {facts.leftOut.length > 0 && (
+        <span className="lrun-left-out lrun-warn">Not on this branch: {facts.leftOut.map(leftOutName).join(', ')}</span>
+      )}
     </span>
   );
+}
+
+function leftOutName(part: LocalRunRefFacts['leftOut'][number]): string {
+  return `part ${String(part.seq)} · ${part.title}${part.started ? '' : ' (not started)'}`;
 }
 
 function PrBit({ facts }: { facts: LocalRunRefFacts }): JSX.Element {

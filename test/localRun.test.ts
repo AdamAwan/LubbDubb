@@ -10,7 +10,7 @@ import { WorktreeManager } from '../src/worktree/worktreeManager.js';
 import { gitRepo } from './support/gitRepo.js';
 import { Store } from '../src/store/store.js';
 import { LocalRunner } from '../src/localRun/runner.js';
-import { localRunChoices } from '../src/localRun/ref.js';
+import { localRunChoices, partsLeftOut } from '../src/localRun/ref.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildSystem } from './support/system.js';
@@ -765,19 +765,57 @@ function part(over: Partial<PlanPart> & { slug: string; seq: number }): PlanPart
   };
 }
 
-test('the default ref is the tip of the stack, not the first unmerged part', () => {
-  const choices = localRunChoices([
-    part({ slug: 'b', seq: 2, branch: 'issue/1/b' }),
-    part({ slug: 'a', seq: 1, branch: 'issue/1/a' }),
-  ]);
+const slugs = (parts: PlanPart[]): string[] => parts.map((p) => p.slug);
+
+test('on a straight stack the default ref is the last unmerged part', () => {
+  const b = part({ slug: 'b', seq: 2, branch: 'issue/1/b', dependsOn: ['a'] });
+  const parts = [b, part({ slug: 'a', seq: 1, branch: 'issue/1/a' })];
+  const choices = localRunChoices(parts);
   assert.equal(choices.target, 'issue/1/b');
   assert.deepEqual(
     choices.options.map((o) => o.ref),
     ['issue/1/a', 'issue/1/b'],
   );
+  assert.deepEqual(partsLeftOut(parts, b), []);
 });
 
-test('merged, retired and concluded parts are never the tip, but stay on offer', () => {
+test('an independent last part is not the default, and siblings on one parent leave each other out', () => {
+  const inReview = (slug: string, seq: number, dependsOn: string[]): PlanPart =>
+    part({ slug, seq, dependsOn, branch: `issue/1/${slug}`, status: 'in_review' });
+  const a = inReview('a', 1, []);
+  const b = inReview('b', 2, ['a']);
+  const c = inReview('c', 3, ['a']);
+  const d = inReview('d', 4, []);
+
+  assert.equal(localRunChoices([a, b, d]).target, 'issue/1/b');
+
+  assert.equal(localRunChoices([a, b, c]).target, 'issue/1/c', 'a tie goes to the latest seq');
+  assert.equal(localRunChoices([c, b, a]).target, 'issue/1/c', 'whatever order the parts arrive in');
+  assert.deepEqual(slugs(partsLeftOut([a, b, c], c)), ['b']);
+
+  assert.equal(localRunChoices([a, b, c, d]).target, 'issue/1/c');
+  assert.deepEqual(slugs(partsLeftOut([d, c, b, a], c)), ['b', 'd']);
+});
+
+test('what a branch leaves out is only unmerged code, and the walk stops where the stacking does', () => {
+  const a = part({ slug: 'a', seq: 1, branch: 'issue/1/a', status: 'in_review' });
+  const report = part({
+    slug: 'report',
+    seq: 2,
+    dependsOn: ['a'],
+    status: 'concluded',
+    expectedKind: 'report',
+  });
+  const c = part({ slug: 'c', seq: 3, dependsOn: ['report'], branch: 'issue/1/c', status: 'in_review' });
+  const person = part({ slug: 'person', seq: 4, expectedKind: 'human' });
+  const later = part({ slug: 'later', seq: 5, dependsOn: ['c'] });
+  const parts = [a, report, c, person, later];
+
+  assert.deepEqual(slugs(partsLeftOut(parts, c)), ['a', 'later'], 'c was cut from the integration branch, not from a');
+  assert.deepEqual(slugs(partsLeftOut(parts, null)), ['a', 'c', 'later'], 'the integration branch holds none of them');
+});
+
+test('merged, retired and concluded parts are never the default, but stay on offer', () => {
   const choices = localRunChoices([
     part({ slug: 'a', seq: 1, branch: 'issue/1/a', status: 'merged' }),
     part({ slug: 'b', seq: 2, branch: 'issue/1/b', status: 'retired' }),
@@ -808,7 +846,7 @@ test('a goal nobody decomposed runs on its own branch, not the integration branc
   );
 });
 
-test('an override runs an earlier part, and only a branch of that goal', async () => {
+test('an override runs another part, and only a branch of that goal', async () => {
   const parts = [part({ slug: 'a', seq: 1, branch: 'issue/1/a' }), part({ slug: 'b', seq: 2, branch: 'issue/1/b' })];
   const { runner, store, worktrees } = build({ parts });
 

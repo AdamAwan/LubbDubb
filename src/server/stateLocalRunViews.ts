@@ -21,7 +21,7 @@ import { prState } from '../pr/prHealth.js';
 import { openPrForIssue } from '../dispatcher/issuePickup.js';
 import { issueConclusionOrigin } from '../issueConclusion.js';
 import { localRunIsLive } from '../store/localRuns.js';
-import { localRunChoices } from '../localRun/ref.js';
+import { localRunChoices, partsLeftOut } from '../localRun/ref.js';
 import { isActiveTask } from '../tasks.js';
 import { mediaKind } from '../validation/media.js';
 import { groupBy } from '../primitives.js';
@@ -56,9 +56,11 @@ export function localRunRefFacts(
   const part = parts.find((p) => p.branch === ref) ?? null;
   const pr = ctx.prByBranch.get(ref) ?? null;
   const onBranch = ctx.tasksByBranch.get(ref) ?? [];
+  const isDefaultBranch = ref === ctx.defaultBranch;
+  const leftOut = part === null && !isDefaultBranch ? [] : partsLeftOut(parts, part);
   return {
     ref,
-    isDefaultBranch: ref === ctx.defaultBranch,
+    isDefaultBranch,
     part:
       part === null
         ? null
@@ -75,6 +77,7 @@ export function localRunRefFacts(
             unresolved: pr.unresolvedComments.length,
           },
     mergedParts: parts.filter((p) => p.status === 'merged').length,
+    leftOut: leftOut.map((p) => ({ slug: p.slug, title: p.title, seq: p.seq, started: Boolean(p.branch) })),
     agentOnIt: onBranch.some((t) => isActiveTask(t)),
     lastActivityAt: onBranch.reduce<string | null>(
       (newest, t) => (newest === null || t.updatedAt > newest ? t.updatedAt : newest),
