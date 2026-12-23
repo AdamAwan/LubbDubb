@@ -1,4 +1,5 @@
 import type { Decision } from '../../../types.js';
+import { sinceSettled } from '../../dispatchCooldown.js';
 import type { DispatchRuleId } from '../../rules.js';
 import type { RawAction } from '../context.js';
 
@@ -35,7 +36,7 @@ export function directActUnperformed(
   origin: string,
   decisions: Decision[],
 ): boolean {
-  return decisions.some(
+  return sinceSettled(origin, decisions).some(
     (d) =>
       d.action.type === type && d.action.originRef === origin && (d.outcome === 'skipped' || d.outcome === 'rejected'),
   );

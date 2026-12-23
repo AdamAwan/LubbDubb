@@ -1,3 +1,4 @@
+import { openCardLines, type OpenCard } from '../cardNews.js';
 import type { FeatureQuestion, Issue, SupervisorEvent, SupervisorTimer } from '../../types.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
 import { keepToldLines } from '../keepTold.js';
@@ -17,7 +18,7 @@ interface FeatureWakeInput {
   }[];
   questions: readonly FeatureQuestion[];
   events: readonly SupervisorEvent[];
-  cards: readonly { id: string; prompt: string }[];
+  cards: readonly OpenCard[];
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
@@ -155,9 +156,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     (g) =>
       `- #${g.goal} ${g.title ?? '(title unknown)'}${g.state ? ` (${g.state})` : ''}${g.plan ? ` — ${g.plan.text}` : ''}`,
   );
-  const cards = input.cards.map(
-    (c) => `- Card ${c.id} to the operator, unanswered: ${line(c.prompt.split('\n')[0] ?? '')}`,
-  );
+  const cards = openCardLines(input.cards);
   return [
     `# Wake: feature #${input.feature}`,
     '',

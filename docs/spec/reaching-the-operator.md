@@ -2,8 +2,8 @@
 summary: 'A card or a conversation, chosen by the supervisor'
 area: core
 owns:
-  - src/supervisor/{cards,conversation,answers}.ts
-  - src/supervisor/tools/{askOperator,openConversation}.ts
+  - src/supervisor/{cards,cardNews,conversation,answers}.ts
+  - src/supervisor/tools/{askOperator,openConversation,cardWithdraw}.ts
 ---
 
 # Reaching the operator
@@ -18,6 +18,7 @@ it says nothing.
 - **The operator's answer reaches the supervisor as an event**, never typed into a worker or left for a later dispatch to find. → [§](#the-answer) · `test/supervisorReach.test.ts`
 - **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
 - **No ask chases another**: an `ask_operator` or `open_conversation` whose question names an ask already open on its goal, by id or by quoting it, is refused, at every level a question can start from but the fleet's. → [§](#no-chasing) · `test/supervisorReach.test.ts`
+- **A supervisor takes down only its own card, and is told when a pull request the card names has moved.** Otherwise a card for a merged pull request stands until a person reads it. → [§](#taking-a-card-down) · `test/staleAsks.test.ts`
 - **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
@@ -99,7 +100,7 @@ before the card limit or the listening chat is consulted (`chaseRefusal`, `src/s
 - **Names** means holding an open escalation's id, or the first line of its question where that line
   is at least 24 characters, case and runs of whitespace ignored.
 - **On its goal** means the escalation carries the caller's supervisor mark, or its `originRef`, or
-  its task's origin, is in the caller's issue subtree. An ask that points at another goal's is not
+  its task's origin, is in the caller's issue subtree or on a pull request it delivers. An ask that points at another goal's is not
   refused. The fleet and environment supervisors are not checked at all: pointing at a stuck ask
   across goals is their job ([fleet-supervisor](fleet-supervisor.md)).
 
@@ -111,6 +112,25 @@ neither is handed a chase (`askChaseRefusal`, `src/supervisor/tools/askOperator.
 that raise a card (`judge_goal`, `suggest_change`, `suggest_doc_change`, and a note a feature or
 module adds when it passes a question on) are not checked: none of them is a question of the
 supervisor's own.
+
+## Taking a card down
+
+`card_withdraw { card, reason }` (`src/supervisor/tools/cardWithdraw.ts`) takes down a card the caller
+raised that no longer needs an answer. Every kind of supervisor has it. The harness cannot do this
+itself: what a card asks is prose, and only its author knows whether an event answered it.
+
+- It is refused for a card that is not the caller's, one already settled, and any kind but `card` and
+  `conversation_fallback`: a proof plan, a story change and the harness's own cards are each settled by
+  something else.
+- The escalation is dismissed with `dismissal.by: 'supervisor'` and the reason, with a decision row and
+  a `decided` feed row. Its author gets no event for its own act; a feature or module that passed the
+  question on is told it was dismissed.
+
+**The wake says when to look.** Where a card's text names a pull request (`PR #12`, `#12`) that has
+merged or closed since the card was raised, or whose CI has moved since and now passes, its line in the
+wake message says so and names `card_withdraw` (`cardNews`, `src/supervisor/cardNews.ts`). A bare `#12`
+counts only for a pull request the goal delivers, since on some trackers an issue has the same number. A card left standing in that wake is looked at
+[once more](supervisor.md#stranded).
 
 ## A replan can strand a review-state item too
 
@@ -237,7 +257,9 @@ of these into an `operator_answered` event for the goal. Like every source it on
 
 - **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
   answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
-  subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed: "<prompt, shortened>"`; the
+  subtree, or is a pull request the goal delivers (`goalOfOrigin`) and the goal has a supervisor. One
+  taken down by anything but the operator (the harness's sweeps, or its worker ending) is a `world` event instead, saying why: nobody
+  answered it, so it is not the operator's word and does not travel up to the feature. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed: "<prompt, shortened>"`; the
   payload carries the escalation's type, the response and, where that origin is one of the goal's
   parts, its slug as `part`. Without it a supervisor that picked a
   plan's approval would not hear that the plan was approved until the menu changed.

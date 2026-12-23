@@ -1,10 +1,11 @@
 import { isLoginCard } from './loginGate.js';
 import { oneLine } from '../asks/lines.js';
-import { supervisorMark } from '../escalation/context.js';
+import { dismissalOf, supervisorMark } from '../escalation/context.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import { onGoalInstruction } from '../goalInstructions.js';
 import { onHumanTaskSettled } from '../humanTaskSettle.js';
 import { issueOriginId, issueSubtreeNumber } from '../issueOrigins.js';
+import { storedGoalOfOrigin } from './sources.js';
 import { onPlanReleased, type PlanRelease } from '../plans/planApproval.js';
 import { deciderLabel } from '../proposals/proposals.js';
 import type { Config } from '../config/config.js';
@@ -71,8 +72,20 @@ function answered(deps: AnswerDeps, input: Answered): void {
 function goalAskSettled(deps: AnswerDeps, escalation: Escalation, how: 'answered' | 'dismissed'): void {
   const task = escalation.taskId === null ? null : deps.store.tasks.getTask(escalation.taskId);
   const origin = escalation.context.originRef ?? task?.originRef ?? null;
-  const goal = issueSubtreeNumber(origin);
+  const goal = storedGoalOfOrigin(deps.store, origin);
   if (goal === null) return;
+  if (issueSubtreeNumber(origin) === null && deps.store.supervisor.get(goal) === null) return;
+  const settled = dismissalOf(escalation.context);
+  if (settled !== null && settled.by !== 'operator') {
+    deps.events.enqueue({
+      goal,
+      kind: 'world',
+      summary: `the harness took down an ask nobody has to answer now: "${oneLine(escalation.prompt).slice(0, PROMPT_MAX)}" — ${settled.reason}`,
+      payload: { kind: 'ask_settled', escalation: escalation.id, ref: origin },
+      dedupeKey: `escalation:${escalation.id}:${how}`,
+    });
+    return;
+  }
   const part = issueOriginId('part', origin)?.id ?? null;
   const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
   answered(deps, {
@@ -96,12 +109,18 @@ function escalationSettled(deps: AnswerDeps, escalation: Escalation, how: 'answe
     goalAskSettled(deps, escalation, how);
     return;
   }
-  answered(deps, {
-    goal: mark.goal,
-    summary: markSummary(mark.kind, escalation, how),
-    payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
-    dedupeKey: `escalation:${escalation.id}:${how}`,
-  });
+  if (dismissalOf(escalation.context)?.by !== 'supervisor')
+    answered(deps, {
+      goal: mark.goal,
+      summary: markSummary(mark.kind, escalation, how),
+      payload: {
+        kind: mark.kind,
+        escalation: escalation.id,
+        response: escalation.response,
+        context: escalation.context,
+      },
+      dedupeKey: `escalation:${escalation.id}:${how}`,
+    });
   featureHears(deps.events, escalation, mark.goal, how);
   moduleHears(deps.events, escalation, mark.goal, how);
 }

@@ -209,7 +209,8 @@ and skips **every pass whose subject is the world snapshot**:
 [pulse registry](#the-pulse-registry) declares `readWorld: true`, which today is `plans`, `prWatch`,
 `prWorkItems`, `naming`, `branchReaps`, `updates`, `environments`, `appErrors`, `appErrorTracker`, `remoteValidation`,
 `pool` and `discussionPulls` ([discussions](discussions.md#pulling-tracker-comments-in)) at the `reconcile` phase, and `appraisals`, `areaPaths`,
-`closedBlocks` ([issue-pickup](issue-pickup.md#blocked-parks-the-goal-for-you)), `reviewedElsewhere` and `tickets` at the phases below it.
+`closedBlocks` ([issue-pickup](issue-pickup.md#blocked-parks-the-goal-for-you)),
+`settledPrAsks` ([pull-requests](pull-requests.md#an-ask-about-a-problem-that-has-gone)), `reviewedElsewhere` and `tickets` at the phases below it.
 
 Each of those already ran against this exact world, on the cycle that read it, and each is idempotent —
 so re-running them can produce provider traffic and never a new verdict. `recordWorldChanges` is skipped for the other half of its job: re-stamping the baseline onto itself

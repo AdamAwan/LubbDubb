@@ -40,6 +40,14 @@ export function supervisorMark(context: EscalationContext): { goal: number; kind
   return { goal, kind };
 }
 
+/** Who took an escalation down without an answer, and why; `by` is absent where its agent simply died. */
+export function dismissalOf(context: EscalationContext): { by: string | null; reason: string } | null {
+  const said = context.dismissal;
+  if (typeof said !== 'object' || said === null) return null;
+  const { by, reason } = said as Record<string, unknown>;
+  return { by: typeof by === 'string' ? by : null, reason: typeof reason === 'string' ? reason : '' };
+}
+
 /** What an agent's ask adds to its escalation's context. */
 export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext> {
   if (ask === undefined) return {};

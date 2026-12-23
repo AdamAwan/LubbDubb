@@ -1,4 +1,5 @@
 import type { Decision, Escalation } from '../types.js';
+import { sinceSettled } from './dispatchCooldown.js';
 import { DISPATCH_RULES, type DispatchRuleId } from './rules.js';
 
 // → docs/spec/dispatch.md
@@ -22,7 +23,7 @@ export function askedAlready(
   recentDecisions: readonly Decision[],
 ): boolean {
   if (openEscalations.some((e) => e.context.originRef === originRef)) return true;
-  return recentDecisions.some(
+  return sinceSettled(originRef, recentDecisions).some(
     (d) =>
       d.outcome === 'executed' &&
       d.action.type === 'escalate_to_human' &&

@@ -72,6 +72,8 @@ export interface EscalationContext {
   recentOutput?: string;
   questions?: AgentAskQuestion[];
   prNumber?: number;
+  /** The checks a pull request ask is about. → docs/spec/pull-requests.md#an-ask-about-a-problem-that-has-gone */
+  ciChecks?: string[];
   commentId?: string | null;
   draft?: string;
   method?: string;

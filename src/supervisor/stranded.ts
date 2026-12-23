@@ -1,8 +1,12 @@
 import { issueOriginRef } from '../issueOrigins.js';
 import { isActiveTask } from '../tasks.js';
-import type { SupervisorEvent } from '../types.js';
+import type { Escalation, SupervisorEvent } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
-import { escalationOnGoal } from './goalBrief.js';
+import { mayOutliveProblem } from '../escalation/settledPrAsks.js';
+import { supervisorMark } from '../escalation/context.js';
+import { cardNews, toldOf } from './cardNews.js';
+import { WITHDRAWABLE_CARDS } from './cards.js';
+import { openAsksOnGoal } from './goalBrief.js';
 import { planProposalRef } from '../proposals/proposals.js';
 import { awaitsSignoff } from '../plans/supervisorSignoff.js';
 
@@ -14,17 +18,33 @@ export const STRANDED_NOTE =
   'question for the operator, no question to your feature or module, no pending pick, no active worker ' +
   'and no standing read. Nobody is waiting on you. Act, ask the operator, or set a timer.';
 
+export const RECHECK_NOTE =
+  'Look again at your open cards: your last wake left one standing that names a pull request which has moved ' +
+  'since you raised it, and nothing else will wake you. Take it down with card_withdraw if it no longer needs an ' +
+  'answer, then move the goal on; leave it if it does.';
+
+const NET_NOTES: ReadonlySet<string> = new Set([STRANDED_NOTE, RECHECK_NOTE]);
+
+/** An own card left standing in the wake that was told news which may have answered it. */
+function doubted(deps: SupervisorDeps, goal: number, events: readonly SupervisorEvent[], e: Escalation): boolean {
+  const mark = supervisorMark(e.context);
+  if (!events.some((n) => n.kind === 'world')) return false;
+  if (mark === null || mark.goal !== goal || !WITHDRAWABLE_CARDS.has(mark.kind)) return false;
+  const news = cardNews(deps.store, e);
+  return news !== null && toldOf(events, news);
+}
+
 /** The id of the goal's plan proposal on the operator's card that its supervisor has not signed off. */
 export function unsignedPlanId(deps: Pick<SupervisorDeps, 'store'>, goal: number): string | null {
   const proposal = deps.store.escalations.pendingProposalFor('plan', planProposalRef(issueOriginRef('root', goal)));
   return proposal !== null && awaitsSignoff(proposal) ? proposal.id : null;
 }
 
-function wakesIt(deps: SupervisorDeps, goal: number): string | null {
+function wakesIt(deps: SupervisorDeps, goal: number, asks: readonly Escalation[]): string | null {
   const { store } = deps;
-  if (store.supervisor.pendingTimers(goal).some((t) => t.note !== STRANDED_NOTE)) return 'a timer';
+  if (store.supervisor.pendingTimers(goal).some((t) => !NET_NOTES.has(t.note))) return 'a timer';
   if (store.supervisor.countPendingPicks(goal) > 0) return 'a pending pick';
-  if (store.escalations.listOpenEscalations().some((e) => escalationOnGoal(store, goal, e))) return 'an open ask';
+  if (asks.length > 0) return 'an open ask';
   if (store.features.openQuestionsOfGoal(goal).length > 0) return 'a question to its feature';
   if (store.modules.openQuestionsAsking(goal).length > 0) return 'a question to its module';
   if (store.reads.activeStanding(goal).length > 0) return 'a standing read';
@@ -42,21 +62,27 @@ export function catchStranded(
   const { store, feed } = deps;
   const issue = store.world.getWorldBaseline()?.issues.find((i) => i.number === goal);
   if (issue?.state !== 'open') return;
-  const nets = store.supervisor.pendingTimers(goal).filter((t) => t.note === STRANDED_NOTE);
-  if (wakesIt(deps, goal) !== null) {
+  const nets = store.supervisor.pendingTimers(goal).filter((t) => NET_NOTES.has(t.note));
+  const asks = openAsksOnGoal(store, goal).filter((e) => !mayOutliveProblem(e));
+  const standing = asks.filter((e) => !doubted(deps, goal, events, e));
+  if (wakesIt(deps, goal, standing) !== null) {
     for (const t of nets) store.supervisor.markTimerFired(t.id);
     return;
   }
   if (nets.length > 0) return;
-  const again = events.some((e) => e.kind === 'timer' && e.summary === STRANDED_NOTE);
-  if (!again) {
+  const recheck = asks.length > standing.length;
+  const strandedBefore = events.some((e) => e.kind === 'timer' && e.summary === STRANDED_NOTE);
+  if (recheck || !strandedBefore) {
+    const net = recheck
+      ? { note: RECHECK_NOTE, why: 'a card it left open may already be settled' }
+      : { note: STRANDED_NOTE, why: 'nothing would wake it again' };
     const dueAt = new Date(deps.now().getTime() + STRANDED_WAKE_MINUTES * 60_000).toISOString();
-    store.supervisor.addTimer({ goal, dueAt, note: STRANDED_NOTE });
+    store.supervisor.addTimer({ goal, dueAt, note: net.note });
     feed.append({
       goal,
       wakeId,
       kind: 'decided',
-      text: `nothing would wake it again: safety-net timer set for ${dueAt}`,
+      text: `${net.why}: safety-net timer set for ${dueAt}`,
     });
     return;
   }

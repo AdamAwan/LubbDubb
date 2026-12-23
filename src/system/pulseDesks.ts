@@ -88,6 +88,7 @@ export interface PulseDeps {
     tidyDeadAgents(): unknown[];
     tidySettledMerges(): unknown[];
     tidyClosedBlocks(world: WorldSnapshot): unknown[];
+    tidySettledPrAsks(world: WorldSnapshot): unknown[];
   };
   appraisals?: AppraisalDesk;
   trackerFields?: TrackerFieldsDesk;
@@ -215,6 +216,12 @@ const ENTRIES = [
       uses: 'escalations',
       readWorld: true,
       run: (d, at) => d.escalations?.tidyClosedBlocks(at.world),
+    },
+    {
+      id: 'settledPrAsks',
+      uses: 'escalations',
+      readWorld: true,
+      run: (d, at) => d.escalations?.tidySettledPrAsks(at.world),
     },
   ]),
   ...phase('afterOrigins', [{ id: 'issueRuns', uses: null, readWorld: false, run: (d, at) => recordIssueRuns(d, at) }]),

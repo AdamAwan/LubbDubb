@@ -17,6 +17,7 @@ import {
   type SupervisorCaller,
   type SupervisorToolFactory,
 } from './tools/context.js';
+import { cardWithdraw } from './tools/cardWithdraw.js';
 import { hold } from './tools/hold.js';
 import { notesWrite } from './tools/notesWrite.js';
 import { timerSet } from './tools/timerSet.js';
@@ -27,6 +28,7 @@ export const FLEET_TOOL_NAMES = [
   'fleet_read',
   'notify_supervisor',
   'ask_operator',
+  'card_withdraw',
   'timer_set',
   'notes_write',
   'finding_write',
@@ -127,6 +129,7 @@ const FLEET_TOOLS: Record<FleetToolName, SupervisorToolFactory> = {
   fleet_read: fleetRead,
   notify_supervisor: notifySupervisor,
   ask_operator: askOperator,
+  card_withdraw: cardWithdraw,
   timer_set: timerSet,
   notes_write: notesWrite,
   finding_write: findingWrite,

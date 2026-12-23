@@ -1,5 +1,5 @@
 import { supervisorMark } from '../escalation/context.js';
-import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
+import { issueOriginRef } from '../issueOrigins.js';
 import { liveParts } from '../plans/partGroup.js';
 import { prState } from '../pr/prHealth.js';
 import { deciderLabel, planProposalRef, readProposedAct } from '../proposals/proposals.js';
@@ -9,7 +9,7 @@ import type { Escalation, Plan, PullRequest } from '../types.js';
 import { roundCovered, standingReviewDecision } from '../dispatcher/reviewRounds.js';
 import { supervisorMenus } from './menus.js';
 import { goalAmendments, type GoalAmendment } from '../plans/amendmentCards.js';
-import { prGoals } from './sources.js';
+import { goalOfOrigin, prGoals } from './sources.js';
 
 // → docs/spec/supervisor.md#the-wake
 
@@ -125,17 +125,24 @@ function postMergeBrief(store: Store, goal: number): Pick<GoalBrief, 'proofPlan'
   };
 }
 
-/** An open escalation belongs to the goal when the supervisor raised it for the goal, or its task or origin is in the goal's subtree. */
-export function escalationOnGoal(store: Store, goal: number, e: Escalation): boolean {
-  if (supervisorMark(e.context)?.goal === goal) return true;
-  const task = e.taskId === null ? null : store.tasks.getTask(e.taskId);
-  return issueSubtreeNumber(task?.originRef ?? e.context.originRef ?? null) === goal;
+/**
+ * The open escalations that belong to the goal: its supervisor raised them for it, or their task or origin is
+ * in its subtree or on a pull request it delivers.
+ */
+export function openAsksOnGoal(store: Store, goal: number): Escalation[] {
+  let prGoal: ((pr: number) => number | null) | null = null;
+  const goalOf = (pr: number): number | null =>
+    (prGoal ??= prGoals(store, store.world.getWorldBaseline() ?? { issues: [] }))(pr);
+  return store.escalations.listOpenEscalations().filter((e) => {
+    if (supervisorMark(e.context)?.goal === goal) return true;
+    const task = e.taskId === null ? null : store.tasks.getTask(e.taskId);
+    return goalOfOrigin(task?.originRef ?? e.context.originRef ?? null, goalOf) === goal;
+  });
 }
 
 function operatorAsks(store: Store, goal: number): GoalBrief['asks'] {
-  return store.escalations
-    .listOpenEscalations()
-    .filter((e) => supervisorMark(e.context) === null && escalationOnGoal(store, goal, e))
+  return openAsksOnGoal(store, goal)
+    .filter((e) => supervisorMark(e.context) === null)
     .map((e) => ({ type: e.type, prompt: e.prompt }));
 }
 

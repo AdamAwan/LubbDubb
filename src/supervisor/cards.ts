@@ -1,6 +1,7 @@
 import { oneLine } from '../asks/lines.js';
 import { supervisorMark } from '../escalation/context.js';
-import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
+import { issueOriginRef } from '../issueOrigins.js';
+import { storedGoalOfOrigin } from './sources.js';
 import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
@@ -17,6 +18,9 @@ import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js'
 const MAX_OPEN_CARDS = 3;
 
 const CARD_KINDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback', 'story_change']);
+
+/** The cards their own supervisor may take down; every other kind is a record something else settles. */
+export const WITHDRAWABLE_CARDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback']);
 
 type CardKind = 'card' | 'conversation_fallback';
 
@@ -74,7 +78,7 @@ const flatten = (text: string): string => text.replace(/\s+/g, ' ').trim().toLow
 function onGoal(deps: Pick<SupervisorDeps, 'store'>, goal: number, e: Escalation): boolean {
   if (supervisorMark(e.context)?.goal === goal) return true;
   const task = e.taskId === null ? null : deps.store.tasks.getTask(e.taskId);
-  return issueSubtreeNumber(e.context.originRef ?? task?.originRef ?? null) === goal;
+  return storedGoalOfOrigin(deps.store, e.context.originRef ?? task?.originRef ?? null) === goal;
 }
 
 /** Why an ask may not go to the operator: it names an ask already open on its goal. → docs/spec/reaching-the-operator.md#no-chasing */

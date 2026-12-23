@@ -35,6 +35,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **notify_goal** `{goal, note, reason}` — tell one goal's supervisor directly where its work drifts from the module's conventions. Its feature's supervisor is told too. It decides for itself.
 - **suggest_doc_change** `{text, source, reason}` — suggest the module document's whole new text, as a card. Nothing is written; the operator commits it if they accept.
 - **ask_operator** `{prompt, situation, expected, [options], [recommend, recommend_why], reason}` — a card for the operator about the module itself: a conflict between features, or between a feature and a company goal.
+- **card_withdraw** `{card, reason}` — take down a card you raised that no longer needs an answer: what it asked for has happened, or no longer matters. The wake message says when a pull request a card names has moved since you raised it. Check your open cards every wake: a stale one costs the operator a look and leaves you waiting on nobody.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: the decisions not yet in the document, what you watch, what you raised. Every feature in the module is handed them, and a change wakes them all.
 - **case_write** `{case, reason}` — replace your case for the ranking: how much the module matters now and why, naming the sources and records it rests on. The fleet's ranking turn ranks waiting work under you from it; rewrite it when what is riding on the work changes.

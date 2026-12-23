@@ -1,3 +1,4 @@
+import { openCardLines, type OpenCard } from './cardNews.js';
 import { z } from 'zod';
 import { oneLine } from '../asks/lines.js';
 import type { McpTool } from '../mcp/protocol.js';
@@ -14,6 +15,7 @@ import {
   type SupervisorCaller,
   type SupervisorToolFactory,
 } from './tools/context.js';
+import { cardWithdraw } from './tools/cardWithdraw.js';
 import { hold } from './tools/hold.js';
 import { notesWrite } from './tools/notesWrite.js';
 import { timerSet } from './tools/timerSet.js';
@@ -28,6 +30,7 @@ export const ENVIRONMENT_TOOL_NAMES = [
   'local_queue_requeue',
   'notify_supervisor',
   'ask_operator',
+  'card_withdraw',
   'timer_set',
   'notes_write',
   'hold',
@@ -193,6 +196,7 @@ const TOOLS: Record<EnvironmentToolName, SupervisorToolFactory> = {
   local_queue_requeue: requeue,
   notify_supervisor: notify,
   ask_operator: askOperator,
+  card_withdraw: cardWithdraw,
   timer_set: timerSet,
   notes_write: notesWrite,
   hold,
@@ -205,7 +209,7 @@ export function buildEnvironmentTools(deps: SupervisorDeps, caller: SupervisorCa
 
 interface EnvironmentWakeInput {
   events: readonly SupervisorEvent[];
-  cards: readonly { id: string; prompt: string }[];
+  cards: readonly OpenCard[];
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
@@ -217,7 +221,7 @@ const CLOSING =
   'reason for the operator, and end your turn.';
 
 export function renderEnvironmentWakeMessage(input: EnvironmentWakeInput): string {
-  const cards = input.cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${c.prompt.split('\n')[0]}`);
+  const cards = openCardLines(input.cards);
   return [
     '# Wake: the local environment',
     '',

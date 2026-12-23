@@ -10,6 +10,10 @@ interface SettledMergeAsk {
   escalationIds: string[];
 }
 
+export function endedWords(prNumber: number, state: Exclude<PrState, 'open'>): string {
+  return `PR #${prNumber} ${state === 'merged' ? 'merged' : 'was closed without merging'}`;
+}
+
 const MERGE_REF = /^pr:(\d+):merge$/;
 
 function mergeAskFor(esc: Escalation): number | null {
@@ -39,10 +43,7 @@ export function settledMergeAsks(input: {
     const fresh: SettledMergeAsk = {
       prNumber,
       state,
-      verdict:
-        state === 'merged'
-          ? `PR #${prNumber} merged; there is nothing left to approve.`
-          : `PR #${prNumber} was closed without merging; there is nothing left to approve.`,
+      verdict: `${endedWords(prNumber, state)}; there is nothing left to approve.`,
       proposalIds: [],
       escalationIds: [],
     };

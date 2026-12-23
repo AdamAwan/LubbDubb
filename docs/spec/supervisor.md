@@ -310,6 +310,16 @@ worker. If none:
   `{ supervisor: { goal, kind: 'stranded' } }`), so a supervisor that keeps holding costs one wake an
   hour once, not every hour.
 
+**An ask about a pull request problem the harness cannot see go away is not a wait**: a spent review or
+answers fix (`mayOutliveProblem`), which no sweep takes down before the pull request ends
+([pull-requests](pull-requests.md#an-ask-about-a-problem-that-has-gone)).
+
+**A card of its own that may already be answered is not a wait, once.** A card counts as an open ask
+unless the wake that just ended was told news of a pull request the card names
+([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)) and left it standing. If nothing else
+would wake the goal, the hour's timer is set with a note saying to look at the card again. The wake it
+causes is a second look, so a card still standing after it counts as a wait and no further card is raised.
+
 Each writes a `decided` feed row. The safety-net timer is not counted as something that wakes the
 goal, and is dropped at the end of any wake that leaves something else that will, so it never fires
 ahead of a timer the supervisor set itself.
@@ -357,6 +367,7 @@ refused. `main` starts it at boot.
 | `local_queue_add`   | While the local queue is on, queues the goal's `local` items on its branch ([local-queue](local-queue.md#the-entry)).                     |
 | `preview_decide`    | Decides whether a goal's pull request is worth a local preview, and what to show ([previews](previews.md#the-decision)).                  |
 | `ask_operator`      | A card ([reaching-the-operator](reaching-the-operator.md#a-card)).                                                                        |
+| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
 | `open_conversation` | A conversation ([reaching-the-operator](reaching-the-operator.md#a-conversation)).                                                        |
 | `timer_set`         | Wake me later ([post-merge](post-merge.md#timers)).                                                                                       |
 | `proof_plan_write`  | Proposes the goal's proof plan ([post-merge](post-merge.md#the-proof-plan)).                                                              |

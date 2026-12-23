@@ -29,7 +29,7 @@ export function dispatchVerdict(
   let lastAttemptMs = -Infinity;
   let escalated = false;
 
-  for (const d of recentDecisions) {
+  for (const d of sinceSettled(origin, recentDecisions)) {
     if (d.outcome !== 'executed') continue;
     if (isAttempt(d.action, origin)) {
       attempts += 1;
@@ -60,10 +60,24 @@ export function cooldownLift(origin: string, goal: number): Action {
   return { type: 'no_op', reason: `the operator lifted the cooldown on ${origin}`, liftsCooldown: origin, goal };
 }
 
-function liftedAt(origin: string, recentDecisions: Decision[]): number {
+function liftedAt(origin: string, recentDecisions: readonly Decision[]): number {
+  return latestNoOp('liftsCooldown', origin, recentDecisions);
+}
+
+/** An origin's history since its problem last went away; an undated row is kept. → docs/spec/pull-requests.md#an-ask-about-a-problem-that-has-gone */
+export function sinceSettled(origin: string, recentDecisions: readonly Decision[]): readonly Decision[] {
+  const at = latestNoOp('settlesOrigin', origin, recentDecisions);
+  return at === -Infinity ? recentDecisions : recentDecisions.filter((d) => !(Date.parse(d.createdAt) <= at));
+}
+
+function latestNoOp(
+  key: 'liftsCooldown' | 'settlesOrigin',
+  origin: string,
+  recentDecisions: readonly Decision[],
+): number {
   let latest = -Infinity;
   for (const d of recentDecisions) {
-    if (d.outcome !== 'executed' || d.action.type !== 'no_op' || d.action.liftsCooldown !== origin) continue;
+    if (d.outcome !== 'executed' || d.action.type !== 'no_op' || d.action[key] !== origin) continue;
     const t = Date.parse(d.createdAt);
     if (!Number.isNaN(t) && t > latest) latest = t;
   }

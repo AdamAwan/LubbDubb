@@ -576,7 +576,8 @@ mark naming its kind and its supervisor, whose level is `levelOf` as above:
 | `proof_plan`     | `proof_plan` (with its version) | the plan of that version is `accepted`             |
 | `recommendation` | `card` with a `recommend`       | the answer is the recommended option, case ignored |
 
-Any other answer, and a dismissal, is **declined**. A card still open a week after it was raised
+Any other answer, and a dismissal, is **declined**. A card its own supervisor took down
+([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)) is not counted: nobody turned it down. A card still open a week after it was raised
 (`STALE_MS`) is **stale**: a suggestion nobody answered was not worth their time either. A card with
 no recommendation asks rather than suggests, and is not advice.
 

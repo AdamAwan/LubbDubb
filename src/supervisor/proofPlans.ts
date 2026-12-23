@@ -1,3 +1,4 @@
+import { dismissalOf } from '../escalation/context.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Escalation, ProofItem, ProofLooksFor, ProofPlanStatus } from '../types.js';
@@ -139,10 +140,7 @@ export function listenForProofPlanAnswers(
 }
 
 function dismissalReason(escalation: Escalation): string {
-  const dismissal = escalation.context['dismissal'];
-  const reason =
-    typeof dismissal === 'object' && dismissal !== null ? (dismissal as Record<string, unknown>)['reason'] : null;
-  return typeof reason === 'string' && reason.trim() !== '' ? reason : 'Dismissed without an answer.';
+  return dismissalOf(escalation.context)?.reason.trim() || 'Dismissed without an answer.';
 }
 
 export function openProofPlanCards(escalations: readonly Escalation[], goal: number): Escalation[] {

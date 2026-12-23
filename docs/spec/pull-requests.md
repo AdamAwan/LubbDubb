@@ -7,6 +7,7 @@ owns:
   - src/ci/**
   - src/review/**
   - src/proposals/settledMerges.ts
+  - src/escalation/settledPrAsks.ts
   - src/types/prReview.ts
   - web/src/console/{PullRequestsPage,prStop}.tsx
   - web/src/view/prsPage.ts
@@ -34,6 +35,7 @@ Every PR predicate lives in `src/pr/prHealth.ts`, pure and unit-tested (`test/pr
 - **A merged branch is reaped only when its PR merged (never abandoned), it is ours, no open PR is based on it, and no agent is on it.** Deleting the base of an open PR orphans it — GitHub closes it outright — and a colleague's branch, once deleted, is gone. → [§](#reaping-a-merged-branch) · `test/branchReap.test.ts`
 - **Accepting a merge for a pull request the provider already reports merged merges nothing and raises no failure.** Otherwise the ask the sweep had not yet cleared answers with an error and a second ask. → [§](#a-merge-ask-outlives-its-pull-request) · `test/proposals.test.ts`
 - **A merge ask whose pull request has merged is withdrawn, never rejected, read off the work graph.** A rejection is a standing refusal that would stop `pr-merge-ready` proposing for a PR the graph merely read as absent. → [§](#a-merge-ask-outlives-its-pull-request) · `test/proposals.test.ts`
+- **An ask about a pull request problem is taken down when the problem goes or the pull request ends, and its origin's attempts start again.** Left up it reads as a wait on the operator; taken down without the fresh budget, the problem coming back is neither worked nor asked about. → [§](#an-ask-about-a-problem-that-has-gone) · `test/staleAsks.test.ts`
 - **`prAttentionStatus` is a lens: nothing in the dispatcher reads it.** A verdict the dispatcher acted on would be a second gate duplicating decisions made elsewhere. → [§](#nothing-in-the-dispatcher-reads-it) · `test/prAttention.test.ts`
 - **Whether a review reply is the fleet's is a row in `pr_replies_sent`, keyed on thread and comment ref, never the reply's author; every uncertainty leaves the thread unanswered.** On a single-operator deployment the operator's own follow-up otherwise reads as handled and is never dispatched for. → [§](#attribution-is-a-record-never-an-identity) · `test/prReplyAttribution.test.ts`
 - **An operator's thread reopen is spent by the fleet's next reply into that thread and by nothing else.** Left standing it dispatches every pulse; spent by anything else it drops the operator's ask. → [§](#reopening-a-thread) · `test/agentPrReply.test.ts`
@@ -605,6 +607,45 @@ call and covers a pull request that merges between any read and the merge. `send
 raises no merge-failed ask: the operator wanted the pull request merged, and it is. On Azure a missing
 snapshotted head commit counts as a failure too, so a pull request completed while the harness was down
 does not fail with _no known merge commit_.
+
+## An ask about a problem that has gone
+
+The harness also asks about a pull request it cannot move: an attempt cap spent on a concern
+(`cooldown-escalate`), or a failing check the CI policy holds (`pr-ci-blocked`). Each is a
+`resolve_ambiguity` escalation whose `originRef` is `pr:<n>:<concern>`. The problem can go without
+anyone touching the card, and a card for a problem that has gone costs the operator a look and, worse,
+reads as a reason to wait.
+
+`EscalationInbox.tidySettledPrAsks`, the pulse's `settledPrAsks` pass, takes such an ask down on the
+first full read that shows it moot. `settledPrAsks` (`src/escalation/settledPrAsks.ts`) is the
+predicate, pure and unit-tested:
+
+| Concern     | Settled when                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| any         | The pull request merged or closed, by the work graph, and is not in the open list.                  |
+| `ci`        | No fix is owed (`ciNeedsAttention`) and every check the ask names is passing.                       |
+| `ci-gate`   | No check the ask names is still pending: it passed, or it went red and is `pr-ci-failing`'s now.     |
+| `comments`  | Every review thread on it is handled.                                                               |
+| `mergeable` | The provider states a mergeable state, says it can merge, and it is neither conflicted nor behind.                     |
+
+- **The checks are the ask's own**, kept as `ciChecks` in its context, so an unrelated check that never
+  finishes does not hold the card. One missing from the reading counts as settled only where CI as a
+  whole passes, because a push drops checks before they start again. An ask that names none reads CI as
+  a whole.
+- **Two checks of one name are both read**, so one that passed does not speak for one still waiting.
+- **A run in flight settles nothing**, and neither does a world with a stale source.
+- **An ask a worker raised, one carrying a supervisor's mark, and an approval are left alone**: a worker's
+  has its own agent to answer to, a supervisor's is [its own to take down](reaching-the-operator.md#taking-a-card-down),
+  and a merge ask has [the sweep above](#a-merge-ask-outlives-its-pull-request).
+
+The escalation is dismissed with `dismissal.by: 'harness'` and the reason. The decision row is a `no_op`
+carrying `settlesOrigin: <origin>`, and **that row gives the origin a fresh budget**: `dispatchVerdict`
+and `askedAlready` ignore everything on the origin at or before it, and so does the check for a direct act that failed
+(`sinceSettled`). An ask the operator already closed leaves no card to take down, so the same pass writes
+the row for it too once its problem goes (`clearedOrigins`). Without it the same problem coming
+back would find its attempts spent and its question already asked, so nothing would be sent and nobody
+told. The goal's supervisor hears of a card taken down as a `world` event
+([reaching-the-operator](reaching-the-operator.md#the-answer)).
 
 ## Reaping a merged branch
 

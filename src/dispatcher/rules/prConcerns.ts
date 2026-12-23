@@ -79,7 +79,12 @@ function stageConcern(s: StageContext, pr: PullRequest, top: PrConcern): void {
       number: pr.number,
       attempts,
     }),
-    context: { originRef: top.origin, prNumber: pr.number, taskTitle: top.title },
+    context: {
+      originRef: top.origin,
+      prNumber: pr.number,
+      taskTitle: top.title,
+      ...(top.ciChecks === undefined ? {} : { ciChecks: top.ciChecks }),
+    },
     rule: top.rule,
     admission: 'cooldown-escalate',
     reason: `Origin ${top.origin} hit the ${s.cooldown.maxAttempts}-attempt cap without clearing — escalating instead of looping.`,
@@ -117,6 +122,23 @@ function stageConcern(s: StageContext, pr: PullRequest, top: PrConcern): void {
   );
 }
 
+/**
+ * Tells a running branch agent, or retries an expired build beside whatever else the pull request needs;
+ * answers the concerns still wanting an agent. → docs/spec/dispatch.md#pr-ci-gate-a-check-that-waits-rather-than-fails
+ */
+function tellOrRequeue(s: StageContext, pr: PullRequest, concerns: PrConcern[]): PrConcern[] {
+  if (concerns.length === 0) return concerns;
+  const branch = resolveBranchAgent(s.ctx, pr.branch);
+  if (branch.kind === 'running') {
+    notifyBranchAgent(s, pr, concerns, branch.agent);
+    return concerns;
+  }
+  const expired = concerns.find((c) => c.act?.type === 'requeue_ci_check');
+  if (expired === undefined) return concerns;
+  stageConcern(s, pr, expired);
+  return concerns.filter((c) => c !== expired);
+}
+
 export function prConcerns(s: StageContext): void {
   const { ctx } = s;
   const prCandidates: Array<{ pr: PullRequest; top: PrConcern; urgent: boolean }> = [];
@@ -126,14 +148,12 @@ export function prConcerns(s: StageContext): void {
 
     const { concerns, reading, reviewComing } = gatherConcerns(s, pr);
 
-    if (concerns.length > 0) {
-      const branch = resolveBranchAgent(ctx, pr.branch);
-      if (branch.kind === 'running') notifyBranchAgent(s, pr, concerns, branch.agent);
-
-      const top = concerns[0]!;
+    const wanting = tellOrRequeue(s, pr, concerns);
+    const top = wanting[0];
+    if (top !== undefined) {
       const lease = resolveBranchAgent(ctx, top.dispatch?.branch ?? pr.branch);
       if (lease.kind === 'free' && (!reviewComing || top.rule === 'pr-review')) {
-        prCandidates.push({ pr, top, urgent: concerns.some((c) => c.urgent === true) });
+        prCandidates.push({ pr, top, urgent: wanting.some((c) => c.urgent === true) });
       }
     }
 
