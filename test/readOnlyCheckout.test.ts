@@ -445,6 +445,35 @@ test("a warm slot keeps the source's build state and never the harness's own art
   );
 });
 
+test("a hand-over leaves the project's own tracked files under .lubbdubb in place", async () => {
+  const repo = warmableRepo();
+  mkdirSync(join(repo, '.lubbdubb', 'charters'), { recursive: true });
+  writeFileSync(join(repo, '.lubbdubb', 'charters', 'lite.md'), 'be brief\n');
+  git(repo, ['add', '-f', '.lubbdubb/charters/lite.md']);
+  git(repo, ['commit', '-q', '-m', 'charters']);
+  const wt = manager(repo, 1);
+  const handedOver = (dir: string): void => {
+    assert.ok(existsSync(join(dir, '.lubbdubb', 'charters', 'lite.md')), 'the agent has the file its commit has');
+    assert.ok(!existsSync(join(dir, '.lubbdubb', 'plan.json')), "and not the last agent's artefact");
+    assert.equal(
+      git(dir, ['status', '--porcelain']),
+      '',
+      'a slot handed over dirty is stranded the moment its lease ends',
+    );
+  };
+
+  const first = await wt.ensureReadOnly('plan/issue/1', 'main');
+  writeFileSync(join(first, '.lubbdubb', 'plan.json'), '{"version":1,"parts":[]}');
+  await wt.remove('plan/issue/1');
+
+  const warm = await wt.ensureReadOnly('plan/issue/2', 'main');
+  handedOver(warm);
+  writeFileSync(join(warm, '.lubbdubb', 'plan.json'), '{"version":1,"parts":[]}');
+  await wt.remove('plan/issue/2');
+
+  handedOver(await wt.ensure('issue/1', 'main'));
+});
+
 test("a branch handed a read-only slot is wiped — it is another source's output", async () => {
   const repo = warmableRepo();
   const wt = manager(repo, 1);
