@@ -17,7 +17,8 @@ import {
   refusePlan,
 } from '../src/plans/planApproval.js';
 import { planIsWedged, wedgedPlanPrompt } from '../src/plans/planWedge.js';
-import { caveatNotice, planCaveats, proposedCaveats, unacknowledgedCaveats } from '../src/plans/planCaveats.js';
+import { caveatNotice, planCaveats, unacknowledgedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 import { priorWorkBriefing } from '../src/briefing/priorWork.js';
 import { refCollisionReason } from '../src/plans/planReconciler.js';
 import { planProposalHold, planProposalRef } from '../src/proposals/proposals.js';

@@ -12,7 +12,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
-import { proposedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 
 // One goal walked the whole way, at the buildSystem seam: the fake
 // provider for the tracker, fake worker processes at the streamSpawner seam, and a scripted brain for

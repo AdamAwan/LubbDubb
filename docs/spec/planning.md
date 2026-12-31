@@ -1106,7 +1106,8 @@ appends after that — see below.
 
 ### What holds an approval
 
-Every caveat has a `kind` (`PlanCaveatKind`), and only three of them hold:
+Every caveat has a `kind` (`PlanCaveatKind`), and only three of them hold. The rules are one module,
+`src/plans/caveatRules.ts`, which the desk's gate and the cockpit's held button both read:
 
 | Kind     | What it is                                                                                                                 | Holds until         |
 | -------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------- |
@@ -1126,7 +1127,7 @@ is on the plan page.
 ### Picking against the planner
 
 The plan in front of the operator is built on the planner's own answers. A pick that agrees with every
-one of them, with each gap left out, releases it. **Any other pick sends it back**:
+one of them, with each gap left out, releases it: `recommended` on a gap is _Leave it out_. **Any other pick sends it back**:
 `ProposalDesk.accept` asks `replanNote`, and where that is not null the accept becomes a `reject` whose
 note is the picks, so the planner writes the plan again on them. They are recorded against the plan as
 answers too. The note says they are settled, and the planner's prompt says not to ask them again.
@@ -1790,7 +1791,8 @@ starts implementing has answered a question nobody asked.
 
 Two tools on the desktop channel do the rest (→ [tool-channel](tool-channel.md#the-desktop-channel)):
 
-- **`plan_read(issue)`** — the verdict fields, `openQuestions` (the planner's own nomination of what to
+- **`plan_read(issue, includePicture?)`** — the verdict fields, the [card](#what-the-operator-is-shown) (its picture
+  only when asked for, since it is long), `openQuestions` (the planner's own nomination of what to
   argue about, which is the agenda unless the operator brings one), the parts through
   `currentPlanSummary` so every slug is in front of the session, the acceptance criteria, the live
   validation checks and the revision count.

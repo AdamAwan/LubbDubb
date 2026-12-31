@@ -1,5 +1,7 @@
 import type { Escalation, Plan, PlanPart, Proposal } from '../types.js';
-import { isTick, isPick, planCaveatsOf } from '../planCaveats.js';
+import { isNote, planCaveatsOf, UNSIGNED } from '../planCaveats.js';
+
+import { liveParts } from './partGroups.js';
 
 // → docs/spec/needs-you.md#small-plans
 
@@ -31,8 +33,8 @@ export function smallPlans(state: {
     const plan = state.plans.find((p) => p.id === escalation.context.planId);
     if (!proposal || !plan?.card || plan.openQuestions?.trim()) return [];
     const caveats = planCaveatsOf(proposal);
-    if (caveats.some((c) => isTick(c) || isPick(c))) return [];
-    const live = state.planParts.filter((p) => p.planId === plan.id && p.status !== 'retired');
+    if (!caveats.every(isNote)) return [];
+    const live = liveParts(state.planParts.filter((p) => p.planId === plan.id));
     const [part] = live;
     if (part === undefined || live.length > 1 || !isSmall(part)) return [];
     return [
@@ -40,7 +42,7 @@ export function smallPlans(state: {
         plan,
         part,
         proposalId: proposal.id,
-        unsigned: caveats.some((c) => c.id === 'supervisor'),
+        unsigned: caveats.some((c) => c.id === UNSIGNED),
         unchecked: plan.card.criteria.length === 0,
       },
     ];

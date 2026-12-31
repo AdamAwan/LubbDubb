@@ -1,7 +1,8 @@
-import type { Issue, Plan, PlanCaveat, PlanCaveatKind, PlanPart, Proposal, PullRequest } from '../types.js';
+import type { Issue, Plan, PlanCaveat, PlanPart, PullRequest } from '../types.js';
 import { unclaimedIssuePrs, wedgeReasons } from './planWedge.js';
 import { watchHintDetail } from './watchHint.js';
 import { featureReviewCaveat } from './featureReview.js';
+import { isNote, isOutstanding, isPick, pickedOption, picksAgainst } from './caveatRules.js';
 import { ADD_TO_PLAN, cardCaveats } from './planCard.js';
 
 // → docs/spec/planning.md
@@ -95,15 +96,11 @@ export function caveatNotice(caveats: PlanCaveat[]): string {
 function line(c: PlanCaveat): string {
   const options = (c.options ?? []).map(
     (o) =>
-      `\n  - ${o.label}${o.label === c.recommended ? ' (the planner’s choice)' : ''}${o.detail ? `: ${o.detail}` : ''}`,
+      `\n  - ${o.label}${c.kind === 'choice' && o.label === c.recommended ? ' (the planner’s choice)' : ''}${o.detail ? `: ${o.detail}` : ''}`,
   );
   const more = options.length === 0 ? '' : `\n${options.join('')}`;
   return `- ${c.label}${c.detail ? `\n\n  ${c.detail.replace(/\n/g, '\n  ')}` : ''}${more}`;
 }
-
-const isNote = (c: PlanCaveat): boolean => c.kind === 'note';
-
-const isPick = (c: PlanCaveat): boolean => c.kind === 'choice' || c.kind === 'gap';
 
 export function unacknowledgedCaveats(
   caveats: PlanCaveat[],
@@ -111,16 +108,11 @@ export function unacknowledgedCaveats(
   answers: readonly CaveatAnswerInput[] = [],
 ): PlanCaveat[] {
   const ticked = new Set(acknowledged);
-  return caveats.filter((c) => {
-    if (isNote(c)) return false;
-    return isPick(c) ? pickedOption(c, answers) === null : !ticked.has(c.id);
-  });
+  return caveats.filter((c) => isOutstanding(c, ticked.has(c.id), wordsFor(c, answers)));
 }
 
-function pickedOption(caveat: PlanCaveat, answers: readonly CaveatAnswerInput[]): string | null {
-  const answer = answers.find((a) => a.id === caveat.id)?.answer.trim();
-  return caveat.options?.find((o) => o.label === answer)?.label ?? null;
-}
+const wordsFor = (caveat: PlanCaveat, answers: readonly CaveatAnswerInput[]): string | undefined =>
+  answers.find((a) => a.id === caveat.id)?.answer;
 
 /**
  * The note a plan goes back to its planner with when the operator picked against it, or null where
@@ -131,13 +123,11 @@ export function replanNote(
   answers: readonly CaveatAnswerInput[],
   note: string | undefined,
 ): string | null {
-  const picks = caveats.filter(isPick).flatMap((c) => {
-    const picked = pickedOption(c, answers);
-    return picked === null ? [] : [{ caveat: c, picked }];
+  if (!caveats.some((c) => picksAgainst(c, wordsFor(c, answers)))) return null;
+  const picks = caveats.filter(isPick).flatMap((caveat) => {
+    const picked = pickedOption(caveat, wordsFor(caveat, answers));
+    return picked === null ? [] : [{ caveat, picked }];
   });
-  const against = ({ caveat, picked }: (typeof picks)[number]): boolean =>
-    caveat.kind === 'gap' ? picked === ADD_TO_PLAN : picked !== caveat.recommended;
-  if (!picks.some(against)) return null;
   const lines = picks.map(({ caveat, picked }) => {
     if (caveat.kind === 'gap')
       return picked === ADD_TO_PLAN
@@ -173,34 +163,4 @@ export function answeredCaveats(
     kept.push({ caveatId: caveat.id, label: caveat.label, answer: words });
   }
   return kept;
-}
-
-export function proposedCaveats(proposal: Proposal): PlanCaveat[] {
-  const raw = (proposal.action as Record<string, unknown>).caveats;
-  if (!Array.isArray(raw)) return [];
-  const caveats: PlanCaveat[] = [];
-  for (const entry of raw) {
-    if (typeof entry !== 'object' || entry === null) continue;
-    const { id, label, detail, kind, options, recommended } = entry as Record<string, unknown>;
-    if (typeof id !== 'string' || id === '' || typeof label !== 'string' || label === '') continue;
-    caveats.push({
-      id,
-      label,
-      detail: typeof detail === 'string' && detail ? detail : null,
-      ...(isCaveatKind(kind) ? { kind } : {}),
-      ...(Array.isArray(options) ? { options: options.flatMap(optionOf) } : {}),
-      ...(typeof recommended === 'string' ? { recommended } : {}),
-    });
-  }
-  return caveats;
-}
-
-const CAVEAT_KINDS: readonly unknown[] = ['tick', 'note', 'choice', 'gap'] satisfies PlanCaveatKind[];
-
-const isCaveatKind = (kind: unknown): kind is PlanCaveatKind => CAVEAT_KINDS.includes(kind);
-
-function optionOf(raw: unknown): NonNullable<PlanCaveat['options']> {
-  if (typeof raw !== 'object' || raw === null) return [];
-  const { label, detail } = raw as Record<string, unknown>;
-  return typeof label === 'string' && label ? [{ label, detail: typeof detail === 'string' ? detail : null }] : [];
 }

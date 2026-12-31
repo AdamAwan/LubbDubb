@@ -1,7 +1,9 @@
 import { z } from 'zod';
-import type { PlanCard, PlanCaveat, PlanPart, PlanPicture } from '../types.js';
+import type { PartChange, PlanCard, PlanCaveat, PlanPart, PlanPicture } from '../types.js';
 
 // → docs/spec/planning.md#what-the-operator-is-shown
+
+export const PART_CHANGES = ['new', 'reuses', 'changes', 'removes'] as const satisfies readonly PartChange[];
 
 const MAX_CHOICES = 3;
 
@@ -146,6 +148,7 @@ export function cardCaveats(card: PlanCard): PlanCaveat[] {
               { label: ADD_TO_PLAN, detail: null },
               { label: LEAVE_OUT, detail: null },
             ],
+            recommended: LEAVE_OUT,
           },
         ],
   );
@@ -187,8 +190,7 @@ export const CARD_CHECK =
 const words = (text: string): string =>
   text
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&(?:nbsp|#160);/g, ' ')
-    .replace(/&amp;/g, '&')
+    .replace(/&#?\w+;/g, ' ')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();

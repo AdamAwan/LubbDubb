@@ -4,13 +4,8 @@ import type { ActionExecutor } from '../executor/actionExecutor.js';
 import type { CheckDecline, PlanCaveat, Proposal } from '../types.js';
 import { refusePlan } from '../plans/planApproval.js';
 import { declinePlanAmendment } from '../plans/planAmendment.js';
-import {
-  answeredCaveats,
-  proposedCaveats,
-  replanNote,
-  unacknowledgedCaveats,
-  type CaveatAnswerInput,
-} from '../plans/planCaveats.js';
+import { answeredCaveats, replanNote, unacknowledgedCaveats, type CaveatAnswerInput } from '../plans/planCaveats.js';
+import { proposedCaveats } from '../plans/caveatRules.js';
 import { backOutOfPlan, type BackOutContext, type BackOutVerdict } from '../plans/planBackOut.js';
 import { resolveDeclines, wholeSetNote } from '../validation/planDecline.js';
 import { readProposedAct } from './proposals.js';

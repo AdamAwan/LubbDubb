@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { isRecoveryVerdict } from '../agents/crashRecovery.js';
 import { toolSchema } from './schema.js';
-import { proposedCaveats, type CaveatAnswerInput } from '../plans/planCaveats.js';
+import { proposedCaveats } from '../plans/caveatRules.js';
+import type { CaveatAnswerInput } from '../plans/planCaveats.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { ProposalDesk } from '../proposals/proposalDesk.js';
 import type { CheckDecline, Proposal } from '../types.js';
@@ -65,7 +66,7 @@ export const proposalRead: DesktopToolFactory = (deps) => ({
       action: proposal.action,
       note: proposal.note,
       acceptWouldMean: ACCEPT_MEANS[proposal.kind] ?? 'the act is performed as recorded.',
-      caveats: caveats,
+      caveats,
       backOutAvailable: proposal.kind === 'plan',
       next:
         proposal.status !== 'pending'

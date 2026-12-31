@@ -55,6 +55,12 @@ test('Approve is held while a caveat is unticked, and says how many', () => {
   assert.ok(approve.includes('One box left to tick'), 'the button does not say what is holding it');
 });
 
+test('on a plan with a card the accept says which of the two it will do', () => {
+  assert.ok(answers({ carded: true }).includes('>Build this<'));
+  assert.ok(answers({ carded: true, against: true }).includes('>Replan this way<'));
+  assert.ok(answers({ carded: true }).includes('>Not what I meant<'));
+});
+
 test('Approve carries no note of its own — only the ticks and what was written beside them', () => {
   const accept = /onDecide\(proposalId, 'accept'[^)]*\)/.exec(repoText('web/src/components/PlanAnswers.tsx'))?.[0];
   assert.equal(accept, "onDecide(proposalId, 'accept', undefined, acknowledged, answers)");

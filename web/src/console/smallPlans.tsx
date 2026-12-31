@@ -13,7 +13,7 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
   const rows = smallPlans(view.state);
   if (rows.length === 0) return null;
   return (
-    <section className="cn-card cn-small-plans" aria-label="Small plans">
+    <section className="cn-card" aria-label="Small plans">
       <h3>
         Small plans
         <span className="cn-more">

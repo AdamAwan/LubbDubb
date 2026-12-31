@@ -88,19 +88,19 @@ What the dispatcher gets to look at (`src/dispatcher/dispatcher.ts`). The fields
 what makes an LLM decision-maker safe: it can only ever ask for one of these, and anything malformed
 is rejected and audited rather than executed.
 
-| Action                | Required payload                            | Optional payload                                                               |
-| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `dispatch_code_agent` | `branch`, `title`, `prompt`, `reason`       | `originRef`, `originTitle`, `originSummary`, `jobId`, `partId`, `base`, `rule` |
-| `dispatch_desk_agent` | `title`, `prompt`, `reason`                 | `originRef`, `originTitle`, `originSummary`, `jobId`, `rule`                   |
-| `escalate_to_human`   | `escalationType`, `prompt`, `reason`        | `context`, `taskId`, `agentId`, `rule`                                         |
-| `respond_to_agent`    | `agentId`, `response`, `reason`             | `originRefs`, `rule`                                                           |
-| `reply_on_pr`         | `prNumber`, `draft`, `reason`               | `commentId`, `resolve` (default `false`), `confidence` (0..1), `rule`          |
-| `merge_pr`            | `prNumber`, `reason`                        | `method` (`merge`\|`squash`\|`rebase`, default `squash`), `confidence`, `rule` |
-| `propose_plan`        | `planId`, `originRef`, `prompt`, `reason`   | `rule`                                                                         |
-| `update_pr_branch`    | `prNumber`, `base`, `originRef`, `reason`   | `rule`                                                                         |
-| `requeue_ci_check`    | `prNumber`, `checks`, `originRef`, `reason` | `rule`                                                                         |
-| `set_work_item_state` | `number`, `state`, `reason`                 | `rule`                                                                         |
-| `no_op`               | `reason`                                    | `rule`                                                                         |
+| Action                | Required payload                                             | Optional payload                                                               |
+| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `dispatch_code_agent` | `branch`, `title`, `prompt`, `reason`                        | `originRef`, `originTitle`, `originSummary`, `jobId`, `partId`, `base`, `rule` |
+| `dispatch_desk_agent` | `title`, `prompt`, `reason`                                  | `originRef`, `originTitle`, `originSummary`, `jobId`, `rule`                   |
+| `escalate_to_human`   | `escalationType`, `prompt`, `reason`                         | `context`, `taskId`, `agentId`, `rule`                                         |
+| `respond_to_agent`    | `agentId`, `response`, `reason`                              | `originRefs`, `rule`                                                           |
+| `reply_on_pr`         | `prNumber`, `draft`, `reason`                                | `commentId`, `resolve` (default `false`), `confidence` (0..1), `rule`          |
+| `merge_pr`            | `prNumber`, `reason`                                         | `method` (`merge`\|`squash`\|`rebase`, default `squash`), `confidence`, `rule` |
+| `propose_plan`        | `planId`, `originRef`, `prompt`, `caveats`, `card`, `reason` | `rule`                                                                         |
+| `update_pr_branch`    | `prNumber`, `base`, `originRef`, `reason`                    | `rule`                                                                         |
+| `requeue_ci_check`    | `prNumber`, `checks`, `originRef`, `reason`                  | `rule`                                                                         |
+| `set_work_item_state` | `number`, `state`, `reason`                                  | `rule`                                                                         |
+| `no_op`               | `reason`                                                     | `rule`                                                                         |
 
 `reason` is mandatory on every action — it is what the audit log shows. `rule` defaults to `null`,
 because an act reaching the executor from outside the pulse (an accepted proposal, agent lifecycle)
@@ -1837,7 +1837,8 @@ The dispatcher's ids: `issue-plan`, `issue-replan`, `issue-plan-escalation`, `pl
 `app-error-ticket-body` and `local-validation-ticket-body`. The supervisors' and the operator-facing
 turns' ids are in the same registry and owned by their own specs. The filing ids are route-driven rather than dispatcher-driven — they are here
 because _how a ticket should be worded_ is the operator's opinion, which is what the book exists to
-make overridable. A replan from scratch renders `issue-plan` with `freshReplanNote` appended, never `issue-replan`
+make overridable. What a planner must write for the [plan's card](planning.md#what-the-operator-is-shown) is
+`planCardNote`, appended to `issue-plan` and `issue-replan` alike. A replan from scratch renders `issue-plan` with `freshReplanNote` appended, never `issue-replan`
 ([planning](planning.md#replanning-from-scratch)).
 
 Not every entry is a prompt. `pr-title` is rendered straight onto a pull request, and

@@ -40,7 +40,7 @@ export function PlanPicture({ planId, updatedAt }: { planId: string; updatedAt: 
   if (failed !== null) return <p className="muted small">The picture did not load: {failed}</p>;
   if (picture === null) return null;
   return (
-    <div className={picture.before === null ? 'pc-picture pc-picture-one' : 'pc-picture'}>
+    <div className="pc-picture">
       {picture.before !== null && <Side label="Today" kind={picture.kind} body={picture.before} />}
       <Side label="After this plan" kind={picture.kind} body={picture.after} />
     </div>

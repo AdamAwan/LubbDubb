@@ -6,8 +6,7 @@ import { CaveatChecklist, heldTitle, useAcknowledgements } from './CaveatCheckli
 import { useCheckDeclines } from './CheckSetAsk.js';
 import { PlanCard } from './PlanCard.js';
 import { PlanAnswers } from './PlanAnswers.js';
-import { isNote } from '../planCaveats.js';
-import { cardedLabel } from './PlanDecision.js';
+import { isNote, UNSIGNED } from '../planCaveats.js';
 import { Panel } from './panel.js';
 import { readCard, type Card, type CardProps } from './escalationReading.js';
 import {
@@ -217,7 +216,7 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
   const { props, card, ack, decidable } = answer;
   const { refUrls, desktopFolder, onDecide, onBackOut, onViewPlan } = props;
   const { caveats, planDecidable, planId, issueNumber, carded } = card;
-  const unsigned = caveats.find((c) => c.id === 'supervisor' && isNote(c));
+  const unsigned = caveats.find((c) => c.id === UNSIGNED && isNote(c));
   const held = ack.outstanding.length > 0;
   return (
     <>
@@ -235,9 +234,9 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
         <PlanAnswers
           proposalId={planDecidable.id}
           issueNumber={issueNumber}
-          approveLabel={carded ? cardedLabel(ack.against) : (ACCEPT_LABEL.plan ?? 'Approve')}
+          approveLabel={ACCEPT_LABEL.plan ?? 'Approve'}
+          carded={carded !== null}
           against={ack.against}
-          {...(carded ? { changeLabel: 'Not what I meant' } : {})}
           outstanding={ack.outstanding}
           acknowledged={ack.acknowledged}
           answers={ack.answers}

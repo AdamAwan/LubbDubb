@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CaveatAnswerInput, PlanCaveat } from '../types.js';
-import { isNote, isPick, isTick, picksAgainst } from '../planCaveats.js';
+import { isNote, isOutstanding, isPick, isTick, picksAgainst } from '../planCaveats.js';
+import { capitalise } from '../view/capitalise.js';
 import { breakWall, renderMarkdown } from './markdown.js';
 
 // → docs/spec/cockpit.md
@@ -83,7 +84,7 @@ export function useAcknowledgements(caveats: PlanCaveat[]): {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   const [written, setWritten] = useState<Readonly<Record<string, string>>>({});
   const outstanding = useMemo(
-    () => caveats.filter((c) => (isPick(c) ? !written[c.id] : isTick(c) && !ticked.has(c.id))),
+    () => caveats.filter((c) => isOutstanding(c, ticked.has(c.id), written[c.id])),
     [caveats, ticked, written],
   );
   const acknowledged = useMemo(() => caveats.filter((c) => ticked.has(c.id)).map((c) => c.id), [caveats, ticked]);
@@ -123,5 +124,5 @@ export function heldTitle(outstanding: PlanCaveat[]): string {
     ...left(picks, 'choice left to make', 'choices left to make'),
     ...left(outstanding.length - picks, 'box left to tick', 'boxes left to tick'),
   ].join(' and ');
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} before this plan can be released`;
+  return `${capitalise(words)} before this plan can be released`;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proposedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 import { awaitsSignoff, signedOff, unsignedCaveat } from '../src/plans/supervisorSignoff.js';
 import type { Action, Proposal } from '../src/types.js';
 

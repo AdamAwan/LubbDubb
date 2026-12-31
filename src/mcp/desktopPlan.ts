@@ -37,7 +37,18 @@ export const planRead: DesktopToolFactory = (deps) => ({
     'what it deliberately left out, what it is least sure about, and the validation checks it declared. Call ' +
     'this first when you are asked to discuss a plan — everything you need to argue with is in here, and the ' +
     'repository is open beside you to check it against.',
-  inputSchema: toolSchema(z.object({ issue: z.number().describe('The goal number, e.g. 284.') })),
+  inputSchema: toolSchema(
+    z.object({
+      issue: z.number().describe('The goal number, e.g. 284.'),
+      includePicture: z
+        .boolean()
+        .describe(
+          'Send the picture on the card too. It can be long, so ask only when card.picture is set and you need it: ' +
+            'to change it, or to send it back in an amendment that rewrites the card, which would drop it otherwise.',
+        )
+        .optional(),
+    }),
+  ),
   handler: (args) => {
     const ref = desktopIssueRef(args);
     if (!ref.ok) return toolError(ref.error);
@@ -60,7 +71,7 @@ export const planRead: DesktopToolFactory = (deps) => ({
       openQuestions: plan.openQuestions,
       conflicts: plan.conflicts,
       card: plan.card ?? null,
-      picture: deps.store.plans.getPlanPicture(plan.id),
+      ...(args.includePicture === true ? { picture: deps.store.plans.getPlanPicture(plan.id) } : {}),
       verification: plan.verification,
       document: plan.document,
       parts: currentPlanSummary(plan, parts, deps.prRefStyle ?? '#'),

@@ -18,7 +18,7 @@ import type {
 } from '../../types.js';
 import { storedWatchHint } from '../../plans/watchHint.js';
 import { storedInterfaces } from '../../plans/interfaces.js';
-import { storedCard } from '../../plans/planCard.js';
+import { PART_CHANGES, storedCard } from '../../plans/planCard.js';
 import { storedFeatureReview } from '../../plans/featureReview.js';
 import { storedFreshReplan } from '../../plans/freshReplan.js';
 import type { StoreContext } from '../context.js';
@@ -216,8 +216,6 @@ export function rowToPlanPart(r: PlanPartRow): PlanPart {
     updatedAt: r.updated_at,
   };
 }
-
-const PART_CHANGES: readonly PartChange[] = ['new', 'reuses', 'changes', 'removes'];
 
 function partChangeOf(raw: string | null | undefined): PartChange | null {
   return PART_CHANGES.find((c) => c === raw) ?? null;

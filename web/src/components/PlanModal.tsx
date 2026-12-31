@@ -20,7 +20,7 @@ import { Tag } from './tag.js';
 import { JumpSection, type Derived, type PlanModalProps, type Sections, type SheetView } from './planModalShared.js';
 import { CaveatsSection } from './PlanCaveatsSection.js';
 import { PlanRail } from './PlanRail.js';
-import { Decision, approveLabel, cardedLabel } from './PlanDecision.js';
+import { Decision, approveLabel } from './PlanDecision.js';
 import { discussPrompt } from '../cockpit/desktopLink.js';
 import { DesktopLink } from './DesktopLink.js';
 import { AsyncButton } from './AsyncButton.js';
@@ -403,9 +403,9 @@ function PlanFoot({
         <PlanAnswers
           proposalId={decidable.id}
           issueNumber={issueNumber}
-          approveLabel={plan.card ? cardedLabel(ack.against) : approveLabel(live, queued, originOf)}
+          approveLabel={approveLabel(live, queued, originOf)}
+          carded={plan.card != null}
           against={ack.against}
-          {...(plan.card ? { changeLabel: 'Not what I meant' } : {})}
           outstanding={ack.outstanding}
           acknowledged={ack.acknowledged}
           answers={ack.answers}

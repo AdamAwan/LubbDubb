@@ -367,7 +367,9 @@ prompt appendix says not to as well as the tool description
 ## Performing an authorized act
 
 `ActionExecutor.runAuthorized(proposal, pulseCycleId?)` is the one place an accepted proposal becomes
-its effect _and_ its audit row. `ProposalDesk.accept` calls it with no cycle id; `authorize` calls it
+its effect _and_ its audit row. An accept that goes against what was proposed never reaches it: a plan
+whose choices were [picked against](planning.md#picking-against-the-planner), like a check set with every
+row declined, is settled as a reject. `ProposalDesk.accept` calls it with no cycle id; `authorize` calls it
 with the pulse's.
 
 `readProposedAct(proposal)` re-reads the stored action into one of three `ProposedAct`s, re-checking
@@ -526,7 +528,7 @@ prompt.
   part's status, branch and PR number (`currentPlanSummary`, `siblingContext`).
 - **What the operator answered at the approval** rides beside the planner's own prose, as its own
   section under the plan's. It is what they wrote next to a caveat's tick box when they released the
-  plan ([planning](planning.md#a-tick-can-carry-words)) — a choice made between two the planner named, or a
+  plan ([planning](planning.md#a-tick-can-carry-words)) — an option picked on the plan's card, or a
   question left open — and it is later than everything else in the briefing, so where it and the plan
   disagree the section says which was said last. Answered caveats only: an untouched box leaves no row,
   and a plan released without a word says nothing here.

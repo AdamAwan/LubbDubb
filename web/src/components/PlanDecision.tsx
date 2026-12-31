@@ -49,9 +49,6 @@ export function Decision({
   );
 }
 
-/** The accept on a plan with a card: a pick against the plan writes it again rather than starting it. */
-export const cardedLabel = (against: boolean): string => (against ? 'Replan this way' : 'Build this');
-
 export function approveLabel(
   parts: PlanPartView[],
   queued: Map<string, QueueItem>,

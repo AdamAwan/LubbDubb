@@ -359,30 +359,30 @@ names with `--mcp-config`, and released, with its file, when the turn ends. A ca
 to its goal and wake and is served by the tools built for them; a released or unknown token is
 refused. `main` starts it at boot.
 
-| Tool                | Does                                                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.                                                    |
-| `menu_pick`         | Chooses an offered move, optionally with a note ([moves](moves.md#picking)).                                                              |
-| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([moves](moves.md#free-moves)).                                                |
-| `local_queue_add`   | While the local queue is on, queues the goal's `local` items on its branch ([local-queue](local-queue.md#the-entry)).                     |
-| `preview_decide`    | Decides whether a goal's pull request is worth a local preview, and what to show ([previews](previews.md#the-decision)).                  |
-| `ask_operator`      | A card ([reaching-the-operator](reaching-the-operator.md#a-card)).                                                                        |
-| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
-| `open_conversation` | A conversation ([reaching-the-operator](reaching-the-operator.md#a-conversation)).                                                        |
-| `timer_set`         | Wake me later ([post-merge](post-merge.md#timers)).                                                                                       |
-| `proof_plan_write`  | Proposes the goal's proof plan ([post-merge](post-merge.md#the-proof-plan)).                                                              |
-| `verdict_propose`   | Proposes the goal's verdict ([post-merge](post-merge.md#the-verdict)).                                                                    |
-| `plan_signoff`      | Endorses, or raises concerns on, the goal's plan already on the operator's card ([moves](moves.md#a-plan-goes-straight-to-the-operator)). |
-| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                                                              |
-| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([shelving](shelving.md#shelving)).                                               |
-| `label_send_back`   | Says why a send-back on the goal happened, as a label ([insights](insights.md#send-back-reasons)).                                        |
-| `label_gap`         | Says what a declined plan on the goal missed, as a gap label ([insights](insights.md#from-a-declined-plan)).                              |
-| `read_register`     | A standing read the harness runs ([source-reads](source-reads.md#standing-reads)).                                                        |
-| `read_change`       | Changes one of its standing reads.                                                                                                        |
-| `read_stop`         | Stops one of its standing reads.                                                                                                          |
-| `read_hand_up`      | Hands a standing read to its feature once its verdict is signed off ([source-reads](source-reads.md#handing-a-read-up)).                  |
-| `review_decide`     | Records its decisions on the review across the goal's open pull requests ([review-across-parts](review-across-parts.md#deciding)).        |
-| `hold`              | Decides to do nothing now, and says why.                                                                                                  |
+| Tool                | Does                                                                                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.                                                                                                                      |
+| `menu_pick`         | Chooses an offered move, optionally with a note ([moves](moves.md#picking)).                                                                                                                                |
+| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([moves](moves.md#free-moves)).                                                                                                                  |
+| `local_queue_add`   | While the local queue is on, queues the goal's `local` items on its branch ([local-queue](local-queue.md#the-entry)).                                                                                       |
+| `preview_decide`    | Decides whether a goal's pull request is worth a local preview, and what to show ([previews](previews.md#the-decision)).                                                                                    |
+| `ask_operator`      | A card ([reaching-the-operator](reaching-the-operator.md#a-card)).                                                                                                                                          |
+| `card_withdraw`     | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)).                                                                         |
+| `open_conversation` | A conversation ([reaching-the-operator](reaching-the-operator.md#a-conversation)).                                                                                                                          |
+| `timer_set`         | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                                                                         |
+| `proof_plan_write`  | Proposes the goal's proof plan ([post-merge](post-merge.md#the-proof-plan)).                                                                                                                                |
+| `verdict_propose`   | Proposes the goal's verdict ([post-merge](post-merge.md#the-verdict)).                                                                                                                                      |
+| `plan_signoff`      | Endorses, or raises concerns on, the goal's plan already on the operator's card, which the wake message carries in full with what to check it for ([moves](moves.md#a-plan-goes-straight-to-the-operator)). |
+| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                                                                                                                                |
+| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([shelving](shelving.md#shelving)).                                                                                                                 |
+| `label_send_back`   | Says why a send-back on the goal happened, as a label ([insights](insights.md#send-back-reasons)).                                                                                                          |
+| `label_gap`         | Says what a declined plan on the goal missed, as a gap label ([insights](insights.md#from-a-declined-plan)).                                                                                                |
+| `read_register`     | A standing read the harness runs ([source-reads](source-reads.md#standing-reads)).                                                                                                                          |
+| `read_change`       | Changes one of its standing reads.                                                                                                                                                                          |
+| `read_stop`         | Stops one of its standing reads.                                                                                                                                                                            |
+| `read_hand_up`      | Hands a standing read to its feature once its verdict is signed off ([source-reads](source-reads.md#handing-a-read-up)).                                                                                    |
+| `review_decide`     | Records its decisions on the review across the goal's open pull requests ([review-across-parts](review-across-parts.md#deciding)).                                                                          |
+| `hold`              | Decides to do nothing now, and says why.                                                                                                                                                                    |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([feed](feed.md)). A
 refused call answers with what was refused and why, and writes a `refused` row; arguments that do

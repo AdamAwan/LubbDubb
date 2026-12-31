@@ -1,6 +1,7 @@
 import { useId, type JSX } from 'react';
 import type { Plan, PlanCard as Card, PlanCaveat, PlanPart } from '../types.js';
 import { isPick, picksAgainst } from '../planCaveats.js';
+import { liveParts } from '../view/partGroups.js';
 import { plural } from '../view/plural.js';
 import type { useAcknowledgements } from './CaveatChecklist.js';
 import { Collapsible } from './collapsible.js';
@@ -20,7 +21,9 @@ export function cardedPlan(plan: Plan | undefined, parts: readonly PlanPart[]): 
   if (!plan || !card) return null;
   return {
     plan: { ...plan, card },
-    parts: parts.filter((p) => p.planId === plan.id && p.status !== 'retired').sort((a, b) => a.seq - b.seq),
+    parts: liveParts(parts)
+      .filter((p) => p.planId === plan.id)
+      .sort((a, b) => a.seq - b.seq),
   };
 }
 
@@ -80,7 +83,9 @@ function Picks({
                 />
                 <span>
                   <b>{o.label}</b>
-                  {o.label === c.recommended && <span className="muted small"> planner’s pick</span>}
+                  {c.kind === 'choice' && o.label === c.recommended && (
+                    <span className="muted small"> planner’s pick</span>
+                  )}
                   {o.detail !== null && <span className="muted small pc-option-detail">{o.detail}</span>}
                 </span>
               </label>

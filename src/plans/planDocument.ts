@@ -4,7 +4,7 @@ import { WatchSchema } from '../validation/watchDocument.js';
 import { StateSchema } from '../validation/stateDocument.js';
 import { WATCH_HINT_MISSING, WatchHintSchema } from './watchHint.js';
 import { InterfaceSchema, MAX_INTERFACES, MAX_PROTOTYPE_CHARS } from './interfaces.js';
-import { CARD_FIELDS, refineCard } from './planCard.js';
+import { CARD_FIELDS, PART_CHANGES, refineCard } from './planCard.js';
 import type { PlanAtomInput, PlanNarrative, PlanPartInput } from '../types.js';
 
 // → docs/spec/planning.md
@@ -68,7 +68,7 @@ const PartSchema = z.object({
   coverage: z.string().min(1).optional(),
   visible: z.string().min(1).optional(),
   flag: z.string().min(1).optional(),
-  change: z.enum(['new', 'reuses', 'changes', 'removes']).optional(),
+  change: z.enum(PART_CHANGES).optional(),
   changeNote: z.string().min(1).optional(),
 });
 

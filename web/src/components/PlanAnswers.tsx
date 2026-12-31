@@ -13,10 +13,11 @@ import type { CaveatAnswerInput, ControlUsage, PlanCaveat } from '../types.js';
 interface PlanAnswersProps {
   proposalId: string;
   issueNumber: number | null;
+  /** What the accept says on a plan with no card. */
   approveLabel: string;
+  carded?: boolean;
   /** The picks go against the plan, so the accept sends it back rather than releasing it. */
   against?: boolean;
-  changeLabel?: string;
   outstanding: PlanCaveat[];
   acknowledged: string[];
   answers: CaveatAnswerInput[];
@@ -38,8 +39,8 @@ export function PlanAnswers({
   proposalId,
   issueNumber,
   approveLabel,
+  carded = false,
   against = false,
-  changeLabel = 'Change something first',
   outstanding,
   acknowledged,
   answers,
@@ -68,9 +69,9 @@ export function PlanAnswers({
       <AnswerRow
         held={held}
         outstanding={outstanding}
-        approveLabel={approveLabel}
+        approveLabel={carded ? (against ? 'Replan this way' : 'Build this') : approveLabel}
         against={against}
-        changeLabel={changeLabel}
+        changeLabel={carded ? 'Not what I meant' : 'Change something first'}
         onApprove={() => onDecide(proposalId, 'accept', undefined, acknowledged, answers)}
         changing={open === 'change'}
         onToggleChange={() => setOpen(open === 'change' ? null : 'change')}

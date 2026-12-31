@@ -117,6 +117,13 @@ test('a criterion must be the ticket’s own words, read past its markup', () =>
   assert.deepEqual(quote('Filter by status'), []);
   assert.deepEqual(quote('Filtering works well'), ['Filtering works well']);
   assert.deepEqual(quote('Filtering works well', 'feature'), []);
+  assert.deepEqual(
+    misquotedCriteria(
+      [{ text: 'Don’t lose “saved” filters', source: 'ticket', parts: [] }],
+      '<li>Don&rsquo;t lose &quot;saved&quot;&#160;filters</li>',
+    ),
+    [],
+  );
 });
 
 test('with a card only real problems tick, choices and gaps want an answer, and the rest are notes', () => {
@@ -168,6 +175,7 @@ test('only a pick the plan is not built on writes a note to replan from', () => 
       label: 'Survives a reload',
       detail: null,
       kind: 'gap',
+      recommended: LEAVE_OUT,
       options: [
         { label: ADD_TO_PLAN, detail: null },
         { label: LEAVE_OUT, detail: null },

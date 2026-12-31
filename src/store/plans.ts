@@ -474,6 +474,7 @@ export class PlanStore {
   setPlanCard(id: string, card: PlanCard, picture: PlanPicture | null): void {
     this.ctx.prep(`UPDATE plans SET card=? WHERE id=?`).run(JSON.stringify(card), id);
     if (picture !== null) this.pictures.write(id, JSON.stringify(picture));
+    else if (card.picture === null) this.pictures.remove(id);
     this.plans.changed(id);
   }
 

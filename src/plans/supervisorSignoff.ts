@@ -1,9 +1,8 @@
 import type { Action, PlanCaveat, Proposal } from '../types.js';
-import { proposedCaveats } from './planCaveats.js';
+import { proposedCaveats, UNSIGNED } from './caveatRules.js';
 
 // → docs/spec/moves.md#a-plan-goes-straight-to-the-operator
 
-const UNSIGNED = 'supervisor';
 const CONCERNS = 'supervisor-concerns';
 
 export function unsignedCaveat(goal: number, card: boolean): PlanCaveat {

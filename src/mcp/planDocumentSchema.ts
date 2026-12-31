@@ -1,3 +1,4 @@
+import { PART_CHANGES } from '../plans/planCard.js';
 import { z } from 'zod';
 
 // → docs/spec/tool-channel.md
@@ -216,7 +217,7 @@ export const PLAN_DOCUMENT_SHAPE = {
           .describe('With `visible`: the feature flag the change ships behind, where it ships behind one.')
           .optional(),
         change: z
-          .enum(['new', 'reuses', 'changes', 'removes'])
+          .enum(PART_CHANGES)
           .describe('What this part does to what is already there. The operator reads the parts by this tag.')
           .optional(),
         changeNote: z

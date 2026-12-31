@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { toolSchema } from '../../mcp/schema.js';
 import { planProposalRef } from '../../proposals/proposals.js';
-import { CARD_CHECK } from '../../plans/planCard.js';
 import { awaitsSignoff, signedOff } from '../../plans/supervisorSignoff.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
@@ -23,7 +22,6 @@ export const planSignoff: SupervisorToolFactory = (ctx) => ({
   description:
     'Give your view of your goal’s plan, which is already on the operator’s card. endorse removes the warning that ' +
     'you have not signed it off; concerns puts your concerns on the card, for the operator to tick before approving. ' +
-    `${CARD_CHECK} ` +
     'The operator decides either way: to have the plan redone, say so in your concerns.',
   inputSchema: toolSchema(schema),
   handler: (args) => {

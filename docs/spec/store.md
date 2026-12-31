@@ -1336,7 +1336,7 @@ either alone when its field is absent. → [planning](planning.md#the-prototype-
 
 `setPlanCard(id, card, picture)` and `getPlanPicture(id)` hold what the operator decides from. `card` is a
 JSON column on `plans`, null for a plan from before cards or whose planner wrote none; the picture is a
-[text file](#the-files) under `plan-pictures/`, keyed by plan id. `plan_parts.change` and `change_note`
+[text file](#the-files) under `plan-pictures/`, keyed by plan id, removed when a new card has none. `plan_parts.change` and `change_note`
 are each part's tag, null where the planner gave none. A stored card that no longer parses reads as none.
 → [planning](planning.md#what-the-operator-is-shown)
 
