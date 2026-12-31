@@ -1088,6 +1088,19 @@ test('the local run panel names the ref each goal would run', () => {
   if (orphan) assert.ok(html.includes('no pull request of its own'));
 });
 
+test('the local run panel names the parts a branch leaves out, and calls no other part earlier', () => {
+  const v = view({ consolePanel: 'localRun' });
+  const leftOut = [
+    { title: 'Second lane', seq: 2, started: true },
+    { title: 'Docs', seq: 4, started: false },
+  ];
+  const localRunTargets = v.state.localRunTargets.map((t) => ({ ...t, target: { ...t.target, leftOut } }));
+  const html = decode(render({ ...v, state: { ...v.state, localRunTargets } })).replaceAll('<!-- -->', '');
+  assert.ok(html.includes('Not on this branch: part 2 · Second lane, part 4 · Docs (not started)'));
+  assert.ok(html.includes('run another part ('));
+  assert.ok(!html.includes('run an earlier part'));
+});
+
 test('the local run panel states what the run holding the environment has cost', () => {
   const v = view({ consolePanel: 'localRun' });
   const run = v.state.localRun;

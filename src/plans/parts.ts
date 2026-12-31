@@ -54,13 +54,17 @@ export function dependencySatisfied(dep: PlanPart, pushed: (part: PlanPart) => b
   return false;
 }
 
+export function stackedOn(part: PlanPart, index: Map<string, PlanPart>): PlanPart | null {
+  return dependenciesOf(part, index).find((d) => !partSettled(d)) ?? null;
+}
+
 export function partBase(
   part: PlanPart,
   index: Map<string, PlanPart>,
   issueNumber: number,
   defaultBranch: string,
 ): string {
-  const dep = dependenciesOf(part, index).find((d) => !partSettled(d));
+  const dep = stackedOn(part, index);
   if (!dep) return defaultBranch;
   return dep.branch ?? partBranch(issueNumber, dep.slug);
 }
