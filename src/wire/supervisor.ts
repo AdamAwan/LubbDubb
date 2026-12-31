@@ -53,6 +53,8 @@ export interface SupervisorLine extends Pick<
 export interface GoalSupervisorLine extends SupervisorLine {
   /** Its feature was placed in no module. → docs/spec/module-supervisor.md#in-no-module */
   noModule: boolean;
+  /** What its agents asked it, where no feature is above the goal. → docs/spec/guidance.md#an-agents-question */
+  questions: WaitingQuestion[];
 }
 
 /**

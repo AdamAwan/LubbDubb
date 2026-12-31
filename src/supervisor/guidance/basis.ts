@@ -9,7 +9,7 @@ import type { SupervisorDeps } from '../deps.js';
 
 const BASIS_MAX = 6;
 const QUOTE_MAX = 500;
-const PIECE_MIN = 12;
+const PIECE_MIN = 10;
 const FILE_MAX = 2_000_000;
 
 export const basisField = z
@@ -64,14 +64,12 @@ function unmarked(text: string): string {
     .replace(/&([a-z]+|#39);/gi, (whole, name: string) => ENTITIES[name.toLowerCase()] ?? whole);
 }
 
-/** One kind of quote mark, one space, one case, and no markdown. */
+/** The words and punctuation alone: one kind of quote mark, one case, no spacing, markdown or tags. */
 function plain(text: string): string {
-  return text
+  return unmarked(text)
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
-    .replace(/[*_`#>|]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .replace(/[*_`#>|\s]/g, '')
     .toLowerCase();
 }
 
@@ -92,16 +90,21 @@ function numberIn(where: string): number | null {
 function ticketText(deps: Reads, where: string): string | null {
   const number = numberIn(where);
   const issue = deps.store.world.getWorldBaseline()?.issues.find((i) => i.number === number);
-  return issue === undefined ? null : unmarked(`${issue.title}\n${issue.body}`);
+  return issue === undefined ? null : `${issue.title}\n${issue.body}`;
 }
 
+function wordsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(wordsIn) : [];
+}
+
+/** Everything the planner wrote; what a supervisor said about the plan is no basis for what it says next. */
 function planText(deps: Reads, where: string): string | null {
   const goal = numberIn(where);
   const plan = goal === null ? null : deps.store.plans.getPlanByOrigin(issueOriginRef('root', goal));
   if (plan === null) return null;
-  const parts = deps.store.plans.listPlanParts(plan.id);
-  const said = [plan.title, plan.reason, plan.approach, plan.conflicts, plan.openQuestions, plan.document];
-  return [...said, ...parts.flatMap((p) => [p.title, p.scope, p.changeNote])].filter(Boolean).join('\n');
+  const written = { ...plan, featureReview: null, featureSentBack: null, featureCheck: null, freshReplan: null };
+  return wordsIn([written, deps.store.plans.listPlanParts(plan.id)]).join('\n');
 }
 
 function fileText(deps: Reads, where: string): string | null {

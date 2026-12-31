@@ -46,6 +46,7 @@ interface QuestionRow {
   situation: string | null;
   expected: string | null;
   recommend_why: string | null;
+  from_worker: number | null;
 }
 
 function moduleFrom(row: ModuleRow): SupervisedModule {
@@ -75,6 +76,7 @@ function questionFrom(row: QuestionRow): ModuleQuestion {
       row.gap_label === null || row.gap_line === null
         ? null
         : { label: row.gap_label, line: row.gap_line, source: row.gap_source },
+    fromWorker: row.from_worker === 1,
     fromQuestion: row.from_question,
   };
 }
@@ -238,6 +240,10 @@ export class ModuleSupervisorStore {
       .prep(`SELECT * FROM module_questions WHERE from_question = ? AND status = 'open'`)
       .get(fromQuestion) as QuestionRow | undefined;
     return row === undefined ? null : questionFrom(row);
+  }
+
+  restate(id: number, prompt: string, situation: string): void {
+    this.ctx.prep(`UPDATE module_questions SET prompt = ?, situation = ? WHERE id = ?`).run(prompt, situation, id);
   }
 
   /** Newest first, settled or not; with `key`, only those the supervisor of that key asked, passed up or was asked. */

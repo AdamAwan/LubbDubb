@@ -108,6 +108,7 @@ function moduleSteps(
 ): { steps: Step[]; tag: [string, TagTone] } {
   const who = <Who owner={-q.module} modules={modules} />;
   if (q.status === 'open') return { steps: [], tag: ['waiting on the module', 'amber'] };
+  if (q.status === 'withdrawn') return { steps: [], tag: ['withdrawn: its agent ended or was answered', 'grey'] };
   if (q.status === 'answered')
     return {
       steps: [
@@ -177,6 +178,25 @@ function Thread({ steps, tag, body }: { steps: Step[]; tag: [string, TagTone]; b
   );
 }
 
+/** Who a question was put to: the goal's feature, or its own supervisor where an agent of its asked. */
+function ownerOf(q: FeatureAsk): { name: JSX.Element; waiting: [string, TagTone]; answered: string } {
+  const own = q.feature === q.goal;
+  return {
+    name: own ? (
+      <>Its supervisor</>
+    ) : (
+      <>
+        Feature <Ref to={`issue:${q.feature}`} />
+      </>
+    ),
+    waiting:
+      q.status === 'withdrawn'
+        ? ['withdrawn: its agent ended or was answered', 'grey']
+        : [own ? 'waiting on its supervisor' : 'waiting on the feature', 'amber'],
+    answered: own ? 'answered by its supervisor' : 'answered by the feature',
+  };
+}
+
 /** A goal's question and every hop it took up the chain, and how it was settled, as one thread. */
 function featureThread(
   q: FeatureAsk,
@@ -190,7 +210,15 @@ function featureThread(
       key: 'asked',
       head: (
         <>
-          <Ref to={`issue:${q.goal}`} /> asked feature <Ref to={`issue:${q.feature}`} /> · {relTime(q.createdAt, now)}
+          <Ref to={`issue:${q.goal}`} /> asked{' '}
+          {q.feature === q.goal ? (
+            'its supervisor'
+          ) : (
+            <>
+              feature <Ref to={`issue:${q.feature}`} />
+            </>
+          )}{' '}
+          · {relTime(q.createdAt, now)}
         </>
       ),
       lines: [`Why it asked: ${q.reason}`],
@@ -198,24 +226,25 @@ function featureThread(
   ];
   const settled = q.settledAt === null ? '' : ` · ${relTime(q.settledAt, now)}`;
   const feature = <Ref to={`issue:${q.feature}`} />;
-  let tag: [string, TagTone] = ['waiting on the feature', 'amber'];
+  const owner = ownerOf(q);
+  let tag = owner.waiting;
   if (q.status === 'answered') {
     steps.push({
       key: 'f-answer',
       head: (
         <>
-          Feature {feature} answered{settled}
+          {owner.name} answered{settled}
         </>
       ),
       lines: [q.answer === null ? null : `Answer: ${q.answer}`],
     });
-    tag = ['answered by the feature', 'green'];
+    tag = [owner.answered, 'green'];
   } else if (q.status === 'forwarded') {
     steps.push({
       key: 'f-fwd',
       head: (
         <>
-          Feature {feature} passed it to you{settled}
+          {owner.name} passed it to you{settled}
         </>
       ),
       lines: [],
@@ -346,7 +375,7 @@ function tally(page: SourceHistoryPage): string {
   return (
     `${page.askedFeature.length} asked a feature and ${page.askedModule.length} a module: ` +
     `${count('answered')} answered by their owner, ${count('passed_up')} passed to a module, ` +
-    `${count('forwarded')} passed to you, ${count('open')} waiting. ` +
+    `${count('forwarded')} passed to you, ${count('open')} waiting, ${count('withdrawn')} withdrawn. ` +
     `${page.askedSource.length} questions of a source, ${page.reads.length} reads.`
   );
 }

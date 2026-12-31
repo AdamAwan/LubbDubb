@@ -16,6 +16,7 @@ import { cacheShare, wakeGroups, type WakeGroup } from '../view/orchestrator.js'
 import { plural } from '../view/plural.js';
 import { fmtPct } from './spendTrendFormat.js';
 import { api } from '../api.js';
+import { WaitingQuestions } from './waitingQuestions.js';
 import { GuidanceList } from './guidanceList.js';
 import { usePolled } from '../hooks.js';
 import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/supervisorFeed.js';
@@ -411,6 +412,11 @@ export function SupervisorPane({
           onPick={(v) => actions.setSupervisorView(v)}
         />
       </section>
+      <WaitingQuestions
+        bossKey={goal}
+        questions={view.state.supervisor.supervisors.find((s) => s.goal === goal)?.questions ?? []}
+        now={now}
+      />
       {view.supervisorView === 'wakes' && <GuidanceList goal={goal} now={now} />}
       {view.supervisorView === 'wakes' && <Wakes reading={reading} rows={rows} now={now} onTrace={actions.openTrace} />}
       {view.supervisorView === 'transcript' && (

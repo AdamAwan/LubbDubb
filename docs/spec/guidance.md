@@ -57,7 +57,13 @@ question ([feature-supervisor](feature-supervisor.md#questions)). What reaches t
 the agent would have raised, with its options, plus what each supervisor on the way knew. The answer is
 typed to the agent. The gap is recorded ([insights](insights.md#gaps)).
 
-A question whose agent has ended is `withdrawn` at the end of the next cycle (`withdrawSettled`).
+A question whose agent has ended is `withdrawn` at the end of the next cycle (`withdrawSettled`), one the
+operator answers by typing to the agent at once, and one its agent replaces by asking something new. An
+agent that a usage limit stopped keeps its question when it resumes: nobody has answered it.
+
+While a supervisor has it, the goal and its pull request read as waiting on the supervisor, not on the
+operator, and the question is listed with the other waiting ones, where the operator can answer it first
+([module-supervisor](module-supervisor.md#waiting-questions)).
 
 ## A block
 
@@ -65,7 +71,10 @@ An agent that concludes `blocked` ([issue-pickup](issue-pickup.md#blocked-parks-
 its reason to the same supervisor (`takeBlock`). The goal is parked while it waits:
 `blocksWithSupervisor` is read beside the open cards everywhere a block is. An answer releases the goal
 with an instruction to the next agent, in the supervisor's name; passing it on raises the operator's
-card. A second block joins one that waits, and one whose card already stands joins the card.
+card. That instruction is shown to the agent apart from the operator's: it
+does not win over the ticket, and the ticket is not edited to match it. A second block joins one that
+waits, and whoever has the question is woken to read both reasons; one whose card already stands joins
+the card, which keeps what the supervisors said.
 
 Supervisors release one goal at most twice (`RELEASES_MAX`). A goal that blocks a third time is hitting
 something their answers do not reach.
@@ -85,9 +94,9 @@ something their answers do not reach.
 | `operator`         | Something the operator decided                        | No                             |
 | `judgement`        | The supervisor's own, because nothing written says it | Nothing to look up; no `where` |
 
-`checkBasis` (`src/supervisor/guidance/basis.ts`) compares words, not marks: a tracker's HTML,
+`checkBasis` (`src/supervisor/guidance/basis.ts`) compares the words: a tracker's HTML,
 markdown, quote marks, case and spacing are ignored, and `…` may stand for words left out. A quote
-needs one run of at least twelve characters, so a single common word is no evidence. The check says
+needs one run of at least ten letters or marks, so a single common word is no evidence. The check says
 the words are there. It cannot say they support the answer: that is what the operator reads it for.
 
 ## The record
@@ -101,8 +110,9 @@ even to a question still waiting on a supervisor, is not one.
 `correctGuidance` (`src/supervisor/guidance/guidance.ts`) keeps the correction on the row and:
 
 - writes an instruction on the goal saying what was said, that it was wrong and what is right, which
-  every later agent reads ([store](store.md#operator-instructions-on-a-goal));
-- tells the agent that asked, if it is still running;
+  every later agent reads ([store](store.md#operator-instructions-on-a-goal)). A delivered goal stays
+  delivered: a correction asks for no new work;
+- tells the agent that asked, at once, or with its next answer where it is parked;
 - wakes the supervisor that said it, naming what it had rested on, to suggest a change to that ticket or
   document or to mend its notes. Without this the next goal is told the same wrong thing.
 

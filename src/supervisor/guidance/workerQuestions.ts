@@ -2,7 +2,7 @@ import { oneLine } from '../../asks/lines.js';
 import { agentCard } from '../../escalation/context.js';
 import { blockOf, joinBlocks } from '../../escalation/blocked.js';
 import { issueSubtreeNumber } from '../../issueOrigins.js';
-import type { AgentAsk, GoalBlock, WorkerAsk } from '../../types.js';
+import type { AgentAsk, FeatureQuestion, GoalBlock, WorkerAsk } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { liveFeatureOf } from '../feature/features.js';
 import { storedGoalOfOrigin } from '../sources.js';
@@ -88,13 +88,17 @@ export function takeAsk(deps: AskDeps, from: { agentId: string; taskId: string; 
   return true;
 }
 
+function blockSituation(block: GoalBlock): string {
+  return `What it got as far as: ${block.note}`;
+}
+
 /** Puts a block to the supervisor above the goal; false where the operator should have it. */
 export function takeBlock(deps: AskDeps, block: GoalBlock, taskId: string): boolean {
   const { store } = deps;
   for (const q of store.features.openWorkerQuestions()) {
     if (q.worker?.kind !== 'block' || q.worker.block.originRef !== block.originRef) continue;
     const joined = joinBlocks(q.worker.block, block);
-    store.features.restateWorker(q.id, joined.note, { ...q.worker, block: joined });
+    restateBlock(deps, q, { ...q.worker, block: joined });
     return true;
   }
   const goal = issueSubtreeNumber(block.originRef);
@@ -104,29 +108,55 @@ export function takeBlock(deps: AskDeps, block: GoalBlock, taskId: string): bool
   if (standing.some((e) => blockOf(e)?.originRef === block.originRef)) return false;
   put(deps, to, goal, '', {
     prompt: block.reason,
-    situation: `What it got as far as: ${block.note}`,
+    situation: blockSituation(block),
     reason: 'something that is not this goal kept it from finishing',
     worker: { kind: 'block', taskId, block },
   });
   return true;
 }
 
-/** An agent parked on its question, or cut off by a restart it has yet to resume from. */
-const WAITS: ReadonlySet<string> = new Set(['waiting', 'interrupted', 'starting']);
+/** A second reason joins a block that waits: whoever holds the question reads both, and is woken to. */
+function restateBlock(deps: AskDeps, q: FeatureQuestion, worker: WorkerAsk & { kind: 'block' }): void {
+  const { store } = deps;
+  const { reason } = worker.block;
+  const situation = blockSituation(worker.block);
+  store.features.restateWorker(q.id, reason, situation, worker);
+  const up = store.modules.openFrom(q.id);
+  if (up !== null) store.modules.restate(up.id, reason, situation);
+  const question = up?.id ?? q.id;
+  deps.events.enqueue({
+    goal: up === null ? q.feature : -up.module,
+    kind: up === null ? 'goal_question' : 'feature_question',
+    summary: `#${q.goal}: another agent concluded it blocked too; answer both reasons: ${oneLine(reason)}`,
+    payload: { question, goal: q.goal, situation },
+    dedupeKey: `block_joined:${q.id}:${reason.length}`,
+  });
+}
 
-/** Takes down each question whose agent has ended or gone on, and each block whose goal has closed. */
+function withdraw(store: SupervisorDeps['store'], id: number): void {
+  store.features.closeWorker(id, null);
+  store.features.settle(id, 'withdrawn', null, null);
+  const up = store.modules.openFrom(id);
+  if (up !== null) store.modules.settle(up.id, 'withdrawn', null, null);
+}
+
+/** The agent was answered another way, or has asked something new. */
+export function withdrawAgentQuestion(deps: Pick<SupervisorDeps, 'store'>, agentId: string): void {
+  const open = deps.store.features.openQuestionOfAgent(agentId);
+  if (open !== null) withdraw(deps.store, open.id);
+}
+
+const ENDED: ReadonlySet<string> = new Set(['done', 'killed', 'failed', 'crashed']);
+
+/** Takes down each question whose agent has ended, and each block whose goal has closed. */
 export function withdrawSettled(deps: Pick<SupervisorDeps, 'store' | 'agents'>): void {
   const { store } = deps;
   const issues = store.world.getWorldBaseline()?.issues ?? [];
   for (const q of store.features.openWorkerQuestions()) {
-    const waits =
+    const settled =
       q.worker?.kind === 'ask'
-        ? WAITS.has(store.agents.getAgent(q.worker.agentId)?.status ?? '')
-        : issues.find((i) => i.number === q.goal)?.state !== 'closed';
-    if (waits) continue;
-    store.features.closeWorker(q.id, null);
-    store.features.settle(q.id, 'withdrawn', null, null);
-    const up = store.modules.openFrom(q.id);
-    if (up !== null) store.modules.settle(up.id, 'withdrawn', null, null);
+        ? ENDED.has(store.agents.getAgent(q.worker.agentId)?.status ?? 'done')
+        : issues.find((i) => i.number === q.goal)?.state === 'closed';
+    if (settled) withdraw(store, q.id);
   }
 }

@@ -350,4 +350,6 @@ export interface ModuleQuestion {
   gap: { label: string; line: string; source: string | null } | null;
   /** The goal's `FeatureQuestion` it was passed up from; null for a feature's own. */
   fromQuestion: number | null;
+  /** One of the goal's agents asked it and waits, or concluded the goal blocked. → docs/spec/guidance.md#an-agents-question */
+  fromWorker?: boolean;
 }

@@ -94,6 +94,7 @@ export function homeAttention(needs: readonly NeedRow[], section: SupervisorSect
     });
   const questions = [
     ...section.features.flatMap((f) => f.questions.map((q) => question(q, f.title ?? `Feature #${f.goal}`, f.goal))),
+    ...section.supervisors.flatMap((s) => s.questions.map((q) => question(q, `#${s.goal}`, s.goal))),
     ...section.modules.flatMap((m) => m.questions.map((q) => question(q, `Module ${m.name}`, m.goal))),
   ].sort((a, b) => (a.passesOnAt ?? '').localeCompare(b.passesOnAt ?? ''));
   items.push(...questions);

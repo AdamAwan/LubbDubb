@@ -11,7 +11,7 @@ import { age } from './util.js';
 
 // → docs/spec/module-supervisor.md#waiting-questions
 
-/** The questions waiting on a feature's or a module's supervisor, each answerable before it is passed on. */
+/** The questions waiting on a goal's, a feature's or a module's supervisor, each answerable before it is passed on. */
 export function WaitingQuestions({
   bossKey,
   questions,
@@ -50,8 +50,9 @@ function WaitingRow({
         <Ref to={`issue:${question.goal ?? question.feature}`} /> asks: <strong>{question.prompt}</strong>
       </p>
       <p className="sf-faint">
-        Asked {age(question.createdAt, now)} ago; passed on to {bossKey < 0 ? 'you' : 'its module or you'}{' '}
-        {aheadOf(question.passesOnAt, now)}. {question.reason}
+        Asked {age(question.createdAt, now)} ago; passed on to{' '}
+        {bossKey < 0 || bossKey === question.goal ? 'you' : 'its module or you'} {aheadOf(question.passesOnAt, now)}.{' '}
+        {question.reason}
       </p>
       {question.note !== null && (
         <p className="sf-faint">

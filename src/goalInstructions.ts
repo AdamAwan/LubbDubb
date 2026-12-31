@@ -36,20 +36,38 @@ export function ticketAmendCommands(config: Config, issueNumber: number): string
   return null;
 }
 
-function writersOf(instructions: readonly IssueInstruction[]): string {
-  const who = instructions.every((i) => (i.by ?? null) === null)
-    ? 'The operator has'
-    : instructions.some((i) => (i.by ?? null) === null)
-      ? 'The operator and a supervisor above this goal have'
-      : 'A supervisor above this goal has';
-  return instructions.length === 1 ? who : `${who}, ${instructions.length} times,`;
-}
-
-export function operatorInstructionsNote(instructions: IssueInstruction[], amend: string | null): string {
-  if (instructions.length === 0) return '';
-  const quoted = instructions
+function quoted(instructions: readonly IssueInstruction[]): string {
+  return instructions
     .map((i) => `> ${i.text.replace(/\n/g, '\n> ')}\n>\n> — ${i.by ?? 'the operator'}, ${i.createdAt}`)
     .join('\n\n');
+}
+
+function supervisorNote(instructions: readonly IssueInstruction[]): string {
+  return [
+    '---',
+    '',
+    '## What a supervisor above this goal has settled',
+    '',
+    'An agent before you was stopped, and this is the answer it was given, oldest first:',
+    '',
+    quoted(instructions),
+    '',
+    'Work to it. It is not the operator’s word: it changes nothing the ticket asks for, so never edit the ticket to ' +
+      'match it. Where the ticket or the code contradicts it, `escalate` and say so.',
+  ].join('\n');
+}
+
+/** What stands on a goal for its next agent: the operator's word, which wins, apart from a supervisor's, which does not. */
+export function operatorInstructionsNote(instructions: IssueInstruction[], amend: string | null): string {
+  const supervisors = instructions.filter((i) => (i.by ?? null) !== null);
+  const operators = instructions.filter((i) => (i.by ?? null) === null);
+  return [
+    ...(operators.length === 0 ? [] : [operatorNote(operators, amend)]),
+    ...(supervisors.length === 0 ? [] : [supervisorNote(supervisors)]),
+  ].join('\n\n');
+}
+
+function operatorNote(instructions: readonly IssueInstruction[], amend: string | null): string {
   const ticket = amend
     ? `**Update the ticket when an instruction changes what the goal asks for**, so the ticket stays ` +
       `the record of it: the next agent, the assessor and every human after the run read the ticket ` +
@@ -63,10 +81,10 @@ export function operatorInstructionsNote(instructions: IssueInstruction[], amend
     '',
     '## What the operator has asked for on this goal',
     '',
-    `${writersOf(instructions)} ` +
+    `The operator has${instructions.length === 1 ? '' : `, ${instructions.length} times,`} ` +
       'written on this goal since the last agent concluded it. In their words, oldest first:',
     '',
-    quoted,
+    quoted(instructions),
     '',
     'These are **instructions**, not a report to be weighed: they are what the goal asks for now, and ' +
       'where they disagree with the ticket, the plan or an earlier agent’s note, they win. Do them as ' +

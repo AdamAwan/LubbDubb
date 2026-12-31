@@ -52,7 +52,27 @@ function blockPrompt(block: GoalBlock): string {
 }
 
 export function blocksWithSupervisor(store: Pick<Store, 'features'>): GoalBlock[] {
-  return store.features.openWorkerQuestions().flatMap((q) => (q.worker?.kind === 'block' ? [q.worker.block] : []));
+  return store.features
+    .openWorkerQuestions()
+    .flatMap((q) => (q.worker?.kind === 'block' ? [{ ...q.worker.block, withSupervisor: true }] : []));
+}
+
+/** The tasks whose agent waits on a supervisor's answer, not the operator's. */
+export function tasksWithSupervisor(store: Pick<Store, 'features'>): ReadonlySet<string> {
+  return new Set(
+    store.features.openWorkerQuestions().flatMap((q) => (q.worker?.kind === 'ask' ? [q.worker.taskId] : [])),
+  );
+}
+
+/** What of the fleet's work waits on a person or a supervisor, as a goal's pickup reads it. */
+export function standingWaits(
+  store: Pick<Store, 'features'>,
+  escalations: readonly Escalation[],
+): { goalBlocks: ReadonlyMap<string, GoalBlock>; tasksWithSupervisor: ReadonlySet<string> } {
+  return {
+    goalBlocks: blockedGoals(escalations, blocksWithSupervisor(store)),
+    tasksWithSupervisor: tasksWithSupervisor(store),
+  };
 }
 
 export function releaseInstruction(block: GoalBlock, response: string | null): string {
@@ -77,24 +97,30 @@ export function raiseBlock(
   passed: { notes: readonly string[]; context: Partial<EscalationContext> } = { notes: [], context: {} },
 ): Escalation {
   const { store, escalations } = deps;
-  const said = passed.notes.map((note) => `\n\n${note}`).join('');
+  const notes = (standing?: Escalation): string[] => [
+    ...((standing?.context.supervisorNotes ?? []) as string[]),
+    ...passed.notes,
+  ];
+  const said = (all: readonly string[]): string => all.map((note) => `\n\n${note}`).join('');
   for (const standing of store.escalations.listOpenEscalations()) {
     const prior = blockOf(standing);
     if (prior?.originRef !== block.originRef) continue;
     const joined = joinBlocks(prior, block);
-    return escalations.restate(standing.id, blockPrompt(joined) + said, {
+    return escalations.restate(standing.id, blockPrompt(joined) + said(notes(standing)), {
       ...standing.context,
       ...passed.context,
+      supervisorNotes: notes(standing),
       blocked: joined,
     });
   }
   return escalations.create({
     type: 'resolve_ambiguity',
-    prompt: blockPrompt(block) + said,
+    prompt: blockPrompt(block) + said(notes()),
     context: {
       taskTitle: store.tasks.getTask(taskId)?.title,
       originRef: block.originRef,
       ...passed.context,
+      supervisorNotes: notes(),
       blocked: block,
     },
     taskId,

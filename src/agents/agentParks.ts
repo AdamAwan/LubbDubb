@@ -33,6 +33,8 @@ export class AgentParks {
   private readonly nudges = new Map<string, number>();
   private readonly stalled = new Map<string, StallClock>();
 
+  private readonly untold = new Map<string, string[]>();
+
   constructor(
     private readonly store: Store,
     private readonly opts: AgentManagerOptions,
@@ -226,6 +228,17 @@ export class AgentParks {
     const resumedAt = new Date().toISOString();
     this.store.agents.setAgentResumed(agentId, resumedAt);
     this.events.emit('resumed', { agentId, taskId, resumedAt });
+  }
+
+  /** Keeps a word for a parked agent until its answer comes. */
+  holdWord(agentId: string, text: string): void {
+    this.untold.set(agentId, [...(this.untold.get(agentId) ?? []), text]);
+  }
+
+  withHeld(agentId: string, answer: string): string {
+    const text = [...(this.untold.get(agentId) ?? []), answer].join('\n\n');
+    this.untold.delete(agentId);
+    return text;
   }
 
   releasePark(agentId: string): void {

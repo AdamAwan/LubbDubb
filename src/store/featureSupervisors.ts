@@ -276,10 +276,10 @@ export class FeatureSupervisorStore {
   }
 
   /** A second agent concluded the same goal blocked while the first block waits. */
-  restateWorker(id: number, prompt: string, worker: WorkerAsk): void {
+  restateWorker(id: number, prompt: string, situation: string, worker: WorkerAsk): void {
     this.ctx
-      .prep(`UPDATE feature_questions SET situation = ?, worker = ? WHERE id = ?`)
-      .run(prompt, JSON.stringify(worker), id);
+      .prep(`UPDATE feature_questions SET prompt = ?, situation = ?, worker = ? WHERE id = ?`)
+      .run(prompt, situation, JSON.stringify(worker), id);
   }
 
   /** Settles an open question; false where it was already settled. */

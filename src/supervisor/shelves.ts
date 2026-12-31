@@ -14,7 +14,7 @@ import type { SupervisorEvents } from './events.js';
 
 export type ShelfAgents = Pick<
   AgentManager,
-  'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines' | 'respond' | 'notify'
+  'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines' | 'respond' | 'tell'
 >;
 
 export interface WaitingWorker {

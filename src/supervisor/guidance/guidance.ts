@@ -34,6 +34,12 @@ export function recordGuidance(
   });
 }
 
+/** Leaves the correction for later agents; a delivered goal stays delivered, since this asks for no new work. */
+function instruct(store: SupervisorDeps['store'], originRef: string, text: string): void {
+  if (store.verdicts.getDelivery(originRef) === null) writeGoalInstruction(store, originRef, text);
+  else store.instructions.addIssueInstruction({ originRef, text });
+}
+
 /**
  * The operator puts right something a supervisor said: the goal's agents are told, and the supervisor is woken to
  * mend the record it came from. → docs/spec/guidance.md#putting-it-right
@@ -46,26 +52,20 @@ export function correctGuidance(
   const held = deps.store.guidance.get(id);
   if (held === null) return null;
   const about = held.asked === null ? '' : `, asked "${oneLine(held.asked)}"`;
-  const text = `${held.byName}${about}, said: "${oneLine(held.said)}"\n\nThat was wrong. ${correction}`;
+  const said = `"${oneLine(held.said)}"`;
+  const text = `${held.byName}${about}, said: ${said}\n\nThat was wrong. ${correction}`;
   const corrected = deps.store.guidance.correct(id, correction);
-  writeGoalInstruction(deps.store, issueOriginRef('root', held.goal), text);
-  if (held.agentId !== null && deps.agents.isLive(held.agentId))
-    deps.agents.notify(held.agentId, `From the operator: ${text}`);
-  const rests = held.basis.map((b) => (b.where === null ? b.from : `${b.from} ${b.where}`)).join(', ');
+  instruct(deps.store, issueOriginRef('root', held.goal), text);
+  if (held.agentId !== null) deps.agents.tell(held.agentId, `From the operator: ${text}`);
+  const rests = held.basis.map((b) => `${b.where === null ? b.from : `${b.from} ${b.where}`} ("${oneLine(b.quote)}")`);
   deps.events.enqueue({
     goal: held.by,
     kind: 'operator_answered',
-    summary: `the operator corrected what you told #${held.goal}: ${oneLine(correction)}`,
-    payload: {
-      kind: 'correction',
-      goal: held.goal,
-      said: held.said,
-      restedOn: held.basis,
-      response: correction,
-      next:
-        `Put right what you worked from (${rests}), so nothing says it again: suggest a change to the ticket or the ` +
-        'document, or change your notes where neither holds it.',
-    },
+    summary:
+      `the operator corrected what you told #${held.goal}. You said: ${said}, resting on ${rests.join('; ')}. ` +
+      `They say: ${oneLine(correction)}. Its agents are told. Now put right what you worked from, so nothing says it ` +
+      'again: suggest a change to the ticket or the document, or change your notes where neither holds it',
+    payload: { kind: 'correction' },
     dedupeKey: `guidance:${id}:${corrected?.correctedAt ?? ''}`,
   });
   deps.feed.append({

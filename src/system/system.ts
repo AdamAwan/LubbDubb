@@ -38,7 +38,7 @@ import type { McpToolDeps } from '../mcp/tools/context.js';
 import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
 import { appraisalHandler } from '../handled/handled.js';
 import type { SupervisorDeps } from '../supervisor/deps.js';
-import { takeAsk, takeBlock } from '../supervisor/guidance/workerQuestions.js';
+import { takeAsk, takeBlock, withdrawAgentQuestion } from '../supervisor/guidance/workerQuestions.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
@@ -458,10 +458,13 @@ function wireAgentEvents(
 ): void {
   agents.on('waiting', ({ agentId, taskId, reason, ask }) => {
     if (store.escalations.listOpenEscalations().some((e) => e.agentId === agentId)) return;
-    if (store.features.openQuestionOfAgent(agentId) !== null) return;
+    if (ask === undefined && store.features.openQuestionOfAgent(agentId) !== null) return;
+    withdrawAgentQuestion(supervisors, agentId);
     if (takeAsk(supervisors, { agentId, taskId, ask })) return;
     escalations.create({ prompt: reason, ...agentCard(store, { agentId, taskId, ask }) });
   });
+
+  agents.on('responded', ({ agentId }) => withdrawAgentQuestion(supervisors, agentId));
 
   wireBlocks(store, agents, escalations, { takeBlock: (block, taskId) => takeBlock(supervisors, block, taskId) });
 

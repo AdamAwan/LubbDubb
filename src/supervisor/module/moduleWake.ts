@@ -70,7 +70,11 @@ function questionLines(questions: readonly ModuleQuestion[]): string[] {
     const options = q.options === null ? '' : ` — options: ${q.options.join(' | ')}`;
     const recommend = recommendClause(q);
     const note = q.note === null ? '' : ` The feature adds: ${line(q.note)}`;
-    return `- Question ${q.id} from ${from}: ${line(q.prompt)}${options}${recommend}. Why it asks: ${line(q.reason)}.${note}`;
+    const waits =
+      q.fromWorker !== true
+        ? ''
+        : ` An agent on #${q.goal ?? q.feature} is stopped until this is answered, and is given your answer as it stands. The issue: ${line(q.situation ?? '')}`;
+    return `- Question ${q.id} from ${from}: ${line(q.prompt)}${options}${recommend}. Why it asks: ${line(q.reason)}.${note}${waits}`;
   });
 }
 

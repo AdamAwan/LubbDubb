@@ -8,6 +8,8 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
 import { buildApp } from '../src/server/app.js';
 import type { TurnInput } from '../src/supervisor/brain.js';
+import { operatorInstructionsNote } from '../src/goalInstructions.js';
+import { correctGuidance } from '../src/supervisor/guidance/guidance.js';
 import { checkBasis } from '../src/supervisor/guidance/basis.js';
 import { QUESTION_WAIT_MS } from '../src/supervisor/feature/features.js';
 import type { Agent, Issue } from '../src/types.js';
@@ -288,6 +290,7 @@ test('a basis must be where it is said to be: tickets and files are read, judgem
   assert.ok(check('feature', 'We are moving off the shared bar this year', '#50').ok, 'markup is read through');
   assert.ok(check('docs', 'each page owns its own filter bar', 'docs/filters.md:3').ok);
   assert.ok(check('feature', 'We are … the shared bar this year', '#50').ok);
+  assert.ok(check('feature', 'We are <b>moving off</b> the shared bar', '#50').ok, 'copied with its markup');
   const invented = check('feature', 'always reuse the shared bar', '#50');
   assert.match(invented.ok ? '' : invented.error, /does not say "always reuse/);
   assert.equal(check('feature', 'bar', '#50').ok, false, 'a word is not a quote');
@@ -327,7 +330,81 @@ test('a correction reaches the agent that asked, the goal’s later agents and t
   const told = system.store.instructions.listStandingInstructions(`issue:${GOAL}`).at(-1);
   assert.match(told?.text ?? '', /That was wrong\. Reuse it/);
   await wakeAll(system);
-  assert.match(message, /the operator corrected what you told #12: Reuse it/);
+  assert.match(
+    message,
+    /the operator corrected what you told #12\. .*feature #50 \("moving off the shared bar"\).*Reuse it.*suggest a change/,
+  );
   await app.close();
+  system.store.close();
+});
+
+test('an agent answered by hand can ask again, and its first question is taken down', async () => {
+  const { system } = await bench();
+  const agent = worker(system, GOAL);
+  await escalate(system, agent);
+  system.agents.respond(agent.id, 'Reuse it.');
+  assert.equal(system.store.features.openWorkerQuestions().length, 0);
+  await escalate(system, agent, { ...ESCALATE, question: 'And the date picker?' });
+  assert.deepEqual(
+    system.store.features.openWorkerQuestions().map((q) => q.prompt),
+    ['And the date picker?'],
+  );
+  system.store.close();
+});
+
+test('a second reason a goal is blocked wakes the supervisor to answer both', async () => {
+  const { system, brain } = await bench();
+  const block = (reason: string): void => {
+    system.agents.emit('blocked', {
+      taskId: worker(system, GOAL).taskId,
+      block: { originRef: `issue:${GOAL}`, reason, note: 'Nothing pushed.' },
+    } as never);
+  };
+  block('Two bars exist.');
+  block('The API key is missing.');
+  let message = '';
+  as(brain, FEATURE, async (input, call) => {
+    message = input.message;
+    await answer()(input, call);
+  });
+  await wakeAll(system);
+  assert.match(message, /Question \d+: an agent concluded #12 blocked.*Two bars exist\..*The API key is missing\./);
+  system.store.close();
+});
+
+test('a supervisor’s release is not shown to the next agent as the operator’s word', () => {
+  const at = { id: 'i', originRef: 'issue:12', createdAt: 'now', settledAt: null };
+  const note = operatorInstructionsNote(
+    [{ ...at, text: 'Make a new one.', by: 'the supervisor of feature #50' }],
+    'gh',
+  );
+  assert.match(note, /What a supervisor above this goal has settled/);
+  assert.doesNotMatch(note, /they win|Update the ticket/);
+  const both = operatorInstructionsNote(
+    [
+      { ...at, text: 'A', by: 'x' },
+      { ...at, text: 'B' },
+    ],
+    'gh',
+  );
+  assert.match(both, /What the operator has asked for[\s\S]*they win[\s\S]*What a supervisor/);
+});
+
+test('correcting a decision on a delivered goal leaves it delivered, and a parked agent hears it with its answer', async () => {
+  const { system, brain, backend } = await bench();
+  const agent = worker(system, GOAL);
+  await escalate(system, agent);
+  as(brain, FEATURE, answer());
+  await wakeAll(system);
+  await escalate(system, agent, { ...ESCALATE, question: 'And the date picker?' });
+  const originRef = `issue:${GOAL}`;
+  system.store.verdicts.recordDelivery({ originRef, by: 'operator', summary: 'done' } as never);
+  const [said] = system.store.guidance.ofGoal(GOAL, 1);
+  correctGuidance(system.supervisor.deps, said!.id, 'Reuse it.');
+  assert.notEqual(system.store.verdicts.getDelivery(originRef), null);
+  assert.equal(statusOf(system, agent), 'waiting', 'its own question still stands');
+  assert.doesNotMatch(heardBy(backend), /That was wrong/);
+  system.agents.respond(agent.id, 'Any will do.');
+  assert.match(heardBy(backend), /That was wrong\. Reuse it\. Any will do\./);
   system.store.close();
 });
