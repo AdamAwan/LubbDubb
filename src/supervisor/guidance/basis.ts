@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { issueOriginRef } from '../../issueOrigins.js';
@@ -113,8 +113,13 @@ function fileText(deps: Reads, where: string): string | null {
   if (!existsSync(path)) return null;
   const real = realpathSync(path);
   if (!real.startsWith(root + sep)) return null;
-  const stat = statSync(real);
-  return stat.isFile() && stat.size <= FILE_MAX ? readFileSync(real, 'utf8') : null;
+  const file = openSync(real, constants.O_RDONLY | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(file);
+    return stat.isFile() && stat.size <= FILE_MAX ? readFileSync(file, 'utf8') : null;
+  } finally {
+    closeSync(file);
+  }
 }
 
 const READERS: Partial<Record<BasisFrom, (deps: Reads, where: string) => string | null>> = {
