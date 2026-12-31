@@ -1,4 +1,5 @@
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
+import { briefHoldFor } from '../supervisor/feature/briefs.js';
 import { alignmentNoteFor } from '../supervisor/feature/alignment.js';
 import { reviewSignalsNoteFor } from '../signals/review.js';
 import { prRefStyle } from '../pr/prRef.js';
@@ -233,6 +234,7 @@ function buildDispatch(
     reviewPublisher,
     watchNote: watchNote(config.environments),
     alignmentNote: alignmentNoteFor({ store, config }),
+    briefHold: briefHoldFor({ store, config }),
     signalsNote: reviewSignalsNoteFor({ store, config }),
     watchPlanNote: watchPlanNote(config.environments),
     instrumentationNote: instrumentationNote(config.environments),

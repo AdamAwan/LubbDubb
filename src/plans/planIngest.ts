@@ -7,7 +7,7 @@ import { watchCheckInputs } from '../validation/watchDocument.js';
 import { stateQueryInputs } from '../validation/stateDocument.js';
 import { withdrawResourceAsks } from '../validation/ask.js';
 import { cardAfter } from './planCard.js';
-import { planProposalRef } from '../proposals/proposals.js';
+import { withdrawPlanAsk } from './planApproval.js';
 import { watchHintOf } from './watchHint.js';
 import { partIsHuman, partOrigin, partsToRetire, planIssueNumber } from './parts.js';
 import { AMENDED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
@@ -51,7 +51,8 @@ export function ingestPlanDocument(
   if (hint) store.plans.setPlanWatchHint(upserted.id, hint);
   store.plans.setPlanInterfaces(upserted.id, { interfaces: doc.interfaces, prototype: doc.prototype });
   recordCard(store, upserted, doc, input.wholeCard === true);
-  if (input.approved !== true) withdrawStaleAsk(store, originRef);
+  if (input.approved !== true)
+    withdrawPlanAsk(store, originRef, 'The plan was written again before it was answered, so it is asked about again.');
   const plan = recordConflicts(store, upserted, doc, status);
   settleFreshReplan(store, existingPlan);
   store.plans.recordPlanRevision(plan.id, { narrative, parts: declared });
@@ -86,15 +87,6 @@ function recordCard(store: Store, plan: Plan, doc: PlanDocument, whole: boolean)
   const card = cardAfter(doc, plan.card ?? null, whole);
   if (card === null) return;
   store.plans.setPlanCard(plan.id, card, doc.picture ?? null);
-}
-
-/** An ask carries the questions of the plan it was raised for, so a document written over that plan takes it down. */
-function withdrawStaleAsk(store: Store, originRef: string): void {
-  const pending = store.escalations.pendingProposalFor('plan', planProposalRef(originRef));
-  if (pending === null) return;
-  const why = 'The plan was written again before it was answered, so it is asked about again.';
-  store.escalations.withdrawProposal(pending.id, why);
-  if (pending.escalationId !== null) store.escalations.answerEscalation(pending.escalationId, why);
 }
 
 function settleFreshReplan(store: Store, plan: Plan | null): void {

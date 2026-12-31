@@ -26,13 +26,29 @@ accepted, and the evidence behind them. Every goal under it is handed both on ea
 question goes to it first, and only what it cannot answer reaches the operator. A shared inbox entry
 on one of its stories reaches it as news. It may suggest a change to the feature or a story, as a
 card; nothing changes in the tracker unless the operator accepts. It reviews each plan a goal under it
-proposes before the operator is asked to approve it, and judges each goal's whole once its every part
+proposes before the operator is asked to approve it, sending back one that goes the wrong way, and judges each goal's whole once its every part
 is done ([raised, not buried](#raised-not-buried)). It never dispatches work and never picks a goal's
 move.
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([module-supervisor](module-supervisor.md)). The name in code, config and the cockpit is _feature
 supervisor_; personas for the levels are for later.
+
+### The senior
+
+A goal is narrow by design, and behaves like a capable newcomer: it finds how the code does something
+today and does the same, because from one ticket that is easy and looks sensible. Usually it is right. A
+feature sometimes exists to go another way, and then following the pattern is the mistake, however many
+places do it. The operator used to find that at the pull request.
+
+The feature supervisor is the senior: it holds the problem, the customers, the outcome and the direction.
+So it speaks **before** a goal is planned ([the brief](#the-brief)) and it can say **no** afterwards
+([sending it back](#sending-it-back)). It is not given a checklist to compare a plan with: a checklist
+finds only what somebody thought to write down, and judging the direction is what this level is for.
+
+**Reuse is the default for every feature.** How far a feature departs from it is that feature's own, so it
+is never a setting or a rule: the supervisor names the pattern being left behind in the brief, and where it
+names none, reusing what is there stands.
 
 ## Invariants
 
@@ -50,6 +66,10 @@ supervisor_; personas for the levels are for later.
 - **A doubt about the ticket is raised, never settled by the goal alone**: a plan declares where the ticket disagrees with what the planner found, and each declared conflict is a caveat ticked before approval. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **A plan is searched against the project's sources before the operator sees it**: where sources are shared, a review that lists no search is refused, and every search is on the ask with what it found. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **An unknown only a person can settle is a caveat ticked before approval, never an endorsement.** → [§](#the-plan) · `test/featureReviews.test.ts`
+- **A goal newly placed under a feature is planned once its feature supervisor has briefed the planner, or half an hour later**; only a question the feature itself asked holds it longer. → [§](#the-brief) · `test/featureBrief.test.ts`
+- **The planner is handed its feature's ticket, notes and brief**, appended to its prompt; so are its builders and reviewers, less the ticket. → [§](#the-brief) · `test/featureBrief.test.ts`
+- **A plan going the wrong way is sent back to its planner before the operator sees it**, at most `SEND_BACKS_MAX` times; then the operator settles it, and the ask always says it was sent back and why. → [§](#sending-it-back) · `test/featureBrief.test.ts`
+- **Reuse is the default; only the feature's supervisor says a pattern is being left behind.** → [§](#the-senior) · `test/featureBrief.test.ts`
 - **A plan's approval ask waits on its live feature supervisor's review, for at most `REVIEW_WAIT_MS`**, in the rule itself, so a feature that never answers delays a plan by half an hour and never holds it. A plan whose goal is under no feature supervisor is not held at all. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **A review or check left open is passed on, never lost**: at the end of the turn it was woken for, after `REVIEW_WAIT_MS`, or at once where the feature has no live supervisor. → [§](#the-plan) · `test/featureReviews.test.ts`
 - **A goal's whole is judged once, when its plan completes, and the judgement holds nothing back**: a miss is a card with the follow-up, and the goal is neither held open nor reopened. → [§](#the-whole) · `test/featureReviews.test.ts`
@@ -94,7 +114,8 @@ marked.
 
 - **Birth.** The first goal placed under the feature marks the row and enqueues `goal_joined`, which
   creates it with its `goal_opened` event ([supervisor](supervisor.md#events)). Each goal placed under it
-  later is another `goal_joined`, once per goal and feature.
+  later is another `goal_joined`, once per placement. A brief already given stands
+  when a goal leaves the feature and comes back.
 - **Death.** As for any goal: the Feature's issue is closed and nothing is owed on it
   (`src/supervisor/retire.ts`). A goal placed under a retired feature has no feature supervisor.
 - **Its feed rows** are written under the Feature's number, so they read as that issue's.
@@ -103,7 +124,7 @@ marked.
 
 | Kind                | Raised when                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `goal_joined`       | A supervised goal was placed under the feature.                                                                                                       |
+| `goal_joined`       | A supervised goal was placed under the feature; one with no plan waits for [its brief](#the-brief).                                                   |
 | `goal_question`     | A goal's supervisor asked something ([questions](#questions)).                                                                                        |
 | `inbox_shared`      | The operator shared an inbox entry on one of its stories ([inbox entries](#inbox-entries)).                                                           |
 | `operator_answered` | Its card, a question it passed on, or a change it suggested was answered.                                                                             |
@@ -130,8 +151,8 @@ drops any other kind for a feature, so a worker on Feature-level work, which pas
 ## The wake
 
 `SupervisorDesk` wakes it as any supervisor. Its message (`renderFeatureWakeMessage`,
-`src/supervisor/feature/featureWake.ts`) is: the feature (title, state, the start of its
-description), its live goals, each with its plan's status and, once released, who released it and when
+`src/supervisor/feature/featureWake.ts`) is: the feature (title, state, the first 4,000
+characters of its description), its live goals, each with its plan's status and, once released, who released it and when
 (`goalPlanState`, [planning](planning.md#a-release-is-news)), the events, the questions put to it, its own open cards, its timers and
 its notes, then, where its feature is in a live module, **Your module** ([context from above](#context-from-above)),
 then a closing line on how to choose. There is no menu. Its prompt is the `PromptId`
@@ -324,6 +345,36 @@ still never dispatches, picks a move or writes the tracker.
 
 It costs one feature wake per plan and one per goal, never one per push or comment.
 
+### The brief
+
+**It is asked for.** When a goal is placed under a feature and has no plan, `askForBrief`
+(`src/supervisor/feature/briefs.ts`) writes a `due` row in `feature_briefs`, and the `goal_joined` that
+follows wakes the feature with **Goals to brief**: each goal's ticket, and what to say. It costs no wake of
+its own. `brief_goal { goal, brief, leaveBehind?, reason }` gives it: what the goal is really for and for whom,
+the direction it has to fit, and in `leaveBehind`, only where the feature means it, the existing way of doing
+it that must not be copied and what to do instead. What it is not sure of it asks rather than guesses.
+Direction that holds for every goal belongs on the feature's ticket, so it is a `suggest_change` as well.
+
+**The planner waits for it.** Rule `issue-plan` holds the goal as `briefing` (`briefHoldFor`) while the brief
+is `due` and younger than `REVIEW_WAIT_MS`. A feature that never answers delays a goal by half an hour and
+never holds it, and an operator's push lifts it ([dispatch](dispatch.md#pushing-one-item-through)).
+
+**It may wait on an answer.** `brief_goal { goal, waitsOn }` names the card or module question the feature has
+just asked: the goal is `waiting`, and is not planned until that is answered, however long it takes. It is the
+operator's own open card, so the wait is in front of them. A question its module passed on is followed to the card
+it became. Once it is answered `settleBriefs` makes the brief `due` again with a fresh half hour and wakes the feature with
+another `goal_joined`, and until that has run the hold stays, so no planner slips in between the answer and the brief.
+
+**Who reads it.** `alignmentNoteFor` with the audience `plan` is appended to `issue-plan` and `issue-replan`:
+the feature's ticket (cut at 3,000 characters), the brief, the feature's notes and the module's. The goal's
+supervisor is shown it under **Your feature**, by a `feature_note` held for its next wake. The builders and
+the fleet reviewer read it too ([building to the ruling](#building-to-the-ruling)): a plan can say _reuse the shared
+bar_ and its builder still follow the page next door.
+
+**Never lost.** A turn told of the goal that ends without a brief (`passOnUnbriefed`), one left past the half
+hour, and one whose feature supervisor is gone are `passed`, with a feed row saying why, and the goal is
+planned. A goal placed only after its planner went out has no brief; the review still reads its plan.
+
 ### The plan
 
 **The planner declares.** The plan document takes `conflicts` (`src/plans/planDocument.ts`, and
@@ -364,6 +415,7 @@ and the parts with what each builds on, and what to
 [check the card for](planning.md#the-supervisors-check-the-card). `review_plan { goal,
 verdict, note, undeclared?, searched?, unknowns?, reason }` settles it:
 
+- `send_back` — `sent_back`; the plan is written again before the operator sees it ([§](#sending-it-back)).
 - `endorse` — `endorsed`; the ask carries a line saying so (`featureReviewNote`).
 - `concerns` — `concerns`; the note is the caveat `feature-review`, ticked before an accept.
 - `undeclared { label, line }` — a conflict the plan should have declared and did not: a buried
@@ -423,7 +475,7 @@ wakes the owner, and the owner decides.
 
 `alignmentNoteFor` (`src/supervisor/feature/alignment.ts`) is appended to the `plan-part` prompt
 and to the `pr-review` prompt of a pull request whose issue is the goal: the conflicts the plan
-declared, the feature's ruling, **the goal's own supervisor's notes**, the feature's notes and the
+declared, the feature's ruling, its [brief](#the-brief) for the goal, **the goal's own supervisor's notes**, the feature's notes and the
 module's document and notes, each where there is one, and nothing at all where there is none. The
 goal's notes are told whether or not the goal is under a feature: they are how a decision made on one
 part reaches the others ([decisions travel up](#decisions-travel-up)); the review's prompt then carries the signal entries on
@@ -505,7 +557,8 @@ reads it.
 | `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.                                                                                                               |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                                                                                    |
 | `suggest_change`   | A card suggesting a new title, description or acceptance criteria for a story or the feature's own ticket ([§](#suggesting-a-change)).                                                                     |
-| `review_plan`      | Endorses a goal's plan, or raises concerns the operator ticks, ruling on its conflicts and listing the sources it searched ([the plan](#the-plan)).                                                        |
+| `brief_goal`       | Tells a goal's planner what it is for and where the feature is heading, or has it wait on a question ([the brief](#the-brief)).                                                                            |
+| `review_plan`      | Endorses a goal's plan, sends it back to be planned again, or raises concerns the operator ticks, ruling on its conflicts and listing the sources it searched ([the plan](#the-plan)).                     |
 | `judge_goal`       | Judges a goal's whole once its every part is done; a miss is a card with a follow-up ([the whole](#the-whole)).                                                                                            |
 | `replan_goal`      | Sends a goal's unstarted plan back to be planned from scratch, within its limits ([§](#a-plan-the-code-has-moved-past)).                                                                                   |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([module-supervisor](module-supervisor.md#questions)).                                                                                         |
@@ -527,6 +580,27 @@ goal or question not under its own feature, and the goal's supervisor decides on
 Beside these, its turn may call the project's tools listed in `sources.tools`, and only those
 ([sources](#sources)). The MCP allowlist stays for a one-off query; a read the harness can run again —
 a script or a query on an environment source — goes through `read_try` ([source-reads](source-reads.md)).
+
+### Sending it back
+
+A concern is a tick on the operator's card, and people tick. So where a plan goes the wrong way and the supervisor
+knows the right one, it does not leave it for them to spot: `review_plan` with `send_back`, whose `note` says what is
+wrong with the direction, why, and what to do instead. `concerns` is for what only the operator can settle.
+
+`sendPlanBack` (`src/plans/planApproval.ts`) does what the operator's refusal does: unstarted parts are retired, work in
+flight is kept, the plan goes to `planning` and any ask is withdrawn. It also starts the planner's attempts again, because
+the last one wrote a plan and is not a failure to count toward the cap ([dispatch](dispatch.md#the-re-dispatch-cooldown)).
+The next planner's prompt is appended every note (`sentBackNote`), and told how to disagree: what the code makes wrong or
+impossible goes in `conflicts`, which the supervisor and the operator both read. The new plan is reviewed again.
+
+**Twice, then the operator.** After `SEND_BACKS_MAX` (2) it is refused, so two agents cannot argue without end: the supervisor
+endorses, or says `concerns` and the operator settles it with both sides on the card. The count is `plans.feature_sent_back`,
+which `setPlanStatus` clears whenever anyone else sends the plan to `planning`: the operator's word starts it again, and
+the feature's own `replan_goal` does not. `unknowns` are refused with `send_back`, since no planner can settle them. The
+supervisor is told never to send back what the operator has decided; nothing enforces that.
+
+**The operator is told.** The ask carries the note `feature-sent-back`, holding nothing: how often, and what was wrong. They still
+approve every plan.
 
 ## Sources
 

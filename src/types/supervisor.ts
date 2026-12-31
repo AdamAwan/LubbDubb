@@ -300,6 +300,20 @@ export interface SupervisedModule {
 export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded';
 
 /**
+ * What a feature supervisor tells a goal's planner. `due`: asked of it. `waiting`: it asked something first.
+ * `passed`: planning went ahead without one. → docs/spec/feature-supervisor.md#the-brief
+ */
+export interface FeatureBrief {
+  goal: number;
+  feature: number;
+  status: 'due' | 'waiting' | 'given' | 'passed';
+  brief: string | null;
+  /** The card, or the question to its module, it waits on: `card:<id>` or `question:<id>`. */
+  waitsOn: string | null;
+  at: string;
+}
+
+/**
  * A question put to a module supervisor by a feature's: a goal's it could not answer (`goal` set), or
  * its own (`goal` null). → docs/spec/module-supervisor.md#questions
  */

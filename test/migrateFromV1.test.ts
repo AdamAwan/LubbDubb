@@ -30,6 +30,7 @@ const SUPERVISOR_TABLES = [
   'check_verdicts',
   'decision_links',
   'environment_deploys',
+  'feature_briefs',
   'feature_goals',
   'feature_questions',
   'feature_rulings',

@@ -27,6 +27,7 @@ import { readFleetCounts, readModuleCounts } from '../insights/readInsights.js';
 import { liveFeaturesOf, moduleContextFor, moduleFor, readModuleDoc } from './module/modules.js';
 import { renderModuleWakeMessage } from './module/moduleWake.js';
 import { forwardUnhandled } from './module/questions.js';
+import { briefLines, passOnUnbriefed } from './feature/briefs.js';
 import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { catchStranded, unsignedPlan } from './stranded.js';
@@ -349,7 +350,7 @@ export class SupervisorDesk {
       renewed: wake.renewed,
       sources: this.sharedSources('feature'),
       module: moduleContextFor(this.d.deps, wake.goal),
-      reviews: reviewLines(this.d.deps, wake.goal),
+      reviews: [...briefLines(this.d.deps, wake.goal, issue), ...reviewLines(this.d.deps, wake.goal)],
     });
   }
 
@@ -417,7 +418,10 @@ export class SupervisorDesk {
     const goal = wake.goal;
     store.supervisor.acknowledgeEvents(wake.wakeId);
     if (isFeature(this.d.deps, goal) || isModuleKey(goal)) forwardUnhandled(this.d.deps, wake.events);
-    if (isFeature(this.d.deps, goal)) passOnUnreviewed(this.d.deps, wake.events);
+    if (isFeature(this.d.deps, goal)) {
+      passOnUnreviewed(this.d.deps, wake.events);
+      passOnUnbriefed(this.d.deps, wake.events);
+    }
     store.supervisor.recordWakeSuccess(goal);
     this.recovered(goal);
     store.supervisor.bumpTurns(goal);

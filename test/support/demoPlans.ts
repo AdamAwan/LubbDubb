@@ -29,6 +29,16 @@ const SAVED_CARD: PlanCard = {
   picture: 'html',
 };
 
+const SENT_BACK = [
+  {
+    feature: 300,
+    note:
+      'The first plan added books to the basket as “not buying yet”, the way gift wrap does. This feature is moving ' +
+      'things people aren’t buying out of the basket, so give the list a place of its own.',
+    at: '2026-07-25T00:00:00.000Z',
+  },
+];
+
 const BOOK =
   '<div style="display:flex;gap:14px"><div style="width:84px;height:124px;background:#cbd5e1;flex:none"></div>' +
   '<div><b style="font-size:17px">The Lighthouse Keeper</b><p style="margin:4px 0">Paperback · £8.99</p>';
@@ -101,7 +111,7 @@ export function demoPlans(state: AppState): AppState {
       [],
       [],
     );
-  const saved = { ...plan, card: SAVED_CARD };
+  const saved = { ...plan, card: SAVED_CARD, featureSentBack: SENT_BACK };
   const next: AppState = {
     ...state,
     planParts: reparted(state),
@@ -130,6 +140,7 @@ export function demoPlans(state: AppState): AppState {
       document: null,
       watchHint: null,
       statusCommentRef: null,
+      featureSentBack: [],
       card: {
         purpose: small.purpose,
         choices: [],

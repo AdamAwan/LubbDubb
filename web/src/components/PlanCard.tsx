@@ -1,6 +1,6 @@
 import { useId, type JSX } from 'react';
 import type { Plan, PlanCard as Card, PlanCaveat, PlanPart } from '../types.js';
-import { isPick, picksAgainst } from '../planCaveats.js';
+import { isPick, picksAgainst, SENT_BACK } from '../planCaveats.js';
 import { liveParts } from '../view/partGroups.js';
 import type { useAcknowledgements } from './CaveatChecklist.js';
 import { Collapsible } from './collapsible.js';
@@ -41,6 +41,7 @@ export function PlanCard({
   const { plan, parts } = carded;
   const { card } = plan;
   const picks = caveats.filter(isPick);
+  const sentBack = caveats.find((c) => c.id === SENT_BACK);
   return (
     <div className="plan-card">
       <header className="pc-head">
@@ -52,6 +53,12 @@ export function PlanCard({
       <Parts parts={parts} />
       <Criteria card={card} parts={parts} />
       <Picks lead="Not in this plan: " picks={picks.filter((c) => c.kind === 'gap')} ack={ack} />
+      {sentBack && (
+        <section className="pc-section">
+          <span className="pc-label">{sentBack.label}</span>
+          <p className="pc-why pc-sent-back">{sentBack.detail}</p>
+        </section>
+      )}
     </div>
   );
 }

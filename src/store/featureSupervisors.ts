@@ -1,4 +1,4 @@
-import type { FeatureQuestion, FeatureQuestionStatus, FeatureReviewStatus } from '../types.js';
+import type { FeatureBrief, FeatureQuestion, FeatureQuestionStatus, FeatureReviewStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -7,6 +7,8 @@ import type { ColumnMigrations } from './migrate.js';
 export const FEATURE_SUPERVISOR_COLUMNS: ColumnMigrations = {
   feature_questions: { situation: 'TEXT', expected: 'TEXT', operator_only: 'INTEGER', recommend_why: 'TEXT' },
 };
+
+const SELECT_BRIEF = `SELECT goal, feature, status, brief, waits_on AS waitsOn, at FROM feature_briefs`;
 
 interface QuestionRow {
   id: number;
@@ -104,6 +106,28 @@ export class FeatureSupervisorStore {
     return (
       this.ctx.prep(`SELECT goal FROM feature_goals WHERE feature = ? ORDER BY goal`).all(feature) as { goal: number }[]
     ).map((r) => r.goal);
+  }
+
+  setBrief(goal: number, brief: Omit<FeatureBrief, 'goal' | 'at'>): void {
+    this.ctx
+      .prep(
+        `INSERT INTO feature_briefs (goal, feature, status, brief, waits_on, at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(goal) DO UPDATE SET feature = excluded.feature, status = excluded.status,
+           brief = excluded.brief, waits_on = excluded.waits_on, at = excluded.at`,
+      )
+      .run(goal, brief.feature, brief.status, brief.brief, brief.waitsOn, this.ctx.now());
+  }
+
+  briefOf(goal: number): FeatureBrief | null {
+    const row = this.ctx.prep(`${SELECT_BRIEF} WHERE goal = ?`).get(goal) as FeatureBrief | undefined;
+    return row ?? null;
+  }
+
+  /** The goals still to be briefed, of one feature or of all. */
+  openBriefs(feature: number | null = null): FeatureBrief[] {
+    return this.ctx
+      .prep(`${SELECT_BRIEF} WHERE status IN ('due', 'waiting') AND (? IS NULL OR feature = ?) ORDER BY goal`)
+      .all(feature, feature) as FeatureBrief[];
   }
 
   ask(input: AskInput): FeatureQuestion {

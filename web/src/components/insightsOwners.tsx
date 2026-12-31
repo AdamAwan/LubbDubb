@@ -32,7 +32,7 @@ function Tile({
 }
 
 const asked = (c: Counts): number => c.answered + c.passedUp + c.forwarded + c.open;
-const reviewed = (c: Counts): number => c.endorsed + c.concerns + c.unreviewed;
+const reviewed = (c: Counts): number => c.endorsed + c.sentBack + c.concerns + c.unreviewed;
 const checked = (c: Counts): number => c.aligned + c.misaligned + c.unchecked;
 
 function ofTotal(part: number, total: number): string {
@@ -81,7 +81,7 @@ export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
               line={
                 reviewed(now) === 0
                   ? 'no plan was put to a feature'
-                  : `with concerns · ${now.endorsed} endorsed · ${now.undeclared} hidden doubt${now.undeclared === 1 ? '' : 's'} found${now.unreviewed > 0 ? ` · ${now.unreviewed} not reviewed in time` : ''}`
+                  : `with concerns · ${now.sentBack} sent back · ${now.endorsed} endorsed · ${now.undeclared} hidden doubt${now.undeclared === 1 ? '' : 's'} found${now.unreviewed > 0 ? ` · ${now.unreviewed} not reviewed in time` : ''}`
               }
               before={since(before.concerns, reviewed(before), 'with concerns', 'none reviewed')}
               read="Concerns and hidden doubts are where a goal planned on a guess. A hidden doubt is a clash with the ticket that the plan should have mentioned and didn't."

@@ -19,7 +19,7 @@ import type {
 import { storedWatchHint } from '../../plans/watchHint.js';
 import { storedInterfaces } from '../../plans/interfaces.js';
 import { PART_CHANGES, storedCard } from '../../plans/planCard.js';
-import { storedFeatureReview } from '../../plans/featureReview.js';
+import { storedFeatureReview, storedSentBack } from '../../plans/featureReview.js';
 import { storedFreshReplan } from '../../plans/freshReplan.js';
 import type { StoreContext } from '../context.js';
 import { RowList, heldRow, type WithRowid } from '../rowList.js';
@@ -79,6 +79,7 @@ export interface PlanRow {
   card: string | null | undefined;
   feature_review: string | null | undefined;
   feature_check: string | null | undefined;
+  feature_sent_back: string | null | undefined;
   fresh_replan: string | null | undefined;
   status_comment_ref: string | null;
   created_at: string;
@@ -174,6 +175,7 @@ export function rowToPlan(r: PlanRow): Plan {
     card: storedCard(r.card),
     featureReview: storedFeatureReview(r.feature_review),
     featureCheck: storedFeatureReview(r.feature_check),
+    featureSentBack: storedSentBack(r.feature_sent_back),
     freshReplan: storedFreshReplan(r.fresh_replan),
     statusCommentRef: r.status_comment_ref,
     createdAt: r.created_at,
@@ -429,23 +431,36 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
 /** What an upsert keeps of a plan that already exists: what other writers set on it. */
 export function carriedOver(
   existing: Plan | null,
-): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces' | 'card' | 'freshReplan'> {
+): Pick<
+  Plan,
+  | 'watchHint'
+  | 'conflicts'
+  | 'featureReview'
+  | 'featureCheck'
+  | 'featureSentBack'
+  | 'interfaces'
+  | 'card'
+  | 'freshReplan'
+> {
   if (existing === null)
     return {
       watchHint: null,
       conflicts: null,
       featureReview: null,
       featureCheck: null,
+      featureSentBack: [],
       interfaces: [],
       card: null,
       freshReplan: null,
     };
-  const { watchHint, conflicts, featureReview, featureCheck, interfaces, card, freshReplan } = existing;
+  const { watchHint, conflicts, featureReview, featureCheck, featureSentBack, interfaces, card, freshReplan } =
+    existing;
   return {
     watchHint,
     conflicts,
     featureReview,
     featureCheck,
+    featureSentBack: featureSentBack ?? [],
     interfaces: interfaces ?? [],
     card: card ?? null,
     freshReplan: freshReplan ?? null,

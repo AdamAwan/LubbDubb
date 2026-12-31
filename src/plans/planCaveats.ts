@@ -1,14 +1,17 @@
 import type { Issue, Plan, PlanCaveat, PlanPart, PullRequest } from '../types.js';
 import { unclaimedIssuePrs, wedgeReasons } from './planWedge.js';
 import { watchHintDetail } from './watchHint.js';
-import { featureReviewCaveat } from './featureReview.js';
+import { featureReviewCaveat, sentBackCaveat } from './featureReview.js';
 import { isNote, isOutstanding, isPick, pickedOption, picksAgainst } from './caveatRules.js';
 import { ADD_TO_PLAN, cardCaveats } from './planCard.js';
 
 // → docs/spec/planning.md
 
 export function planCaveats(
-  plan: Pick<Plan, 'risks' | 'openQuestions' | 'watchHint' | 'conflicts' | 'featureReview' | 'card'>,
+  plan: Pick<
+    Plan,
+    'risks' | 'openQuestions' | 'watchHint' | 'conflicts' | 'featureReview' | 'featureSentBack' | 'card'
+  >,
   issue: Issue,
   parts: PlanPart[],
   openPrs: PullRequest[],
@@ -39,6 +42,8 @@ export function planCaveats(
     });
   const review = featureReviewCaveat(plan);
   if (review) caveats.push(review);
+  const sentBack = sentBackCaveat(plan);
+  if (sentBack) caveats.push(sentBack);
   if (plan.card) caveats.push(...cardCaveats(plan.card));
   // A plan from before cards has nowhere else to put these in front of the operator, so there they hold.
   const kind = plan.card ? { kind: 'note' as const } : {};

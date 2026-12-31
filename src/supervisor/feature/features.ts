@@ -62,18 +62,20 @@ export function liveGoalsOf(deps: Pick<SupervisorDeps, 'store'>, feature: number
   });
 }
 
-/** What a goal's wake carries of its feature: its ticket as the world reads it, and its supervisor's notes. */
+/** What a goal is told of its feature: its ticket as the world reads it, its supervisor's notes and its brief for the goal. */
 export function featureContextFor(
   deps: Deps,
   goal: number,
-): { feature: number; ticket: { title: string; body: string } | null; notes: string } | null {
+): { feature: number; ticket: { title: string; body: string } | null; notes: string; brief: string | null } | null {
   const feature = liveFeatureOf(deps, goal);
   if (feature === null) return null;
   const issue = deps.store.world.getWorldBaseline()?.issues.find((i) => i.number === feature);
+  const brief = deps.store.features.briefOf(goal);
   return {
     feature,
     ticket: issue === undefined ? null : { title: issue.title, body: issue.body },
     notes: deps.store.supervisor.get(feature)?.notes ?? '',
+    brief: brief?.feature === feature ? brief.brief : null,
   };
 }
 

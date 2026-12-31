@@ -1934,6 +1934,9 @@ select:disabled {
   margin: 0;
   color: var(--muted);
 }
+.pc-sent-back {
+  white-space: pre-line;
+}
 .pc-label {
   display: block;
   margin-bottom: 8px;

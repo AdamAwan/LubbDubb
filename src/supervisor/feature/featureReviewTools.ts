@@ -6,6 +6,11 @@ import { sourcesFor } from '../../sources/sources.js';
 import { raiseCard } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
+import { SEND_BACKS_MAX } from '../../plans/featureReview.js';
+import { sendPlanBack } from '../../plans/planApproval.js';
+import { planIssueNumber } from '../../plans/parts.js';
+import type { FeatureSentBack, Plan } from '../../types.js';
+import type { SupervisorDeps } from '../deps.js';
 import { pendingPlan, rule } from './featureReviews.js';
 
 // → docs/spec/feature-supervisor.md#the-plan, docs/spec/feature-supervisor.md#the-whole
@@ -28,8 +33,12 @@ const searchSchema = z.object({
 const reviewSchema = z.object({
   goal: z.number().int().min(1).describe('The goal under this feature whose plan waits on your review.'),
   verdict: z
-    .enum(['endorse', 'concerns'])
-    .describe('endorse: the plan fits the feature. concerns: the operator must weigh what you say before accepting.'),
+    .enum(['endorse', 'send_back', 'concerns'])
+    .describe(
+      'endorse: the plan takes the feature where it is going. send_back: it is going the wrong way and you know the ' +
+        'right one; it is planned again with your note before the operator sees it. concerns: only the operator can ' +
+        'settle it, so they must weigh what you say before accepting.',
+    ),
   note: z
     .string()
     .trim()
@@ -37,7 +46,8 @@ const reviewSchema = z.object({
     .max(NOTE_MAX)
     .describe(
       'Your ruling on each conflict the planner declared, and anything else wrong with the plan. It is put on the ' +
-        'approval ask and told to the goal, which works to it.',
+        'approval ask and told to the goal, which works to it. On send_back it is all the next planner is told: say ' +
+        'what is wrong with the direction, why, and what to do instead.',
     ),
   undeclared: z
     .object({
@@ -65,15 +75,47 @@ const reviewSchema = z.object({
     .optional()
     .describe(
       'What the plan depends on that neither it nor any source settles: only a person can answer it. Put on ' +
-        'the approval ask for the operator to tick, so it refuses endorse.',
+        'the approval ask for the operator to tick, so it refuses endorse and send_back.',
     ),
   reason: reasonField,
 });
 
+const STATUS = { endorse: 'endorsed', send_back: 'sent_back', concerns: 'concerns' } as const;
+
+const TO_OPERATOR = 'The approval ask goes to the operator with your note.';
+const MEANS = {
+  endorse: TO_OPERATOR,
+  send_back: 'A planner writes it again with your note; it comes back to you as plan_proposed.',
+  concerns: TO_OPERATOR,
+} as const;
+
+function unfitVerdict(
+  review: Pick<z.infer<typeof reviewSchema>, 'verdict' | 'undeclared' | 'unknowns'>,
+): string | null {
+  if (review.verdict === 'send_back' && review.unknowns !== undefined)
+    return 'a planner cannot settle an unknown only a person can; say concerns, or send it back without `unknowns` and raise them on the plan that comes back';
+  if (review.verdict !== 'endorse') return null;
+  if (review.undeclared !== undefined) return 'a plan with an undeclared conflict is not endorsed; say concerns';
+  if (review.unknowns !== undefined)
+    return 'a plan with unknowns only a person can settle is not endorsed; say concerns';
+  return null;
+}
+
+/** Sends the plan back, or says why it may not be. */
+function sendBack(deps: Pick<SupervisorDeps, 'store'>, plan: Plan, sent: FeatureSentBack): string | null {
+  const goal = planIssueNumber(plan.originRef);
+  if (goal === null) return 'the plan is no goal’s';
+  if ((plan.featureSentBack?.length ?? 0) >= SEND_BACKS_MAX)
+    return `#${goal}'s plan was already sent back ${SEND_BACKS_MAX} times; say concerns, and the operator settles it`;
+  const back = sendPlanBack(deps.store, plan.id, goal, sent);
+  return back.ok ? null : back.detail;
+}
+
 export const reviewPlan: SupervisorToolFactory = (ctx) => ({
   description:
     'Review a plan a goal under this feature proposed, before the operator is asked to approve it. Endorse it, ' +
-    'or raise concerns the operator must tick. Your note is your ruling on each declared conflict, and the goal ' +
+    `send it back to be planned again (at most ${SEND_BACKS_MAX} times before the operator settles it), or raise ` +
+    'concerns the operator must tick. Your note is your ruling on each declared conflict, and the goal ' +
     'works to it; a standing ruling belongs in your notes too, and a wrong ticket in a suggest_change.',
   inputSchema: toolSchema(reviewSchema),
   handler: (args) => {
@@ -87,12 +129,18 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
     const found = pendingPlan(deps, caller.goal, goal, 'review');
     if (!found.ok) return refuse(ctx, 'review_plan', found.why);
     const { plan } = found;
-    if (verdict === 'endorse' && undeclared !== undefined)
-      return refuse(ctx, 'review_plan', 'a plan with an undeclared conflict is not endorsed; say concerns');
-    if (verdict === 'endorse' && unknowns !== undefined)
-      return refuse(ctx, 'review_plan', 'a plan with unknowns only a person can settle is not endorsed; say concerns');
-    const status = verdict === 'endorse' ? 'endorsed' : 'concerns';
+    const unfit = unfitVerdict(parsed.value);
+    if (unfit !== null) return refuse(ctx, 'review_plan', unfit);
+    const status = STATUS[verdict];
     const ruling = rulingText(note, undeclared?.line, unknowns, searched);
+    if (verdict === 'send_back') {
+      const why = sendBack(deps, plan, {
+        feature: caller.goal,
+        note: rulingText(note, undeclared?.line, undefined, []),
+        at: deps.now().toISOString(),
+      });
+      if (why !== null) return refuse(ctx, 'review_plan', why);
+    }
     rule(deps, plan.id, 'review', { status, feature: caller.goal, note: ruling });
     if (undeclared !== undefined)
       deps.store.labels.use({
@@ -112,7 +160,11 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
     });
     deps.triggerCycle();
     feedRow(ctx, 'decided', `reviewed #${goal}'s plan: ${verdict} — ${reason}`);
-    return done({ reviewed: goal, verdict, means: 'The approval ask goes to the operator with your note.' });
+    return done({
+      reviewed: goal,
+      verdict,
+      means: MEANS[verdict],
+    });
   },
 });
 

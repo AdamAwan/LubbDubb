@@ -828,8 +828,8 @@ origin it names, and a `pr:<n>` push covers every `pr:<n>:…` origin, because w
 request raises next (`pr:<n>:comments`, `pr:<n>:ci`) is not the operator's question. A part with no pull
 request yet is pushed as `issue:<n>:part:<slug>`.
 
-**A push lifts every cap and every wait.** A pushed candidate's `cooldown`, `capped`, `sequenced` or
-`questions` hold is lifted (`PUSH_LIFTS`, `src/dispatcher/admission.ts`); it ranks first after
+**A push lifts every cap and every wait.** A pushed candidate's `cooldown`, `capped`, `sequenced`,
+`questions` or `briefing` hold is lifted (`PUSH_LIFTS`, `src/dispatcher/admission.ts`); it ranks first after
 `manual-job`; it is dispatched even when headroom is spent; its action carries `pushed: true`, so the
 executor skips `maxConcurrentAgents` for it; and the supervised gate admits it without a supervisor
 pick and without waiting on the goal's review decisions ([moves](moves.md#a-pushed-item)). The operator
@@ -857,7 +857,8 @@ start that fails leaves the push in place to try again. Each pulse, `reconcileAr
 ```
 
 `status` is `dispatching` or one of the held reasons in [Admission](#admission) — `waiting`,
-`cooldown`, `capped`, `unapproved`, `superseded`, `sequenced`, `questions`. `rule` is always the rule that **proposed** the
+`cooldown`, `capped`, `unapproved`, `superseded`, `sequenced`, `questions`, `briefing` (a planner waiting for
+its feature's [brief](feature-supervisor.md#the-brief)). `rule` is always the rule that **proposed** the
 candidate; what held it is the status. `expedited` is present only on a row whose goal the operator marked a
 priority ([above](#marking-a-goal-a-priority)) — the ordering's own explanation, shipped as a fact so
 the cockpit does not re-derive it. `pushed` is present only on a row a push covers
@@ -1838,7 +1839,8 @@ The dispatcher's ids: `issue-plan`, `issue-replan`, `issue-plan-escalation`, `pl
 turns' ids are in the same registry and owned by their own specs. The filing ids are route-driven rather than dispatcher-driven — they are here
 because _how a ticket should be worded_ is the operator's opinion, which is what the book exists to
 make overridable. What a planner must write for the [plan's card](planning.md#what-the-operator-is-shown) is
-`planCardNote`, appended to `issue-plan` and `issue-replan` alike. A replan from scratch renders `issue-plan` with `freshReplanNote` appended, never `issue-replan`
+`planCardNote`, appended to `issue-plan` and `issue-replan` alike, then what its feature's supervisor has to say
+(`alignmentNoteFor`, `sentBackNote`; [feature-supervisor](feature-supervisor.md#the-brief)). A replan from scratch renders `issue-plan` with `freshReplanNote` appended, never `issue-replan`
 ([planning](planning.md#replanning-from-scratch)).
 
 Not every entry is a prompt. `pr-title` is rendered straight onto a pull request, and

@@ -7,29 +7,38 @@ import { featureContextFor } from './features.js';
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config'>;
 
-export type AlignmentAudience = 'build' | 'review';
+export type AlignmentAudience = 'plan' | 'build' | 'review';
 
 const NOTES_MAX = 2000;
+const TICKET_MAX = 3000;
 
-function cut(text: string): string {
+function cut(text: string, max = NOTES_MAX): string {
   const t = text.trim();
-  return t.length > NOTES_MAX ? `${t.slice(0, NOTES_MAX)}…` : t;
+  return t.length > max ? `${t.slice(0, max)}…` : t;
 }
 
 /**
- * What a worker building a part, or the fleet reviewer reading its pull request, is told the work must line up
- * with: the conflicts the plan declared, its feature supervisor's ruling, the goal's and the feature's notes and the
- * module's conventions. Appended to the prompt, never interpolated; '' where there is nothing to align to.
+ * What a planner, a worker building a part, or the fleet reviewer reading its pull request is told the work must
+ * line up with: the conflicts the plan declared and its feature supervisor's ruling (not to a planner), the goal's
+ * notes, the feature's brief and notes, and the module's conventions. Appended to the prompt, never interpolated; '' where there is nothing to align to.
  */
 export function alignmentNoteFor(deps: Deps): (issue: number, audience: AlignmentAudience) => string {
   return (issue, audience) => {
-    const lines = [...planLines(deps, issue), ...goalLines(deps, issue), ...aboveLines(deps, issue)];
+    const lines = [
+      ...(audience === 'plan' ? [] : planLines(deps, issue)),
+      ...goalLines(deps, issue),
+      ...aboveLines(deps, issue, audience),
+    ];
     if (lines.length === 0) return '';
     return ['', '', '## What this work must line up with', '', ...lines, CLOSE[audience]].join('\n');
   };
 }
 
 const CLOSE: Record<AlignmentAudience, string> = {
+  plan:
+    'Plan to these: they are where the feature is heading, which the code as it stands does not show. Reusing what is ' +
+    'there is the default. Where they say the feature is moving away from how something is done today, do not follow ' +
+    'it, however many places do it that way. Where they and the ticket disagree, say so in `conflicts`.',
   build:
     'Build to these, not around them. Where what you find disagrees with the ticket, the plan or these, ' +
     'stop that part and `escalate` it: it reaches the feature’s supervisor before the operator. Do not ' +
@@ -61,11 +70,20 @@ function goalLines(deps: Deps, issue: number): string[] {
   return notes === '' ? [] : [`**Goal #${issue}’s supervisor’s notes:**`, '', cut(notes), ''];
 }
 
-/** The goal's feature supervisor's notes and its module's conventions, where each is live. */
-function aboveLines(deps: Deps, issue: number): string[] {
+/** The goal's feature supervisor's brief and notes and its module's conventions, where each is live; a planner reads the feature's ticket too. */
+function aboveLines(deps: Deps, issue: number, audience: AlignmentAudience): string[] {
   const feature = featureContextFor(deps, issue);
   if (feature === null) return [];
   const lines: string[] = [];
+  if (audience === 'plan' && feature.ticket !== null)
+    lines.push(
+      `**Feature #${feature.feature}, “${feature.ticket.title}”, which this goal is part of:**`,
+      '',
+      cut(feature.ticket.body, TICKET_MAX) || '(no description)',
+      '',
+    );
+  if (feature.brief !== null)
+    lines.push(`**Its supervisor’s brief for this goal:**`, '', cut(feature.brief, TICKET_MAX), '');
   if (feature.notes.trim() !== '')
     lines.push(`**Feature #${feature.feature}’s supervisor’s notes:**`, '', cut(feature.notes), '');
   const module = moduleContextFor(deps, feature.feature);

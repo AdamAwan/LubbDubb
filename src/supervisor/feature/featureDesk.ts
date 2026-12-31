@@ -5,6 +5,7 @@ import { isReserved } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
 import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
+import { askForBrief, settleBriefs } from './briefs.js';
 import { flagStalePlans } from './stalePlans.js';
 import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './featureReviews.js';
 
@@ -35,6 +36,7 @@ export class FeatureDesk {
       }
       this.place();
       this.passOnStale();
+      settleBriefs(this.d.deps);
       startFeatureReviews(this.d.deps);
       passOnStaleReviews(this.d.deps);
       relayDepartures(this.d.deps);
@@ -87,12 +89,13 @@ export class FeatureDesk {
     if (goalOwn) return;
     store.features.mark(own);
     if (!changed && store.supervisor.get(own) !== null) return;
+    askForBrief(this.d.deps, own, issue.number);
     events.enqueue({
       goal: own,
       kind: 'goal_joined',
       summary: `#${issue.number} ${issue.title} is a goal of this feature`,
       payload: { goal: issue.number },
-      dedupeKey: `goal_joined:${own}:${issue.number}`,
+      dedupeKey: `goal_joined:${own}:${issue.number}:${store.features.featureOf(issue.number)?.askedAt ?? ''}`,
     });
   }
 

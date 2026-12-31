@@ -19,6 +19,7 @@ export function replanPlan(d: ReplanDeps, plan: Plan, fresh?: Omit<FreshReplan, 
   const { store, proposals } = d;
   const replanned = store.plans.setPlanStatus(plan.id, 'planning');
   if (fresh) store.plans.setFreshReplan(plan.id, { ...fresh, pending: true });
+  if (fresh && fresh.by !== 'operator') store.plans.setFeatureSentBack(plan.id, plan.featureSentBack ?? []);
   const pending = store.escalations.pendingProposalFor('plan', planProposalRef(plan.originRef));
   if (pending) proposals.reject(pending.id, 'superseded by a replan');
   const pendingAmendments = store.plans.listPlanAmendments(plan.id).filter((a) => a.status === 'pending');

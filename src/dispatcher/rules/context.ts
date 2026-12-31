@@ -82,8 +82,10 @@ export interface StageContext {
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
   /** The appended Discussion section, or ''. → docs/spec/discussions.md#what-agents-read */
   discussionNote: (issueNumber: number) => string;
-  /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/feature-supervisor.md#building-to-the-ruling */
-  alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
+  /** What a planner, a part's builder or its reviewer must line the work up with, or ''. → docs/spec/feature-supervisor.md#building-to-the-ruling */
+  alignmentNote: (issueNumber: number, audience: 'plan' | 'build' | 'review') => string;
+  /** Why a goal waits for its feature supervisor's brief before it is planned, or null. → docs/spec/feature-supervisor.md#the-brief */
+  briefHold: (issueNumber: number, nowIso: string) => string | null;
   /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/signals.md#who-reads-them-at-review */
   signalsNote: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   pinFor: (originRef: string | null) => string | null;

@@ -147,6 +147,7 @@ export {
   isPick,
   isTick,
   isUnchecked,
+  SENT_BACK,
   picksAgainst,
   proposedCaveats,
 } from './plans/caveatRules.js';

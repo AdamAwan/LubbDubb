@@ -5,7 +5,7 @@ import { keepToldLines } from '../keepTold.js';
 
 // → docs/spec/feature-supervisor.md#the-wake
 
-const BODY_MAX = 1500;
+const BODY_MAX = 4000;
 
 interface FeatureWakeInput {
   feature: number;
