@@ -38,6 +38,7 @@ test('anything worth a look keeps a plan off the strip', () => {
     'a feature that has not endorsed it': (s) =>
       void (plan(s).featureReview = { status: 'passed', feature: 50, note: null, at: '2026-07-25T00:00:00.000Z' }),
     'a gap': (s) => caveats(s, [{ id: 'gap:0', label: 'x', kind: 'gap', options: [{ label: 'Leave it out' }] }]),
+    'a plan its feature sent back': (s) => caveats(s, [{ id: 'feature-sent-back', label: 'x', kind: 'note' }]),
     'a settled ask': (s) => void (proposal(s).status = 'accepted'),
   };
   for (const [why, mutate] of Object.entries(reasons)) assert.deepEqual(world(mutate), ['plan-332'], why);

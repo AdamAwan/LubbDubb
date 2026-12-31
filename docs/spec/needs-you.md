@@ -631,7 +631,8 @@ one that sets a direction, and the size of the card taught people to approve bot
 - that part `reuses`, `changes` or `removes` something. A `new` part is never small, because building new
   where something could be reused is the mistake most worth a look;
 - nothing on it needs a tick, and its planner left no open question;
-- where its goal is under a feature with a supervisor, that supervisor endorsed it. Reusing what is there is what
+- where its goal is under a feature with a supervisor, that supervisor endorsed it, and never sent it back: a corrected
+  direction is worth reading. Reusing what is there is what
   makes a plan small, and it is exactly the mistake where the feature is leaving that pattern behind.
 
 It is worked out from the plan, not declared on it: a planner that could call its own plan small would be

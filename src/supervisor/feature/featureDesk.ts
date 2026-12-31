@@ -95,7 +95,7 @@ export class FeatureDesk {
       kind: 'goal_joined',
       summary: `#${issue.number} ${issue.title} is a goal of this feature`,
       payload: { goal: issue.number },
-      dedupeKey: `goal_joined:${own}:${issue.number}`,
+      dedupeKey: `goal_joined:${own}:${issue.number}:${store.features.featureOf(issue.number)?.askedAt ?? ''}`,
     });
   }
 

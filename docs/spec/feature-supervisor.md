@@ -114,7 +114,8 @@ marked.
 
 - **Birth.** The first goal placed under the feature marks the row and enqueues `goal_joined`, which
   creates it with its `goal_opened` event ([supervisor](supervisor.md#events)). Each goal placed under it
-  later is another `goal_joined`, once per goal and feature.
+  later is another `goal_joined`, once per placement. A brief already given stands
+  when a goal leaves the feature and comes back.
 - **Death.** As for any goal: the Feature's issue is closed and nothing is owed on it
   (`src/supervisor/retire.ts`). A goal placed under a retired feature has no feature supervisor.
 - **Its feed rows** are written under the Feature's number, so they read as that issue's.
@@ -361,8 +362,8 @@ never holds it, and an operator's push lifts it ([dispatch](dispatch.md#pushing-
 **It may wait on an answer.** `brief_goal { goal, waitsOn }` names the card or module question the feature has
 just asked: the goal is `waiting`, and is not planned until that is answered, however long it takes. It is the
 operator's own open card, so the wait is in front of them. A question its module passed on is followed to the card
-it became. Once it is answered `settleBriefs` makes the brief `due` again with a fresh half hour, and until that has
-run the hold stays, so no planner slips in between the answer and the brief.
+it became. Once it is answered `settleBriefs` makes the brief `due` again with a fresh half hour and wakes the feature with
+another `goal_joined`, and until that has run the hold stays, so no planner slips in between the answer and the brief.
 
 **Who reads it.** `alignmentNoteFor` with the audience `plan` is appended to `issue-plan` and `issue-replan`:
 the feature's ticket (cut at 3,000 characters), the brief, the feature's notes and the module's. The goal's
@@ -594,7 +595,8 @@ impossible goes in `conflicts`, which the supervisor and the operator both read.
 
 **Twice, then the operator.** After `SEND_BACKS_MAX` (2) it is refused, so two agents cannot argue without end: the supervisor
 endorses, or says `concerns` and the operator settles it with both sides on the card. The count is `plans.feature_sent_back`,
-which `setPlanStatus` clears whenever anyone else sends the plan to `planning`: the operator's word starts it again. The
+which `setPlanStatus` clears whenever anyone else sends the plan to `planning`: the operator's word starts it again, and
+the feature's own `replan_goal` does not. `unknowns` are refused with `send_back`, since no planner can settle them. The
 supervisor is told never to send back what the operator has decided; nothing enforces that.
 
 **The operator is told.** The ask carries the note `feature-sent-back`, holding nothing: how often, and what was wrong. They still

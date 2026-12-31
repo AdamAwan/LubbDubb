@@ -8,13 +8,15 @@ import { featureLive, liveFeatureOf } from './features.js';
 // → docs/spec/feature-supervisor.md#the-brief
 
 type Reads = Pick<SupervisorDeps, 'store' | 'config'>;
-type Deps = Reads & Pick<SupervisorDeps, 'feed' | 'now' | 'triggerCycle'>;
+type Deps = Reads & Pick<SupervisorDeps, 'events' | 'feed' | 'now' | 'triggerCycle'>;
 
 const TICKET_MAX = 2000;
 
 /** Asks a feature for a brief on a goal newly placed under it, where the goal has no plan yet. */
 export function askForBrief(deps: Pick<SupervisorDeps, 'store'>, feature: number, goal: number): void {
   if (deps.store.plans.getPlanByOrigin(issueOriginRef('root', goal)) !== null) return;
+  const held = deps.store.features.briefOf(goal);
+  if (held?.feature === feature && held.status === 'given') return;
   deps.store.features.setBrief(goal, { feature, status: 'due', brief: null, waitsOn: null });
 }
 
@@ -55,17 +57,27 @@ export function briefHoldFor(deps: Reads): (goal: number, now: string) => string
   };
 }
 
-/** Gives a brief whose question was answered its half hour, and passes on one nobody is going to write. */
+/** Asks again for a brief whose question was answered, with a fresh half hour, and passes on one nobody is going to write. */
 export function settleBriefs(deps: Deps): void {
   const due = deps.now().getTime() - REVIEW_WAIT_MS;
   for (const held of deps.store.features.openBriefs()) {
     if (!featureLive(deps, held.feature)) pass(deps, held, 'its feature has no live supervisor');
     else if (held.status === 'waiting') {
-      if (!askOpen(deps, held.waitsOn))
-        deps.store.features.setBrief(held.goal, { ...held, status: 'due', waitsOn: null });
+      if (!askOpen(deps, held.waitsOn)) askAgain(deps, held);
     } else if (Date.parse(held.at) <= due)
       pass(deps, held, `its feature supervisor did not write one within ${REVIEW_WAIT_MS / 60_000} minutes`);
   }
+}
+
+function askAgain(deps: Deps, held: FeatureBrief): void {
+  deps.store.features.setBrief(held.goal, { ...held, status: 'due', waitsOn: null });
+  deps.events.enqueue({
+    goal: held.feature,
+    kind: 'goal_joined',
+    summary: `what #${held.goal}'s brief waited on is settled; brief it, and it is planned`,
+    payload: { goal: held.goal },
+    dedupeKey: `brief_due:${held.goal}:${held.waitsOn ?? ''}`,
+  });
 }
 
 /** A feature turn that was told of a new goal and ended without briefing it lets the goal be planned. */

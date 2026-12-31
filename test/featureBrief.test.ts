@@ -13,7 +13,7 @@ import { validatePlanDocument } from '../src/plans/planDocument.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
 import { DEFAULT_PLANNING, issueOrigin, planOrigin } from '../src/plans/planning.js';
 import { alignmentNoteFor } from '../src/supervisor/feature/alignment.js';
-import { briefHoldFor, settleBriefs } from '../src/supervisor/feature/briefs.js';
+import { askForBrief, briefHoldFor, settleBriefs } from '../src/supervisor/feature/briefs.js';
 import type { TurnInput } from '../src/supervisor/brain.js';
 import type { Issue, Plan } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -228,6 +228,25 @@ test('a goal can wait on a question the feature asked, and is briefed once it is
   settleBriefs(system.supervisor.deps);
   assert.equal(system.store.features.briefOf(GOAL)?.status, 'due');
   assert.equal(holdOf(system)(GOAL, HALF_HOUR_ON()), null);
+
+  let asked = '';
+  asFeature(brain, async (input, call) => {
+    asked = input.message;
+    await call('hold', { reason: 'nothing to add' });
+  });
+  await wakeAll(system);
+  assert.match(asked, /what #12's brief waited on is settled/, 'the feature is woken to write it');
+  assert.equal(holdOf(system)(GOAL, NOW()), null, 'and a turn that writes none frees the goal at once');
+});
+
+test('a goal placed again under the feature that briefed it keeps its brief', async () => {
+  const { system, brain } = await placed();
+  asFeature(brain, async (_input, call) => {
+    ok(await call('brief_goal', BRIEF));
+  });
+  await wakeAll(system);
+  askForBrief(system.supervisor.deps, FEATURE, GOAL);
+  assert.equal(system.store.features.briefOf(GOAL)?.status, 'given');
 });
 
 test('a brief nobody writes is passed on: at the end of the turn, and not asked for where a plan exists', async () => {
@@ -308,4 +327,27 @@ test('sending a plan back does not spend the planner’s attempts', async () => 
     system.store.decisions.listDecisions(20).some((d) => d.action.settlesOrigin === planOrigin(GOAL)),
     'the attempts on the plan start again',
   );
+});
+
+test('the feature’s own replan keeps the count, and an unknown for a person is never sent to a planner', async () => {
+  const { system, brain } = await placed();
+  propose(system);
+  await desk(system);
+  let refused = '';
+  asFeature(brain, async (_input, call) => {
+    const review = { goal: GOAL, verdict: 'send_back', note: WRONG_WAY, reason: 'r' };
+    const bad = await call('review_plan', { ...review, unknowns: 'Do customers need archived rows?' });
+    refused = bad.content[0]?.text ?? '';
+    ok(await call('review_plan', { ...review, undeclared: { label: 'misread', line: 'It misses the shared bar.' } }));
+  });
+  await wakeAll(system);
+  assert.match(refused, /only a person can/);
+  assert.match(sentBackNote(planOf(system)), /Not declared by the planner: It misses the shared bar/);
+
+  propose(system);
+  system.supervisor.deps.replan(planOf(system), { by: `feature #${FEATURE}`, why: 'main moved', at: NOW() });
+  assert.equal(planOf(system).featureSentBack?.length, 1);
+  propose(system);
+  system.supervisor.deps.replan(planOf(system), { by: 'operator', why: 'again', at: NOW() });
+  assert.equal(planOf(system).featureSentBack?.length, 0);
 });

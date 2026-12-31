@@ -1,5 +1,5 @@
 import type { Escalation, Plan, PlanPart, Proposal } from '../types.js';
-import { isNote, isUnchecked, planCaveatsOf } from '../planCaveats.js';
+import { isNote, isUnchecked, planCaveatsOf, SENT_BACK } from '../planCaveats.js';
 
 import { liveParts } from './partGroups.js';
 
@@ -34,7 +34,7 @@ export function smallPlans(state: {
     if (!proposal || !plan?.card || plan.openQuestions?.trim()) return [];
     if (plan.featureReview?.feature != null && plan.featureReview.status !== 'endorsed') return [];
     const caveats = planCaveatsOf(proposal);
-    if (!caveats.every(isNote)) return [];
+    if (!caveats.every(isNote) || caveats.some((c) => c.id === SENT_BACK)) return [];
     const live = liveParts(state.planParts.filter((p) => p.planId === plan.id));
     const [part] = live;
     if (part === undefined || live.length > 1 || !isSmall(part)) return [];

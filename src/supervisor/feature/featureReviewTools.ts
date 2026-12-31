@@ -75,7 +75,7 @@ const reviewSchema = z.object({
     .optional()
     .describe(
       'What the plan depends on that neither it nor any source settles: only a person can answer it. Put on ' +
-        'the approval ask for the operator to tick, so it refuses endorse.',
+        'the approval ask for the operator to tick, so it refuses endorse and send_back.',
     ),
   reason: reasonField,
 });
@@ -89,7 +89,12 @@ const MEANS = {
   concerns: TO_OPERATOR,
 } as const;
 
-function endorseRefusal(review: Pick<z.infer<typeof reviewSchema>, 'undeclared' | 'unknowns'>): string | null {
+function unfitVerdict(
+  review: Pick<z.infer<typeof reviewSchema>, 'verdict' | 'undeclared' | 'unknowns'>,
+): string | null {
+  if (review.verdict === 'send_back' && review.unknowns !== undefined)
+    return 'a planner cannot settle an unknown only a person can; say concerns, or send it back without `unknowns` and raise them on the plan that comes back';
+  if (review.verdict !== 'endorse') return null;
   if (review.undeclared !== undefined) return 'a plan with an undeclared conflict is not endorsed; say concerns';
   if (review.unknowns !== undefined)
     return 'a plan with unknowns only a person can settle is not endorsed; say concerns';
@@ -124,12 +129,16 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
     const found = pendingPlan(deps, caller.goal, goal, 'review');
     if (!found.ok) return refuse(ctx, 'review_plan', found.why);
     const { plan } = found;
-    const unfit = verdict === 'endorse' ? endorseRefusal(parsed.value) : null;
+    const unfit = unfitVerdict(parsed.value);
     if (unfit !== null) return refuse(ctx, 'review_plan', unfit);
     const status = STATUS[verdict];
     const ruling = rulingText(note, undeclared?.line, unknowns, searched);
     if (verdict === 'send_back') {
-      const why = sendBack(deps, plan, { feature: caller.goal, note, at: deps.now().toISOString() });
+      const why = sendBack(deps, plan, {
+        feature: caller.goal,
+        note: rulingText(note, undeclared?.line, undefined, []),
+        at: deps.now().toISOString(),
+      });
       if (why !== null) return refuse(ctx, 'review_plan', why);
     }
     rule(deps, plan.id, 'review', { status, feature: caller.goal, note: ruling });
