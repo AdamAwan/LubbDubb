@@ -2030,7 +2030,7 @@ nothing waiting, the page says so in one line.
 [the modal](#the-pull-request-modal), one line under it — where it sits in its stack, else the court's
 first sentence — the checks (or the agent on its branch), the fleet review and comments marks, how long
 it has waited, the [Claude button](needs-you.md#the-claude-button) (icon only) and the verb's button. The sent strip
-hangs under it. The title goes through `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the
+hangs under it, and says there when the chat has this one, because the slot above holds only an icon. The title goes through `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the
 `#390 [2/3] feat(checkout): ` the fleet writes in front; the full title is the control's tooltip.
 
 **Moving without you** comes last: every open pull request not waiting on the operator, number order,

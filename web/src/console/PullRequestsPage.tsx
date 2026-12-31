@@ -181,16 +181,18 @@ function PrLine({
         </span>
         <Marks pr={pr} view={view} actions={actions} />
         <span className="cn-prs-age">{since === undefined ? '' : waitedFor(since, view.now)}</span>
-        {verb !== null && (
-          <>
-            <ClaudeButton item={item} view={view} actions={actions} compact />
-            <Button size="small" usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
-              {PR_SECTION[verb].verb}
-            </Button>
-          </>
-        )}
+        <span className="cn-prs-acts">
+          {verb !== null && (
+            <>
+              <ClaudeButton item={item} view={view} actions={actions} compact />
+              <Button size="small" usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
+                {PR_SECTION[verb].verb}
+              </Button>
+            </>
+          )}
+        </span>
       </div>
-      <SentLine item={item} view={view} />
+      <SentLine item={item} view={view} showHeld={verb !== null} />
     </>
   );
 }

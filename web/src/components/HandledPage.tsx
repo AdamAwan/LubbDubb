@@ -24,10 +24,10 @@ function Row({ action, now, reload }: { action: HandledAction; now: number; relo
   const undone = action.state === 'undone';
   return (
     <li className={`hf-row${undone ? ' hf-undone' : ''}`}>
+      <span className="cn-refs">
+        <Ref to={`issue:${action.issueNumber}`} />
+      </span>
       <div className="hf-what">
-        <span className="cn-refs">
-          <Ref to={`issue:${action.issueNumber}`} />
-        </span>{' '}
         <span className="hf-change">{change(action)}</span>
         <div className="hf-why">
           {action.reason} · {relTime(action.createdAt, now)}
@@ -85,7 +85,7 @@ function Group({
     <section className="hf-group">
       <div className="hf-ghead">
         <h3>{label}</h3>
-        <i className="cn-count">{actions.length}</i>
+        <i className="tickets-n">{actions.length}</i>
         {open.length === 0 ? (
           <span className="hf-checked">checked</span>
         ) : (

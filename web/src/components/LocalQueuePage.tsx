@@ -55,7 +55,7 @@ export function LocalQueuePage({ onRunningLocally }: { onRunningLocally: () => v
       blurb="One at a time on this machine, in the order the environment supervisor keeps. A run counts as tested when it had the latest integration branch in it."
       className="lq-page"
       actions={
-        <Button usage="local-run.edit" ghost onClick={() => act(api.pauseLocalQueue(!reading.paused))}>
+        <Button usage="local-run.edit" ghost size="small" onClick={() => act(api.pauseLocalQueue(!reading.paused))}>
           {reading.paused ? 'Resume queue' : 'Pause queue'}
         </Button>
       }
@@ -232,7 +232,13 @@ function Running({
         <span className="lq-dim lq-mono">
           up {clock(up)} of {clock(limits.runLimitMs)}
         </span>
-        <Button usage={{ counted: 'local-run.stop' }} tone="danger" ghost onClick={() => act(api.stopLocalQueue())}>
+        <Button
+          usage={{ counted: 'local-run.stop' }}
+          tone="danger"
+          ghost
+          size="small"
+          onClick={() => act(api.stopLocalQueue())}
+        >
           Stop
         </Button>
       </div>
@@ -283,7 +289,13 @@ function Held({
       <div className="lq-head">
         <h2>Held by something else</h2>
         {held.stoppable && (
-          <Button usage={{ counted: 'local-run.stop' }} tone="danger" ghost onClick={() => act(api.stopLocalQueue())}>
+          <Button
+            usage={{ counted: 'local-run.stop' }}
+            tone="danger"
+            ghost
+            size="small"
+            onClick={() => act(api.stopLocalQueue())}
+          >
             Stop it
           </Button>
         )}

@@ -19,6 +19,8 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
 - **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
+- **The console's element reset has no weight, so a style written for a class is the style drawn.** → [§](#styles-that-apply) · `test/cockpitAlignment.test.ts`
+- **At 1440px every full-width page starts at the same left edge, the top bar is one line, and the PRs tab's columns line up.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
 - **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
@@ -39,6 +41,26 @@ The Dark preset (`:root`) is a low-contrast, cool ground with soft hues:
   stopped/attention a soft orange `#ff9466`.
 
 Other presets keep their own colours and take the new shape.
+
+## Styles that apply
+
+`console.css` resets `<button>` and `<a>` inside the console. The reset is `:where(.cn button)` and
+`:where(.cn a)`: no weight, so every class outranks it. Written `.cn button` it outranked every single
+class, and a card's border, a tab's underline or a chip's size could sit in the stylesheet, correct,
+and never be drawn, which is how a page came out different from its mockup.
+
+## Alignment
+
+- One gutter, `--cn-gutter` (20px), sets the left and right edge of the top bar and of every page.
+  A page narrower than the window (the reading width, or any width on a big screen) is centred instead.
+- Inside a card, the heading, the rows and the text start on one line: `--cn-inset` (18px) in.
+- What varies in length never moves what follows it. In a list, references, marks and buttons each
+  hold a fixed width, so they form columns. A sentence that does not fit its slot goes on a line of its
+  own under the row, as the PRs tab's Claude strip does.
+- References take only their own width ([cockpit](cockpit.md#links)); the ruled column is for a list's rail.
+
+A cockpit change is looked at in the running demo (`npm run demo`), at 1440px and 390px, before it is
+called done. A mockup is a proposal; the screenshot of the demo is what shows the change.
 
 ## Spacing and type
 
@@ -70,7 +92,8 @@ The bar is one line at 1440px wide. To fit, it is the one place controls stay co
 buttons are 26px tall, its tabs pad 7px a side, the fleet gauge's cap stepper drops its "cap" label
 (Fleet already names it), the pull requests tab is named PRs, and the Needs you tab carries no "new"
 tag, since it is the page the cockpit opens on. It
-still wraps rather than crops when it runs out of room on a narrower window.
+still wraps rather than crops when it runs out of room on a narrower window, and grows to hold the
+second line rather than drawing it over the page.
 
 ## Phone
 

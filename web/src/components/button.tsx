@@ -30,7 +30,7 @@ export type ButtonLook = {
  * cannot skip its usage event.
  *
  * The base is written twice on purpose. `.btn.btn` in `styles.css` is what
- * survives `console.css`'s `.cn button` reset, and it only survives if the markup
+ * outranks a surface's own `.row button` rule, and it only survives if the markup
  * carries the class twice as well.
  *
  * @public — the seam `AsyncButton`, `SubmitButton` and `ConfirmButton` share.

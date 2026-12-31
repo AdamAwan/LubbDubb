@@ -362,6 +362,7 @@ function WatchCard({
         <span className="wt-where">{row.where}</span>
         {row.cta !== null && (
           <Button
+            size="small"
             tone={row.cta === 'sign' ? 'primary' : undefined}
             usage={{ counted: 'goal.view' }}
             onClick={() => actions.selectGoal(ref)}

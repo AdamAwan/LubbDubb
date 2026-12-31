@@ -107,7 +107,7 @@ struck through, with **Redo**. Undo, redo and check are routes
 
 The `handled` tab of the cockpit (`?tab=handled`, `web/src/components/HandledPage.tsx`). No tab on the
 top bar and no line on Needs you leads to it ([feed](feed.md#navigation)); it opens from a link. It
-shows the last 24 hours, grouped by kind. Each row is one line: the issue as a reference,
+shows the last 24 hours, grouped by kind. Each row is one line: the issue as a reference in a column of its own,
 `before → after`, the reason and when, and **Undo**. Each group has **Mark checked**; the header has
 **Looks good, mark all checked**, the count still to check and the count undone. A checked group folds
 to its title.
