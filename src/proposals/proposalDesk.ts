@@ -7,6 +7,7 @@ import { declinePlanAmendment } from '../plans/planAmendment.js';
 import {
   answeredCaveats,
   proposedCaveats,
+  replanNote,
   unacknowledgedCaveats,
   type CaveatAnswerInput,
 } from '../plans/planCaveats.js';
@@ -44,7 +45,7 @@ export class ProposalDesk {
     const standing = this.store.escalations.getProposal(id);
     const raised = standing ? proposedCaveats(standing) : [];
     if (standing && standing.status === 'pending') {
-      const unacknowledged = unacknowledgedCaveats(raised, acknowledged);
+      const unacknowledged = unacknowledgedCaveats(raised, acknowledged, answers);
       if (unacknowledged.length > 0) return { unacknowledged };
     }
     const wholeSet = this.declinedWholeSet(standing, declined, note);
@@ -54,12 +55,25 @@ export class ProposalDesk {
     // carrying the operator's row-by-row words to the next planner.
     // → docs/spec/validation.md#declining-a-single-row
     if (wholeSet !== null) return this.reject(id, wholeSet);
+    const again = replanNote(raised, answers, note);
+    if (again !== null) return this.sendBack(id, again, raised, answers);
     const proposal = this.store.escalations.decideProposal(id, 'accepted', note?.trim() || null, 'human');
     if (!proposal) return null;
     this.recordAnswers(proposal, raised, answers);
     this.closeEscalation(proposal, `Accepted${proposal.note ? `: ${proposal.note}` : '.'}`);
     const run = await this.executor.runAuthorized(proposal, undefined, declined);
     return { proposal, outcome: run.outcome === 'executed' ? 'performed' : 'failed', detail: run.detail };
+  }
+
+  private sendBack(
+    id: string,
+    note: string,
+    raised: PlanCaveat[],
+    answers: readonly CaveatAnswerInput[],
+  ): DecideResult | null {
+    const sentBack = this.reject(id, note);
+    if (sentBack) this.recordAnswers(sentBack.proposal, raised, answers);
+    return sentBack;
   }
 
   reject(id: string, note?: string): DecideResult | null {

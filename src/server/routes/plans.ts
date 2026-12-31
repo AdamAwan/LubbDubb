@@ -11,7 +11,7 @@ import { replanPlan } from '../../plans/replan.js';
 import { regroupedDocument } from '../../plans/regroup.js';
 import { planNarrative, planPartInputs, validatePlanDocument } from '../../plans/planDocument.js';
 import type { PendingPlanAmendment, PlanHistory } from '../../wire.js';
-import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput } from '../../types.js';
+import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput, PlanPicture } from '../../types.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type { Store } from '../../store/store.js';
 import { AcceptanceBody, checked, IdParams, optionalText, requiredText } from '../validation.js';
@@ -68,6 +68,15 @@ function registerPlanRoutes(app: FastifyInstance, { system, hub }: RouteContext)
         diff: latestPlanDiff(revisions),
         pending: pendingView(pending, store, system.errors),
       } satisfies PlanHistory;
+    }),
+  );
+
+  app.get(
+    '/api/plans/:id/picture',
+    checked({ params: IdParams }, async ({ params, reply }) => {
+      const picture = store.plans.getPlanPicture(params.id);
+      if (!picture) return reply.code(404).send({ error: 'this plan has no picture' });
+      return picture satisfies PlanPicture;
     }),
   );
 
@@ -151,6 +160,7 @@ function registerRegroup(app: FastifyInstance, { system, hub }: RouteContext): v
         parts: store.plans.listPlanParts(plan.id),
         atoms: store.plans.listPlanAtoms(plan.id),
         groups: body.groups,
+        picture: store.plans.getPlanPicture(plan.id),
       });
       if (!regrouped.ok) return reply.code(400).send({ error: regrouped.error });
 

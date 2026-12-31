@@ -253,6 +253,7 @@ interface StoreFiles {
   transcripts: TextFiles;
   prompts: TextFiles;
   prototypes: TextFiles;
+  pictures: TextFiles;
 }
 
 function openContext(
@@ -265,6 +266,7 @@ function openContext(
     transcripts: openTextFiles(root, 'transcripts'),
     prompts: openTextFiles(root, 'task-prompts'),
     prototypes: openTextFiles(root, 'plan-prototypes'),
+    pictures: openTextFiles(root, 'plan-pictures'),
   };
   const db = openDatabase(dbPath);
   migrate(db, clock, files);
@@ -382,7 +384,7 @@ export class Store {
     this.lessons = new LessonStore(ctx);
     this.surfaceReach = new SurfaceReachStore(ctx);
     this.humanTasks = new HumanTaskStore(ctx);
-    this.plans = new PlanStore(ctx, files.prototypes);
+    this.plans = new PlanStore(ctx, files.prototypes, files.pictures);
     this.validation = new ValidationStore(ctx);
     this.verdicts = new IssueVerdictStore(ctx);
     this.instructions = new InstructionStore(ctx);

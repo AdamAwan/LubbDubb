@@ -155,9 +155,14 @@ const ActionSchema = z.discriminatedUnion('type', [
           id: z.string().min(1),
           label: z.string().min(1),
           detail: z.string().min(1).nullable().default(null),
+          kind: z.enum(['tick', 'note', 'choice', 'gap']).optional(),
+          options: z.array(z.object({ label: z.string().min(1), detail: z.string().nullable() })).optional(),
+          recommended: z.string().min(1).optional(),
         }),
       )
       .default([]),
+    // Whether the plan has a card, which decides if an unsigned plan is held or only noted.
+    card: z.boolean().default(false),
     prompt: z.string().min(1),
     ...base,
   }),

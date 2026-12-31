@@ -99,7 +99,11 @@ function workerCalls(system: System, rule: string, goal: number): [string, Recor
     return [
       [
         'plan_submit',
-        { reason: 'one change', parts: [{ slug: 'whole', title: 'Write the last column', scope: 'src/export' }] },
+        {
+          purpose: 'Every exported row carries every column.',
+          reason: 'one change',
+          parts: [{ slug: 'whole', title: 'Write the last column', scope: 'src/export' }],
+        },
       ],
     ];
   if (rule === 'supervisor-run') {

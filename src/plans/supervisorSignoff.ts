@@ -6,13 +6,14 @@ import { proposedCaveats } from './planCaveats.js';
 const UNSIGNED = 'supervisor';
 const CONCERNS = 'supervisor-concerns';
 
-export function unsignedCaveat(goal: number): PlanCaveat {
+export function unsignedCaveat(goal: number, card: boolean): PlanCaveat {
   return {
     id: UNSIGNED,
     label: `#${goal}’s supervisor has not signed this plan off yet`,
     detail:
       'The plan reached you without waiting for it. Its view is asked for now; this line goes when it endorses ' +
-      'the plan, or turns into its concerns. Tick it to decide without its view.',
+      `the plan, or turns into its concerns.${card ? '' : ' Tick it to decide without its view.'}`,
+    ...(card ? { kind: 'note' as const } : {}),
   };
 }
 

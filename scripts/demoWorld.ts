@@ -7,6 +7,7 @@ import type {
   TracePayload,
 } from '../web/src/types.js';
 import type { SupervisorFeedPage } from '../src/wire.js';
+import { demoPlans } from '../test/support/demoPlans.js';
 import type { DemoRoutes } from '../test/support/demoRoutes.js';
 
 // → docs/spec/development.md#the-demo-cockpit
@@ -120,13 +121,13 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
-  return {
+  return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
     ...partAgent(state),
     ...orchestration(state, fixtures),
     ...reviewerAsk({ ...state, ...watchedPr(state) }, asks),
-  };
+  });
 }
 
 const STORY_COOKIE = /(?:^|;\s*)lubbdubb-story=(\d+)/;

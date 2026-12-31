@@ -236,6 +236,7 @@ async function deliver(w: Walk): Promise<void> {
   await cycle(w);
   const planner = liveWorker(w, 'issue-plan');
   await workerCalls(w, planner, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'one change',
     parts: [{ slug: 'whole', title: 'Keep the columns', scope: 'src/export' }],
   });

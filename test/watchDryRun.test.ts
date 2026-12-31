@@ -69,6 +69,7 @@ async function submit(system: System, agent: Agent, watch: unknown) {
   const session = system.mcp.session(agent.id);
   assert.ok(session, 'a spawned agent has a live MCP credential');
   const result = (await session!.call('plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'One part.',
     parts: [{ slug: 'fix', title: 'Fix the proc', scope: 'src/db' }],
     watchHint: WATCH_HINT,

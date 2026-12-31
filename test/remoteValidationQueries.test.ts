@@ -216,6 +216,7 @@ test('both transports answer the same document identically', async () => {
   const system = build(answering());
   const planner = spawnWorker(system, 'issue:12:plan');
   const submitted = await callTool(system, planner, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'One part.',
     parts: [{ slug: 'fix', title: 'Fix it', scope: 'src/orders' }],
     state: { queries: [aggregating] },

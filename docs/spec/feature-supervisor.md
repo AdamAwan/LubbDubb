@@ -359,7 +359,9 @@ conflicts and says where each finding goes:
 It costs no wake of its own: the search runs inside the review's.
 
 **The feature rules.** The wake lists each plan waiting on it under **Plans to review**: why this
-shape, the approach, the declared conflicts, the open questions and the parts. `review_plan { goal,
+shape, the approach, the declared conflicts, the open questions, the [card](planning.md#what-the-operator-is-shown)
+and the parts with what each builds on, and what to
+[check the card for](planning.md#the-supervisors-check-the-card). `review_plan { goal,
 verdict, note, undeclared?, searched?, unknowns?, reason }` settles it:
 
 - `endorse` — `endorsed`; the ask carries a line saying so (`featureReviewNote`).
@@ -505,7 +507,7 @@ reads it.
 | `judge_goal`       | Judges a goal's whole once its every part is done; a miss is a card with a follow-up ([the whole](#the-whole)).                                                                                            |
 | `replan_goal`      | Sends a goal's unstarted plan back to be planned from scratch, within its limits ([§](#a-plan-the-code-has-moved-past)).                                                                                   |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([module-supervisor](module-supervisor.md#questions)).                                                                                         |
-| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
+| `card_withdraw`    | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)).                                                                        |
 | `timer_set`        | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                                                                        |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                                |
 | `case_write`       | Replaces its case for the ranking ([priorities](priorities.md#the-owners-case)).                                                                                                                           |

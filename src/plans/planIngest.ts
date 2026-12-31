@@ -6,6 +6,7 @@ import { declaresCheckSet, validationCheckInputs, validationResourceInputs } fro
 import { watchCheckInputs } from '../validation/watchDocument.js';
 import { stateQueryInputs } from '../validation/stateDocument.js';
 import { withdrawResourceAsks } from '../validation/ask.js';
+import { cardForParts, declaredCard } from './planCard.js';
 import { watchHintOf } from './watchHint.js';
 import { partIsHuman, partOrigin, partsToRetire, planIssueNumber } from './parts.js';
 import { AMENDED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
@@ -46,6 +47,7 @@ export function ingestPlanDocument(
   const hint = watchHintOf(doc.watchHint);
   if (hint) store.plans.setPlanWatchHint(upserted.id, hint);
   store.plans.setPlanInterfaces(upserted.id, { interfaces: doc.interfaces, prototype: doc.prototype });
+  recordCard(store, upserted, doc);
   const plan = recordConflicts(store, upserted, doc, status);
   settleFreshReplan(store, existingPlan);
   store.plans.recordPlanRevision(plan.id, { narrative, parts: declared });
@@ -74,6 +76,12 @@ export function ingestPlanDocument(
   const rolled = input.approved === true ? store.plans.rollUpPlanStatus(plan.id) : null;
 
   return { plan: rolled ?? plan, status: rolled?.status ?? status, retired: retire.map((p) => p.slug) };
+}
+
+function recordCard(store: Store, plan: Plan, doc: PlanDocument): void {
+  const card = declaredCard(doc) ?? plan.card ?? null;
+  if (card === null) return;
+  store.plans.setPlanCard(plan.id, cardForParts(card, new Set(doc.parts.map((p) => p.slug))), doc.picture ?? null);
 }
 
 function settleFreshReplan(store: Store, plan: Plan | null): void {

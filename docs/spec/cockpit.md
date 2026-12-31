@@ -6284,6 +6284,9 @@ other.
   card is **not** asking for a verdict (a plan already decided), there is no answers row to sit in
   and it keeps the full-width form. One control on the card, not two.
 
+- **A plan approval with a card draws the card instead of the quoted block**, and the bullets below about
+  tick boxes then cover only its real problems. → [The plan card](#the-plan-card)
+
 - **A plan approval's caveats are tick boxes, and Approve is held until they are ticked.**
   `CaveatChecklist` draws what the proposal's action declares (`planCaveatsOf` reads the same row the
   accept route enforces against, so the boxes and the gate cannot disagree), each as a **short label
@@ -6325,6 +6328,43 @@ other.
   words. It is above the write-up because it is the newest thing said about the work — the planner's
   prose is what was proposed, this is what was decided — and it is the same text the agents on the goal
   are reading ([execution](execution.md#what-earlier-agents-worked-out-reaches-the-next-one)).
+
+#### The plan card
+
+`PlanCard` (`web/src/components/PlanCard.tsx`) is what the operator approves from where the plan
+[has one](planning.md#what-the-operator-is-shown), on the ask and at the top of the plan page, so
+the two never say different things. In order:
+
+- **What it's for** — the purpose, set largest.
+- **[The picture](#the-picture)**, where there is one.
+- **Your call** — each choice as its question, why it is expensive to change later, and its options as
+  radios. The planner's own is marked and **not preselected**: a default already chosen is approved the
+  way the old card was. A pick against it says the plan will be written again.
+- **How it gets built** — each part as its tag (New, Reuses, Changes, Removes), its title and the tag's
+  note. New is the amber one. No scope, files or order: those are on the plan page.
+- **The acceptance criteria**, folded to one line — _All 4 acceptance criteria covered_, or _3 of 4_.
+  Unfolded, each is in the ticket's own words with the parts that meet it, numbered as the picture's pins
+  are.
+- **Not covered by this plan** — each gap, never folded, with _Add it to the plan_ and _Leave it out_.
+
+Real problems follow as tick boxes, and a goal supervisor that has not looked yet as a muted line. The
+answers are **Build this**, which becomes **Replan this way** the moment a pick goes against the plan;
+**Not what I meant**, the refusal with a note; the full plan; and the ways out of the ticket. Build is held
+until each choice and gap has an answer and each box a tick, and its hint counts both.
+
+On the plan page the card is the rail's first jump, _In short_, with how many are left to answer. The
+planner's open questions, risks and watch hint are drawn in the caveats section there, without boxes.
+
+A plan with no card is drawn as described above, with tick boxes for everything.
+
+#### The picture
+
+A mock-up is HTML an agent wrote after reading a ticket anybody may have written. `PlanPicture`
+(`web/src/components/PlanPicture.tsx`) draws it in an `iframe` by `srcdoc` with an **empty `sandbox`**
+and a policy that allows inline styles and `data:` images and nothing else: no script runs, nothing is
+fetched, no link leads anywhere, and it cannot reach the cockpit around it. An element marked `data-criterion="2"`
+is outlined and numbered by the frame's own stylesheet, so the pins work with no script. It is read when a card is
+opened, from [its own route](http-api.md#get-apiplansidpicture). A `text` picture is two `<pre>` blocks.
 
 A **shortfall proposal carries a third arm**, `Overrule the assessment`, beside Approve and Reject.
 The other two settle what to _do_ about the assessor's finding; this one settles the finding itself.

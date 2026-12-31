@@ -405,7 +405,7 @@ start, not which section alone is slow.
 ## The files
 
 `src/store/textFiles.ts` keeps one gzip file per id in a folder named after the database:
-`.lubbdubb/lubbdubb-v2.sqlite-files/transcripts/`, `…/task-prompts/` and `…/plan-prototypes/`, beside the `-wal` and `-shm`
+`.lubbdubb/lubbdubb-v2.sqlite-files/transcripts/`, `…/task-prompts/`, `…/plan-prototypes/` and `…/plan-pictures/`, beside the `-wal` and `-shm`
 files. A back-up of the store copies that folder with the database. An id that is not a plain file
 name (letters, digits, `_`, `-`) is written base64url-encoded behind a `~`, so no id can name a path
 outside the folder.
@@ -1333,6 +1333,12 @@ the planner's prototype. `interfaces` is a JSON column on `plans`, read onto `Pl
 diff, kept as a [text file](#the-files) under `plan-prototypes/` keyed by plan id rather than a column,
 so it never rides on `Plan` in a snapshot and the plan row stays small. `setPlanInterfaces` leaves
 either alone when its field is absent. → [planning](planning.md#the-prototype-and-the-interfaces)
+
+`setPlanCard(id, card, picture)` and `getPlanPicture(id)` hold what the operator decides from. `card` is a
+JSON column on `plans`, null for a plan from before cards or whose planner wrote none; the picture is a
+[text file](#the-files) under `plan-pictures/`, keyed by plan id. `plan_parts.change` and `change_note`
+are each part's tag, null where the planner gave none. A stored card that no longer parses reads as none.
+→ [planning](planning.md#what-the-operator-is-shown)
 
 `setFreshReplan(id, fresh)` writes `plans.fresh_replan`, a JSON column read onto `Plan.freshReplan`:
 the last replan from scratch asked for, and whether its planner has written yet. Null — every plan from

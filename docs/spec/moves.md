@@ -213,9 +213,11 @@ nothing woke anyone.
 So `propose_plan` is never put on a menu. `MoveSort` passes it to the executor and, where the goal has a live supervisor, adds one caveat,
 `supervisor` — _#N's supervisor has not signed this plan off yet_ (`unsignedCaveat`,
 `src/plans/supervisorSignoff.ts`) — which the operator ticks like any other to approve without its
-view. The supervisor is still asked: once the card is raised, `SupervisedDispatcher` enqueues a
+view. On a plan with a [card](planning.md#what-the-operator-is-shown) that line is a note and holds nothing:
+it is there on every plan the operator is quick to, and only what the supervisor finds is worth a tick. The supervisor is still asked: once the card is raised, `SupervisedDispatcher` enqueues a
 `plan_proposed` event for the goal, and while the line stands the goal's wake message has a section
-_Your plan, waiting on your sign-off_. `plan_signoff { verdict, concerns?, reason }` replaces the
+_Your plan, waiting on your sign-off_, with the approach, the card, the parts and
+what to [check them for](planning.md#the-supervisors-check-the-card). `plan_signoff { verdict, concerns?, reason }` replaces the
 proposal's caveats (`setProposalAction`): `endorse` takes the line off; `concerns` replaces it with
 `supervisor-concerns`, carrying its words, to be ticked before an accept. It is refused where the goal
 has no pending plan or the plan is already signed off. To have the plan redone the operator rejects it

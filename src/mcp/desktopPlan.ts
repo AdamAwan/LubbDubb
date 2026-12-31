@@ -59,6 +59,8 @@ export const planRead: DesktopToolFactory = (deps) => ({
       alternatives: plan.alternatives,
       openQuestions: plan.openQuestions,
       conflicts: plan.conflicts,
+      card: plan.card ?? null,
+      picture: deps.store.plans.getPlanPicture(plan.id),
       verification: plan.verification,
       document: plan.document,
       parts: currentPlanSummary(plan, parts, deps.prRefStyle ?? '#'),

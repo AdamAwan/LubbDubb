@@ -4,6 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { AsyncButton, useAsyncAction } from '../components/AsyncButton.js';
 import { EscalationCard } from '../components/EscalationCard.js';
+import { cardedPlan, type CardedPlan } from '../components/PlanCard.js';
 import { PrDescription } from '../components/PrDescription.js';
 import { scrollToAnchor } from './jump.js';
 import { Ref } from '../components/refs.js';
@@ -428,6 +429,14 @@ function dispatchBody(row: NeedRow, view: CockpitView): ReactNode {
   );
 }
 
+function cardedFor(planId: unknown, view: CockpitView): CardedPlan | null {
+  if (typeof planId !== 'string') return null;
+  return cardedPlan(
+    view.state.plans.find((p) => p.id === planId),
+    view.state.planParts,
+  );
+}
+
 function escalationBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const escalation = view.state.escalations.find((e) => e.id === row.id);
   if (!escalation) return null;
@@ -454,6 +463,7 @@ function escalationBody(row: NeedRow, view: CockpitView, actions: CockpitActions
         stallExpiresAt={escalation.agentId ? (view.stallExpiryByAgent.get(escalation.agentId) ?? null) : null}
         onExtend={(id) => actions.extendStall(id)}
         onViewPlan={(id) => actions.viewPlan(id)}
+        carded={cardedFor(escalation.context.planId, view)}
       />
       {heldAtIntake(escalation, view, actions)}
     </>

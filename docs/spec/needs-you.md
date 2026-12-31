@@ -31,6 +31,7 @@ button.
 - **The cockpit opens on Home; the overview is gone, and its address lands on Home.** → [§](#home) · `test/cockpitPlace.test.ts`
 - **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
 - **Home splits the quick asks from the rest**: an ask answered on its row is answered there, under _Rattle through_, and is in neither the attention list nor its count; every other ask is counted there and opens on Needs you. → [§](#rattle-through) · `test/orchestratorView.test.ts`
+- **A small plan is one the harness works out to be small, never one its planner calls small**, and it keeps its ask on the line and the rail: the strip is a shorter way to the same proposal. → [§](#small-plans) · `test/smallPlans.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train or on its part's, and always on [the rail](#the-rail), where the asks on no goal have their own group. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every ask has one number, the same on its stop, its rail row and its modal, and the arrows follow it**: each goal's asks together, the goals in the order of their most pressing ask in the queue, the queue's order within a goal. → [§](#the-rail) · `test/needsYouPage.test.ts`
 - **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so every row is one height; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
@@ -615,6 +616,26 @@ Orchestrator's name and when its last cycle decided, then five readings, each a 
 
 Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
 the timer's note — with a way to the Orchestrator tab.
+
+## Small plans
+
+Under the orchestrator strip, the plans with nothing in them to decide, one line each
+(`web/src/console/smallPlans.tsx`): the goal, the part's title and its tag, **Plan** to read it and
+**Build** to approve it. A plan whose whole content is one small change was asked about on the same card as
+one that sets a direction, and the size of the card taught people to approve both alike.
+
+`smallPlans` (`web/src/view/smallPlans.ts`) reads a waiting plan as small when all of these hold:
+
+- it has a [card](planning.md#what-the-operator-is-shown), with no choice to make and no gap;
+- it has one live part, sized `s`, for an agent rather than a person;
+- that part `reuses`, `changes` or `removes` something. A `new` part is never small, because building new
+  where something could be reused is the mistake most worth a look;
+- nothing on it needs a tick, and its planner left no open question.
+
+It is worked out from the plan, not declared on it: a planner that could call its own plan small would be
+approving it. A line says, muted, when the ticket listed no criteria and when the goal's supervisor has
+not looked yet; neither holds it. **Build** is the ordinary accept. With no small plan waiting, nothing
+is drawn.
 
 ## Opening in place
 

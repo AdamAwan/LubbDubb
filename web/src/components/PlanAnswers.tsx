@@ -10,23 +10,13 @@ import type { CaveatAnswerInput, ControlUsage, PlanCaveat } from '../types.js';
 
 // → docs/spec/cockpit.md
 
-export function PlanAnswers({
-  proposalId,
-  issueNumber,
-  approveLabel,
-  outstanding,
-  acknowledged,
-  answers,
-  seedNote,
-  desktopFolder,
-  discussExplain,
-  onReadPlan,
-  onDecide,
-  onBackOut,
-}: {
+interface PlanAnswersProps {
   proposalId: string;
   issueNumber: number | null;
   approveLabel: string;
+  /** The picks go against the plan, so the accept sends it back rather than releasing it. */
+  against?: boolean;
+  changeLabel?: string;
   outstanding: PlanCaveat[];
   acknowledged: string[];
   answers: CaveatAnswerInput[];
@@ -42,7 +32,24 @@ export function PlanAnswers({
     answers?: CaveatAnswerInput[],
   ) => Promise<unknown> | unknown;
   onBackOut: (id: string, verdict: 'close' | 'hold', note?: string) => Promise<unknown> | unknown;
-}): JSX.Element {
+}
+
+export function PlanAnswers({
+  proposalId,
+  issueNumber,
+  approveLabel,
+  against = false,
+  changeLabel = 'Change something first',
+  outstanding,
+  acknowledged,
+  answers,
+  seedNote,
+  desktopFolder,
+  discussExplain,
+  onReadPlan,
+  onDecide,
+  onBackOut,
+}: PlanAnswersProps): JSX.Element {
   const [open, setOpen] = useState<DrawerId | null>(null);
   const [text, setText] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -62,6 +69,8 @@ export function PlanAnswers({
         held={held}
         outstanding={outstanding}
         approveLabel={approveLabel}
+        against={against}
+        changeLabel={changeLabel}
         onApprove={() => onDecide(proposalId, 'accept', undefined, acknowledged, answers)}
         changing={open === 'change'}
         onToggleChange={() => setOpen(open === 'change' ? null : 'change')}
@@ -101,6 +110,8 @@ function AnswerRow({
   held,
   outstanding,
   approveLabel,
+  against,
+  changeLabel,
   onApprove,
   changing,
   onToggleChange,
@@ -112,6 +123,8 @@ function AnswerRow({
   held: boolean;
   outstanding: PlanCaveat[];
   approveLabel: string;
+  against: boolean;
+  changeLabel: string;
   onApprove: () => Promise<unknown> | unknown;
   changing: boolean;
   onToggleChange: () => void;
@@ -127,7 +140,11 @@ function AnswerRow({
         tone="primary"
         disabled={held}
         title={
-          held ? heldTitle(outstanding) : 'Release the plan — each part gets its own agent, branch and pull request'
+          held
+            ? heldTitle(outstanding)
+            : against
+              ? 'Send the plan back to be written on your answers — nothing is built until you see it again'
+              : 'Release the plan — each part gets its own agent, branch and pull request'
         }
         onClick={onApprove}
       >
@@ -140,7 +157,7 @@ function AnswerRow({
         title="Say what should be different — the planner amends this plan with your words rather than starting over"
         onClick={onToggleChange}
       >
-        Change something first
+        {changeLabel}
       </Button>
       {/* The way into the plan, drawn as a peer of the answers rather than as a
           banner above them: it is one of the things you can do here, and a card

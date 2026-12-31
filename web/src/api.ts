@@ -50,6 +50,7 @@ import type {
   FaultReports,
   PetCatalogue,
   PlanHistory,
+  PlanPicture,
   McpChannelPayload,
   PluginInstallPayload,
   PluginStatusPayload,
@@ -413,6 +414,7 @@ export const api = {
   shareDiscussionEntry: (issueNumber: number, id: string) =>
     post<{ ok: true }>(`/api/discussions/${issueNumber}/entries/${encodeURIComponent(id)}/share`),
   discussWatchOutcome: (issueNumber: number) => post<{ ok: true }>(`/api/discussions/${issueNumber}/watch-outcome`),
+  getPlanPicture: (planId: string) => authFetch(`/api/plans/${planId}/picture`).then((r) => json<PlanPicture>(r)),
   getPlanHistory: (planId: string) => authFetch(`/api/plans/${planId}/history`).then((r) => json<PlanHistory>(r)),
   passValidation: (issueNumber: number, checkIds: string[]) =>
     post<{ ok: true; passed: string[] }>(`/api/issues/${issueNumber}/validation/pass`, { checkIds }),

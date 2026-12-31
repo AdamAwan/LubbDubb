@@ -4,7 +4,10 @@ import { AsyncButton, SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { QuestionnaireModal } from './QuestionnaireModal.js';
 import { CaveatChecklist, heldTitle, useAcknowledgements } from './CaveatChecklist.js';
 import { useCheckDeclines } from './CheckSetAsk.js';
+import { PlanCard } from './PlanCard.js';
 import { PlanAnswers } from './PlanAnswers.js';
+import { isNote } from '../planCaveats.js';
+import { cardedLabel } from './PlanDecision.js';
 import { Panel } from './panel.js';
 import { readCard, type Card, type CardProps } from './escalationReading.js';
 import {
@@ -213,10 +216,12 @@ function ReleaseAnswer({ props, text, setText }: AnswerProps): JSX.Element {
 function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Element {
   const { props, card, ack, decidable } = answer;
   const { refUrls, desktopFolder, onDecide, onBackOut, onViewPlan } = props;
-  const { caveats, planDecidable, planId, issueNumber } = card;
+  const { caveats, planDecidable, planId, issueNumber, carded } = card;
+  const unsigned = caveats.find((c) => c.id === 'supervisor' && isNote(c));
   const held = ack.outstanding.length > 0;
   return (
     <>
+      {carded && <PlanCard carded={carded} caveats={caveats} ack={ack} />}
       <CaveatChecklist
         caveats={caveats}
         ticked={ack.ticked}
@@ -225,11 +230,14 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
         onAnswer={ack.answer}
         refUrls={refUrls}
       />
+      {unsigned && <p className="muted small">{unsigned.label}.</p>}
       {planDecidable ? (
         <PlanAnswers
           proposalId={planDecidable.id}
           issueNumber={issueNumber}
-          approveLabel={ACCEPT_LABEL.plan ?? 'Approve'}
+          approveLabel={carded ? cardedLabel(ack.against) : (ACCEPT_LABEL.plan ?? 'Approve')}
+          against={ack.against}
+          {...(carded ? { changeLabel: 'Not what I meant' } : {})}
           outstanding={ack.outstanding}
           acknowledged={ack.acknowledged}
           answers={ack.answers}
