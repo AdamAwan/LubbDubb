@@ -3,7 +3,7 @@ import { findingWrite } from '../findings/findingWrite.js';
 import { oneLine } from '../../asks/lines.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
-import type { ModuleQuestion } from '../../types.js';
+import type { ModuleQuestion, WorkerAsk } from '../../types.js';
 import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../insights/labels.js';
 import { cardLimitRefusal } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
@@ -30,7 +30,10 @@ import { scriptWrite } from '../tools/scriptWrite.js';
 import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
 import { liveFeatureOf } from '../feature/features.js';
 import { liveFeaturesOf, liveModuleOf, moduleFor, readModuleDoc } from './modules.js';
-import { forwardModuleQuestion } from './questions.js';
+import { answerGiven } from '../guidance/answerGiven.js';
+import { basisField, checkBasis } from '../guidance/basis.js';
+import { recordGuidance } from '../guidance/guidance.js';
+import { forwardModuleQuestion, workerRoot } from './questions.js';
 
 // → docs/spec/module-supervisor.md#tools
 
@@ -112,18 +115,26 @@ const answerSchema = z.object({
     .min(1)
     .max(NOTE_MAX)
     .describe('Your answer, from what the module’s document, notes and sources hold.'),
+  basis: basisField,
   reason: reasonField,
 });
 
-function answered(deps: SupervisorDeps, question: ModuleQuestion, module: string, answer: string): void {
+function answered(
+  deps: SupervisorDeps,
+  question: ModuleQuestion,
+  module: string,
+  answer: string,
+  waits: WorkerAsk['kind'] | null,
+): void {
   const asked = oneLine(question.prompt);
   if (question.goal !== null)
     deps.events.enqueue({
       goal: question.goal,
       kind: 'feature_answered',
-      summary: `module ${module} answered "${asked}": ${oneLine(answer)}`,
+      summary: `module ${module} answered ${waits === null ? '' : 'your agent’s question '}"${asked}": ${oneLine(answer)}`,
       payload: { feature: question.feature, module: -question.module, answer },
       dedupeKey: `module_answered:goal:${question.id}`,
+      held: waits === 'ask',
     });
   deps.events.enqueue({
     goal: question.feature,
@@ -139,17 +150,29 @@ function answered(deps: SupervisorDeps, question: ModuleQuestion, module: string
 
 const answerQuestion: SupervisorToolFactory = (ctx) => ({
   description:
-    'Answer a question a feature put to you, where the module’s conventions settle it. Answer only what you know: ' +
-    'a guess is a forward_question. The asker hears it.',
+    'Answer a question a feature put to you, where the module’s conventions settle it. Say with `basis` what ' +
+    'the answer rests on, quoted: the operator reads it, and can put it right. Answer only what you know: a guess ' +
+    'is a forward_question. The asker hears it.',
   inputSchema: toolSchema(answerSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'answer_question', answerSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { question: id, answer, reason } = parsed.value;
+    const { question: id, answer, basis, reason } = parsed.value;
     const own = ownQuestion(ctx, 'answer_question', id);
     if (!own.ok) return own.result;
+    const rests = checkBasis(ctx.deps, basis);
+    if (!rests.ok) return refuse(ctx, 'answer_question', rests.error);
+    const root = workerRoot(ctx.deps, own.question);
     ctx.deps.store.modules.settle(id, 'answered', answer, null);
-    answered(ctx.deps, own.question, name(ctx), answer);
+    answerGiven(ctx.deps, {
+      by: ctx.caller.goal,
+      question: own.question,
+      goal: own.question.goal ?? own.question.feature,
+      answer,
+      basis: rests.basis,
+      root,
+    });
+    answered(ctx.deps, own.question, name(ctx), answer, root?.worker?.kind ?? null);
     feedRow(ctx, 'decided', `answered feature #${own.question.feature}: ${oneLine(answer)} — ${reason}`);
     return done({ answered: id, feature: own.question.feature, goal: own.question.goal });
   },
@@ -226,6 +249,7 @@ const notifyFeature: SupervisorToolFactory = (ctx) => ({
 const notifyGoalSchema = z.object({
   goal: z.number().int().min(1).describe('A live goal whose feature is in this module.'),
   note: z.string().trim().min(1).max(NOTE_MAX).describe('What that goal’s supervisor should know. It decides.'),
+  basis: basisField,
   reason: reasonField,
 });
 
@@ -237,11 +261,14 @@ const notifyGoal: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'notify_goal', notifyGoalSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { goal, note, reason } = parsed.value;
+    const { goal, note, basis, reason } = parsed.value;
     const { deps, caller } = ctx;
     const feature = liveFeatureOf(deps, goal);
     if (feature === null || liveModuleOf(deps, feature) !== caller.goal)
       return refuse(ctx, 'notify_goal', `#${goal} is not a live goal under a feature in module ${name(ctx)}`);
+    const rests = checkBasis(deps, basis);
+    if (!rests.ok) return refuse(ctx, 'notify_goal', rests.error);
+    recordGuidance(deps, { by: caller.goal, goal, kind: 'note', said: note, basis: rests.basis });
     deps.events.enqueue({
       goal,
       kind: 'module_note',

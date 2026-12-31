@@ -1,23 +1,28 @@
 import { nanoid } from 'nanoid';
 import type { IssueInstruction } from '../types.js';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 
 // → docs/spec/store.md
+
+export const INSTRUCTION_COLUMNS: ColumnMigrations = { issue_instructions: { author: 'TEXT' } };
 
 export class InstructionStore {
   constructor(private readonly ctx: StoreContext) {}
 
-  addIssueInstruction(input: { originRef: string; text: string }): IssueInstruction {
+  addIssueInstruction(input: { originRef: string; text: string; by?: string }): IssueInstruction {
     const row: IssueInstruction = {
       id: `ins_${nanoid(10)}`,
-      ...input,
+      originRef: input.originRef,
+      text: input.text,
+      by: input.by ?? null,
       createdAt: this.ctx.now(),
       settledAt: null,
     };
     this.ctx
       .prep(
-        `INSERT INTO issue_instructions (id, origin_ref, text, created_at, settled_at)
-         VALUES (@id, @originRef, @text, @createdAt, @settledAt)`,
+        `INSERT INTO issue_instructions (id, origin_ref, text, author, created_at, settled_at)
+         VALUES (@id, @originRef, @text, @by, @createdAt, @settledAt)`,
       )
       .run(row);
     return row;
@@ -60,6 +65,7 @@ interface InstructionRow {
   id: string;
   origin_ref: string;
   text: string;
+  author: string | null;
   created_at: string;
   settled_at: string | null;
 }
@@ -69,6 +75,7 @@ function toInstruction(row: InstructionRow): IssueInstruction {
     id: row.id,
     originRef: row.origin_ref,
     text: row.text,
+    by: row.author,
     createdAt: row.created_at,
     settledAt: row.settled_at,
   };

@@ -116,6 +116,7 @@ const caveatsOf = (plan: Plan) => planCaveats(plan, { number: GOAL } as unknown 
 const BRIEF = {
   goal: GOAL,
   brief: 'Staff lose time because every page filters differently. This is the first page on the shared bar.',
+  basis: [{ from: 'judgement', quote: 'nothing written says it' }],
   leaveBehind: 'Each page has its own filter. Use the shared bar, though nothing else does yet.',
   reason: 'the direction is not on the story',
 };
@@ -269,7 +270,15 @@ test('a plan going the wrong way is sent back before the operator sees it, and s
   asFeature(brain, async (input, call) => {
     if (!/## Plans to review/.test(input.message)) return void (await call('hold', { reason: 'r' }));
     assert.match(input.message, /You are the senior here/);
-    ok(await call('review_plan', { goal: GOAL, verdict: 'send_back', note: WRONG_WAY, reason: 'wrong direction' }));
+    ok(
+      await call('review_plan', {
+        goal: GOAL,
+        verdict: 'send_back',
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        note: WRONG_WAY,
+        reason: 'wrong direction',
+      }),
+    );
   });
   await wakeAll(system);
   const back = planOf(system);
@@ -292,7 +301,13 @@ test('a third send-back is refused, and the operator sending a plan back starts 
   const refused: string[] = [];
   asFeature(brain, async (input, call) => {
     if (!/## Plans to review/.test(input.message)) return void (await call('hold', { reason: 'r' }));
-    const answer = await call('review_plan', { goal: GOAL, verdict: 'send_back', note: WRONG_WAY, reason: 'r' });
+    const answer = await call('review_plan', {
+      goal: GOAL,
+      verdict: 'send_back',
+      basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+      note: WRONG_WAY,
+      reason: 'r',
+    });
     if (answer.isError !== true) return;
     refused.push(answer.content[0]?.text ?? '');
     ok(await call('review_plan', { goal: GOAL, verdict: 'concerns', note: WRONG_WAY, reason: 'r' }));
@@ -320,7 +335,13 @@ test('sending a plan back does not spend the planner’s attempts', async () => 
   propose(system);
   await desk(system);
   asFeature(brain, async (_input, call) => {
-    await call('review_plan', { goal: GOAL, verdict: 'send_back', note: WRONG_WAY, reason: 'r' });
+    await call('review_plan', {
+      goal: GOAL,
+      verdict: 'send_back',
+      basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+      note: WRONG_WAY,
+      reason: 'r',
+    });
   });
   await wakeAll(system);
   assert.ok(
@@ -335,7 +356,13 @@ test('the feature’s own replan keeps the count, and an unknown for a person is
   await desk(system);
   let refused = '';
   asFeature(brain, async (_input, call) => {
-    const review = { goal: GOAL, verdict: 'send_back', note: WRONG_WAY, reason: 'r' };
+    const review = {
+      goal: GOAL,
+      verdict: 'send_back',
+      basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+      note: WRONG_WAY,
+      reason: 'r',
+    };
     const bad = await call('review_plan', { ...review, unknowns: 'Do customers need archived rows?' });
     refused = bad.content[0]?.text ?? '';
     ok(await call('review_plan', { ...review, undeclared: { label: 'misread', line: 'It misses the shared bar.' } }));

@@ -267,7 +267,8 @@ in Later, and a false one costs one press.
 `?tab=inbox`, so links saved to the Inbox still land). It holds what the harness reads, so the
 Orchestrator tab is left with what it does. Its view is `Place.sourceView` (`?src=`): **Inbox**,
 drawn only where `discussionsDir` is set, **Signals** ([signals](signals.md#in-the-cockpit)) and
-**Reads** ([source-reads](source-reads.md#in-the-cockpit)) and **History**, what the supervisors asked and
+**Reads** ([source-reads](source-reads.md#in-the-cockpit)), **Decisions**, what supervisors told the work
+under them and why ([guidance](guidance.md#in-the-cockpit)), and **History**, what the supervisors asked and
 read ([source-reads](source-reads.md#the-history)). With no view named it opens on the first one
 drawn. A link to the Orchestrator's old Signals or Reads view (`?tab=feed&ov=signals`, `ov=reads`)
 lands on that view here. A source the mission names next — email, meeting transcripts — is another

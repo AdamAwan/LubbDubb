@@ -6,6 +6,7 @@ import { truncateAreaPaths } from '../intake/placement.js';
 import { buildStacks } from '../stacks/stack.js';
 import { landedCount, landingFor, landingReadiness } from '../stacks/landing.js';
 import { prHealth } from '../pr/prHealth.js';
+import { tasksWithSupervisor } from '../escalation/blocked.js';
 import { prAttentionStatus, type PrAttentionContext } from '../pr/prAttention.js';
 import { reviewReading } from '../review/prReview.js';
 import { prReviewState } from '../review/prReviewState.js';
@@ -155,6 +156,7 @@ function prAttentionContext(r: IssueReadsOn): () => PrAttentionContext {
       watchLabel,
       tasks,
       proposals,
+      tasksWithSupervisor: tasksWithSupervisor(store),
       rejectionSignals: signals ? store.world.listWorldEventsSince(signals.since, signals.refs) : [],
       recentDecisions: recentDecisions(),
       cooldown: DEFAULT_COOLDOWN,

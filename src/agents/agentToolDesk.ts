@@ -83,14 +83,18 @@ export class AgentToolDesk implements Omit<AgentToolTarget, 'notePlanVerdict'> {
     return this.withCaller(agentId, fn);
   }
 
-  ask(agentId: string, ask: AgentAsk): { ok: true; escalationId: string | null } | { ok: false; error: string } {
+  ask(
+    agentId: string,
+    ask: AgentAsk,
+  ): { ok: true; escalationId: string | null; withSupervisor: boolean } | { ok: false; error: string } {
     if (!this.fleet.isLive(agentId)) return { ok: false, error: 'agent is no longer live' };
     return this.withCaller(agentId, ({ task }) => {
       const question = ask.question.trim();
       if (!question) return { ok: false, error: 'question must not be empty' };
       this.fleet.wait(agentId, task, question, ask);
       const open = this.store.escalations.listOpenEscalations().find((e) => e.agentId === agentId) ?? null;
-      return { ok: true, escalationId: open?.id ?? null };
+      const withSupervisor = this.store.features.openQuestionOfAgent(agentId) !== null;
+      return { ok: true, escalationId: open?.id ?? null, withSupervisor };
     });
   }
 

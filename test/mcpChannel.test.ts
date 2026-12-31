@@ -842,9 +842,8 @@ test('answering releases the park, so the next question is a fresh one', async (
     situation: 'The spec leaves this open.',
     expected: 'Pick one',
   });
-  const open = system.store.escalations.listOpenEscalations();
-  assert.equal(open.length, 1);
-  assert.equal(open[0]!.prompt, 'Second?', 'the latch does not swallow a later, genuinely new ask');
+  const open = system.store.features.openQuestionOfAgent(agent.id);
+  assert.equal(open?.prompt, 'Second?', 'the latch does not swallow a later, genuinely new ask');
   system.store.close();
 });
 

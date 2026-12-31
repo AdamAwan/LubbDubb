@@ -101,6 +101,7 @@ function goalAskSettled(deps: AnswerDeps, escalation: Escalation, how: 'answered
     },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
+  moduleHears(deps.events, escalation, goal, how);
 }
 
 function escalationSettled(deps: AnswerDeps, escalation: Escalation, how: 'answered' | 'dismissed'): void {

@@ -13,6 +13,7 @@ export const MODULE_SUPERVISOR_COLUMNS: ColumnMigrations = {
     situation: 'TEXT',
     expected: 'TEXT',
     recommend_why: 'TEXT',
+    from_worker: 'INTEGER',
   },
 };
 
@@ -45,6 +46,7 @@ interface QuestionRow {
   situation: string | null;
   expected: string | null;
   recommend_why: string | null;
+  from_worker: number | null;
 }
 
 function moduleFrom(row: ModuleRow): SupervisedModule {
@@ -74,6 +76,7 @@ function questionFrom(row: QuestionRow): ModuleQuestion {
       row.gap_label === null || row.gap_line === null
         ? null
         : { label: row.gap_label, line: row.gap_line, source: row.gap_source },
+    fromWorker: row.from_worker === 1,
     fromQuestion: row.from_question,
   };
 }
@@ -90,6 +93,8 @@ interface AskInput {
   note: string | null;
   gap?: { label: string; line: string; source: string | null } | null;
   fromQuestion?: number | null;
+  /** Asked by a worker, so no supervisor waits on it. */
+  fromWorker?: boolean;
   situation?: string | null;
   expected?: string | null;
 }
@@ -178,8 +183,8 @@ export class ModuleSupervisorStore {
   ask(input: AskInput): ModuleQuestion {
     const row = this.ctx
       .prep(
-        `INSERT INTO module_questions (module, feature, goal, prompt, options, recommend, reason, note, created_at, gap_label, gap_line, gap_source, from_question, situation, expected, recommend_why)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO module_questions (module, feature, goal, prompt, options, recommend, reason, note, created_at, gap_label, gap_line, gap_source, from_question, situation, expected, recommend_why, from_worker)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.module,
@@ -198,6 +203,7 @@ export class ModuleSupervisorStore {
         input.situation ?? null,
         input.expected ?? null,
         input.recommendWhy ?? null,
+        input.fromWorker === true ? 1 : null,
       ) as QuestionRow;
     return questionFrom(row);
   }
@@ -221,10 +227,23 @@ export class ModuleSupervisorStore {
       this.ctx
         .prep(
           `SELECT * FROM module_questions WHERE status = 'open'
-           AND (goal = ? OR (goal IS NULL AND feature = ?)) ORDER BY id`,
+           AND (goal = ? OR (goal IS NULL AND feature = ?))
+           AND from_worker IS NULL ORDER BY id`,
         )
         .all(goal, goal) as QuestionRow[]
     ).map(questionFrom);
+  }
+
+  /** The open question a goal's question was passed up as. */
+  openFrom(fromQuestion: number): ModuleQuestion | null {
+    const row = this.ctx
+      .prep(`SELECT * FROM module_questions WHERE from_question = ? AND status = 'open'`)
+      .get(fromQuestion) as QuestionRow | undefined;
+    return row === undefined ? null : questionFrom(row);
+  }
+
+  restate(id: number, prompt: string, situation: string): void {
+    this.ctx.prep(`UPDATE module_questions SET prompt = ?, situation = ? WHERE id = ?`).run(prompt, situation, id);
   }
 
   /** Newest first, settled or not; with `key`, only those the supervisor of that key asked, passed up or was asked. */

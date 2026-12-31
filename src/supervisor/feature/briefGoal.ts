@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { oneLine } from '../../asks/lines.js';
 import { toolSchema } from '../../mcp/schema.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
+import { basisField, checkBasis } from '../guidance/basis.js';
+import { recordGuidance } from '../guidance/guidance.js';
 import { openAskOf } from './briefs.js';
 
 // → docs/spec/feature-supervisor.md#the-brief
@@ -31,6 +33,7 @@ const briefSchema = z.object({
       'Only where this feature is deliberately moving away from how the code does it today: what not to copy, and ' +
         'what to do instead. Reuse is the default, so leave it out otherwise.',
     ),
+  basis: basisField.optional(),
   waitsOn: z
     .union([z.string().trim().min(1), z.number().int()])
     .optional()
@@ -45,12 +48,13 @@ export const briefGoal: SupervisorToolFactory = (ctx) => ({
   description:
     'Brief the planner of a goal under this feature before it plans: what the goal is really for, where the feature ' +
     'is heading, and any existing pattern it must not follow. The goal waits up to half an hour for it, or, with ' +
-    '`waitsOn`, until the question you asked is answered. Its builders and reviewers read it too.',
+    '`waitsOn`, until the question you asked is answered. Its builders and reviewers read it too. ' +
+    'Say with `basis` what it rests on, quoted, above all for a pattern to leave behind: the operator reads it.',
   inputSchema: toolSchema(briefSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'brief_goal', briefSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { goal, brief, leaveBehind, waitsOn, reason } = parsed.value;
+    const { goal, brief, leaveBehind, basis, waitsOn, reason } = parsed.value;
     const { deps, caller } = ctx;
     const feature = caller.goal;
     if (deps.store.features.featureOf(goal)?.feature !== feature)
@@ -67,9 +71,14 @@ export const briefGoal: SupervisorToolFactory = (ctx) => ({
       return done({ goal, waitsOn: ask, means: 'You are woken with the answer; brief the goal then.' });
     }
     if (brief === undefined) return refuse(ctx, 'brief_goal', 'brief is required unless waitsOn is given');
+    if (basis === undefined)
+      return refuse(ctx, 'brief_goal', 'basis is required with brief: say what it rests on, quoted');
+    const rests = checkBasis(deps, basis);
+    if (!rests.ok) return refuse(ctx, 'brief_goal', rests.error);
     const text =
       leaveBehind === undefined ? brief : `${brief}\n\nDo not follow what the code does today here: ${leaveBehind}`;
     deps.store.features.setBrief(goal, { feature, status: 'given', brief: text, waitsOn: null });
+    recordGuidance(deps, { by: feature, goal, kind: 'brief', said: text, basis: rests.basis });
     deps.events.enqueue({
       goal,
       kind: 'feature_note',

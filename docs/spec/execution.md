@@ -715,6 +715,9 @@ specified, in [http-api](http-api.md#post-apiissuesnumberinstruction).
 `recordDispatchTask` appends `operatorInstructionsNote(...)` (`src/goalInstructions.ts`, pure) to the
 dispatch prompt whenever the goal carries an instruction nobody has concluded yet.
 
+- **A supervisor's word has its own section.** An instruction a supervisor above the goal wrote (its `by`)
+  is quoted apart from the operator's, without the operator's standing: it does not win over the ticket,
+  and the agent is told not to edit the ticket to match it ([guidance](guidance.md#a-block)).
 - **First among the appended blocks.** It is the only one of them that changes _what the work is_ —
   the rejection note, the outstanding-work note, the briefing and the attachments all describe work
   already asked for.

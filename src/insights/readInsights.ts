@@ -242,7 +242,10 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
 function ownerFacts(store: Store, since: string): InsightsPageInput['owners'] {
   return {
     underFeature: new Set(store.features.goalsUnderFeatures()),
-    questions: store.features.questionsSince(since).map((q) => ({ status: q.status, at: Date.parse(q.createdAt) })),
+    questions: store.features
+      .questionsSince(since)
+      .filter((q) => q.feature !== q.goal)
+      .map((q) => ({ status: q.status, at: Date.parse(q.createdAt) })),
     rulings: store.features.rulingsSince(since).map((r) => ({ ...r, at: Date.parse(r.at) })),
     departures: store.supervisor.eventTimesSince('review_departure', since).map((at) => Date.parse(at)),
   };

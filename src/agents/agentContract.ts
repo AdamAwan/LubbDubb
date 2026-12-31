@@ -90,6 +90,7 @@ export interface AgentManagerEvents {
   retrospective: [{ agentId: string; taskId: string; issueOrigin: string }];
   remedy: [{ agentId: string; taskId: string; originRef: string }];
   files: [{ agentId: string; taskId: string }];
+  responded: [{ agentId: string }];
   resumed: [{ agentId: string; taskId: string; resumedAt: string }];
   limited: [{ agentId: string; taskId: string; reason: string; resetsAt: string | null }];
 }

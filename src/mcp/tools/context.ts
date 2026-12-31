@@ -59,7 +59,10 @@ import { type McpTool, toolJson, type ToolCallResult } from '../protocol.js';
 // → docs/spec/tool-channel.md
 
 export interface AgentToolTarget {
-  ask(agentId: string, ask: AgentAsk): { ok: true; escalationId: string | null } | { ok: false; error: string };
+  ask(
+    agentId: string,
+    ask: AgentAsk,
+  ): { ok: true; escalationId: string | null; withSupervisor: boolean } | { ok: false; error: string };
   requestHumanTask(
     agentId: string,
     input: HumanTaskInput,

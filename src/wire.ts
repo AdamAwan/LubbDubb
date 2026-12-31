@@ -13,6 +13,7 @@ export type * from './wire/insights.js';
 export type * from './wire/appErrors.js';
 export type * from './wire/settings.js';
 export type * from './wire/pets.js';
+export type * from './wire/guidance.js';
 export type * from './wire/handled.js';
 export type * from './wire/inbox.js';
 export type * from './wire/search.js';
@@ -39,6 +40,8 @@ export type {
   BotPrRiskLevel,
   BotPrRiskStanding,
   BugFiling,
+  Basis,
+  Guidance,
   HandledAction,
   HandledKind,
   InboxDrop,

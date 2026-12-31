@@ -11,6 +11,7 @@ import { buildFleetTools, FLEET_TOOL_NAMES } from './fleetTools.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { buildModuleTools, MODULE_TOOL_NAMES } from './module/moduleTools.js';
 import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js';
+import { answerQuestion, forwardQuestionTool } from './guidance/questionTools.js';
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
 import { cardWithdraw } from './tools/cardWithdraw.js';
@@ -40,6 +41,8 @@ export const SUPERVISOR_TOOL_NAMES = [
   'local_queue_add',
   'preview_decide',
   'review_decide',
+  'answer_question',
+  'forward_question',
   'ask_operator',
   'card_withdraw',
   'open_conversation',
@@ -67,6 +70,8 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   local_queue_add: localQueueAdd,
   preview_decide: previewDecide,
   review_decide: reviewDecide,
+  answer_question: answerQuestion,
+  forward_question: forwardQuestionTool,
   ask_operator: askOperator,
   card_withdraw: cardWithdraw,
   open_conversation: openConversation,

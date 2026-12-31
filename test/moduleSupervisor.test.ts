@@ -307,7 +307,14 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
       if (asked === null) return void (await call('hold', { reason: 'nothing' }));
       assert.match(input.message, /Question \d+ from #12 via feature #50: Retry a failed charge\?/);
       assert.match(input.message, /The feature adds: requirements say nothing/);
-      json(await call('answer_question', { question: asked, answer: 'Once, never twice', reason: 'the doc says' }));
+      json(
+        await call('answer_question', {
+          basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+          question: asked,
+          answer: 'Once, never twice',
+          reason: 'the doc says',
+        }),
+      );
     },
   });
   await wakeAll(system);
@@ -460,7 +467,12 @@ test('the module’s tools refuse a feature or question outside its module, and 
       if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
       results.lone = await call('notify_feature', { feature: LONE, note: 'x', reason: 'r' });
       results.own = await call('notify_feature', { feature: FEATURE, note: 'Use the client', reason: 'r' });
-      results.answer = await call('answer_question', { question: 999, answer: 'x', reason: 'r' });
+      results.answer = await call('answer_question', {
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        question: 999,
+        answer: 'x',
+        reason: 'r',
+      });
       results.same = await call('suggest_doc_change', {
         text: readFileSync(join(system.config.repoRoot, DOC), 'utf8'),
         source: 'nothing',
@@ -504,8 +516,18 @@ test('a module supervisor tells a goal in its module directly, and the goal’s 
   scripted(brain, {
     [MODULE]: async (input, call) => {
       if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
-      results.lone = await call('notify_goal', { goal: LONE_GOAL, note: 'x', reason: 'r' });
-      results.own = await call('notify_goal', { goal: GOAL, note: 'Use the payment client', reason: 'drift' });
+      results.lone = await call('notify_goal', {
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        goal: LONE_GOAL,
+        note: 'x',
+        reason: 'r',
+      });
+      results.own = await call('notify_goal', {
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        goal: GOAL,
+        note: 'Use the payment client',
+        reason: 'drift',
+      });
     },
     [GOAL]: listen,
     [FEATURE]: listen,
@@ -782,7 +804,12 @@ test('a goal placed in a module with no Feature is not its module supervisor’s
   scripted(brain, {
     [MODULE]: async (input, call) => {
       if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
-      results.orphan = await call('notify_goal', { goal: ORPHAN, note: 'x', reason: 'r' });
+      results.orphan = await call('notify_goal', {
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        goal: ORPHAN,
+        note: 'x',
+        reason: 'r',
+      });
     },
     [ORPHAN]: async (input, call) => {
       if (heard(input, 'goal_opened'))

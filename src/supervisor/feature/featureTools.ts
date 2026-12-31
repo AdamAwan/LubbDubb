@@ -2,12 +2,10 @@ import { z } from 'zod';
 import { findingWrite } from '../findings/findingWrite.js';
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
-import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
+import type { McpTool } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
-import type { FeatureQuestion, Issue } from '../../types.js';
-import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../insights/labels.js';
+import type { Issue } from '../../types.js';
 import { cardLimitRefusal } from '../cards.js';
-import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
 import { askChaseRefusal, askFrameError, askOperator, askOperatorSchema } from '../tools/askOperator.js';
 import {
@@ -17,7 +15,6 @@ import {
   reasonField,
   refuse,
   type SupervisorCaller,
-  type SupervisorToolContext,
   type SupervisorToolFactory,
 } from '../tools/context.js';
 import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
@@ -31,9 +28,12 @@ import { scriptWrite } from '../tools/scriptWrite.js';
 import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
 import { parentFeature } from './featureOf.js';
 import { liveModuleOf, moduleContextFor } from '../module/modules.js';
-import { askModule, passOnQuestion } from '../module/questions.js';
+import { askModule } from '../module/questions.js';
 import { liveGoalsOf } from './features.js';
 import { briefGoal } from './briefGoal.js';
+import { basisField, checkBasis } from '../guidance/basis.js';
+import { recordGuidance } from '../guidance/guidance.js';
+import { answerQuestion, forwardQuestionTool } from '../guidance/questionTools.js';
 import { replanGoal } from './replanGoal.js';
 import { changedFields, fieldList } from './storyChanges.js';
 import { judgeGoal, reviewPlan } from './featureReviewTools.js';
@@ -119,108 +119,10 @@ const featureRead: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-function ownQuestion(
-  ctx: SupervisorToolContext,
-  tool: FeatureToolName,
-  id: number,
-): { ok: true; question: FeatureQuestion } | { ok: false; result: ToolCallResult } {
-  const question = ctx.deps.store.features.question(id);
-  if (question === null || question.feature !== ctx.caller.goal)
-    return { ok: false, result: refuse(ctx, tool, `question ${id} is not one put to this feature`) };
-  if (question.status !== 'open')
-    return { ok: false, result: refuse(ctx, tool, `question ${id} is already ${question.status}`) };
-  return { ok: true, question };
-}
-
-const answerSchema = z.object({
-  question: z.number().int().describe('The id of the open question, as the wake message lists it.'),
-  answer: z
-    .string()
-    .trim()
-    .min(1)
-    .max(NOTE_MAX)
-    .describe('Your answer, from what the feature’s notes and sources hold.'),
-  reason: reasonField,
-});
-
-const answerQuestion: SupervisorToolFactory = (ctx) => ({
-  description:
-    'Answer a goal’s question yourself, where what you know of the feature settles it. Answer only what you know: ' +
-    'a guess is a forward_question, and so is a question you can only answer with "wait" because you do not know ' +
-    'whose the work is or what should happen to it. A question the goal marked for the operator only cannot be ' +
-    'answered here. The goal’s supervisor hears it as feature_answered.',
-  inputSchema: toolSchema(answerSchema),
-  handler: (args) => {
-    const parsed = parseArgs(ctx, 'answer_question', answerSchema, args);
-    if (!parsed.ok) return parsed.result;
-    const { question: id, answer, reason } = parsed.value;
-    const own = ownQuestion(ctx, 'answer_question', id);
-    if (!own.ok) return own.result;
-    const { question } = own;
-    if (question.operatorOnly)
-      return refuse(
-        ctx,
-        'answer_question',
-        `#${question.goal} said only the operator can settle question ${id}: pass it on with forward_question, ` +
-          'with what you know as the note',
-      );
-    ctx.deps.store.features.settle(id, 'answered', answer, null);
-    ctx.deps.events.enqueue({
-      goal: question.goal,
-      kind: 'feature_answered',
-      summary: `feature #${question.feature} answered "${oneLine(question.prompt)}": ${oneLine(answer)}`,
-      payload: { feature: question.feature, question: id, answer },
-      dedupeKey: `feature_answered:${id}`,
-    });
-    feedRow(ctx, 'decided', `answered #${question.goal}: ${oneLine(answer)} — ${reason}`);
-    return done({ answered: id, goal: question.goal });
-  },
-});
-
-function forwardSchema(labels: LabelDeps) {
-  return z.object({
-    question: z.number().int().describe('The id of the open question.'),
-    note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
-    gap: gapSchema(labels),
-    reason: reasonField,
-  });
-}
-
-const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
-  const labels = labelDepsOf(ctx.deps);
-  const schema = forwardSchema(labels);
-  return {
-    description:
-      'Pass a goal’s question on when you cannot answer it: to your module’s supervisor where the feature has one, ' +
-      'else to the operator as a card on that goal. The answer reaches the goal, and you hear it. Say with `gap` ' +
-      `what was missing that the goal had to ask — one of: ${gapLabelsText(labels, false)} — with one line, and \`source\` where it should have come from.`,
-    inputSchema: toolSchema(schema),
-    handler: (args) => {
-      const parsed = parseArgs(ctx, 'forward_question', schema, args);
-      if (!parsed.ok) return parsed.result;
-      const { question: id, note, gap, reason } = parsed.value;
-      const own = ownQuestion(ctx, 'forward_question', id);
-      if (!own.ok) return own.result;
-      const by = `feature #${ctx.caller.goal}`;
-      const checked = checkGap(labels, gap, by, false);
-      if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
-      const { choice, source } = checked.value;
-      const label = settleChoice(labels, choice);
-      const module = own.question.operatorOnly ? null : liveModuleOf(ctx.deps, ctx.caller.goal);
-      passOnQuestion(ctx.deps, own.question, reason, note, { label, line: choice.line, by, source });
-      feedRow(
-        ctx,
-        'asked',
-        `passed #${own.question.goal}'s question to ${module === null ? 'the operator' : 'its module'} (gap: ${label}): ${oneLine(own.question.prompt)} — ${reason}`,
-      );
-      return done({ forwarded: id, to: module === null ? 'operator' : 'module', gap: label });
-    },
-  };
-};
-
 const notifySchema = z.object({
   goal: z.number().int().min(1).describe('A goal under this feature.'),
   note: z.string().trim().min(1).max(NOTE_MAX).describe('What that goal’s supervisor should know. It decides.'),
+  basis: basisField,
   reason: reasonField,
 });
 
@@ -232,9 +134,12 @@ const notifyGoal: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'notify_goal', notifySchema, args);
     if (!parsed.ok) return parsed.result;
-    const { goal, note, reason } = parsed.value;
+    const { goal, note, basis, reason } = parsed.value;
     if (!liveGoalsOf(ctx.deps, ctx.caller.goal).includes(goal))
       return refuse(ctx, 'notify_goal', `#${goal} is not a live goal under feature #${ctx.caller.goal}`);
+    const rests = checkBasis(ctx.deps, basis);
+    if (!rests.ok) return refuse(ctx, 'notify_goal', rests.error);
+    recordGuidance(ctx.deps, { by: ctx.caller.goal, goal, kind: 'note', said: note, basis: rests.basis });
     ctx.deps.events.enqueue({
       goal,
       kind: 'feature_note',

@@ -301,6 +301,7 @@ export class SupervisorDesk {
     return renderWakeMessage({
       goal: wake.goal,
       feature: featureContextFor(this.d.deps, wake.goal),
+      agentQuestions: store.features.openQuestions(wake.goal),
       questions: store.features.openQuestionsOfGoal(wake.goal),
       passedUp: store.modules.openQuestionsAsking(wake.goal),
       brief: goalBrief(store, wake.goal),
@@ -417,7 +418,7 @@ export class SupervisorDesk {
     const { store, feed } = this.d.deps;
     const goal = wake.goal;
     store.supervisor.acknowledgeEvents(wake.wakeId);
-    if (isFeature(this.d.deps, goal) || isModuleKey(goal)) forwardUnhandled(this.d.deps, wake.events);
+    forwardUnhandled(this.d.deps, wake.events);
     if (isFeature(this.d.deps, goal)) {
       passOnUnreviewed(this.d.deps, wake.events);
       passOnUnbriefed(this.d.deps, wake.events);

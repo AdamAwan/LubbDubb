@@ -1,4 +1,5 @@
 import type {
+  GoalBlock,
   GoalLanding,
   BotPrOutcome,
   BotPrRisk,
@@ -76,6 +77,8 @@ export interface DispatchContext {
   tasks: readonly TaskSummary[];
   agents: Agent[];
   openEscalations: Escalation[];
+  /** Blocks a supervisor has not answered yet; they park their goals as an open one does. → docs/spec/guidance.md#a-block */
+  supervisorBlocks?: GoalBlock[];
   queuedJobs: Job[];
   standingJobs?: Job[];
   /** Open shelves; a `shelved` one holds its origin. → docs/spec/shelving.md */

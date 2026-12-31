@@ -214,7 +214,8 @@ it counts toward the feature's three.
 The module settles a question one of two ways:
 
 - **`answer_question`** — the goal hears `feature_answered` (summary `module <name> answered …`),
-  and the feature `module_answered`. A feature's own question: the feature hears `module_answered`.
+  and the feature `module_answered`. A feature's own question: the feature hears `module_answered`. An agent's
+  question is typed to the agent. Each answer carries what it rests on ([guidance](guidance.md#the-basis)).
 - **`forward_question`** — a card (`forwardModuleQuestion`): on the goal, exactly as its feature's
   `forward_question` would have raised it, or on the feature where it is the feature's own. Its
   context carries `module` (the key), and `feature` where a goal asked, so when it is answered or
@@ -237,16 +238,16 @@ it reaches them ([waiting questions](#waiting-questions)).
 
 ### Waiting questions
 
-Each feature and module card lists the questions still open on it (`WaitingQuestions`,
+Each feature and module card, and a goal's Supervisor tab where its own agents asked it, lists the questions still open on it (`WaitingQuestions`,
 `web/src/components/waitingQuestions.tsx`): who asked, the question and its options, the reason, the
 recommended answer and why (the line **Recommended: _answer_ — _why_**, its button in the primary tone and
 marked `★`; [reaching-the-operator](reaching-the-operator.md#a-card)), the feature's note where one passed it up, how long ago it was asked, and when it is passed on
-(`passesOnAt`, its `createdAt` plus `QUESTION_WAIT_MS`). `FeatureSupervisorLine.questions` and
-`ModuleSupervisorLine.questions` carry them as `WaitingQuestion`s.
+(`passesOnAt`, its `createdAt` plus `QUESTION_WAIT_MS`). `FeatureSupervisorLine.questions`,
+`ModuleSupervisorLine.questions` and `GoalSupervisorLine.questions` carry them as `WaitingQuestion`s.
 
 The operator answers with an option or a line of their own. That sends
 `POST /api/supervisor/:key/questions/:id/answer` with `{ answer }` (`src/server/routes/supervisor.ts`),
-where the key is the feature's number or the module's negative key. `answerWaiting`
+where the key is the feature's number, the goal's own, or the module's negative key. `answerWaiting`
 (`src/supervisor/module/questions.ts`) settles it `answered` where it waits, and an
 `operator_answered` event goes to the goal that asked, to the feature, and, for a question waiting on
 a module, to the module, so every level it passed through hears it. The goal's feed reads
@@ -287,7 +288,7 @@ card raised before `before` was kept shows its prompt as it always did.
 | `notify_goal`        | A `module_note` for one live goal in the module, and one to its feature ([§](#telling-a-goal)).                                                           |
 | `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                                                                           |
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                                                                      |
-| `card_withdraw` | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)). |
+| `card_withdraw`      | Takes down a card of its own that no longer needs an answer ([reaching-the-operator](reaching-the-operator.md#taking-a-card-down)).                       |
 | `timer_set`          | Wake me later ([post-merge](post-merge.md#timers)).                                                                                                       |
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                               |
 | `case_write`         | Replaces its case for the ranking, as a feature's ([priorities](priorities.md#the-owners-case)).                                                          |

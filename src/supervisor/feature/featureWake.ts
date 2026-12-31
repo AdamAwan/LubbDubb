@@ -1,6 +1,6 @@
 import { openCardLines, type OpenCard } from '../cardNews.js';
 import type { FeatureQuestion, Issue, SupervisorEvent, SupervisorTimer } from '../../types.js';
-import { eventLines, timerLines } from '../wakeMessage.js';
+import { agentQuestionLine, eventLines, timerLines } from '../wakeMessage.js';
 import { keepToldLines } from '../keepTold.js';
 
 // → docs/spec/feature-supervisor.md#the-wake
@@ -39,7 +39,7 @@ const RENEWED = [
 ];
 
 const CLOSING =
-  'Answer each open question you can settle from what the feature holds; pass on the rest with ' +
+  'Answer each open question you can settle from what the feature holds, quoting what the answer rests on; pass on the rest with ' +
   'forward_question — an open question left at the end of this turn is passed on for you. Keep your notes to ' +
   'what the feature’s ticket does not hold, never a copy of it. Suggest a change to a story only with its source. You never ' +
   'dispatch work or choose a goal’s move. Give each choice a one-line reason for the operator, and end your turn.';
@@ -144,6 +144,7 @@ function featureLines(feature: number, issue: Issue | null): string[] {
 function questionLines(questions: readonly FeatureQuestion[]): string[] {
   if (questions.length === 0) return ['- None open.'];
   return questions.map((q) => {
+    if (q.worker !== null) return agentQuestionLine(q);
     const options = q.options === null ? '' : ` — options: ${q.options.join(' | ')}`;
     const recommend = recommendClause(q);
     const only = q.operatorOnly ? ' Only the operator can settle it: pass it on with your note.' : '';

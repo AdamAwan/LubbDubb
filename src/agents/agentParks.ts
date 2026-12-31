@@ -33,6 +33,8 @@ export class AgentParks {
   private readonly nudges = new Map<string, number>();
   private readonly stalled = new Map<string, StallClock>();
 
+  private readonly untold = new Map<string, string[]>();
+
   constructor(
     private readonly store: Store,
     private readonly opts: AgentManagerOptions,
@@ -127,7 +129,9 @@ export class AgentParks {
     updateAgent(this.store, agent.id, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agent.id, task.id);
-    const hasOpen = this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id);
+    const hasOpen =
+      this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id) ||
+      this.store.features.openQuestionOfAgent(agent.id) !== null;
     if (!hasOpen) this.events.emit('waiting', { agentId: agent.id, taskId: task.id, reason });
   }
 
@@ -140,7 +144,7 @@ export class AgentParks {
     const answered = mine
       .filter((e) => e.status === 'answered' && e.response !== null && (e.answeredAt ?? '') >= down)
       .sort((a, b) => (a.answeredAt ?? '').localeCompare(b.answeredAt ?? ''));
-    return answered.at(-1)?.response ?? null;
+    return answered.at(-1)?.response ?? this.store.features.workerAnswerSince(agent.id, down);
   }
 
   handleStalled(session: AgentSession, agentId: string, task: Task, lastWords: string): void {
@@ -224,6 +228,17 @@ export class AgentParks {
     const resumedAt = new Date().toISOString();
     this.store.agents.setAgentResumed(agentId, resumedAt);
     this.events.emit('resumed', { agentId, taskId, resumedAt });
+  }
+
+  /** Keeps a word for a parked agent until its answer comes. */
+  holdWord(agentId: string, text: string): void {
+    this.untold.set(agentId, [...(this.untold.get(agentId) ?? []), text]);
+  }
+
+  withHeld(agentId: string, answer: string): string {
+    const text = [...(this.untold.get(agentId) ?? []), answer].join('\n\n');
+    this.untold.delete(agentId);
+    return text;
   }
 
   releasePark(agentId: string): void {

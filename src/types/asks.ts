@@ -105,6 +105,8 @@ export interface GoalBlock {
   reason: string;
   note: string;
   agentId: string;
+  /** A supervisor has it, not the operator. → docs/spec/guidance.md#a-block */
+  withSupervisor?: boolean;
 }
 
 interface PermissionRequest {

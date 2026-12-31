@@ -37,6 +37,8 @@ interface WakeMessageInput {
   /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/feature-supervisor.md#the-record-and-the-notes */
   feature?: FeatureContext | null;
   questions?: readonly FeatureQuestion[];
+  /** What its agents asked, where no feature's supervisor is above the goal to ask first. → docs/spec/guidance.md#an-agents-question */
+  agentQuestions?: readonly FeatureQuestion[];
   /** Its questions its feature passed up to the feature's module. → docs/spec/module-supervisor.md#questions */
   passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
@@ -294,6 +296,31 @@ function signoffLines(signoff: NonNullable<WakeMessageInput['signoff']> | null):
   ];
 }
 
+/** One agent's question or block, for whichever supervisor it was put to. */
+export function agentQuestionLine(q: FeatureQuestion): string {
+  const what =
+    q.worker?.kind === 'block'
+      ? `an agent concluded #${q.goal} blocked, and nothing more starts on it until you answer`
+      : `an agent working on #${q.goal} asks, and is stopped until you answer`;
+  const options = q.options === null ? '' : ` Options: ${q.options.join(' | ')}.`;
+  const situation = q.situation === null ? '' : ` The issue: ${oneLine(q.situation)}`;
+  return `- Question ${q.id}: ${what}: ${oneLine(q.prompt)}${options}${situation}`;
+}
+
+function agentQuestionSection(questions: readonly FeatureQuestion[]): string[] {
+  if (questions.length === 0) return [];
+  return [
+    '## Questions from your agents',
+    '',
+    ...questions.map(agentQuestionLine),
+    '',
+    'Answer each with answer_question where the ticket, the plan, the repository or your notes settle it, quoting ' +
+      'what it rests on; pass on the rest with forward_question. One left open at the end of this turn goes to the ' +
+      'operator.',
+    '',
+  ];
+}
+
 export function renderWakeMessage(input: WakeMessageInput): string {
   const resumed = input.resumed === true && !input.renewed;
   return [
@@ -313,6 +340,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     ...menuLines(input.menu),
     '',
+    ...agentQuestionSection(input.agentQuestions ?? []),
     '## Already chosen and waiting',
     '',
     ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? [], input.refusedAsks ?? []),

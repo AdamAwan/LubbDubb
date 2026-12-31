@@ -138,8 +138,8 @@ test('dismiss clears the alert, sends the agent nothing, and leaves it able to a
   );
 
   const asked = system.agents.ask(agentId, { question: 'Actually, which tenant?' });
-  assert.ok(asked.ok && asked.escalationId, 'a later question still reaches you');
-  assert.equal(system.store.escalations.listOpenEscalations().length, 1);
+  assert.ok(asked.ok && asked.withSupervisor, 'a later question is still heard, by its goal’s supervisor first');
+  assert.equal(system.store.features.openQuestionOfAgent(agentId)?.prompt, 'Actually, which tenant?');
 
   await app.close();
   system.store.close();

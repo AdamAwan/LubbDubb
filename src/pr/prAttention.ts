@@ -61,6 +61,8 @@ export interface PrAttentionContext {
   watchLabel: string;
   tasks: readonly TaskSummary[];
   proposals: Proposal[];
+  /** The tasks whose agent waits on a supervisor. → docs/spec/guidance.md#an-agents-question */
+  tasksWithSupervisor?: ReadonlySet<string>;
   rejectionSignals?: WorldEvent[];
   recentDecisions: Decision[];
   cooldown: CooldownPolicy;
@@ -147,6 +149,8 @@ function staffingVerdict(pr: PullRequest, ctx: PrAttentionContext): PrAttention 
   }
 
   const staffed = ctx.tasks.find((t) => isActiveTask(t) && t.branch === pr.branch);
+  if (staffed?.status === 'waiting' && ctx.tasksWithSupervisor?.has(staffed.id) === true)
+    return { status: 'harness', reasons: ['an agent on this branch is waiting on its supervisor'] };
   if (staffed?.status === 'waiting') {
     return { status: 'you', reasons: ['an agent on this branch is waiting on you'] };
   }

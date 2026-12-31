@@ -114,7 +114,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   newest one then in view are held back and a "N new" control shows how many; pressing it draws
   them and returns to the top, so the page never jumps under a reader.
 - With no rows, the tab says supervisors write here as they wake.
-- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), never an obligation: the supervisor's line and four views, held on
+- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), never an obligation: the supervisor's line, the questions waiting on it ([module-supervisor](module-supervisor.md#waiting-questions)) and four views, held on
   `Place.supervisorView` (`?sv=`):
   - **Wakes**, the default: the goal's rows grouped by wake, newest first, each wake headed with how
     long it ran, its input, the share of it read from the cache, its output and its cost; beside

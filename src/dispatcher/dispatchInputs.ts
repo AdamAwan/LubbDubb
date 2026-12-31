@@ -1,3 +1,4 @@
+import { blocksWithSupervisor } from '../escalation/blocked.js';
 import type { Store } from '../store/store.js';
 import { goalPullRequests } from '../localQueue/goalPrs.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
@@ -60,6 +61,7 @@ export function buildDispatchInputs(
   return {
     ...pulse,
     openEscalations: store.escalations.listOpenEscalations(),
+    supervisorBlocks: blocksWithSupervisor(store),
     standingJobs: store.jobs.listStandingJobs(),
     shelves: store.shelves.open(),
     planAtoms: store.plans.listAllPlanAtoms(),

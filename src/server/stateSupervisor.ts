@@ -78,7 +78,11 @@ function inNoModule(store: Store, config: ModuleConfig, feature: number | null):
 
 function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor, since: string): GoalSupervisorLine {
   const feature = store.features.featureOf(supervisor.goal)?.feature ?? null;
-  return { ...supervisorLine(store, supervisor, since), noModule: inNoModule(store, config, feature) };
+  return {
+    ...supervisorLine(store, supervisor, since),
+    noModule: inNoModule(store, config, feature),
+    questions: store.features.openQuestions(supervisor.goal).map(waiting),
+  };
 }
 
 /** → docs/spec/module-supervisor.md#a-goal-with-no-feature */

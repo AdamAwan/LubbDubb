@@ -6273,6 +6273,60 @@ button.cn-grow {
   text-decoration: line-through;
 }
 
+/* ---------- what supervisors decided → docs/spec/guidance.md ---------- */
+.gd-rows,
+.gd-basis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gd-row {
+  padding: 12px 10px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.gd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--cn-fg-faint);
+}
+.gd-asked {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.gd-said {
+  margin: 4px 0 8px;
+  font-size: 13.5px;
+}
+.gd-basis {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--cn-line);
+  font-size: 12.5px;
+}
+.gd-basis > li {
+  padding: 3px 0;
+}
+.gd-from {
+  display: block;
+  font-size: 11.5px;
+  color: var(--cn-fg-faint);
+}
+.gd-own .gd-from {
+  color: var(--cn-amber);
+}
+.gd-quote {
+  color: var(--cn-fg-dim);
+}
+.gd-corrected {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--cn-green);
+}
+
 /* ---------- needs you → docs/spec/needs-you.md ---------- */
 .cn-ny-status {
   margin-left: auto;

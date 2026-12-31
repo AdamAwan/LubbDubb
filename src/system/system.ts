@@ -7,7 +7,6 @@ import type { TicketFiler } from '../tickets/filing.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { Worktrees } from '../worktree/worktreeManager.js';
 import { PrewarmDesk } from '../worktree/prewarmDesk.js';
-import { askContext } from '../escalation/context.js';
 import { discussionIntake, fleetDiscussions } from '../discussions/subject.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import type { AreaPathTree } from '../intake/placement.js';
@@ -19,7 +18,7 @@ import { AttachmentFiles } from '../jobs/attachmentFiles.js';
 import { EscalationInbox } from '../escalation/escalationInbox.js';
 import { ProposalDesk } from '../proposals/proposalDesk.js';
 import { StackLandingDesk } from '../stacks/landingDesk.js';
-import { escalationTypeForAsk, recentOutputExcerpt } from '../escalation/context.js';
+import { agentCard } from '../escalation/context.js';
 import { wireBlocks } from '../escalation/blocked.js';
 import { defaultConfigDir, defaultSocketPath, McpBridgeServer } from '../mcp/server.js';
 import type { McpDesktopServer } from '../mcp/desktop.js';
@@ -38,6 +37,8 @@ import { UpdateDesk } from '../selfUpdate/updateDesk.js';
 import type { McpToolDeps } from '../mcp/tools/context.js';
 import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
 import { appraisalHandler } from '../handled/handled.js';
+import type { SupervisorDeps } from '../supervisor/deps.js';
+import { takeAsk, takeBlock, withdrawAgentQuestion } from '../supervisor/guidance/workerQuestions.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
@@ -228,7 +229,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   };
   const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs, bench });
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
-  const pulse = wirePulse(config, base, fleet, harness);
+  const pulse = wirePulse(config, base, fleet, harness, supervisor.deps);
   wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const localQueue = wireLocalQueue(config, opts, base, { fleet, local, supervisor, pulse });
@@ -450,25 +451,22 @@ function buildHarness(
   });
 }
 
-function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, escalations }: Fleet): void {
+function wireAgentEvents(
+  { store, errors, worktrees }: Foundation,
+  { agents, escalations }: Fleet,
+  supervisors: SupervisorDeps,
+): void {
   agents.on('waiting', ({ agentId, taskId, reason, ask }) => {
     if (store.escalations.listOpenEscalations().some((e) => e.agentId === agentId)) return;
-    const task = store.tasks.getTask(taskId);
-    escalations.create({
-      type: escalationTypeForAsk(ask?.kind),
-      prompt: reason,
-      context: {
-        taskTitle: task?.title,
-        originRef: task?.originRef ?? null,
-        recentOutput: recentOutputExcerpt(store.transcripts.getTranscript(agentId)),
-        ...askContext(ask),
-      },
-      agentId,
-      taskId,
-    });
+    if (ask === undefined && store.features.openQuestionOfAgent(agentId) !== null) return;
+    withdrawAgentQuestion(supervisors, agentId);
+    if (takeAsk(supervisors, { agentId, taskId, ask })) return;
+    escalations.create({ prompt: reason, ...agentCard(store, { agentId, taskId, ask }) });
   });
 
-  wireBlocks(store, agents, escalations);
+  agents.on('responded', ({ agentId }) => withdrawAgentQuestion(supervisors, agentId));
+
+  wireBlocks(store, agents, escalations, { takeBlock: (block, taskId) => takeBlock(supervisors, block, taskId) });
 
   agents.on('status', ({ agentId, status }) => {
     if (status === 'killed') escalations.dismissEscalationsForAgent(agentId, 'agent killed');
@@ -497,10 +495,10 @@ function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, esc
   });
 }
 
-function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harness) {
+function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harness, supervisors: SupervisorDeps) {
   const { store, errors, worktrees, runtimeControl } = base;
   const { agents } = fleet;
-  wireAgentEvents(base, fleet);
+  wireAgentEvents(base, fleet, supervisors);
 
   const localCycles = new CycleTrigger({
     run: () => harness.runCycle('local'),

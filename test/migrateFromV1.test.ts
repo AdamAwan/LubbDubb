@@ -71,6 +71,7 @@ const SUPERVISOR_TABLES = [
   'supervisor_budget_resets',
   'supervisor_events',
   'supervisor_feed',
+  'supervisor_guidance',
   'supervisor_picks',
   'supervisor_timers',
   'supervisor_wakes',

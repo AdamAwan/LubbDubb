@@ -6,6 +6,8 @@ export type {
   AgentFile,
   AgentFlag,
   BugFiling,
+  Basis,
+  Guidance,
   HandledAction,
   HandledKind,
   StandupsPage,

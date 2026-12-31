@@ -152,6 +152,8 @@ export interface IssuePickupContext {
   appraisals?: IssueAppraisal[];
   investigations?: InvestigationStandings;
   goalBlocks?: ReadonlyMap<string, GoalBlock>;
+  /** The tasks whose agent waits on a supervisor. → docs/spec/guidance.md#an-agents-question */
+  tasksWithSupervisor?: ReadonlySet<string>;
   runs?: IssueRun[];
   headroom: number;
   paused: boolean;
@@ -262,6 +264,10 @@ function planGateStatus(planVerdict: PlanRouteVerdict, plan: Plan | null, parts:
   return { eligible: false, status: 'planning', reasons: [reason] };
 }
 
+function waitsOn(task: { id: string }, ctx: IssuePickupContext): string {
+  return ctx.tasksWithSupervisor?.has(task.id) === true ? 'its supervisor' : 'you';
+}
+
 function activeStatus(origin: string, ctx: IssuePickupContext): HeldStatus {
   const active = activeTaskFor(ctx.tasks, origin);
   if (!active) return null;
@@ -270,7 +276,7 @@ function activeStatus(origin: string, ctx: IssuePickupContext): HeldStatus {
       ? 'agent running'
       : active.status === 'queued'
         ? 'agent queued'
-        : 'agent waiting on you';
+        : `agent waiting on ${waitsOn(active, ctx)}`;
   return { eligible: false, status: 'active', reasons: [reason] };
 }
 
@@ -290,7 +296,9 @@ function standingHoldStatus(issue: Issue, origin: string, ctx: IssuePickupContex
     return {
       eligible: false,
       status: 'parked',
-      reasons: [`concluded blocked — waiting on you to release it: ${block.reason}`],
+      reasons: [
+        `concluded blocked — waiting on ${block.withSupervisor === true ? 'its supervisor' : 'you'} to release it: ${block.reason}`,
+      ],
     };
   }
 
@@ -330,7 +338,7 @@ function planningRouteStatus(issue: Issue, ctx: IssuePickupContext, route: PlanR
     if (ctx.headroom <= 0) return { eligible: false, status: 'blocked', reasons: ['no agent capacity'] };
   }
   const reason = planner
-    ? `planning agent ${planner.status === 'waiting' ? 'waiting on you' : planner.status}`
+    ? `planning agent ${planner.status === 'waiting' ? `waiting on ${waitsOn(planner, ctx)}` : planner.status}`
     : route.planner === 'cooldown'
       ? 'planning on cooldown'
       : 'awaiting a planning agent';
@@ -344,7 +352,7 @@ function investigationStatus(issue: Issue, ctx: IssuePickupContext, standing: In
     preplanAgentReason(issue, ctx, {
       origin: investigateOrigin(issue.number),
       settled: standing.inForce !== null,
-      waiting: 'investigation agent waiting on you',
+      waiting: 'investigation agent waiting on',
       running: 'being investigated before it is planned',
       cooldown: 'investigation on cooldown',
       awaiting: 'awaiting an investigation before it is planned',
@@ -386,7 +394,7 @@ function appraisalFor(issue: Issue, ctx: IssuePickupContext): string | null {
     preplanAgentReason(issue, ctx, {
       origin: appraisalOrigin(issue.number),
       settled: isAppraised(stored, issue),
-      waiting: 'goal appraisal waiting on you',
+      waiting: 'goal appraisal waiting on',
       running: 'a goal appraisal is running',
       cooldown: 'goal appraisal on cooldown',
       awaiting: 'awaiting a goal appraisal',
@@ -409,7 +417,7 @@ function preplanAgentReason(issue: Issue, ctx: IssuePickupContext, agent: Prepla
   if (agent.settled || workStarted(issue.number, ctx.tasks)) return null;
   if (firstBy(ctx.plans, 'byOrigin', (p) => p.originRef, issueOrigin(issue.number)) !== null) return null;
   const running = activeTaskFor(ctx.tasks, agent.origin);
-  if (running) return running.status === 'waiting' ? agent.waiting : agent.running;
+  if (running) return running.status === 'waiting' ? `${agent.waiting} ${waitsOn(running, ctx)}` : agent.running;
   const verdict = dispatchVerdict(agent.origin, ctx.now, ctx.recentDecisions, ctx.cooldown);
   if (verdict.kind === 'escalate' || verdict.kind === 'hold') return null;
   return verdict.kind === 'cooldown' ? agent.cooldown : agent.awaiting;

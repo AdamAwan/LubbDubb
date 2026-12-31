@@ -1,8 +1,9 @@
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { recordGap, type GapLabel } from '../../insights/labels.js';
-import type { FeatureQuestion, SupervisorEventKind } from '../../types.js';
+import type { Escalation, FeatureQuestion, SupervisorEventKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
+import { raiseWorkerCard } from '../guidance/workerCards.js';
 
 // → docs/spec/feature-supervisor.md
 
@@ -90,6 +91,18 @@ export function briefOf(question: { situation: string | null; expected: string |
   };
 }
 
+/** Whether the supervisor a question was put to can still answer it: a feature's, or the goal's own. */
+export function askedLive(deps: Deps, question: Pick<FeatureQuestion, 'feature' | 'goal'>): boolean {
+  if (question.feature !== question.goal) return featureLive(deps, question.feature);
+  const own = deps.store.supervisor.get(question.goal);
+  return own !== null && own.status !== 'retired';
+}
+
+/** The supervisor a question was put to, as its card and the feed name it. */
+export function askedName(question: Pick<FeatureQuestion, 'feature' | 'goal'>): string {
+  return question.feature === question.goal ? `#${question.goal}'s supervisor` : `feature #${question.feature}`;
+}
+
 type ForwardDeps = Pick<SupervisorDeps, 'store' | 'feed' | 'escalations'>;
 
 /** Puts a goal's question to the operator as the goal's own card, which the goal hears answered, and records its gap. */
@@ -100,16 +113,27 @@ export function forwardQuestion(
   note?: string,
   gap: GapLabel | null = null,
 ): boolean {
+  const known = note?.trim() ?? '';
+  const who = question.feature === question.goal ? `#${question.goal}` : `feature #${question.feature}`;
+  const notes = known === '' ? [] : [`From the supervisor of ${who}: ${known}`];
+  const escalation =
+    question.worker === null ? raiseGoalCard(deps, question, notes) : raiseWorkerCard(deps, question, notes);
+  if (escalation === null || !deps.store.features.settle(question.id, 'forwarded', null, escalation.id)) return false;
+  recordGap(deps.store, { escalationId: escalation.id, goal: question.goal, prompt: question.prompt }, gap);
+  deps.feed.append({
+    goal: question.goal,
+    wakeId: null,
+    kind: 'asked',
+    text: `card: ${oneLine(question.prompt)} — passed on by ${askedName(question)}: ${why}`,
+  });
+  return true;
+}
+
+function raiseGoalCard(deps: ForwardDeps, question: FeatureQuestion, notes: readonly string[]): Escalation {
   const options = question.options ?? undefined;
-  const prompt = [
-    question.prompt,
-    ...(note === undefined || note.trim() === ''
-      ? []
-      : ['', `From the supervisor of feature #${question.feature}: ${note.trim()}`]),
-  ].join('\n');
-  const escalation = deps.escalations.create({
+  return deps.escalations.create({
     type: 'answer_question',
-    prompt,
+    prompt: [question.prompt, ...notes.flatMap((note) => ['', note])].join('\n'),
     context: {
       originRef: issueOriginRef('root', question.goal),
       supervisor: { goal: question.goal, kind: 'card' },
@@ -120,15 +144,6 @@ export function forwardQuestion(
       ...briefOf(question),
     },
   });
-  if (!deps.store.features.settle(question.id, 'forwarded', null, escalation.id)) return false;
-  recordGap(deps.store, { escalationId: escalation.id, goal: question.goal, prompt: question.prompt }, gap);
-  deps.feed.append({
-    goal: question.goal,
-    wakeId: null,
-    kind: 'asked',
-    text: `card: ${oneLine(question.prompt)} — passed on by feature #${question.feature}: ${why}`,
-  });
-  return true;
 }
 
 /** Tells every live goal under a feature something its feature supervisor decided. */

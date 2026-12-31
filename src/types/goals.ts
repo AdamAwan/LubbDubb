@@ -67,6 +67,8 @@ export interface IssueInstruction {
   id: string;
   originRef: string;
   text: string;
+  /** The supervisor that wrote it; null for the operator. → docs/spec/guidance.md#a-block */
+  by?: string | null;
   createdAt: string;
   settledAt: string | null;
 }

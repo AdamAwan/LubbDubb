@@ -187,6 +187,7 @@ test('a goal’s question goes to its feature first, and the feature’s answer 
       assert.match(input.message, /Question \d+ from #12: Empty export: empty file\?/);
       json(
         await call('answer_question', {
+          basis: [{ from: 'judgement', quote: 'nothing written says it' }],
           question: asked,
           answer: 'Yes, an empty file',
           reason: 'notes say so',
@@ -733,7 +734,12 @@ test('a question the goal marks for the operator only cannot be answered by its 
       const asked = askedIn(input);
       if (asked === null) return void (await call('hold', { reason: 'nothing' }));
       assert.match(input.message, /Only the operator can settle it/);
-      const answer = await call('answer_question', { question: asked, answer: 'keep waiting', reason: 'unsure' });
+      const answer = await call('answer_question', {
+        basis: [{ from: 'judgement', quote: 'nothing written says it' }],
+        question: asked,
+        answer: 'keep waiting',
+        reason: 'unsure',
+      });
       assert.equal(answer.isError, true);
       refused = answer.content[0]?.text ?? '';
       json(

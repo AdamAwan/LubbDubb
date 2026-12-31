@@ -1,14 +1,16 @@
 import { oneLine } from '../../asks/lines.js';
 import { recordGap, type GapLabel } from '../../insights/labels.js';
 import { issueOriginRef } from '../../issueOrigins.js';
-import type { FeatureQuestion, ModuleQuestion, SupervisorEvent } from '../../types.js';
+import type { Escalation, FeatureQuestion, ModuleQuestion, SupervisorEvent } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
-import { briefOf, forwardQuestion } from '../feature/features.js';
+import { askedName, briefOf, forwardQuestion } from '../feature/features.js';
+import { deliverAnswer, raiseWorkerCard } from '../guidance/workerCards.js';
 import { liveModuleOf, moduleFor } from './modules.js';
 
 // → docs/spec/module-supervisor.md#questions
 
 type QuestionDeps = Pick<SupervisorDeps, 'store' | 'config' | 'feed' | 'escalations' | 'events'>;
+type AnswerDeps = QuestionDeps & Pick<SupervisorDeps, 'agents' | 'triggerCycle'>;
 
 function moduleName(deps: Pick<SupervisorDeps, 'store'>, key: number): string {
   return moduleFor(deps, key)?.name ?? `module ${-key}`;
@@ -55,6 +57,7 @@ function passQuestionUp(
     note: note === undefined || note.trim() === '' ? null : note.trim(),
     gap: gap === null ? null : { label: gap.label, line: gap.line, source: gap.source ?? null },
     fromQuestion: question.id,
+    fromWorker: question.worker !== null,
     situation: question.situation,
     expected: question.expected,
   });
@@ -63,7 +66,7 @@ function passQuestionUp(
     goal: question.goal,
     wakeId: null,
     kind: 'asked',
-    text: `question passed up by feature #${question.feature} to module ${moduleName(deps, key)}: ${oneLine(question.prompt)} — ${why}`,
+    text: `question passed up by ${askedName(question)} to module ${moduleName(deps, key)}: ${oneLine(question.prompt)} — ${why}`,
   });
 }
 
@@ -100,14 +103,41 @@ export function askModule(
   return question;
 }
 
-function cardPrompt(question: ModuleQuestion, module: string, note: string | undefined): string {
+/** The agent's question a module question started as, or null where a supervisor asked it. */
+export function workerRoot(deps: Pick<SupervisorDeps, 'store'>, question: ModuleQuestion): FeatureQuestion | null {
+  const root = question.fromQuestion === null ? null : deps.store.features.question(question.fromQuestion);
+  return root?.worker ? root : null;
+}
+
+function noteLines(question: ModuleQuestion, module: string, note: string | undefined): string[] {
   const said = (who: string, text: string | null | undefined): string[] =>
-    text === undefined || text === null || text.trim() === '' ? [] : ['', `From ${who}: ${text.trim()}`];
+    text === undefined || text === null || text.trim() === '' ? [] : [`From ${who}: ${text.trim()}`];
   return [
-    question.prompt,
     ...said(`the supervisor of feature #${question.feature}`, question.note),
     ...said(`the supervisor of module ${module}`, note),
-  ].join('\n');
+  ];
+}
+
+function cardPrompt(question: ModuleQuestion, module: string, note: string | undefined): string {
+  return [question.prompt, ...noteLines(question, module, note).flatMap((line) => ['', line])].join('\n');
+}
+
+function raiseModuleCard(deps: QuestionDeps, question: ModuleQuestion, prompt: string): Escalation {
+  const on = question.goal ?? question.feature;
+  return deps.escalations.create({
+    type: 'answer_question',
+    prompt,
+    context: {
+      originRef: issueOriginRef('root', on),
+      supervisor: { goal: on, kind: 'card' },
+      ...(question.goal === null ? {} : { feature: question.feature }),
+      module: -question.module,
+      ...(question.options === null ? {} : { options: question.options }),
+      ...(question.recommend === null ? {} : { recommend: question.recommend }),
+      ...(question.recommendWhy === null ? {} : { recommendWhy: question.recommendWhy }),
+      ...briefOf(question),
+    },
+  });
 }
 
 /**
@@ -124,21 +154,12 @@ export function forwardModuleQuestion(
   const key = -question.module;
   const module = moduleName(deps, key);
   const on = question.goal ?? question.feature;
-  const escalation = deps.escalations.create({
-    type: 'answer_question',
-    prompt: cardPrompt(question, module, note),
-    context: {
-      originRef: issueOriginRef('root', on),
-      supervisor: { goal: on, kind: 'card' },
-      ...(question.goal === null ? {} : { feature: question.feature }),
-      module: key,
-      ...(question.options === null ? {} : { options: question.options }),
-      ...(question.recommend === null ? {} : { recommend: question.recommend }),
-      ...(question.recommendWhy === null ? {} : { recommendWhy: question.recommendWhy }),
-      ...briefOf(question),
-    },
-  });
-  if (!deps.store.modules.settle(question.id, 'forwarded', null, escalation.id)) return false;
+  const root = workerRoot(deps, question);
+  const escalation =
+    root === null
+      ? raiseModuleCard(deps, question, cardPrompt(question, module, note))
+      : raiseWorkerCard(deps, root, noteLines(question, module, note), key);
+  if (escalation === null || !deps.store.modules.settle(question.id, 'forwarded', null, escalation.id)) return false;
   recordGap(
     deps.store,
     { escalationId: escalation.id, goal: on, prompt: question.prompt },
@@ -187,7 +208,7 @@ function operatorAnswered(
  * closed at that level, and the goal, the feature and the module it passed through each hear the answer.
  * False where it is no longer open there.
  */
-export function answerWaiting(deps: QuestionDeps, key: number, id: number, answer: string): boolean {
+export function answerWaiting(deps: AnswerDeps, key: number, id: number, answer: string): boolean {
   const level: WaitLevel = key < 0 ? 'module' : 'feature';
   const question = level === 'module' ? deps.store.modules.question(id) : deps.store.features.question(id);
   if (question === null || question.status !== 'open') return false;
@@ -197,6 +218,25 @@ export function answerWaiting(deps: QuestionDeps, key: number, id: number, answe
       ? deps.store.modules.settle(id, 'answered', answer, null)
       : deps.store.features.settle(id, 'answered', answer, null);
   if (!settled) return false;
+  const root = level === 'module' ? workerRoot(deps, question as ModuleQuestion) : (question as FeatureQuestion);
+  if (root !== null) deliverAnswer(deps, root, answer, null);
+  tellAnswered(deps, { key, level, question, fromWorker: Boolean(root?.worker), answer });
+  return true;
+}
+
+/** Everyone a waiting question passed through hears the operator's answer. */
+function tellAnswered(
+  deps: QuestionDeps,
+  settled: {
+    key: number;
+    level: WaitLevel;
+    question: FeatureQuestion | ModuleQuestion;
+    fromWorker: boolean;
+    answer: string;
+  },
+): void {
+  const { key, level, question, fromWorker, answer } = settled;
+  const id = question.id;
   const asked = oneLine(question.prompt);
   const said = oneLine(answer);
   const payload = { kind: 'question', question: id, response: answer };
@@ -205,7 +245,7 @@ export function answerWaiting(deps: QuestionDeps, key: number, id: number, answe
     operatorAnswered(
       deps,
       question.goal,
-      `your question "${asked}" answered by the operator: ${said}`,
+      `${fromWorker ? 'your agent’s' : 'your'} question "${asked}" answered by the operator: ${said}`,
       payload,
       `${dedupe}:goal`,
     );
@@ -213,17 +253,18 @@ export function answerWaiting(deps: QuestionDeps, key: number, id: number, answe
       goal: question.goal,
       wakeId: null,
       kind: 'decided',
-      text: `question answered by the operator while it waited on ${level === 'module' ? `module ${moduleName(deps, key)}` : `feature #${question.feature}`}: ${said}`,
+      text: `question answered by the operator while it waited on ${level === 'module' ? `module ${moduleName(deps, key)}` : askedName({ feature: question.feature, goal: question.goal })}: ${said}`,
     });
   }
   const whose = question.goal === null ? 'your' : `#${question.goal}'s`;
-  operatorAnswered(
-    deps,
-    question.feature,
-    `${whose} question "${asked}" answered by the operator: ${said}`,
-    { ...payload, goal: question.goal },
-    `${dedupe}:feature`,
-  );
+  if (question.feature !== question.goal)
+    operatorAnswered(
+      deps,
+      question.feature,
+      `${whose} question "${asked}" answered by the operator: ${said}`,
+      { ...payload, goal: question.goal },
+      `${dedupe}:feature`,
+    );
   if (level === 'module')
     operatorAnswered(
       deps,
@@ -232,5 +273,4 @@ export function answerWaiting(deps: QuestionDeps, key: number, id: number, answe
       { ...payload, goal: question.goal, feature: question.feature },
       `${dedupe}:module`,
     );
-  return true;
 }

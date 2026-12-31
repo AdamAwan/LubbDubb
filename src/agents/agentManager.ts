@@ -240,11 +240,18 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     return true;
   }
 
-  respond(agentId: string, text: string): boolean {
+  /** Says it now, or with the next answer to an agent that is parked. */
+  tell(agentId: string, text: string): void {
+    if (!this.notify(agentId, text) && this.sessions.has(agentId)) this.parks.holdWord(agentId, text);
+  }
+
+  respond(agentId: string, answer: string): boolean {
     const session = this.sessions.get(agentId);
     if (!session) return false;
+    const text = this.parks.withHeld(agentId, answer);
     this.noteSent(agentId, text);
     session.send(text);
+    this.emit('responded', { agentId });
     this.parks.clear(agentId);
     this.store.agents.setAgentResumed(agentId, null);
     updateAgent(this.store, agentId, { status: 'running', waitingReason: null });
