@@ -1359,7 +1359,7 @@ read it. `declined` is the check set's row-by-row answer, the cockpit's struck r
 sent back rather than released empty ([validation](validation.md#declining-a-single-row)), and the reply
 says `sent_back` rather than `accept`. It is refused on any other kind or verdict.
 
-**`agent_control` is the one place this channel touches a live process.** Each verb is
+**`agent_control` is the one place this channel touches a live process.** Its `respond`, like `goal_instruct`, records a [step-in](step-ins.md#what-counts), as the cockpit's own do. Each verb is
 `AgentManager`'s own, reached as the cockpit's button reaches it — `respond` through `respond`, which
 is also what clears the park, rather than writing to the session and leaving the agent answered and
 still parked. Each refuses an agent with no live session, and names the row's status rather than the
