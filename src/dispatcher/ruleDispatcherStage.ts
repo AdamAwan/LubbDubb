@@ -57,7 +57,7 @@ export function issueGates(
   const appraisalParked = (issue: Issue): boolean =>
     appraisalHold(appraisals.get(issueOrigin(issue.number)) ?? null, issue) !== null;
 
-  const blocked = blockedGoals(ctx.openEscalations);
+  const blocked = blockedGoals(ctx.openEscalations, ctx.supervisorBlocks);
 
   const retained = new Set(ctx.retainedIssues ?? []);
 

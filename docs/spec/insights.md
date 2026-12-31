@@ -512,7 +512,7 @@ keeps both rulings and a pull request reviewed twice keeps both departures:
 
 - **Goals** — goals whose supervisor woke, and of them those placed under a feature that has a
   supervisor (`feature_goals` against `feature_supervisors`, as each stands now).
-- **Questions asked up** — each `feature_questions` row by when it was asked: `answered` by the
+- **Questions asked up** — each `feature_questions` row put to a feature, not one a goal's own supervisor took from its agents, by when it was asked: `answered` by the
   feature, `passed_up` to its module, `forwarded` to the operator, still `open`
   ([questions](feature-supervisor.md#questions)).
 - **Plans reviewed** — each `feature_rulings` row of `which = 'review'`: `endorsed`, `sent_back`,

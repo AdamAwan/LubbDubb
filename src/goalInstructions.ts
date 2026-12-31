@@ -36,10 +36,19 @@ export function ticketAmendCommands(config: Config, issueNumber: number): string
   return null;
 }
 
+function writersOf(instructions: readonly IssueInstruction[]): string {
+  const who = instructions.every((i) => (i.by ?? null) === null)
+    ? 'The operator has'
+    : instructions.some((i) => (i.by ?? null) === null)
+      ? 'The operator and a supervisor above this goal have'
+      : 'A supervisor above this goal has';
+  return instructions.length === 1 ? who : `${who}, ${instructions.length} times,`;
+}
+
 export function operatorInstructionsNote(instructions: IssueInstruction[], amend: string | null): string {
   if (instructions.length === 0) return '';
   const quoted = instructions
-    .map((i) => `> ${i.text.replace(/\n/g, '\n> ')}\n>\n> — the operator, ${i.createdAt}`)
+    .map((i) => `> ${i.text.replace(/\n/g, '\n> ')}\n>\n> — ${i.by ?? 'the operator'}, ${i.createdAt}`)
     .join('\n\n');
   const ticket = amend
     ? `**Update the ticket when an instruction changes what the goal asks for**, so the ticket stays ` +
@@ -54,7 +63,7 @@ export function operatorInstructionsNote(instructions: IssueInstruction[], amend
     '',
     '## What the operator has asked for on this goal',
     '',
-    `${instructions.length === 1 ? 'The operator has' : `The operator has, ${instructions.length} times,`} ` +
+    `${writersOf(instructions)} ` +
       'written on this goal since the last agent concluded it. In their words, oldest first:',
     '',
     quoted,

@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS module_questions (
   from_question INTEGER, -- the goal's feature_questions row it was passed up from
   situation     TEXT,  -- what the issue is, as the asker said
   expected      TEXT,  -- what the operator must do, as it said
-  recommend_why TEXT   -- why the asker recommends its pick
+  recommend_why TEXT,  -- why the asker recommends its pick
+  from_worker   INTEGER -- 1 where one of the goal's agents asked it, not its supervisor
 );
 CREATE INDEX IF NOT EXISTS module_questions_open ON module_questions (module, id) WHERE status = 'open';
 `;

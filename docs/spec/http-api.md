@@ -60,6 +60,7 @@ is about.
 | `routes/prs.ts`                                             | `/api/prs/agents`, the reviewer picker and assignment, reopening a review thread                                                                                                                                      |
 | `routes/work.ts`, `routes/tickets.ts`, `routes/features.ts` | The work graph, the tracker mirror and the feature board ([cockpit](cockpit.md))                                                                                                                                      |
 | `routes/listen.ts`                                          | `POST /api/listen/send` ([needs-you](needs-you.md#the-wait))                                                                                                                                                          |
+| `routes/guidance.ts`                                        | What supervisors told the work under them ([guidance](guidance.md))                                                                                                                                                   |
 | `routes/handled.ts`                                         | Handled for you ([handled](handled.md))                                                                                                                                                                               |
 | `routes/discussions.ts`                                     | A goal's discussion file ([discussions](discussions.md))                                                                                                                                                              |
 | `routes/pets.ts`                                            | The vivarium ([pets](pets.md#routes))                                                                                                                                                                                 |
@@ -340,6 +341,13 @@ refetches → each fan-out fails → recording the error broadcasts another `dir
 `{ prs: [{ number, agents }] }` — the live agents grouped by the pull request each is on, for the
 Azure DevOps overlay's bridge page. An experiment; how an agent is matched to a pull request is
 [integrations](integrations.md#which-pull-request-an-agent-is-on).
+
+### `GET /api/guidance` · `POST /api/guidance/:id/correct`
+
+What supervisors told the work under them ([guidance](guidance.md#in-the-cockpit)). `GET` answers
+`{ guidance }`, the last fifty, newest first, for one goal with `?goal=<n>`. `correct` takes
+`{ correction }` and answers `{ ok, guidance }`: a **400** where it is empty, a **404** for an unknown id.
+It broadcasts `world:changed` and starts a cycle.
 
 ### `GET /api/handled` · `POST /api/handled/check` · `POST /api/handled/:id/undo|redo`
 

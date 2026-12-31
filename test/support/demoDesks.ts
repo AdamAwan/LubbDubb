@@ -20,6 +20,7 @@ import type {
   AppErrorGroupView,
   AppErrorsPayload,
   BotPrsPayload,
+  GuidancePayload,
   HandledPayload,
 } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
@@ -214,6 +215,51 @@ function botPrs(_url: URL, now: number): BotPrsPayload {
       },
     },
   };
+}
+
+function guidance(url: URL, now: number): GuidancePayload {
+  const goal = url.searchParams.get('goal');
+  const by = { by: 300, byName: 'the supervisor of feature #300', correction: null, correctedAt: null };
+  const all: GuidancePayload['guidance'] = [
+    {
+      ...by,
+      id: 3,
+      goal: 333,
+      kind: 'answer',
+      asked: 'The basket already has a “not buying yet” row. Use that, or make a new list?',
+      said: 'Make a new list. Do not add to the basket row.',
+      basis: [
+        {
+          from: 'feature',
+          where: '#300',
+          quote: 'keep a book somewhere that isn’t the basket',
+          checked: true,
+        },
+        { from: 'docs', where: 'docs/basket.md', quote: 'Everything in the basket expires overnight.', checked: true },
+      ],
+      agentId: null,
+      at: at(now, 22),
+    },
+    {
+      ...by,
+      id: 2,
+      goal: 333,
+      kind: 'answer',
+      asked: 'How many books can somebody save?',
+      said: 'Do not limit it for now.',
+      basis: [
+        {
+          from: 'judgement',
+          where: null,
+          quote: 'Neither ticket gives a number, and a limit is easy to add later.',
+          checked: false,
+        },
+      ],
+      agentId: null,
+      at: at(now, 64),
+    },
+  ];
+  return { guidance: goal === null ? all : all.filter((g) => String(g.goal) === goal) };
 }
 
 function handled(_url: URL, now: number): HandledPayload {
@@ -686,6 +732,7 @@ function appErrorDetail(url: URL): AppErrorDetail | null {
 
 export const demoDesksRoutes: DemoRoutes = {
   '/api/bot-prs': botPrs,
+  '/api/guidance': guidance,
   '/api/handled': handled,
   '/api/app-errors': appErrors,
   '/api/app-errors/detail': appErrorDetail,

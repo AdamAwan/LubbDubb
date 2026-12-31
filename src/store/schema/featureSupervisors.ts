@@ -41,7 +41,11 @@ CREATE TABLE IF NOT EXISTS feature_questions (
   situation     TEXT,  -- what the issue is, as the goal's supervisor said
   expected      TEXT,  -- what the operator must do, as it said
   operator_only INTEGER, -- 1 where the goal said only the operator can settle it
-  recommend_why TEXT     -- why the asker recommends its pick
+  recommend_why TEXT,    -- why the asker recommends its pick
+  worker        TEXT,    -- JSON: the agent's ask or block, where an agent asked it
+  worker_agent  TEXT,    -- the agent waiting on it
+  worker_open   INTEGER, -- 1 until it is answered, put to the operator or withdrawn, wherever it waits
+  worker_answer TEXT     -- what was said to the agent
 );
 
 -- Every ruling a feature supervisor settled on a plan or its whole, kept when a replan overwrites

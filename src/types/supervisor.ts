@@ -1,3 +1,4 @@
+import type { EscalationType, EscalationContext, GoalBlock } from './asks.js';
 // → docs/spec/supervisor.md, docs/spec/moves.md, docs/spec/post-merge.md, docs/spec/feed.md
 
 export type SupervisorStatus = 'idle' | 'waking' | 'retired';
@@ -263,7 +264,12 @@ export interface Shelf {
 }
 
 /** `passed_up`: its feature supervisor put it to its module supervisor, where it now waits. */
-export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded' | 'passed_up';
+export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded' | 'passed_up' | 'withdrawn';
+
+/** What an agent asked, or concluded blocked on, as its card would carry it. → docs/spec/guidance.md#an-agents-question */
+export type WorkerAsk =
+  | { kind: 'ask'; agentId: string; taskId: string; type: EscalationType; context: EscalationContext }
+  | { kind: 'block'; taskId: string; block: GoalBlock };
 
 /** A goal supervisor's question, put to its feature supervisor before the operator. → docs/spec/feature-supervisor.md#questions */
 export interface FeatureQuestion {
@@ -286,6 +292,8 @@ export interface FeatureQuestion {
   escalationId: string | null;
   createdAt: string;
   settledAt: string | null;
+  /** Set where an agent asked it and not the goal's supervisor. `feature` is the goal itself where it has no feature. */
+  worker: WorkerAsk | null;
 }
 
 /** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/module-supervisor.md#one-more-supervisor */
@@ -297,7 +305,7 @@ export interface SupervisedModule {
   createdAt: string;
 }
 
-export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded';
+export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded' | 'withdrawn';
 
 /**
  * What a feature supervisor tells a goal's planner. `due`: asked of it. `waiting`: it asked something first.

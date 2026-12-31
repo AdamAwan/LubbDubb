@@ -24,7 +24,7 @@ is [snooze](snooze.md).
 - **Every pickup gate reads `effectivePickupStates`, which folds `inProgressState` into the operator's list; `deliveryHold` alone keeps the configured list.** An item the harness moved out of the list otherwise falls into a hole — never picked up, never advanced, never returned. → [§](#the-effective-pickup-states) · `test/issuePickup.test.ts`
 - **`openPrForIssue` is handed every open pull request, unwatched ones included, and skips merged ones.** Both providers list only open PRs, so a hidden one reads as merged, and the sticky `linkedPrNumber` alone would retire an issue needing a second PR. → [§](#openprforissue) · `test/issuePickup.test.ts`
 - **No rule dispatches an implementation agent at an issue as a whole; every implementing agent is a plan part.** Every gate after the work — assessor, shortfall routing, validation, close-out — reads the plan. → [§](#implementation-always-goes-through-a-plan) · _no test_
-- **A `blocked` conclusion writes no conclusion; its escalation is the block's only record, carries no `agentId`, and answering or dismissing it releases the goal.** A block that cleared a delivery would hand delivered work back to the fleet, and one naming its agent would be swept by the very finish it reported. → [§](#blocked-parks-the-goal-for-you) · `test/blockedGoal.test.ts`
+- **A `blocked` conclusion writes no conclusion; its escalation, or its question while it is with a supervisor, is the block's only record, carries no `agentId`, and answering or dismissing it releases the goal.** A block that cleared a delivery would hand delivered work back to the fleet, and one naming its agent would be swept by the very finish it reported. → [§](#blocked-parks-the-goal-for-you) · `test/blockedGoal.test.ts`
 - **The harness settles a block only when its issue is absent from a fresh world with no stale source.** A partial read that dropped the issue would otherwise release a live block. → [§](#blocked-parks-the-goal-for-you) · `test/blockedGoal.test.ts`
 - **A delivery verdict expires on a world transition after its `updated_at`, not `decided_at`, and has no timer arm.** Measured against the first verdict, every re-cast is born already expired; a clock would re-pick genuinely delivered work. → [§](#what-ends-it) · `test/issueDelivery.test.ts`
 - **A shortfall is never a pickup gate.** An issue carrying one is eligible exactly as if it carried nothing, so its plan goes on scheduling. → [§](#the-shortfall--the-same-verdicts-other-polarity) · `test/issueShortfall.test.ts`
@@ -534,13 +534,16 @@ answer _is the work finished_ and clear the ones they contradict, and a block th
 would hand delivered work back to the fleet. Standing instructions on the goal are settled, as any
 conclusion settles them.
 
-**Its exit is you, and only you.** The block is an **escalation**, raised by the harness rather than
+**A supervisor above the goal hears it first** and may release it, at most twice a goal
+([guidance](guidance.md#a-block)). The goal is parked meanwhile. What follows is a block that reaches you.
+
+**Its exit is then you, and only you.** The block is an **escalation**, raised by the harness rather than
 by the agent: `recordBlocked` (`src/agents/agentVerdicts.ts`) emits `blocked`, and `wireBlocks`
 (`src/escalation/blocked.ts`, threaded through the composition root) opens one escalation carrying the block in its context (`context.blocked`, a `GoalBlock`) and its
-prompt saying what the agent said — its first paragraph a one-line headline naming the goal as on
+prompt saying what the agent said, as `raiseBlock` words it — its first paragraph a one-line headline naming the goal as on
 hold, since the cockpit draws the block's reason and note from `context.blocked` rather than from the
 prose ([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)). That escalation is the block's **only record**: the goal is held
-exactly while it is open, which `blockedGoals` reads off the open escalations for the pickup chip and
+exactly while it is open, which `blockedGoals` reads off the open escalations and the blocks still with a supervisor for the pickup chip and
 for `eligibleIssues` alike. One record means the hold and the ask cannot drift apart — there is no
 block without an item in your queue, and no item whose answer leaves a block behind.
 

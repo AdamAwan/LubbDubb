@@ -12,7 +12,10 @@ import type { SupervisorEvents } from './events.js';
 
 // → docs/spec/shelving.md
 
-export type ShelfAgents = Pick<AgentManager, 'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines'>;
+export type ShelfAgents = Pick<
+  AgentManager,
+  'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines' | 'respond' | 'notify'
+>;
 
 export interface WaitingWorker {
   goal: number;

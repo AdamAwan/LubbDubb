@@ -149,7 +149,7 @@ test('a plain question refuses the answers arm rather than inventing questions f
   const { app } = await buildApp(system);
   const agentId = system.store.escalations.listOpenEscalations()[0]!.agentId!;
   system.escalations.dismiss(system.store.escalations.listOpenEscalations()[0]!.id, 'making room');
-  const asked = system.agents.ask(agentId, { question: 'Which tenant?' });
+  const asked = system.agents.ask(agentId, { question: 'Use the default tenant?', kind: 'approve' });
   assert.ok(asked.ok && asked.escalationId);
 
   const res = await app.inject({

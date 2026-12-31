@@ -30,6 +30,7 @@ import { register as registerFaultReports } from './routes/faultReports.js';
 import { register as registerFeatures } from './routes/features.js';
 import { register as registerHumanTasks } from './routes/humanTasks.js';
 import { register as registerInsights } from './routes/insights.js';
+import { register as registerGuidance } from './routes/guidance.js';
 import { register as registerHandled } from './routes/handled.js';
 import { register as registerInbox } from './routes/inbox.js';
 import { register as registerListen } from './routes/listen.js';
@@ -83,6 +84,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerEscalations,
   registerFaultReports,
   registerFeatures,
+  registerGuidance,
   registerHandled,
   registerHumanTasks,
   registerInsights,

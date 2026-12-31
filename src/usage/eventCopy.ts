@@ -329,6 +329,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     blurb: 'The page of asks the harness answered itself was reached',
   },
   'handled.undo': { label: 'Undid a handled ask', blurb: 'Something the harness did without asking was put back' },
+  'guidance.edit': {
+    label: 'Corrected a supervisor',
+    blurb: 'Something a supervisor told an agent was put right by the operator',
+  },
   'handled.accept': { label: 'Checked handled asks', blurb: 'A group the harness answered itself was marked checked' },
   'inbox.view': { label: 'Opened the Inbox', blurb: 'The page of drops and parked items was reached' },
   'inbox.create': { label: 'Dropped something in', blurb: 'Notes, a chat or a screenshot were saved to the inbox' },

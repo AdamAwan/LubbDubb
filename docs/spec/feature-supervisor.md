@@ -237,7 +237,8 @@ its turn or by the wait) goes straight to the operator, never to a module.
 
 The feature settles it one of two ways:
 
-- **`answer_question`** — a `feature_answered` event for the goal, with the answer. Only what the
+- **`answer_question`** — a `feature_answered` event for the goal, with the answer and what it rests on
+  ([guidance](guidance.md#the-basis)). Only what the
   feature knows settles a question: an answer that is only "wait", because the feature does not know
   whose the work is or what should happen to it, is a `forward_question`.
 - **`forward_question`** — where the feature is in a live module, the question goes up to the module
@@ -257,6 +258,9 @@ A question is never lost. One left open is passed on the same way (`passOnQuesti
   budget or failing to wake;
 - by `FeatureDesk` at once, to the operator, where the feature has no live supervisor, or feature
   supervisors are off.
+
+An agent's question, and a goal it concluded blocked, reach the feature the same way and are settled with
+the same two tools ([guidance](guidance.md#an-agents-question)).
 
 The feature's own `ask_operator` goes to its live module supervisor first too, and is a card only
 where it has none ([module-supervisor](module-supervisor.md#questions)).
@@ -480,7 +484,7 @@ module's document and notes, each where there is one, and nothing at all where t
 goal's notes are told whether or not the goal is under a feature: they are how a decision made on one
 part reaches the others ([decisions travel up](#decisions-travel-up)); the review's prompt then carries the signal entries on
 the feature and its module ([signals](signals.md#who-reads-them-at-review)). The builder is told to build to them and to `escalate`
-a disagreement it finds, which reaches the feature before the operator ([questions](#questions)).
+a disagreement it finds, which reaches the feature before the operator ([guidance](guidance.md#an-agents-question)).
 The reviewer is told to list each place the diff departs from them without saying why in
 `departures` on `review_report`: each is also a finding (`Departs from the plan: …`), so a departure
 cannot be a `clear` verdict, and it is kept on `pr_reviews.departures`. `FeatureDesk`
@@ -553,7 +557,7 @@ reads it.
 | Tool               | Does                                                                                                                                                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                                                                                                                     |
-| `answer_question`  | Answers a goal's question ([questions](#questions)).                                                                                                                                                       |
+| `answer_question`  | Answers a goal's question, or one of its agents', with its basis ([questions](#questions)).                                                                                                                |
 | `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.                                                                                                               |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                                                                                    |
 | `suggest_change`   | A card suggesting a new title, description or acceptance criteria for a story or the feature's own ticket ([§](#suggesting-a-change)).                                                                     |

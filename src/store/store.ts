@@ -19,6 +19,7 @@ import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
 import { ListenStore } from './listen.js';
+import { GuidanceStore } from './guidance.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { ReviewDecisionStore } from './reviewDecisions.js';
@@ -54,7 +55,7 @@ import { ScratchStore, SCRATCH_COLUMNS } from './scratch.js';
 import { RateLimitStore } from './rateLimits.js';
 import { UpgradeStore } from './upgrades.js';
 import { openPetsFromBeforeEggs, PetStore, PET_COLUMNS } from './pets.js';
-import { InstructionStore } from './instructions.js';
+import { INSTRUCTION_COLUMNS, InstructionStore } from './instructions.js';
 import { AgentStore, AGENT_COLUMNS } from './agents.js';
 import { AgentSpanStore } from './agentSpans.js';
 import { SendBackStore } from './sendBacks.js';
@@ -196,6 +197,7 @@ const COLUMN_MIGRATIONS: readonly ColumnMigrations[] = [
   SUPERVISOR_COLUMNS,
   MODULE_SUPERVISOR_COLUMNS,
   FEATURE_SUPERVISOR_COLUMNS,
+  INSTRUCTION_COLUMNS,
   POOL_COLUMNS,
 ];
 
@@ -443,6 +445,11 @@ export class Store {
   /** Each goal's decisions on the review across its pull requests. → docs/spec/review-across-parts.md */
   get reviewDecisions(): ReviewDecisionStore {
     return new ReviewDecisionStore(this.ctx);
+  }
+
+  /** What supervisors told the work under them, and what it rests on. → docs/spec/guidance.md#the-record */
+  get guidance(): GuidanceStore {
+    return new GuidanceStore(this.ctx);
   }
 
   private get db(): Database.Database {

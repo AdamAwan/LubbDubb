@@ -4,7 +4,8 @@ import type { SupervisorDeps } from '../deps.js';
 import { isReserved } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
 import { passOnQuestion } from '../module/questions.js';
-import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
+import { withdrawSettled } from '../guidance/workerQuestions.js';
+import { askedLive, askedName, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
 import { askForBrief, settleBriefs } from './briefs.js';
 import { flagStalePlans } from './stalePlans.js';
 import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './featureReviews.js';
@@ -15,7 +16,10 @@ import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './feat
 const REASK_MS = 60 * 60_000;
 
 interface FeatureDeskDeps {
-  deps: Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'feed' | 'escalations' | 'now' | 'triggerCycle'>;
+  deps: Pick<
+    SupervisorDeps,
+    'store' | 'config' | 'events' | 'feed' | 'escalations' | 'now' | 'triggerCycle' | 'agents'
+  >;
   featureOf: FeatureOf;
   errors: ErrorRecorder;
 }
@@ -29,8 +33,9 @@ export class FeatureDesk {
 
   run(): void {
     try {
+      withdrawSettled(this.d.deps);
       if (!this.d.deps.config.supervisor.feature) {
-        this.passOnAll('feature supervisors are off');
+        this.passOnStale();
         startFeatureReviews(this.d.deps);
         return;
       }
@@ -103,18 +108,14 @@ export class FeatureDesk {
     const { store, now } = this.d.deps;
     const due = now().getTime() - QUESTION_WAIT_MS;
     for (const q of store.features.allOpenQuestions()) {
-      if (!featureLive(this.d.deps, q.feature)) forwardQuestion(this.d.deps, q, 'the feature has no live supervisor');
+      if (!askedLive(this.d.deps, q)) forwardQuestion(this.d.deps, q, `${askedName(q)} has no live supervisor`);
       else if (Date.parse(q.createdAt) <= due)
         passOnQuestion(
           this.d.deps,
           q,
-          `its feature supervisor did not answer within ${QUESTION_WAIT_MS / 60_000} minutes`,
+          `its ${q.feature === q.goal ? 'own' : 'feature'} supervisor did not answer within ${QUESTION_WAIT_MS / 60_000} minutes`,
         );
     }
-  }
-
-  private passOnAll(why: string): void {
-    for (const q of this.d.deps.store.features.allOpenQuestions()) forwardQuestion(this.d.deps, q, why);
   }
 
   private record(message: string, err: unknown): void {

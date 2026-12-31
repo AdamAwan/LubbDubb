@@ -11,6 +11,8 @@ import { sendPlanBack } from '../../plans/planApproval.js';
 import { planIssueNumber } from '../../plans/parts.js';
 import type { FeatureSentBack, Plan } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
+import { basisField, checkBasis } from '../guidance/basis.js';
+import { recordGuidance } from '../guidance/guidance.js';
 import { pendingPlan, rule } from './featureReviews.js';
 
 // → docs/spec/feature-supervisor.md#the-plan, docs/spec/feature-supervisor.md#the-whole
@@ -49,6 +51,7 @@ const reviewSchema = z.object({
         'approval ask and told to the goal, which works to it. On send_back it is all the next planner is told: say ' +
         'what is wrong with the direction, why, and what to do instead.',
     ),
+  basis: basisField.optional().describe('Required with send_back: what the direction you give rests on, quoted.'),
   undeclared: z
     .object({
       label: z
@@ -90,8 +93,10 @@ const MEANS = {
 } as const;
 
 function unfitVerdict(
-  review: Pick<z.infer<typeof reviewSchema>, 'verdict' | 'undeclared' | 'unknowns'>,
+  review: Pick<z.infer<typeof reviewSchema>, 'verdict' | 'undeclared' | 'unknowns' | 'basis'>,
 ): string | null {
+  if (review.verdict === 'send_back' && review.basis === undefined)
+    return 'basis is required with send_back: say what the direction you give rests on, quoted';
   if (review.verdict === 'send_back' && review.unknowns !== undefined)
     return 'a planner cannot settle an unknown only a person can; say concerns, or send it back without `unknowns` and raise them on the plan that comes back';
   if (review.verdict !== 'endorse') return null;
@@ -121,7 +126,7 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'review_plan', reviewSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { goal, verdict, note, undeclared, searched, unknowns, reason } = parsed.value;
+    const { goal, verdict, note, basis, undeclared, searched, unknowns, reason } = parsed.value;
     const { deps, caller } = ctx;
     const shared = sourcesFor('feature', deps.config.sources, deps.config.repoRoot) !== null;
     if (shared && searched.length === 0)
@@ -134,12 +139,22 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
     const status = STATUS[verdict];
     const ruling = rulingText(note, undeclared?.line, unknowns, searched);
     if (verdict === 'send_back') {
+      const rests = checkBasis(deps, basis ?? []);
+      if (!rests.ok) return refuse(ctx, 'review_plan', rests.error);
       const why = sendBack(deps, plan, {
         feature: caller.goal,
         note: rulingText(note, undeclared?.line, undefined, []),
         at: deps.now().toISOString(),
       });
       if (why !== null) return refuse(ctx, 'review_plan', why);
+      recordGuidance(deps, {
+        by: caller.goal,
+        goal,
+        kind: 'send_back',
+        asked: plan.title,
+        said: note,
+        basis: rests.basis,
+      });
     }
     rule(deps, plan.id, 'review', { status, feature: caller.goal, note: ruling });
     if (undeclared !== undefined)

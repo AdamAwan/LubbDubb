@@ -127,7 +127,9 @@ export class AgentParks {
     updateAgent(this.store, agent.id, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agent.id, task.id);
-    const hasOpen = this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id);
+    const hasOpen =
+      this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id) ||
+      this.store.features.openQuestionOfAgent(agent.id) !== null;
     if (!hasOpen) this.events.emit('waiting', { agentId: agent.id, taskId: task.id, reason });
   }
 
@@ -140,7 +142,7 @@ export class AgentParks {
     const answered = mine
       .filter((e) => e.status === 'answered' && e.response !== null && (e.answeredAt ?? '') >= down)
       .sort((a, b) => (a.answeredAt ?? '').localeCompare(b.answeredAt ?? ''));
-    return answered.at(-1)?.response ?? null;
+    return answered.at(-1)?.response ?? this.store.features.workerAnswerSince(agent.id, down);
   }
 
   handleStalled(session: AgentSession, agentId: string, task: Task, lastWords: string): void {

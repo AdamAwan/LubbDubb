@@ -49,6 +49,14 @@ Anything new, or any change to agreed work, is a suggestion until a person appro
 
 ## Principles
 
+**Supervisors are the senior, the lead and the product owner.** They know the problem, the customer and
+the direction. They brief the work, answer its questions and correct its course. A person has oversight:
+they see that things are going to plan, and sign off where policy requires it.
+
+**A person having to step in is a failure.** Either the harness is designed wrong, or something was
+missing: poor docs, no acceptance criteria, a weak story. Each one is recorded with its cause, and the
+cause is fixed so it doesn't happen again.
+
 **Owners keep the record current.** Work has owners, as on a team: a supervisor owns its goal, a
 feature supervisor its feature and a module supervisor its module. Owning a feature means making sure
 what it is and why is right and up to date. But an owner's understanding is only useful to the team

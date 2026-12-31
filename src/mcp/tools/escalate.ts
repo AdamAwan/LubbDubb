@@ -123,11 +123,13 @@ function readAsk(args: Record<string, unknown>): { ok: true; ask: AgentAsk } | {
 
 export const escalate: ToolFactory = ({ deps, agent, ok }) => ({
   description:
-    'Ask the human a question and park until they answer. Prefer this over printing the ' +
+    'Ask what you cannot settle yourself and park until it is answered. The supervisor above your goal, which knows ' +
+    'the feature and why it exists, hears it first; what it cannot settle goes to the human, and so does anything ' +
+    'of `kind` approve. The answer says who gave it and what it rests on. Prefer this over printing the ' +
     'waiting sentinel: you can state what kind of decision you need and offer concrete ' +
     'options, which the cockpit renders as one-click answers. Several things to settle go in ' +
     '`questions` as one ask, answered together — do not park three times, and do not bury three ' +
-    "questions in `detail`. Returns immediately — the human's reply arrives as your next message.",
+    'questions in `detail`. Returns immediately — the reply arrives as your next message.',
   inputSchema: toolSchema(SCHEMA),
   handler: (args) => {
     const read = readAsk(args);
@@ -136,11 +138,12 @@ export const escalate: ToolFactory = ({ deps, agent, ok }) => ({
     const result = deps.agents.ask(agent.id, ask);
     if (!result.ok) return toolError(result.error);
     return ok({
-      parked: result.escalationId !== null,
+      parked: result.escalationId !== null || result.withSupervisor,
       escalationId: result.escalationId,
       ...(ask.questions === undefined ? {} : { questionsFiled: ask.questions.length }),
-      note:
-        result.escalationId === null
+      note: result.withSupervisor
+        ? 'Parked. The supervisor above your goal has it first. Continue when the answer arrives as your next message.'
+        : result.escalationId === null
           ? 'Auto-answered by an operator whitelist rule; continue without waiting.'
           : 'Parked. Continue when the answer arrives as your next message.',
     });

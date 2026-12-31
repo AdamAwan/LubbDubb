@@ -1,4 +1,4 @@
-import type { Escalation, GoalBlock } from '../types.js';
+import type { Escalation, EscalationContext, GoalBlock } from '../types.js';
 import type { Store } from '../store/store.js';
 import type { AgentManager } from '../agents/agentManager.js';
 import { dismissalOf } from './context.js';
@@ -13,7 +13,7 @@ export function blockOf(escalation: Escalation): GoalBlock | null {
   return block;
 }
 
-function joinBlocks(standing: GoalBlock, next: GoalBlock): GoalBlock {
+export function joinBlocks(standing: GoalBlock, next: GoalBlock): GoalBlock {
   return {
     originRef: standing.originRef,
     reason: `${standing.reason}\n\nA later agent concluded blocked too:\n\n${next.reason}`,
@@ -26,8 +26,12 @@ function settledByHarness(escalation: Escalation): boolean {
   return dismissalOf(escalation.context)?.by === 'harness';
 }
 
-export function blockedGoals(escalations: readonly Escalation[]): ReadonlyMap<string, GoalBlock> {
-  const out = new Map<string, GoalBlock>();
+/** The goals a block parks: on the operator's card, or still with a supervisor. */
+export function blockedGoals(
+  escalations: readonly Escalation[],
+  withSupervisor: readonly GoalBlock[] = [],
+): ReadonlyMap<string, GoalBlock> {
+  const out = new Map<string, GoalBlock>(withSupervisor.map((block) => [block.originRef, block]));
   for (const escalation of escalations) {
     if (escalation.status !== 'open') continue;
     const block = blockOf(escalation);
@@ -47,7 +51,11 @@ function blockPrompt(block: GoalBlock): string {
   );
 }
 
-function releaseInstruction(block: GoalBlock, response: string | null): string {
+export function blocksWithSupervisor(store: Pick<Store, 'features'>): GoalBlock[] {
+  return store.features.openWorkerQuestions().flatMap((q) => (q.worker?.kind === 'block' ? [q.worker.block] : []));
+}
+
+export function releaseInstruction(block: GoalBlock, response: string | null): string {
   const answer = response?.trim() ?? '';
   return (
     `I released this goal. The agent before you concluded it blocked, saying:\n\n${block.reason}\n\n` +
@@ -61,21 +69,46 @@ function quoted(text: string): string {
   return text.replace(/\n/g, '\n> ');
 }
 
-export function wireBlocks(store: Store, agents: AgentManager, escalations: EscalationInbox): void {
-  agents.on('blocked', ({ taskId, block }) => {
-    for (const standing of store.escalations.listOpenEscalations()) {
-      const prior = blockOf(standing);
-      if (prior?.originRef !== block.originRef) continue;
-      const joined = joinBlocks(prior, block);
-      escalations.restate(standing.id, blockPrompt(joined), { ...standing.context, blocked: joined });
-      return;
-    }
-    escalations.create({
-      type: 'resolve_ambiguity',
-      prompt: blockPrompt(block),
-      context: { taskTitle: store.tasks.getTask(taskId)?.title, originRef: block.originRef, blocked: block },
-      taskId,
+/** Puts a block to the operator, joined to the one already on their card for the goal. */
+export function raiseBlock(
+  deps: { store: Store; escalations: EscalationInbox },
+  block: GoalBlock,
+  taskId: string,
+  passed: { notes: readonly string[]; context: Partial<EscalationContext> } = { notes: [], context: {} },
+): Escalation {
+  const { store, escalations } = deps;
+  const said = passed.notes.map((note) => `\n\n${note}`).join('');
+  for (const standing of store.escalations.listOpenEscalations()) {
+    const prior = blockOf(standing);
+    if (prior?.originRef !== block.originRef) continue;
+    const joined = joinBlocks(prior, block);
+    return escalations.restate(standing.id, blockPrompt(joined) + said, {
+      ...standing.context,
+      ...passed.context,
+      blocked: joined,
     });
+  }
+  return escalations.create({
+    type: 'resolve_ambiguity',
+    prompt: blockPrompt(block) + said,
+    context: {
+      taskTitle: store.tasks.getTask(taskId)?.title,
+      originRef: block.originRef,
+      ...passed.context,
+      blocked: block,
+    },
+    taskId,
+  });
+}
+
+export function wireBlocks(
+  store: Store,
+  agents: AgentManager,
+  escalations: EscalationInbox,
+  supervisors: { takeBlock(block: GoalBlock, taskId: string): boolean },
+): void {
+  agents.on('blocked', ({ taskId, block }) => {
+    if (!supervisors.takeBlock(block, taskId)) raiseBlock({ store, escalations }, block, taskId);
   });
   const release = (escalation: Escalation): void => {
     const block = blockOf(escalation);

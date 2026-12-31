@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS issue_instructions (
   origin_ref TEXT NOT NULL,         -- "issue:12", always the whole goal
   text       TEXT NOT NULL,         -- the operator's words, verbatim
   created_at TEXT NOT NULL,
-  settled_at TEXT                   -- null while it stands
+  settled_at TEXT,                  -- null while it stands
+  author     TEXT                   -- the supervisor that wrote it; null for the operator
 );
 
 CREATE INDEX IF NOT EXISTS idx_issue_instructions_origin ON issue_instructions(origin_ref);

@@ -10,7 +10,7 @@ import { fleetHistory } from './fleetHistory.js';
 import { reopenedBaseline } from '../pr/prThreads.js';
 import type { IssuePickupContext } from '../dispatcher/issuePickup.js';
 import { investigationStandings } from '../intake/investigation.js';
-import { blockedGoals } from '../escalation/blocked.js';
+import { blockedGoals, blocksWithSupervisor } from '../escalation/blocked.js';
 import { pausedIssueNumbers } from '../goalPause.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
 import { detectFileOverlaps, OVERLAP_AGENT_WINDOW } from '../fileOverlap.js';
@@ -301,7 +301,7 @@ export function contextReads(r: VerdictReadsOn) {
     deliverySignals: deliverySignals(),
     appraisals,
     investigations: investigationStandings(world.issues, investigations(), system.issuePickup),
-    goalBlocks: blockedGoals(r.openEscalations()),
+    goalBlocks: blockedGoals(r.openEscalations(), blocksWithSupervisor(store)),
     runs: issueRuns,
     headroom: control.paused ? 0 : Math.max(0, control.cap - store.agents.countLiveAgents()),
     paused: control.paused,

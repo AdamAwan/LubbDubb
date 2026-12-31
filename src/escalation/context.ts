@@ -1,3 +1,4 @@
+import type { Store } from '../store/store.js';
 import type { AgentAsk, EscalationContext, EscalationType } from '../types.js';
 
 // → docs/spec/dispatch.md
@@ -49,7 +50,7 @@ export function dismissalOf(context: EscalationContext): { by: string | null; re
 }
 
 /** What an agent's ask adds to its escalation's context. */
-export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext> {
+function askContext(ask: AgentAsk | undefined): Partial<EscalationContext> {
   if (ask === undefined) return {};
   return {
     ...(ask.options ? { options: ask.options } : {}),
@@ -59,5 +60,25 @@ export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext
     ...(ask.blocking ? { blocking: ask.blocking } : {}),
     ...(ask.situation ? { situation: ask.situation } : {}),
     ...(ask.expected ? { expected: ask.expected } : {}),
+  };
+}
+
+/** The card an agent's stop makes, whoever is asked first. */
+export function agentCard(
+  store: Pick<Store, 'tasks' | 'transcripts'>,
+  stop: { agentId: string; taskId: string; ask: AgentAsk | undefined },
+): { type: EscalationType; context: EscalationContext; agentId: string; taskId: string } {
+  const { agentId, taskId, ask } = stop;
+  const task = store.tasks.getTask(taskId);
+  return {
+    type: escalationTypeForAsk(ask?.kind),
+    context: {
+      taskTitle: task?.title,
+      originRef: task?.originRef ?? null,
+      recentOutput: recentOutputExcerpt(store.transcripts.getTranscript(agentId)),
+      ...askContext(ask),
+    },
+    agentId,
+    taskId,
   };
 }
