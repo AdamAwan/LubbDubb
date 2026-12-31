@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
 import { repoText } from './support/paths.js';
-import { startDemo } from './support/runDemo.js';
+import { launchChromium, NO_CHROMIUM, startDemo } from './support/runDemo.js';
 
 // → docs/spec/look.md#alignment
 
@@ -17,29 +16,29 @@ test('the console’s element reset has no weight, so a class always outranks it
 });
 
 test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, async (t) => {
-  const browser = await chromium.launch().catch((err: Error) => {
-    if (!err.message.includes("Executable doesn't exist")) throw err;
-    return null;
-  });
-  if (browser === null)
-    return t.skip('no Chromium for Playwright here: `npx playwright install chromium-headless-shell`');
+  const browser = await launchChromium();
+  if (browser === null) return t.skip(NO_CHROMIUM);
   const demo = await startDemo();
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    const off: string[] = [];
-    for (const tab of TABS) {
-      await page.goto(`${demo.url}/?tab=${tab}`);
-      await page.waitForSelector('.pg-title');
-      await page.waitForLoadState('networkidle');
-      const { title, bar } = await page.evaluate(() => ({
-        title: document.querySelector('.pg-title')?.getBoundingClientRect().left,
-        bar: document.querySelector('.cn-bar')?.getBoundingClientRect().height ?? 0,
-      }));
-      if (title !== GUTTER) off.push(`${tab}: title at ${title}px`);
-      if (bar > 60) off.push(`${tab}: top bar ${bar}px tall`);
-    }
+    const width = { viewport: { width: 1440, height: 1000 } };
+    const readings = await Promise.all(
+      TABS.map(async (tab) => {
+        const page = await browser.newPage(width);
+        await page.goto(`${demo.url}/?tab=${tab}`);
+        await page.waitForSelector('.pg-title');
+        await page.waitForLoadState('networkidle');
+        const drawn = await page.evaluate(() => ({
+          title: document.querySelector('.pg-title')?.getBoundingClientRect().left,
+          bar: document.querySelector('.cn-bar')?.getBoundingClientRect().height ?? 0,
+        }));
+        await page.close();
+        return { tab, ...drawn };
+      }),
+    );
+    const off = readings.filter(({ title, bar }) => title !== GUTTER || bar === 0 || bar > 60);
     assert.deepEqual(off, [], 'every full-width page starts at the gutter, under a one-line bar');
 
+    const page = await browser.newPage(width);
     await page.goto(`${demo.url}/?tab=prs`);
     await page.waitForSelector('.cn-prs-row');
     const columns = await page.evaluate(() =>
@@ -61,6 +60,13 @@ test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, async (t) => 
       ],
       'each part of a pull request’s row starts at one place down the page',
     );
+    const [heading, row] = await page.evaluate(() =>
+      ['.cn-prs-head', '.cn-prs-row'].map((part) => {
+        const el = document.querySelector(part)!;
+        return el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+      }),
+    );
+    assert.equal(heading, row, 'a card’s heading and its rows start on one line');
   } finally {
     await browser.close();
     demo.stop();

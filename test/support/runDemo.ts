@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { existsSync } from 'node:fs';
+import { chromium, type Browser } from 'playwright';
 import { repoPath } from './paths.js';
 
 function freePort(): Promise<number> {
@@ -30,4 +32,15 @@ export async function startDemo(): Promise<{ url: string; stop: () => void }> {
     demo.on('exit', (code) => reject(new Error(`the demo exited with ${code}`)));
   });
   return { url: `http://localhost:${port}`, stop: () => void demo.kill() };
+}
+
+const SANDBOX_CHROMIUM = '/opt/pw-browsers/chromium';
+export const NO_CHROMIUM = 'no Chromium for Playwright here: `npx playwright install chromium-headless-shell`';
+
+/** Playwright's own Chromium, else a cloud session's; null where there is neither. */
+export async function launchChromium(): Promise<Browser | null> {
+  return chromium.launch().catch((err: Error) => {
+    if (!err.message.includes("Executable doesn't exist")) throw err;
+    return existsSync(SANDBOX_CHROMIUM) ? chromium.launch({ executablePath: SANDBOX_CHROMIUM }) : null;
+  });
 }

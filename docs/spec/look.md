@@ -53,7 +53,7 @@ and never be drawn, which is how a page came out different from its mockup.
 
 - One gutter, `--cn-gutter` (20px), sets the left and right edge of the top bar and of every page.
   A page narrower than the window (the reading width, or any width on a big screen) is centred instead.
-- Inside a card, the heading, the rows and the text start on one line: 18px in.
+- Inside a card, the heading, the rows and the text start on one line: `--cn-inset` (18px) in.
 - What varies in length never moves what follows it. In a list, references, marks and buttons each
   hold a fixed width, so they form columns. A sentence that does not fit its slot goes on a line of its
   own under the row, as the PRs tab's Claude strip does.

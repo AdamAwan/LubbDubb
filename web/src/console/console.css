@@ -128,6 +128,8 @@
 
 .cn {
   --cn-gutter: 20px;
+  --cn-inset: 18px;
+  --cn-prs-refs: 104px;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -932,9 +934,6 @@ a.cn-qbody {
   flex: 1 1 100%;
   margin-left: 0;
 }
-/* The reference a card carries. It is the row's *subject* rather than an act on
-   it, so it keeps the ruled slot it wears everywhere else — the rule reads as the
-   same "beyond here, you leave" it does on a work row. */
 .cn-fixline {
   display: flex;
   align-items: center;
@@ -1830,7 +1829,7 @@ a.cn-qbody {
 }
 .cn-tick ul {
   margin: 9px 0 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
 }
 .cn-tick li {
   margin-bottom: 5px;
@@ -2843,7 +2842,7 @@ a.cn-tgl {
   height: 100%;
   overflow-y: auto;
 }
-.cn-grid > .cn-card > h3 {
+.cn-grid > .cn-card > :where(h3) {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -2854,9 +2853,9 @@ a.cn-tgl {
 .cn-grid > .cn-card > .cn-group-foot {
   margin-top: auto;
 }
-.cn-card > h3 {
+.cn-card > :where(h3) {
   margin: 0;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
   color: var(--cn-fg-dim);
   display: flex;
@@ -3054,7 +3053,7 @@ a.cn-tgl {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
   min-width: 0;
 }
@@ -3272,21 +3271,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
   white-space: nowrap;
 }
-/* Where a row keeps the things it names — the goal it is under, the pull request
-   it is on. Beside the row's own control rather than inside it: a link nested in
-   a button is a second destination for one click, which is why these sit here at
-   all rather than in the sub-line where they read more naturally.
-   A ruled slot of its own, rather than references sitting loose at the end of the
-   row's own words: a token treatment answers "is this a way somewhere", and only a
-   position answers "where do I look for one". The rule is what separates what a
-   row *is* from what it *names*.
-
-   The slot is drawn whether or not the row has references to put in it — a fleet
-   row with no origin renders the group empty rather than dropping it — because a
-   rule that appears on some rows and not others reads as ragged rather than as a
-   column. `:empty` takes the line back off, so an empty slot is space, not a tick.
-
-   Only the box is set; the references style themselves through `styles.css`. */
+/* References at their own width; only a list's rail rules them off, below. → docs/spec/cockpit.md#links */
 .cn-refs {
   display: inline-flex;
   align-items: center;
@@ -3302,8 +3287,7 @@ button.cn-grow {
 td.cn-refs {
   display: table-cell;
 }
-/* On the grid the column is the width, so the group stops setting its own — and
-   it keeps its rule even when this row's is empty, because the rule is the
+/* A ruled slot, drawn even when this row has nothing to put in it, because the rule is the
    card's edge between what a row *is* and what it *names*, not this row's.
 
    **Packed from the rule, not from the card's edge.** The group is always drawn in
@@ -4815,7 +4799,7 @@ td.cn-refs {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px var(--cn-inset);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
@@ -4842,7 +4826,7 @@ td.cn-refs {
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   margin-bottom: 8px;
 }
 .bp-title {
@@ -4922,7 +4906,7 @@ td.cn-refs {
   padding-bottom: 12px;
 }
 .ae-card > :not(h3) {
-  padding-inline: 18px;
+  padding-inline: var(--cn-inset);
 }
 .ae-card > h3 {
   margin-bottom: 6px;
@@ -4951,7 +4935,7 @@ td.cn-refs {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px var(--cn-inset);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
@@ -5033,10 +5017,10 @@ td.cn-refs {
   vertical-align: top;
 }
 .ae-tbl :is(th, td):first-child {
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
 }
 .ae-tbl :is(th, td):last-child {
-  padding-right: 18px;
+  padding-right: var(--cn-inset);
 }
 .ae-tbl tr:last-of-type td {
   border-bottom: 0;
@@ -6260,7 +6244,7 @@ td.cn-refs {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px var(--cn-inset);
 }
 .hf-ghead > h3 {
   margin: 0;
@@ -6282,7 +6266,7 @@ td.cn-refs {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 18px;
+  padding: 10px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
 }
 .hf-row > .cn-refs {
@@ -6328,7 +6312,7 @@ td.cn-refs {
   background: var(--cn-violet);
   color: var(--cn-on-accent);
 }
-.cn .cn-ny-on :is(.ref-goal.ref-goal, .ref-out.ref-out, .ref-arm.ref-arm) {
+.cn .cn-ny-on :is(.ref-goal.ref-goal, .ref-out.ref-out) {
   padding: 0;
   border: 0;
   background: none;
@@ -6380,11 +6364,11 @@ td.cn-refs {
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding: 8px 16px;
+  padding: 8px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
 }
 .cn-prs-row > .cn-refs {
-  min-width: 104px;
+  min-width: var(--cn-prs-refs);
 }
 .cn-prs-row-why .cn-refs {
   display: inline-flex;
@@ -6457,14 +6441,14 @@ td.cn-refs {
 .cn-prs-acts > .cn-prs-verb {
   flex: 1;
 }
-.cn-prs-held {
+.cn-ny-held-icon {
   display: inline-flex;
   justify-content: center;
   width: 38px;
   color: var(--cn-violet);
 }
 .cn-prs-sec .cn-ny-sent {
-  padding: 5px 16px 5px 132px;
+  padding: 5px var(--cn-inset) 5px calc(var(--cn-inset) + var(--cn-prs-refs) + 12px);
   border: 0;
 }
 .cn-prs-rungs .cn-ny-sent {
@@ -6498,7 +6482,7 @@ td.cn-refs {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 10px var(--cn-inset);
 }
 .cn-prs-stack-title {
   font-size: 14px;
@@ -6507,7 +6491,7 @@ td.cn-refs {
   margin-left: auto;
 }
 .cn-prs-rungs {
-  margin: 0 16px 0 28px;
+  margin: 0 var(--cn-inset) 0 30px;
   padding: 0 0 0 12px;
   border-left: 2px solid var(--cn-line);
   list-style: none;
@@ -6526,7 +6510,7 @@ td.cn-refs {
 }
 .cn-prs-foot {
   margin: 0;
-  padding: 4px 16px 10px 42px;
+  padding: 4px var(--cn-inset) 10px 44px;
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
@@ -6565,7 +6549,7 @@ td.cn-refs {
 }
 .cn-prstop-said {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
@@ -8335,7 +8319,7 @@ span.cn-gl-dot {
   display: grid;
   gap: 16px;
 }
-.orc-nav > .orc-nav-head {
+.orc-nav-head {
   margin: 10px 8px 4px;
   padding: 0 0 6px;
   font-size: var(--label-size-sm);
@@ -9373,7 +9357,7 @@ span.cn-gl-dot {
   gap: 12px;
 }
 .cn-ins-vital {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-lb,
 .cn-ins-was {
@@ -9406,7 +9390,7 @@ span.cn-gl-dot {
   grid-template-columns: repeat(3, 1fr);
 }
 .cn-ins-bars {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-bars h4,
 .cn-ins-rec h4 {
@@ -9521,7 +9505,7 @@ span.cn-gl-dot {
   fill: var(--cn-fg-faint);
 }
 .cn-ins-trend {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-th {
   display: flex;
@@ -9590,7 +9574,7 @@ span.cn-gl-dot {
   margin: 0 4px 0 6px;
 }
 .cn-ins-time {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -9718,7 +9702,7 @@ span.cn-gl-dot {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px 18px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
 }
 .cn-ins-finding:first-child {
@@ -9737,9 +9721,6 @@ span.cn-gl-dot {
 }
 .cn-ins-why .cn-refs,
 .cn-ins-act .cn-refs {
-  display: inline-flex;
-  width: auto;
-  justify-content: flex-start;
   margin-left: 6px;
 }
 .cn-ins-act .cn-refs {
@@ -9779,12 +9760,12 @@ span.cn-gl-dot {
   font-size: 12px;
 }
 .cn-ins-none {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   margin: 0;
   color: var(--cn-fg-dim);
 }
 .cn-ins-fine {
-  padding: 6px 18px;
+  padding: 6px var(--cn-inset);
 }
 .cn-ins-fine div {
   padding: 7px 0;
@@ -9812,7 +9793,7 @@ span.cn-gl-dot {
   font-style: italic;
 }
 .cn-ins-records {
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   margin-top: 20px;
 }
 .cn-ins-recs {
@@ -9866,7 +9847,7 @@ span.cn-gl-dot {
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
 }
 .cn-ins-label:first-child {
@@ -9945,7 +9926,7 @@ span.cn-gl-dot {
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   text-align: left;
   font: inherit;
   color: var(--cn-fg);
@@ -10248,7 +10229,7 @@ span.cn-gl-dot {
   }
   .cn-prs-sec .cn-ny-sent {
     flex-wrap: wrap;
-    padding-left: 16px;
+    padding-left: var(--cn-inset);
   }
   .cn-bar > .cn-bar-more {
     display: inline-flex;
@@ -10274,7 +10255,7 @@ span.cn-gl-dot {
     flex: 0 1 auto;
     min-width: 0;
   }
-  .cn-card > h3 {
+  .cn-card > :where(h3) {
     flex-wrap: wrap;
   }
 }
@@ -10325,7 +10306,7 @@ span.cn-gl-dot {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .wt-head > strong {
   font-size: 15px;
@@ -10372,7 +10353,7 @@ span.cn-gl-dot {
 }
 .wt-noplan {
   margin: 0;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
   color: var(--cn-fg-dim);
 }
@@ -10387,7 +10368,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   background: var(--cn-panel);
 }
 .wt-item-head {
@@ -10546,7 +10527,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
@@ -11130,7 +11111,7 @@ span.cn-gl-dot {
 }
 /* Review comments, people and bots apart. → docs/spec/insights.md#people-and-bots */
 .cn-ins-rs-card {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-aim {
   margin: 10px 0;
@@ -11177,7 +11158,7 @@ span.cn-gl-dot {
 }
 .cn-ins-rs-mirror {
   margin-top: 12px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-rs-row {
   display: grid;
@@ -11323,7 +11304,7 @@ span.cn-gl-dot {
   overflow: auto;
   padding: 12px 8px;
 }
-.cn-ny-rail > .cn-ny-rail-head {
+.cn-ny-rail-head {
   margin: 0 0 8px;
   padding: 4px 10px 10px;
   font-size: var(--label-size-sm);
@@ -11474,7 +11455,7 @@ span.cn-gl-dot {
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .oc-gaps {
   flex: 1 1 320px;
@@ -11619,7 +11600,7 @@ span.cn-gl-dot {
 }
 .cn-ins-own-how ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
 }
 .cn-ins-own-how li + li {
   margin-top: 4px;
@@ -11631,7 +11612,7 @@ span.cn-gl-dot {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-small-plan > .cn-refs {
   min-width: 72px;
