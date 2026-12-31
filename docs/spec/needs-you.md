@@ -699,7 +699,8 @@ Whatever the listener's state, an item the chat is on, or has queued, draws no b
 mark in its place — **Claude is on this**, or **Queued for your Claude chat** — so the item is not
 sent twice and, with no chat listening, a press does not open a second chat for it. `heldByChat`
 (`src/listen/sameItem.ts`) is the test: `on`, or in `queue`; `HeldMark` (`web/src/components/DesktopLink.tsx`) draws it,
-for this button and every [other](#every-claude-button).
+for this button and every [other](#every-claude-button). On a PRs row the slot is the size of an icon, so it holds the
+icon alone and the mark's words go in the strip under the row, with when it was sent.
 
 A chat closed while it works an item leaves the listener `busy` on it until the next wait. So the
 **Claude is on this** mark carries **Not there? Send again ↗**: a deep link to a new chat on

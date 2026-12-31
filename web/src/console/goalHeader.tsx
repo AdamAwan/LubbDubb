@@ -325,6 +325,7 @@ function MainRow({
           </ControlButton>
         )}
         <DesktopLink
+          control
           usage="goal.open"
           folder={config.desktopFolder}
           prompt={askPrompt(issue.number)}

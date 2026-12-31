@@ -8,6 +8,9 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 
 - **A new colour is a `:root` token registered in `web/src/cockpit/tokens.ts`** (a derived tint in `tokenTints.ts`);
   `test/cockpitTheme.test.ts` refuses a literal anywhere else. → [look](../docs/spec/look.md#palette), [cockpit](../docs/spec/cockpit.md#tokens)
+- **Look at the page before calling it done.** Nothing in `npm run check` sees a gap, a ragged column or a
+  style that lost to another rule. Run `npm run demo`, screenshot what you changed at 1440px and 390px,
+  and compare it with the mockup. → [look](../docs/spec/look.md#alignment)
 - **A reference is drawn with `<Ref to={ref}/>` (`web/src/components/refs.tsx`), never as text.** A
   surface that names a goal or PR with no way there is a dead end that renders correctly. A
   reference **never goes inside a button**: draw the name as the control and the refs beside it in a

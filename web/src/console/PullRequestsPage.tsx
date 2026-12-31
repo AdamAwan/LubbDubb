@@ -11,6 +11,7 @@ import {
   type PrStackBlock,
   type RestRow,
 } from '../view/prsPage.js';
+import { heldByChat } from '../view/needsYouPage.js';
 import { goalIssue } from '../view/goalRefs.js';
 import { Track } from '../components/track.js';
 import { prHeadline } from '../view/prHeadline.js';
@@ -23,6 +24,7 @@ import { AgentOnIt } from '../components/AgentOnIt.js';
 import { CiMark } from '../components/CiMark.js';
 import { CommentsMark } from '../components/CommentsMark.js';
 import { ReviewMark } from '../components/ReviewMark.js';
+import { Icon } from '../components/icons.js';
 import { Page } from '../components/Page.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { StepModal, stepIndex } from './stepModal.js';
@@ -154,6 +156,7 @@ function PrLine({
 }): JSX.Element {
   const { pr, verb } = row;
   const item: ListenItem = { kind: 'pr', number: pr.number };
+  const held = heldByChat(view.state.listener, item);
   const since = pr.attention.reviewWaitingSince;
   const openStop = (): void => actions.openPrStop(pr.number);
   return (
@@ -181,16 +184,24 @@ function PrLine({
         </span>
         <Marks pr={pr} view={view} actions={actions} />
         <span className="cn-prs-age">{since === undefined ? '' : waitedFor(since, view.now)}</span>
-        {verb !== null && (
-          <>
-            <ClaudeButton item={item} view={view} actions={actions} compact />
-            <Button size="small" usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
-              {PR_SECTION[verb].verb}
-            </Button>
-          </>
-        )}
+        <span className="cn-prs-acts">
+          {verb !== null && (
+            <>
+              {held === null ? (
+                <ClaudeButton item={item} view={view} actions={actions} compact />
+              ) : (
+                <span className="cn-prs-held" aria-hidden="true">
+                  <Icon name="chat" />
+                </span>
+              )}
+              <Button size="small" usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
+                {PR_SECTION[verb].verb}
+              </Button>
+            </>
+          )}
+        </span>
       </div>
-      <SentLine item={item} view={view} />
+      <SentLine item={item} view={view} held={verb === null ? null : held} />
     </>
   );
 }

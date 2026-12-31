@@ -17,8 +17,24 @@ import { prsOnYou } from '../view/prsOnYou.js';
 
 // → docs/spec/needs-you.md#the-claude-button
 
-export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
+export function SentLine({
+  item,
+  view,
+  held = null,
+}: {
+  item: ListenItem;
+  view: CockpitView;
+  /** Set where the row's Claude slot is too small for words, so the line says the chat has it. */
+  held?: 'on' | 'queued' | null;
+}): JSX.Element | null {
   const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
+  if (held !== null)
+    return (
+      <div className="cn-ny-sent">
+        <HeldMark held={held} item={item} folder={view.state.config.desktopFolder} />
+        {at !== undefined && `· sent ${relTime(at, view.now)}`}
+      </div>
+    );
   return at === undefined ? null : <SentStrip at={at} now={view.now} />;
 }
 
