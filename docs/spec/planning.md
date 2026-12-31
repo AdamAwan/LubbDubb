@@ -1852,7 +1852,7 @@ The rewrite gets three things right, and each of them is silent when wrong:
    the cockpit — where "What changed" now draws the amendment against the version they were reading.
 
 **A planner that submits again while its ask is open** has the same trouble, and no route of its own to
-handle it. So ingestion withdraws the plan's pending ask (`withdrawStaleAsk`) on any document that is not
+handle it. So ingestion withdraws the plan's pending ask (`withdrawPlanAsk`) on any document that is not
 an accepted amendment, and rule `plan-approval` asks again off the new one. It is a withdrawal and not a
 reject, so nothing is retired or sent back.
 
