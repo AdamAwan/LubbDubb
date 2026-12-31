@@ -90,8 +90,8 @@ export const STORY: readonly StoryStep[] = [
     you: '✋ You accept',
     opens: { query: '?tab=needs&ask=esc-3' },
     beats: [
-      { say: 'A plan in parts. <b>Nothing runs until you approve it.</b>', to: 'What it’s for' },
-      { wait: 1600, to: 'After this plan' },
+      { say: 'A plan in parts. <b>Nothing runs until you approve it.</b>', to: 'A customer who isn’t ready to buy' },
+      { wait: 1600, to: 'Today' },
       { wait: 1400, to: 'Ask them to sign in', click: true },
       { wait: 1200, to: 'How it gets built' },
       { wait: 1200, to: 'Leave it out', click: true },

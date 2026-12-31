@@ -5,11 +5,11 @@ import { orderedProfiles } from '../../agents/modelPolicy.js';
 import { acceptanceCriteria, planIssueNumber } from '../../plans/parts.js';
 import { partRestartRefusal, restartPlanPart } from '../../plans/partRestart.js';
 import { latestPlanDiff, proposedPlanDiff } from '../../plans/planDiff.js';
-import { amendPlanInPlace, amendmentWarnings } from '../../plans/planAmendment.js';
+import { amendPlanInPlace, amendmentNotes } from '../../plans/planAmendment.js';
 import { freshReplanRefusal } from '../../plans/freshReplan.js';
 import { replanPlan } from '../../plans/replan.js';
 import { regroupedDocument } from '../../plans/regroup.js';
-import { planNarrative, planPartInputs, validatePlanDocument } from '../../plans/planDocument.js';
+import { planNarrative, planPartInputs, validatePlanDocument, type PlanDocument } from '../../plans/planDocument.js';
 import type { PendingPlanAmendment, PlanHistory } from '../../wire.js';
 import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput, PlanPicture } from '../../types.js';
 import type { ErrorRecorder } from '../../errorLog.js';
@@ -160,7 +160,6 @@ function registerRegroup(app: FastifyInstance, { system, hub }: RouteContext): v
         parts: store.plans.listPlanParts(plan.id),
         atoms: store.plans.listPlanAtoms(plan.id),
         groups: body.groups,
-        picture: store.plans.getPlanPicture(plan.id),
       });
       if (!regrouped.ok) return reply.code(400).send({ error: regrouped.error });
 
@@ -231,14 +230,14 @@ function pendingView(
             narrative: declared.narrative,
             parts: declared.parts,
           }),
-    warnings: declared === null ? [] : amendmentWarnings(store.plans.listPlanParts(amendment.planId), declared.parts),
+    warnings: declared === null ? [] : amendmentNotes(store, amendment.planId, declared.document),
   };
 }
 
 function readDeclaration(
   amendment: PlanAmendment,
   errors: ErrorRecorder,
-): { narrative: PlanNarrative; parts: PlanPartInput[] } | null {
+): { document: PlanDocument; narrative: PlanNarrative; parts: PlanPartInput[] } | null {
   try {
     const parsed = validatePlanDocument(JSON.parse(amendment.document) as unknown);
     if (!parsed.ok) {
@@ -248,7 +247,11 @@ function readDeclaration(
       });
       return null;
     }
-    return { narrative: planNarrative(parsed.document), parts: planPartInputs(parsed.document) };
+    return {
+      document: parsed.document,
+      narrative: planNarrative(parsed.document),
+      parts: planPartInputs(parsed.document),
+    };
   } catch (err) {
     errors.record({
       source: 'server',

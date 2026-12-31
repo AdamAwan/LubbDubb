@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { JSX, RefObject } from 'react';
+import type { JSX, ReactNode, RefObject } from 'react';
 import { discussPrompt } from '../cockpit/desktopLink.js';
 import { AsyncButton } from './AsyncButton.js';
 import { DesktopLink } from './DesktopLink.js';
 import { Button } from './button.js';
 import { heldTitle } from './CaveatChecklist.js';
 import { HeadRow } from './panel.js';
+import { isPick } from '../planCaveats.js';
 import type { CaveatAnswerInput, ControlUsage, PlanCaveat } from '../types.js';
 
 // → docs/spec/cockpit.md
@@ -64,21 +65,29 @@ export function PlanAnswers({
 
   const drawer = open === null ? null : DRAWERS[open];
 
+  const discuss = issueNumber !== null && (
+    <DesktopLink
+      usage="plan.open"
+      folder={desktopFolder}
+      prompt={discussPrompt(issueNumber)}
+      explain={discussExplain}
+    />
+  );
+
   return (
     <>
       <AnswerRow
         held={held}
         outstanding={outstanding}
-        approveLabel={carded ? (against ? 'Replan this way' : 'Build this') : approveLabel}
+        approveLabel={carded ? cardedLabel(outstanding, against) : approveLabel}
+        carded={carded}
         against={against}
         changeLabel={carded ? 'Not what I meant' : 'Change something first'}
         onApprove={() => onDecide(proposalId, 'accept', undefined, acknowledged, answers)}
         changing={open === 'change'}
         onToggleChange={() => setOpen(open === 'change' ? null : 'change')}
         onReadPlan={onReadPlan}
-        issueNumber={issueNumber}
-        desktopFolder={desktopFolder}
-        discussExplain={discussExplain}
+        discuss={discuss}
       />
 
       {/* Set apart below the answers, because neither of these is about the plan.
@@ -86,6 +95,7 @@ export function PlanAnswers({
           goal that should not be worked at all — and reading the plan is what tends
           to produce exactly that reading. */}
       <BackOutRow
+        discuss={carded && discuss}
         closing={open === 'close'}
         onToggleClose={() => setOpen(open === 'close' ? null : 'close')}
         onHold={() => onBackOut(proposalId, 'hold')}
@@ -107,32 +117,38 @@ export function PlanAnswers({
   );
 }
 
+/** What the press will do, or what it is waiting for: a held button that still says Build reads as a broken one. */
+function cardedLabel(outstanding: PlanCaveat[], against: boolean): string {
+  const [first, ...rest] = outstanding;
+  if (first === undefined) return against ? 'Replan this way' : 'Build this';
+  if (rest.length > 0) return `${outstanding.length} to settle first`;
+  return isPick(first) ? 'Choose one to build' : 'Tick the box to build';
+}
+
 function AnswerRow({
   held,
   outstanding,
   approveLabel,
+  carded,
   against,
   changeLabel,
   onApprove,
   changing,
   onToggleChange,
   onReadPlan,
-  issueNumber,
-  desktopFolder,
-  discussExplain,
+  discuss,
 }: {
   held: boolean;
   outstanding: PlanCaveat[];
   approveLabel: string;
+  carded: boolean;
   against: boolean;
   changeLabel: string;
   onApprove: () => Promise<unknown> | unknown;
   changing: boolean;
   onToggleChange: () => void;
   onReadPlan?: () => void;
-  issueNumber: number | null;
-  desktopFolder: string;
-  discussExplain: string;
+  discuss: ReactNode;
 }): JSX.Element {
   return (
     <HeadRow className="pa-row">
@@ -171,26 +187,21 @@ function AnswerRow({
           title="The split, the evidence, what it rules out"
           onClick={onReadPlan}
         >
-          Read the full plan →
+          {carded ? 'Full plan' : 'Read the full plan →'}
         </Button>
       )}
-      {issueNumber !== null && (
-        <DesktopLink
-          usage="plan.open"
-          folder={desktopFolder}
-          prompt={discussPrompt(issueNumber)}
-          explain={discussExplain}
-        />
-      )}
+      {!carded && discuss}
     </HeadRow>
   );
 }
 
 function BackOutRow({
+  discuss,
   closing,
   onToggleClose,
   onHold,
 }: {
+  discuss: ReactNode;
   closing: boolean;
   onToggleClose: () => void;
   onHold: () => Promise<unknown> | unknown;
@@ -217,6 +228,7 @@ function BackOutRow({
       >
         Just stop watching
       </AsyncButton>
+      {discuss}
     </div>
   );
 }

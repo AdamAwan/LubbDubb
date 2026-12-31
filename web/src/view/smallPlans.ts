@@ -1,5 +1,5 @@
 import type { Escalation, Plan, PlanPart, Proposal } from '../types.js';
-import { isNote, planCaveatsOf, UNSIGNED } from '../planCaveats.js';
+import { isNote, isUnchecked, planCaveatsOf } from '../planCaveats.js';
 
 import { liveParts } from './partGroups.js';
 
@@ -9,10 +9,10 @@ export interface SmallPlan {
   plan: Plan;
   part: PlanPart;
   proposalId: string;
-  /** Its goal's supervisor has not looked yet. */
-  unsigned: boolean;
+  /** The checks of it that have not happened, as the card says them. */
+  unlooked: string[];
   /** The ticket listed no criteria to check it against. */
-  unchecked: boolean;
+  noCriteria: boolean;
 }
 
 /**
@@ -42,8 +42,8 @@ export function smallPlans(state: {
         plan,
         part,
         proposalId: proposal.id,
-        unsigned: caveats.some((c) => c.id === UNSIGNED),
-        unchecked: plan.card.criteria.length === 0,
+        unlooked: caveats.filter(isUnchecked).map((c) => c.label),
+        noCriteria: plan.card.criteria.length === 0,
       },
     ];
   });

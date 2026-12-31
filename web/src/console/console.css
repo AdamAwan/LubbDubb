@@ -11566,8 +11566,8 @@ span.cn-gl-dot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  padding: 8px 18px;
+  gap: 6px 16px;
+  padding: 14px 18px;
 }
 .cn-small-plan + .cn-small-plan {
   border-top: 1px solid var(--border);
@@ -11575,10 +11575,16 @@ span.cn-gl-dot {
 .cn-small-plan-what {
   display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: min(100%, 260px);
+  font-size: 15px;
+}
+.cn-small-plan-why {
+  display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 8px;
-  min-width: min(100%, 260px);
 }
 .cn-small-plan-do {
   display: flex;

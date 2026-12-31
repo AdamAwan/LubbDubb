@@ -60,6 +60,7 @@ export const planSubmit: ToolFactory = ({ deps, agent, task, ok }) => ({
       doc: parsed.document,
       originRef: issueOrigin(planner.number),
       title: task.originTitle ?? task.title,
+      wholeCard: true,
     });
     deps.agents.notePlanVerdict(agent.id);
     const refusals = (await deps.watch?.run(issueOrigin(planner.number))) ?? [];

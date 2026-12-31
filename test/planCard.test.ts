@@ -14,7 +14,9 @@ import { caveatNotice, planCaveats, replanNote, unacknowledgedCaveats } from '..
 import { unsignedCaveat } from '../src/plans/supervisorSignoff.js';
 import { regroupedDocument } from '../src/plans/regroup.js';
 import { PLAN_COLUMNS } from '../src/store/schema/plans.js';
-import type { Agent, Issue, Plan, PlanCaveat } from '../src/types.js';
+import { amendmentNotes } from '../src/plans/planAmendment.js';
+import { isOutstanding, isUnchecked } from '../src/plans/caveatRules.js';
+import type { Agent, Issue, Plan, PlanCaveat, Proposal } from '../src/types.js';
 
 const ORIGIN = 'issue:101';
 const TICKET =
@@ -104,6 +106,22 @@ const ISSUE = { number: 101, linkedPrNumber: null } as unknown as Issue;
 
 const answer = (id: string, words: string) => ({ id, answer: words });
 
+function ask(system: System): Proposal {
+  const { store } = system;
+  return store.escalations.createProposal({
+    kind: 'plan',
+    ref: `${ORIGIN}:plan`,
+    escalationId: null,
+    action: {
+      type: 'propose_plan',
+      reason: 'x',
+      planId: plan(system).id,
+      originRef: ORIGIN,
+      caveats: planCaveats(plan(system), ISSUE, [], []),
+    },
+  } as unknown as Parameters<typeof store.escalations.createProposal>[0]);
+}
+
 test('the schema refuses a card the operator could not decide from', () => {
   const [choice] = CARD.choices;
   assert.match(refusal(raw({ choices: [{ ...choice, recommended: 'Elsewhere' }] })), /not one of its options/);
@@ -117,6 +135,17 @@ test('a criterion must be the ticket’s own words, read past its markup', () =>
   assert.deepEqual(quote('Filter by status'), []);
   assert.deepEqual(quote('Filtering works well'), ['Filtering works well']);
   assert.deepEqual(quote('Filtering works well', 'feature'), []);
+  assert.deepEqual(
+    misquotedCriteria(
+      [
+        { text: 'Rejects values < 10', source: 'ticket', parts: [] },
+        { text: 'Shows an error', source: 'ticket', parts: [] },
+      ],
+      '- [ ] Rejects values < 10\n- [ ] Shows an error\n\n> quoted',
+    ),
+    [],
+    'a less-than sign opens no tag',
+  );
   assert.deepEqual(
     misquotedCriteria(
       [{ text: 'Don’t lose “saved” filters', source: 'ticket', parts: [] }],
@@ -209,6 +238,62 @@ test('the card is kept by a document that leaves it out, and a part that goes ta
   system.store.close();
 });
 
+test('an amendment keeps what it leaves out, and a planner’s own document is the whole card', () => {
+  const system = build();
+  const part = { choices: undefined, criteria: undefined, picture: undefined, purpose: 'Said better.' };
+  ingest(system);
+  ingest(system, part);
+  assert.equal(plan(system).card?.purpose, 'Said better.');
+  assert.equal(plan(system).card?.choices.length, 1);
+  assert.equal(plan(system).card?.criteria.length, 2);
+  assert.ok(system.store.plans.getPlanPicture(plan(system).id));
+
+  ingestPlanDocument(system.store, { doc: parsed(raw(part)), originRef: ORIGIN, title: 'x', wholeCard: true });
+  assert.deepEqual(plan(system).card, { purpose: 'Said better.', choices: [], criteria: [], picture: null });
+  assert.equal(system.store.plans.getPlanPicture(plan(system).id), null);
+  system.store.close();
+});
+
+test('an amendment says where it changes an answer the operator gave or stops covering a criterion', () => {
+  const system = build();
+  ingest(system);
+  const flipped = CARD.choices.map((c) => ({ ...c, recommended: 'On this page' }));
+  const doc = parsed(raw({ choices: flipped, criteria: CARD.criteria.map((c) => ({ ...c, parts: [] })) }));
+  const notes = amendmentNotes(system.store, plan(system).id, doc);
+  assert.equal(notes.length, 2, 'the gap it already had is not news');
+  assert.match(notes[0]!, /different answer than the plan you approved.*On this page/);
+  assert.match(notes[1]!, /No part covers this any more: "Filter by status"/);
+  assert.deepEqual(amendmentNotes(system.store, plan(system).id, parsed(raw())), []);
+  system.store.close();
+});
+
+test('a plan written again before it is answered takes its ask down with it', () => {
+  const system = build();
+  ingest(system);
+  const { store } = system;
+  const asked = ask(system);
+  ingest(system);
+  assert.equal(store.escalations.getProposal(asked.id)?.status, 'withdrawn');
+  store.close();
+});
+
+test('a check of the card that never happened is said on it, and holds nothing', () => {
+  const system = build();
+  ingest(system);
+  const passed = {
+    ...plan(system),
+    featureReview: { status: 'passed' as const, feature: 9, note: 'ran out of time', at: '' },
+  };
+  const note = planCaveats(passed, ISSUE, [], []).find((c) => c.id === 'feature-unreviewed')!;
+  assert.ok(isUnchecked(note));
+  assert.equal(isOutstanding(note, false, undefined), false);
+  assert.equal(
+    planCaveats({ ...passed, card: null }, ISSUE, [], []).some((c) => c.id === 'feature-unreviewed'),
+    false,
+  );
+  system.store.close();
+});
+
 test('a regroup carries the card, and a criterion follows its atoms', () => {
   const system = build();
   const atom = (slug: string) => ({ slug, title: slug, intent: 'x', touches: [], dependsOn: [] });
@@ -222,12 +307,11 @@ test('a regroup carries the card, and a criterion follows its atoms', () => {
     parts: store.plans.listPlanParts(plan(system).id),
     atoms: store.plans.listPlanAtoms(plan(system).id),
     groups: [{ slug: 'page', atoms: ['one', 'two'] }],
-    picture: store.plans.getPlanPicture(plan(system).id),
   });
   assert.ok(result.ok, result.ok ? '' : result.error);
   assert.deepEqual(result.document.criteria?.[0]?.parts, ['page']);
   assert.equal(result.document.parts[0]?.change, 'reuses');
-  assert.equal(result.document.picture?.after, CARD.picture.after);
+  assert.equal(result.document.picture, undefined, 'left out, so the one it has is kept');
   store.close();
 });
 
@@ -275,18 +359,7 @@ test('an accept waits for the picks; agreeing releases the plan and going agains
     const system = build();
     ingest(system);
     const { store } = system;
-    const proposal = store.escalations.createProposal({
-      kind: 'plan',
-      ref: `${ORIGIN}:plan`,
-      escalationId: null,
-      action: {
-        type: 'propose_plan',
-        reason: 'x',
-        planId: plan(system).id,
-        originRef: ORIGIN,
-        caveats: planCaveats(plan(system), ISSUE, [], []),
-      },
-    } as unknown as Parameters<typeof store.escalations.createProposal>[0]);
+    const proposal = ask(system);
     const held = await system.proposals.accept(proposal.id);
     assert.ok(held && 'unacknowledged' in held);
     assert.equal(held.unacknowledged.length, 2);
@@ -300,7 +373,12 @@ test('an accept waits for the picks; agreeing releases the plan and going agains
     assert.equal(plan(system).status, status);
     const settled = store.escalations.getProposal(proposal.id)!;
     assert.equal(settled.status, verdict);
-    if (verdict === 'rejected') assert.match(settled.note!, /On this page \(the plan had: In the shared bar\)/);
+    const kept = store.plans.listPlanCaveatAnswers(plan(system).id);
+    if (verdict === 'rejected') {
+      assert.match(settled.note!, /On this page \(the plan had: In the shared bar\)/);
+      assert.match(plan(system).reason!, /On this page/, 'and the planner is handed it');
+      assert.equal(kept.length, 0, 'an answer to a plan that was never released reaches no builder');
+    } else assert.equal(kept.length, 2);
     store.close();
   }
 });

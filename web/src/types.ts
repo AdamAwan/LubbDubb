@@ -262,3 +262,4 @@ export type {
 } from '../../src/wire.js';
 
 // → docs/spec/http-api.md
+export { proposedCaveats } from '../../src/wire.js';

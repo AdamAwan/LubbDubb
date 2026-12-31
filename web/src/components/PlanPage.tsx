@@ -9,22 +9,26 @@ export function PlanPage({ view, actions }: { view: CockpitView; actions: Cockpi
   const state = view.state;
   const viewedPlan = (state.plans ?? []).find((p) => p.id === view.viewingPlan) ?? null;
   if (!viewedPlan) return null;
-  return <PlanView plan={viewedPlan} view={view} actions={actions} />;
+  const proposal = (state.proposals ?? []).find((p) => p.kind === 'plan' && p.ref === `${viewedPlan.originRef}:plan`);
+  // A plan written again is asked about again, and nothing picked on the last one answers it.
+  const key = `${viewedPlan.id}:${proposal?.id ?? ''}`;
+  return <PlanView key={key} plan={viewedPlan} proposal={proposal} view={view} actions={actions} />;
 }
 
 function PlanView({
   plan: viewedPlan,
+  proposal,
   view,
   actions,
 }: {
   plan: NonNullable<CockpitView['state']['plans']>[number];
+  proposal: NonNullable<CockpitView['state']['proposals']>[number] | undefined;
   view: CockpitView;
   actions: CockpitActions;
 }) {
   const state = view.state;
   return (
     <PlanModal
-      key={viewedPlan.id}
       plan={viewedPlan}
       parts={(state.planParts ?? []).filter((p) => p.planId === viewedPlan.id).sort((a, b) => a.seq - b.seq)}
       atoms={(state.planAtoms ?? []).filter((a) => a.planId === viewedPlan.id)}
@@ -34,7 +38,7 @@ function PlanView({
       watches={(state.goalWatches ?? []).filter((w) => w.originRef === viewedPlan.originRef && !isProposed(w))}
       queries={(state.stateQueries ?? []).filter((q) => q.originRef === viewedPlan.originRef)}
       upcoming={state.upcoming?.items ?? []}
-      proposal={(state.proposals ?? []).find((p) => p.kind === 'plan' && p.ref === `${viewedPlan.originRef}:plan`)}
+      proposal={proposal}
       spend={state.world.issues.find((i) => `issue:${i.number}` === viewedPlan.originRef)?.spend ?? null}
       planning={state.planning}
       now={view.now}

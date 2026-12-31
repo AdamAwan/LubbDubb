@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PlanDocument } from './planDocument.js';
 import type { PartChange, PlanCard, PlanCaveat, PlanPart, PlanPicture } from '../types.js';
 
 // → docs/spec/planning.md#what-the-operator-is-shown
@@ -56,19 +57,19 @@ export const CARD_FIELDS = {
     .max(MAX_CHOICES, `at most ${MAX_CHOICES} choices — keep the ones that would mean starting again`)
     .optional(),
   criteria: z.array(CriterionSchema).max(MAX_CRITERIA).optional(),
-  picture: PictureSchema.optional(),
+  picture: PictureSchema.nullable().optional(),
 };
 
 interface DeclaredCard {
   purpose?: string;
   choices?: PlanCard['choices'];
   criteria?: PlanCard['criteria'];
-  picture?: PlanPicture;
+  picture?: PlanPicture | null;
 }
 
 export function refineCard(doc: DeclaredCard, parts: ReadonlySet<string>, refuse: (message: string) => void): void {
   const { choices = [], criteria = [] } = doc;
-  if (doc.purpose === undefined && (choices.length > 0 || criteria.length > 0 || doc.picture !== undefined))
+  if (doc.purpose === undefined && (choices.length > 0 || criteria.length > 0 || doc.picture))
     refuse('"choices", "criteria" and "picture" are drawn under "purpose" — send it too');
   const seen = new Set<string>();
   for (const choice of choices) {
@@ -80,15 +81,41 @@ export function refineCard(doc: DeclaredCard, parts: ReadonlySet<string>, refuse
       if (!parts.has(slug)) refuse(`criterion "${criterion.text}" names unknown part "${slug}"`);
 }
 
-/** The card a document declares, or null where it declares none and the one it had is kept. */
-export function declaredCard(doc: DeclaredCard): PlanCard | null {
-  if (doc.purpose === undefined) return null;
-  return {
-    purpose: doc.purpose,
-    choices: doc.choices ?? [],
-    criteria: doc.criteria ?? [],
-    picture: doc.picture?.kind ?? null,
+/**
+ * The card a plan has once a document is applied to it. A planner writes the whole of it (`whole`), so what
+ * it leaves out is not there; anybody amending a plan leaves out what they are not changing.
+ */
+export function cardAfter(doc: PlanDocument, stored: PlanCard | null, whole: boolean): PlanCard | null {
+  const purpose = doc.purpose ?? stored?.purpose;
+  if (purpose === undefined) return null;
+  const kept = (whole && doc.purpose !== undefined ? null : stored) ?? NO_CARD;
+  const card: PlanCard = {
+    purpose,
+    choices: doc.choices ?? kept.choices,
+    criteria: doc.criteria ?? kept.criteria,
+    picture: doc.picture === undefined ? kept.picture : (doc.picture?.kind ?? null),
   };
+  return cardForParts(card, new Set(doc.parts.map((p) => p.slug)));
+}
+
+const NO_CARD: Omit<PlanCard, 'purpose'> = { choices: [], criteria: [], picture: null };
+
+/** What an amendment does to a card the operator has already answered, which applying it asks nothing about. */
+export function cardChanges(before: PlanCard | null, after: PlanCard | null): string[] {
+  if (after === null) return [];
+  const asked = new Map((before?.choices ?? []).map((c) => [c.slug, c.recommended]));
+  const uncovered = new Set((before?.criteria ?? []).filter((c) => c.parts.length === 0).map((c) => c.text));
+  return [
+    ...(before !== null && before.purpose !== after.purpose
+      ? [`This changes what the goal is for, to: ${after.purpose}`]
+      : []),
+    ...after.choices
+      .filter((c) => asked.get(c.slug) !== c.recommended)
+      .map((c) => `This builds on a different answer than the plan you approved. ${c.question} ${c.recommended}.`),
+    ...after.criteria
+      .filter((c) => c.parts.length === 0 && !uncovered.has(c.text))
+      .map((c) => `No part covers this any more: "${c.text}"`),
+  ];
 }
 
 const StoredCard = z.object({
@@ -119,7 +146,7 @@ function readStored<T>(raw: string | null | undefined, schema: z.ZodType<T>): T 
 }
 
 /** A criterion whose every part is gone from the plan is a gap, whatever it said when it was written. */
-export function cardForParts(card: PlanCard, live: ReadonlySet<string>): PlanCard {
+function cardForParts(card: PlanCard, live: ReadonlySet<string>): PlanCard {
   return {
     ...card,
     criteria: card.criteria.map((c) => ({ ...c, parts: c.parts.filter((slug) => live.has(slug)) })),
@@ -189,7 +216,7 @@ export const CARD_CHECK =
 
 const words = (text: string): string =>
   text
-    .replace(/<[^>]*>/g, ' ')
+    .replace(/<\/?[a-z][^<>]*>/gi, ' ')
     .replace(/&#?\w+;/g, ' ')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')

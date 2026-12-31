@@ -9,6 +9,12 @@ export const CAVEAT_KINDS = ['tick', 'note', 'choice', 'gap'] as const satisfies
 /** The line an unsigned plan carries until its goal's supervisor has looked. */
 export const UNSIGNED = 'supervisor';
 
+/** The line a carded plan carries when its feature's supervisor never reviewed it. */
+export const UNREVIEWED = 'feature-unreviewed';
+
+/** A check of the card that has not happened: it holds nothing, and is said wherever the plan is approved. */
+export const isUnchecked = (c: PlanCaveat): boolean => isNote(c) && (c.id === UNSIGNED || c.id === UNREVIEWED);
+
 export const isPick = (c: PlanCaveat): boolean => c.kind === 'choice' || c.kind === 'gap';
 
 export const isNote = (c: PlanCaveat): boolean => c.kind === 'note';

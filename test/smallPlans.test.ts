@@ -44,5 +44,5 @@ test('anything worth a look keeps a plan off the strip', () => {
 test('a supervisor that has not looked is said, and holds nothing', () => {
   const state = structuredClone(demoPlans(withAsks(buildFixtureState())));
   caveats(state, [{ id: 'supervisor', label: 'not signed off', kind: 'note' }]);
-  assert.equal(smallPlans(state)[0]?.unsigned, true);
+  assert.deepEqual(smallPlans(state)[0]?.unlooked, ['not signed off']);
 });

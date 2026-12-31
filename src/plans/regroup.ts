@@ -1,4 +1,4 @@
-import type { Plan, PlanAtom, PlanCard, PlanPart, PlanPicture } from '../types.js';
+import type { Plan, PlanAtom, PlanCard, PlanPart } from '../types.js';
 import type { PlanDocument } from './planDocument.js';
 import { validatePlanDocument } from './planDocument.js';
 import { liveParts, partHasWork } from './parts.js';
@@ -54,7 +54,6 @@ export function regroupedDocument(input: {
   parts: PlanPart[];
   atoms: PlanAtom[];
   groups: RegroupGroup[];
-  picture?: PlanPicture | null;
 }): RegroupResult {
   const { plan, atoms } = input;
   const refusal = regroupRefusal(plan, input.parts, atoms);
@@ -102,7 +101,6 @@ export function regroupedDocument(input: {
     reason: plan.reason,
     ...prose(plan),
     ...regroupedCard(plan.card ?? null, kept, input.parts, carrier),
-    picture: input.picture ?? undefined,
     evidence: plan.evidence.map((e) => ({
       path: e.path,
       ...(e.line === null ? {} : { line: e.line }),

@@ -44,7 +44,7 @@ export const planRead: DesktopToolFactory = (deps) => ({
         .boolean()
         .describe(
           'Send the picture on the card too. It can be long, so ask only when card.picture is set and you need it: ' +
-            'to change it, or to send it back in an amendment that rewrites the card, which would drop it otherwise.',
+            'to change it. An amendment that leaves it out keeps it.',
         )
         .optional(),
     }),

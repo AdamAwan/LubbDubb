@@ -383,7 +383,9 @@ the goal until the operator accepts or declines the change it implies.
 
 **Never lost.** A review the feature's turn ended without settling, one older than `REVIEW_WAIT_MS`,
 and one whose feature supervisor is gone are settled `passed` (`passOnUnreviewed`,
-`passOnStaleReviews`), and the ask goes out saying it was not reviewed and why. The operator still
+`passOnStaleReviews`), and the ask goes out saying it was not reviewed and why. On a plan with a
+[card](planning.md#what-the-operator-is-shown), drawn in place of that prose, it is the note
+`feature-unreviewed`. The operator still
 approves every plan.
 
 ### A plan the code has moved past

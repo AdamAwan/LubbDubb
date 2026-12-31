@@ -20,7 +20,8 @@ import { REPO_ROOT as ROOT } from './support/paths.js';
  * page's reasons a pull request is on the operator and its listen-item match (with whether the chat
  * holds an item or a goal's), so the page, the Work tab and the listener read one table — and which
  * parts of a plan are live, so the Work tab counts a plan's parts as the stack block numbers them — and
- * what an operator's push covers, so a pushed part's line matches what the dispatcher starts.
+ * what an operator's push covers, so a pushed part's line matches what the dispatcher starts — and what
+ * holds a plan's approval, so the cockpit never offers an accept the desk would refuse.
  */
 const RUNTIME_MODULES: string[] = [
   './asks/queue.js',
@@ -28,6 +29,7 @@ const RUNTIME_MODULES: string[] = [
   './asks/updateAsks.js',
   './asks/kinds.js',
   './plans/partGroup.js',
+  './plans/caveatRules.js',
   './intake/investigationResolutions.js',
   './validation/watchProposed.js',
   './listen/prsOnYou.js',

@@ -20,16 +20,20 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
           one small pull request each, on what is already there. Easy to change at review.
         </span>
       </h3>
-      {rows.map(({ plan, part, proposalId, unsigned, unchecked }) => (
+      {rows.map(({ plan, part, proposalId, unlooked, noCriteria }) => (
         <div key={plan.id} className="cn-small-plan">
-          <span className="cn-refs">
-            <Ref to={plan.originRef} />
-          </span>
+          <Ref to={plan.originRef} />
           <span className="cn-small-plan-what">
             <b>{part.title}</b>
-            <PartChange part={part} />
-            {unchecked && <span className="muted small">no criteria on the ticket</span>}
-            {unsigned && <span className="muted small">its supervisor hasn’t looked yet</span>}
+            <span className="cn-small-plan-why">
+              <PartChange part={part} />
+              {noCriteria && <span className="muted small">no criteria on the ticket</span>}
+              {unlooked.map((label) => (
+                <span key={label} className="muted small">
+                  {label}
+                </span>
+              ))}
+            </span>
           </span>
           <span className="cn-small-plan-do">
             <Button ghost size="small" usage={{ counted: 'plan.view' }} onClick={() => actions.viewPlan(plan.id)}>

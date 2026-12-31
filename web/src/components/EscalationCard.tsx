@@ -6,7 +6,7 @@ import { CaveatChecklist, heldTitle, useAcknowledgements } from './CaveatCheckli
 import { useCheckDeclines } from './CheckSetAsk.js';
 import { PlanCard } from './PlanCard.js';
 import { PlanAnswers } from './PlanAnswers.js';
-import { isNote, UNSIGNED } from '../planCaveats.js';
+import { isUnchecked } from '../planCaveats.js';
 import { Panel } from './panel.js';
 import { readCard, type Card, type CardProps } from './escalationReading.js';
 import {
@@ -40,8 +40,13 @@ export function EscalationCard(props: CardProps) {
 
   return (
     <Panel density="padded" className="card escalation">
-      <CardHead escalation={escalation} card={card} resumedAt={props.resumedAt} now={now} refUrls={refUrls} />
-      <CardProse escalation={escalation} card={card} refUrls={refUrls} />
+      {/* A plan's card opens with the plan's own title, so the ask's heading would only say it twice. */}
+      {card.carded === null && (
+        <>
+          <CardHead escalation={escalation} card={card} resumedAt={props.resumedAt} now={now} refUrls={refUrls} />
+          <CardProse escalation={escalation} card={card} refUrls={refUrls} />
+        </>
+      )}
       <CardDetail escalation={escalation} card={card} refUrls={refUrls} declines={declines} now={now} />
 
       {/*
@@ -216,11 +221,10 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
   const { props, card, ack, decidable } = answer;
   const { refUrls, desktopFolder, onDecide, onBackOut, onViewPlan } = props;
   const { caveats, planDecidable, planId, issueNumber, carded } = card;
-  const unsigned = caveats.find((c) => c.id === UNSIGNED && isNote(c));
   const held = ack.outstanding.length > 0;
   return (
     <>
-      {carded && <PlanCard carded={carded} caveats={caveats} ack={ack} />}
+      {carded && <PlanCard titled carded={carded} caveats={caveats} ack={ack} />}
       <CaveatChecklist
         caveats={caveats}
         ticked={ack.ticked}
@@ -229,7 +233,11 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
         onAnswer={ack.answer}
         refUrls={refUrls}
       />
-      {unsigned && <p className="muted small">{unsigned.label}.</p>}
+      {caveats.filter(isUnchecked).map((c) => (
+        <p key={c.id} className="muted small">
+          {c.label}.
+        </p>
+      ))}
       {planDecidable ? (
         <PlanAnswers
           proposalId={planDecidable.id}

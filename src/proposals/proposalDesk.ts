@@ -51,24 +51,13 @@ export class ProposalDesk {
     // → docs/spec/validation.md#declining-a-single-row
     if (wholeSet !== null) return this.reject(id, wholeSet);
     const again = replanNote(raised, answers, note);
-    if (again !== null) return this.sendBack(id, again, raised, answers);
+    if (again !== null) return this.reject(id, again);
     const proposal = this.store.escalations.decideProposal(id, 'accepted', note?.trim() || null, 'human');
     if (!proposal) return null;
     this.recordAnswers(proposal, raised, answers);
     this.closeEscalation(proposal, `Accepted${proposal.note ? `: ${proposal.note}` : '.'}`);
     const run = await this.executor.runAuthorized(proposal, undefined, declined);
     return { proposal, outcome: run.outcome === 'executed' ? 'performed' : 'failed', detail: run.detail };
-  }
-
-  private sendBack(
-    id: string,
-    note: string,
-    raised: PlanCaveat[],
-    answers: readonly CaveatAnswerInput[],
-  ): DecideResult | null {
-    const sentBack = this.reject(id, note);
-    if (sentBack) this.recordAnswers(sentBack.proposal, raised, answers);
-    return sentBack;
   }
 
   reject(id: string, note?: string): DecideResult | null {

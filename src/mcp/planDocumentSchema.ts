@@ -64,7 +64,7 @@ export const PLAN_DOCUMENT_SHAPE = {
     .string()
     .describe(
       'One plain sentence on what this goal is for, as its feature means it. The first line the operator reads. ' +
-        'Send it with every plan you submit.',
+        'Send it with every plan you submit. In an amendment, leave out the card fields you are not changing.',
     )
     .optional(),
   choices: z
@@ -103,8 +103,10 @@ export const PLAN_DOCUMENT_SHAPE = {
     })
     .describe(
       'A rough sketch of what a person will see, before and after: self-contained HTML with inline styles and no ' +
-        'scripts, or plain text. `data-criterion="1"` on an element numbers it against the first criterion.',
+        'scripts, or plain text. `data-criterion="1"` on an element numbers it against the first criterion. ' +
+        'Null takes away the one the plan has.',
     )
+    .nullable()
     .optional(),
   verification: z
     .string()

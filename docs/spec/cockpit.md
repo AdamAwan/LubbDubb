@@ -1780,8 +1780,9 @@ site can see: one state declared twice in two colours, a ground from one red and
 three ambers meaning the same thing at three weights, a tone class no sheet declares.
 
 **One shape.** Square, uppercase, mono — 10.5px/600 at 0.4px tracking, `--cn-r-sm`, a 1px border
-always drawn. There is no size prop and no second face: the shape is not a decision a call site gets
-to make. Two axes on one row — a ticket's type and its state — are told apart by column and hue, not
+always drawn. There is no size prop: the shape is not a decision a call site gets to make. The one
+other face is `quiet`, sentence case in the cockpit's own font with no ground, for a tag that is read as
+a word beside a sentence rather than scanned down a column: what a plan's part does. Two axes on one row — a ticket's type and its state — are told apart by column and hue, not
 by a second shape.
 
 **Tone is a prop, never a class string**, the same rule the [control kit](#the-control-kit) keeps:
@@ -6335,22 +6336,28 @@ other.
 [has one](planning.md#what-the-operator-is-shown), on the ask and at the top of the plan page, so
 the two never say different things. In order:
 
-- **What it's for** — the purpose, set largest.
+- **The plan's title, and the purpose under it.** On the ask the card's title stands in for the ask's own heading
+  and its tags, which said the same thing twice more above it; on the plan page the page has said it.
 - **[The picture](#the-picture)**, where there is one.
 - **Your call** — each choice as its question, why it is expensive to change later, and its options as
-  radios. The planner's own is marked and **not preselected**: a default already chosen is approved the
+  radios, one under another. The planner's own is marked and **not preselected**: a default already chosen is approved the
   way the old card was. A pick against it says the plan will be written again.
-- **How it gets built** — each part as its tag (New, Reuses, Changes, Removes), its title and the tag's
-  note. New is the amber one. No scope, files or order: those are on the plan page.
+- **How it gets built** — each part numbered, with its title and its tag (New, Reuses, Changes, Removes).
+  New is the amber one and the only one that draws its note, since it is the one that has to be argued for.
+  The other notes, scope, files and order are on the plan page.
 - **The acceptance criteria**, folded to one line — _All 4 acceptance criteria covered_, or _3 of 4_.
   Unfolded, each is in the ticket's own words with the parts that meet it, numbered as the picture's pins
   are.
-- **Not covered by this plan** — each gap, never folded, with _Add it to the plan_ and _Leave it out_.
+- **Not in this plan** — each gap, never folded, with _Add it to the plan_ and _Leave it out_.
 
 Real problems follow as tick boxes, and a goal supervisor that has not looked yet as a muted line. The
 answers are **Build this**, which becomes **Replan this way** the moment a pick goes against the plan;
-**Not what I meant**, the refusal with a note; the full plan; and the ways out of the ticket. Build is held
-until each choice and gap has an answer and each box a tick, and its hint counts both.
+**Not what I meant**, the refusal with a note; and the full plan. Claude Code and the ways out of the ticket
+are on the quiet row below. Build is held until each choice and gap has an answer and each box a tick, and
+while it is the button says what it waits for (_Choose one to build_, _3 to settle first_). Its hint counts both.
+
+Each section is set off by a rule and its own space, with no box around it: a decision drawn as a warning on a
+page with four other boxes is one more box.
 
 On the plan page the card is the rail's first jump, _In short_, with how many are left to answer. The
 planner's open questions, risks and watch hint are drawn in the caveats section there, without boxes.
@@ -6362,7 +6369,9 @@ A plan with no card is drawn as described above, with tick boxes for everything.
 A mock-up is HTML an agent wrote after reading a ticket anybody may have written. `PlanPicture`
 (`web/src/components/PlanPicture.tsx`) draws it in an `iframe` by `srcdoc` with an **empty `sandbox`**
 and a policy that allows inline styles and `data:` images and nothing else: no script runs, nothing is
-fetched, no link leads anywhere, and it cannot reach the cockpit around it. An element marked `data-criterion="2"`
+fetched, and it cannot reach the cockpit around it. An empty sandbox still lets a followed link move the frame
+itself, so `inert` takes every link target, form action, nested frame and `meta` out of the markup before it is
+drawn: no link leads anywhere. An element marked `data-criterion="2"`
 is outlined and numbered by the frame's own stylesheet, so the pins work with no script. It is read when a card is
 opened, from [its own route](http-api.md#get-apiplansidpicture). A `text` picture is two `<pre>` blocks.
 

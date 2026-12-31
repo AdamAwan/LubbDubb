@@ -24,8 +24,12 @@ try {
       if (beat.key !== undefined) await page.keyboard.press(beat.key);
       if (beat.to === undefined) continue;
       const target = locate(page, beat.to);
-      if ((await target.count()) === 0) missing.push(`${i + 1} ${step.label}: ${JSON.stringify(beat.to)}`);
-      else await target.evaluate((el) => ((el as HTMLElement).style.outline = '3px solid #ff7a59'));
+      if ((await target.count()) === 0) {
+        missing.push(`${i + 1} ${step.label}: ${JSON.stringify(beat.to)}`);
+        continue;
+      }
+      await target.evaluate((el) => ((el as HTMLElement).style.outline = '3px solid #ff7a59'));
+      if (beat.click === true) await target.click();
     }
     const file = join(OUT, `${String(i + 1).padStart(2, '0')}-${step.label.replace(/\W/g, '')}.png`);
     await page.screenshot({ path: file });
