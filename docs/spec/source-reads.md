@@ -410,10 +410,10 @@ one supervisor — a goal's, a feature's (by its issue number) or a module's (it
 questions it asked, passed up or was asked, and its own questions of a source and reads. That is the
 History view of the goal page's Supervisor tab ([feed](feed.md#in-the-cockpit)).
 
-- **Asked up**: a goal's question to its feature's supervisor (`feature_questions`, [feature-supervisor](feature-supervisor.md#questions))
+- **Asked up**: a goal's question to its feature's supervisor, or its agent's to the goal's own where it has no feature (`feature_questions`, [feature-supervisor](feature-supervisor.md#questions))
   and a question passed up to a module's (`module_questions`, [module-supervisor](module-supervisor.md#questions)),
-  with how it was settled — waiting, answered by its owner, passed to the module, or passed to the
-  operator — and the answer, the feature's note and the gap where there is one. A settled question
+  with how it was settled — waiting, answered by its owner, passed to the module, passed to the
+  operator, or withdrawn because its agent ended or was answered another way — and the answer, the feature's note and the gap where there is one. A settled question
   stays, which a supervisor's card, listing only the open ones, does not show.
 - **Cards**: the operator's card (`Escalation`) for each question above that was passed to them, so
   the operator's answer, or dismissal, is drawn where the question ends.

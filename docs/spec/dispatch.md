@@ -70,17 +70,18 @@ writer, or the dispatch decides against a reading it invalidated.
 
 What the dispatcher gets to look at (`src/dispatcher/dispatcher.ts`). The fields every rule reads:
 
-| Field                | Contents                                                       |
-| -------------------- | -------------------------------------------------------------- |
-| `world`              | The snapshot with excluded PRs removed.                        |
-| `hiddenPrs?`         | The removed ones, so "still open" stays knowable.              |
-| `tasks`, `agents`    | The full fleet, from the store.                                |
-| `openEscalations`    | Open escalations.                                              |
-| `queuedJobs`         | Operator jobs awaiting a slot, oldest first.                   |
-| `plans`, `planParts` | The plan graph, already reconciled this cycle.                 |
-| `recentDecisions`    | The last 200 decisions — the cooldown and notify-dedup memory. |
-| `priorityOverrides?` | Operator "Up next" re-ordering, keyed on candidate origin.     |
-| `agentHeadroom`      | How many agents may still be started this cycle.               |
+| Field                | Contents                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `world`              | The snapshot with excluded PRs removed.                                                          |
+| `hiddenPrs?`         | The removed ones, so "still open" stays knowable.                                                |
+| `tasks`, `agents`    | The full fleet, from the store.                                                                  |
+| `openEscalations`    | Open escalations.                                                                                |
+| `supervisorBlocks?`  | Goals concluded blocked whose question is with a supervisor; parked as an escalation parks them. |
+| `queuedJobs`         | Operator jobs awaiting a slot, oldest first.                                                     |
+| `plans`, `planParts` | The plan graph, already reconciled this cycle.                                                   |
+| `recentDecisions`    | The last 200 decisions — the cooldown and notify-dedup memory.                                   |
+| `priorityOverrides?` | Operator "Up next" re-ordering, keyed on candidate origin.                                       |
+| `agentHeadroom`      | How many agents may still be started this cycle.                                                 |
 
 ## The action vocabulary
 

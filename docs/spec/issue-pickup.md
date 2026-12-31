@@ -357,7 +357,7 @@ chip.
 | `abandoned`     | Open, but the operator abandoned its run — nothing is scheduled for it again.        |
 | `planning`      | In the plan funnel — a plan is owed, or the issue has one and its parts are running. |
 | `has_pr`        | An open PR resolves it; the PR rules own it now.                                     |
-| `active`        | A task on this origin is queued / running / waiting on you.                          |
+| `active`        | A task on this origin is queued / running / waiting on you or its supervisor.        |
 | `container`     | A Feature/Epic — its children are the work, never it.                                |
 | `unwatched`     | Not opted in, or parked by the state gate.                                           |
 | `cooldown`      | Attempted recently; waiting out the re-dispatch gap.                                 |
@@ -783,7 +783,7 @@ promising one. Only while the label is on; its reasons, in the order they are tr
 | `the investigation findings are waiting on you`                | A current record with no resolution.                                     |
 | `you marked the investigation for closing`                     | Resolved _close_.                                                        |
 | `you asked for more from the reporter after the investigation` | Resolved _ask_.                                                          |
-| `investigation agent waiting on you`                           | No record yet, the investigator is running and has parked on a question. |
+| `investigation agent waiting on you` (or `its supervisor`)     | No record yet, the investigator is running and has parked on a question. |
 | `being investigated before it is planned`                      | No record yet, the investigator is running.                              |
 | `investigation on cooldown`                                    | No record yet, and the last investigator is inside its re-dispatch gap.  |
 | `awaiting an investigation before it is planned`               | No record, no plan, no work started, and no investigator live yet.       |

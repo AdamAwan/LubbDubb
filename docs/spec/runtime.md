@@ -1051,7 +1051,7 @@ see.
 ### Events emitted
 
 `output`, `waiting`, `autoAnswered`, `done`, `reaped`, `status`, `usage`, `flag`, `finding`,
-`progress`, `files`, `resumed`, `limited` — all typed via `emit`/`on` overrides.
+`progress`, `files`, `resumed`, `limited`, `responded` (an answer was typed to it) — all typed via `emit`/`on` overrides.
 
 ### Waiting
 
@@ -1075,9 +1075,14 @@ turn that raised it are two separate events, and an answer can land between them
 stream runtime does not judge a turn with a message queued behind it
 ([above](#a-result-is-the-end-of-a-turn-not-of-the-session)).
 
-`src/system/system.ts` listens for `waiting` and creates the escalation, idempotently per agent (an agent has
+`src/system/system.ts` listens for `waiting` and puts a structured `ask` to the supervisor above the goal first
+([guidance](guidance.md#an-agents-question)). Otherwise it creates the escalation, idempotently per agent (an agent has
 at most one open escalation), enriched with the task title, the origin ref, a tail of recent output,
 and — when the park came through the tool — the answer `options` and `detail`.
+
+`notify` does not reach a parked agent. `tell` is `notify` that keeps the words for one, and `respond` sends
+them ahead of its answer (`holdWord`, `withHeld` in `src/agents/agentParks.ts`). They are held in memory, so a
+restart loses them.
 
 ### Resumed while parked
 
@@ -1463,7 +1468,8 @@ wires. `waitingReason` is the state signal:
   newest such answer and runs, rather than parking again and asking the operator a second time; that
   is what lets an operator answer a migrated worker's question before settling its run
   ([configuration](configuration.md#migrating-from-v1)). Otherwise the park is re-latched, the row and
-  task go back to `waiting`, and a `waiting` event is emitted only if no open escalation survives. The
+  task go back to `waiting`, and a `waiting` event is emitted only if no open escalation survives; one with no `ask` files nothing while the
+  agent's question is still with a supervisor. The
   pre-restart escalation persists — which is why detection dismisses nothing — so a queued answer
   routes straight in once the session is live.
 - **Was mid-work** → the `buildResumeMessage()` nudge is delivered after the boot delay.
