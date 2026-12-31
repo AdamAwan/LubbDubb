@@ -15,6 +15,8 @@ import { storedGoalOfOrigin } from '../sources.js';
 const QUESTION_CARDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback', 'shelved']);
 const QUESTION_TYPES: ReadonlySet<string> = new Set(['answer_question', 'resolve_ambiguity']);
 
+type RecordDeps = Pick<SupervisorDeps, 'store' | 'config'>;
+
 export function recordStepIn(store: Pick<Store, 'stepIns'>, stepIn: Omit<StepIn, 'id' | 'at' | 'fix'>): void {
   if (isFleet(stepIn.owner) || isEnvironment(stepIn.owner)) return;
   store.stepIns.record(stepIn);
@@ -36,7 +38,7 @@ function goalOfCard(store: Store, card: Escalation): number | null {
 }
 
 /** The operator answered a card that was a question, not a sign-off. */
-export function answeredCard(deps: Pick<SupervisorDeps, 'store' | 'config'>, card: Escalation): void {
+export function answeredCard(deps: RecordDeps, card: Escalation): void {
   const { store } = deps;
   const mark = supervisorMark(card.context);
   if (!isQuestion(store, card, mark)) return;
@@ -55,18 +57,19 @@ export function answeredCard(deps: Pick<SupervisorDeps, 'store' | 'config'>, car
 
 /** Types the operator's words to an agent, and records that they had to. */
 export function typeAsOperator(
-  store: Store,
+  deps: RecordDeps,
   agents: { isLive(id: string): boolean; respond(id: string, text: string): boolean },
   agentId: string,
   text: string,
 ): boolean {
   if (!agents.isLive(agentId)) return agents.respond(agentId, text);
-  typedToAgent(store, agentId, text);
+  typedToAgent(deps, agentId, text);
   return agents.respond(agentId, text);
 }
 
 /** The operator typed to an agent. Where a supervisor had its question, that supervisor was too slow or stuck. */
-function typedToAgent(store: Store, agentId: string, text: string): void {
+function typedToAgent(deps: RecordDeps, agentId: string, text: string): void {
+  const { store } = deps;
   const question = store.features.openQuestionOfAgent(agentId);
   if (question !== null) {
     const up = store.modules.openFrom(question.id);
@@ -80,19 +83,29 @@ function typedToAgent(store: Store, agentId: string, text: string): void {
     });
     return;
   }
-  if (store.escalations.listOpenEscalations().some((e) => e.agentId === agentId)) return;
+  const card = store.escalations.listOpenEscalations().find((e) => e.agentId === agentId);
+  if (card !== undefined && isQuestion(store, card, supervisorMark(card.context))) {
+    answeredCard(deps, { ...card, response: text });
+    return;
+  }
   const agent = store.agents.getAgent(agentId);
   const task = agent === null ? null : store.tasks.getTask(agent.taskId);
   const goal = storedGoalOfOrigin(store, task?.originRef ?? null);
   if (goal === null) return;
   const subject = `typed:${agentId}:${new Date().toISOString()}`;
-  recordStepIn(store, { owner: goal, goal, kind: 'typed', subject, asked: null, said: text });
+  recordStepIn(store, { owner: ownerOf(deps, goal), goal, kind: 'typed', subject, asked: null, said: text });
+}
+
+/** The feature's supervisor above a goal, which can mend the ticket and outlives the goal; else the goal's own. */
+function ownerOf(deps: RecordDeps, goal: number): number {
+  return liveFeatureOf(deps, goal) ?? goal;
 }
 
 /** Leaves the operator's words on a goal, and records that they had to. */
-export function leaveNote(store: Store, goal: number, text: string): IssueInstruction {
+export function leaveNote(deps: RecordDeps, goal: number, text: string): IssueInstruction {
+  const { store } = deps;
   const { instruction } = writeGoalInstruction(store, issueConclusionOrigin(goal), text);
   const subject = `instruct:${instruction.id}`;
-  recordStepIn(store, { owner: goal, goal, kind: 'note', subject, asked: null, said: text });
+  recordStepIn(store, { owner: ownerOf(deps, goal), goal, kind: 'note', subject, asked: null, said: text });
   return instruction;
 }

@@ -6,6 +6,7 @@ import type { StepInCause, StepInsPayload, StepInView } from '../../wire.js';
 import { declinesSince } from '../declines.js';
 import type { SupervisorDeps } from '../deps.js';
 import { whoSays } from '../guidance/guidance.js';
+import { isModuleKey } from '../module/moduleKey.js';
 import { labelDepsOf } from '../labelling.js';
 
 // → docs/spec/step-ins.md
@@ -59,12 +60,18 @@ export function stepInSection(deps: Pick<SupervisorDeps, 'store' | 'config' | 'n
   const waiting = toExplain(deps, owner);
   if (waiting.length === 0) return [];
   const labels = labelDepsOf(deps);
+  const suggests = isModuleKey(owner) || deps.store.features.isFeature(owner);
+  const mend = suggests
+    ? 'suggest the change to the ticket or the document that should have said it, or put it in your notes where ' +
+      'neither holds it'
+    : 'put it in your notes where that is enough for this goal; you cannot change the ticket or a document, so where ' +
+      'one of them should have said it, use `operator` and say what it should say';
   return [
     `## The operator had to step in (${waiting.length})`,
     '',
     'You stand where a senior, a lead or a product owner would, so a person having to step in means something was ' +
-      'missing or went wrong. For each one below, first fix the cause where it belongs: suggest the change to the ' +
-      'ticket or the document that should have said it, or put it in your notes where neither holds it. Then call ' +
+      'missing or went wrong. For each one below, first fix the cause where it belongs: ' +
+      `${mend}. Then call ` +
       `explain_step_in once: what was missing, from ${gapLabelsText(labels, true)}; where it should have been ` +
       `written, from ${labelsText(labels, 'source')}; and what you did so it is not needed again. ` +
       `\`${HARNESS_FAULT}\` is for something that was written down and still went wrong; \`${NOTHING_MISSING}\` only ` +
@@ -75,21 +82,43 @@ export function stepInSection(deps: Pick<SupervisorDeps, 'store' | 'config' | 'n
   ];
 }
 
+interface Mended {
+  stepIn: StepIn;
+  cause: StepInCause;
+  at: string;
+}
+
+/** Every step-in whose supervisor said it mended the cause; one left to the operator is not mended. */
+export function mendedCauses(store: Pick<Store, 'labels' | 'stepIns'>): Mended[] {
+  return store.stepIns.since('').flatMap((stepIn) => {
+    if (stepIn.fix === null || stepIn.fix.how === 'operator') return [];
+    const cause = causeOf(store, stepIn.subject);
+    return cause === null ? [] : [{ stepIn, cause, at: stepIn.fix.at }];
+  });
+}
+
 /** When this cause was last said to be fixed before it happened again, for the same supervisor or goal. */
 export function cameBackAfter(
   store: Pick<Store, 'labels'>,
-  all: readonly Omit<StepIn, 'id'>[],
+  mended: readonly Mended[],
   stepIn: Omit<StepIn, 'id'>,
 ): string | null {
   const cause = causeOf(store, stepIn.subject);
   if (cause === null || cause.label === NOTHING_MISSING || cause.label === 'other') return null;
-  const fixes = all.flatMap((s) => {
-    if (s.subject === stepIn.subject || s.fix === null || s.fix.at >= stepIn.at) return [];
-    if (s.owner !== stepIn.owner && (s.goal === null || s.goal !== stepIn.goal)) return [];
-    const earlier = causeOf(store, s.subject);
-    return earlier?.label === cause.label && earlier.source === cause.source ? [s.fix.at] : [];
-  });
-  return fixes.sort().at(-1) ?? null;
+  const same = mended.filter(
+    (m) =>
+      m.stepIn.subject !== stepIn.subject &&
+      m.at < stepIn.at &&
+      m.cause.label === cause.label &&
+      m.cause.source === cause.source &&
+      (m.stepIn.owner === stepIn.owner || (stepIn.goal !== null && m.stepIn.goal === stepIn.goal)),
+  );
+  return (
+    same
+      .map((m) => m.at)
+      .sort()
+      .at(-1) ?? null
+  );
 }
 
 /** Every step-in of the last four weeks, a plan turned down among them, each with its cause and what was done. */
@@ -107,12 +136,13 @@ export function readStepIns(deps: Pick<SupervisorDeps, 'store' | 'now'>): StepIn
     fix: null,
   }));
   const all: Omit<StepIn, 'id'>[] = [...store.stepIns.since(since).map(({ id: _id, ...s }) => s), ...declined];
+  const mended = mendedCauses(store);
   const view = (s: Omit<StepIn, 'id'>): StepInView => ({
     ...s,
     key: s.subject,
     ownerName: whoSays(deps, s.owner),
     cause: causeOf(store, s.subject),
-    cameBackAfter: cameBackAfter(store, all, s),
+    cameBackAfter: cameBackAfter(store, mended, s),
   });
   return { days: SHOWN_DAYS, stepIns: all.sort((a, b) => b.at.localeCompare(a.at)).map(view) };
 }

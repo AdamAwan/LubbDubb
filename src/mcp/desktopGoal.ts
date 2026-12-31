@@ -333,7 +333,7 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
     const labels = gapDeps(deps);
     const gap = checkInstructGap(labels, args.gap);
     if (!gap.ok) return toolError(`${gap.error}. Nothing was written.`);
-    const instruction = leaveNote(deps.store, ref.issue, text);
+    const instruction = leaveNote({ store: deps.store, config: deps.briefConfig() }, ref.issue, text);
     if (gap.value !== null) settleGap(labels, `instruct:${instruction.id}`, ref.issue, gap.value, CONVERSATION);
     await deps.runCycle();
     return toolJson({

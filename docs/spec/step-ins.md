@@ -26,6 +26,7 @@ on knows what it was working from, and is the one that can mend it.
 - **An answer to a question, a note on a goal, words typed to an agent and a correction of a supervisor are each recorded once**, whichever way the operator reached them. → [§](#what-counts) · `test/stepIns.test.ts`
 - **A sign-off is never a step-in**: a plan, a proof plan, a merge or a suggested change accepted is the oversight a person is there for. → [§](#what-counts) · `test/stepIns.test.ts`
 - **A supervisor is asked why on every wake until it says, for fourteen days**, and only about its own. → [§](#the-cause) · `test/stepIns.test.ts`
+- **A note or typed words on a goal are put to the feature's supervisor where one is live**, since it can mend the ticket and outlives the goal. → [§](#what-counts) · `test/stepIns.test.ts`
 - **A cause is not taken without what was done about it**, unless nothing was missing. → [§](#the-cause) · `test/stepIns.test.ts`
 - **Whether a fix held is judged by the harness, never by the supervisor that claims it**: the same cause again marks it as come back. → [§](#did-it-hold) · `test/stepIns.test.ts`
 
@@ -36,14 +37,15 @@ on knows what it was working from, and is the one that can mend it.
 | `corrected`      | Put right something a supervisor said ([guidance](guidance.md#putting-it-right)), or its notes | The supervisor that said it                                                       |
 | `answered`       | Answered a card that was a question                                                            | The last supervisor it passed, else the feature's above the goal, else the goal's |
 | `answered_first` | Answered a question still with a supervisor, on its card or by typing to the agent             | The supervisor that had it                                                        |
-| `note`           | Left a note on a goal, from the cockpit or a conversation                                      | The goal's                                                                        |
-| `typed`          | Typed to an agent that had asked nothing                                                       | The goal's                                                                        |
+| `note`           | Left a note on a goal, from the cockpit or a conversation                                      | The feature's above the goal, else the goal's                                     |
+| `typed`          | Typed to an agent that had asked nothing                                                       | The feature's above the goal, else the goal's                                     |
 | `declined`       | Turned down a plan or a proof plan                                                             | The goal's, by `label_gap` ([insights](insights.md#from-a-declined-plan))         |
 
 A card is a question where it is an agent's `answer_question` or `resolve_ambiguity`, or a
 supervisor's own `card`, conversation or shelved worker (`answeredCard`,
 `src/supervisor/stepIns/record.ts`). One that carries a proposal or a permission, or that the harness
-settled itself, is not. Neither is a card dismissed without an answer.
+settled itself, is not. Neither is a card dismissed without an answer. Words typed to an agent while its question is on a card are
+the answer to that card, counted once however it is then settled. Each correction of the same answer is its own.
 
 Not counted: review comments and declined verdicts, which are [send-backs](insights.md#send-backs) with
 reasons of their own; stopping, pausing or taking over work; and anything on no goal, or landing on the
@@ -64,7 +66,7 @@ a conversation) is already its cause, and [the same gap](insights.md#findings) c
 The goal's, feature's and module's wake messages list what each has still to explain (`stepInSection`,
 `src/supervisor/stepIns/causes.ts`): up to ten, newest first, of the last fourteen days. It is appended
 to the message, never a template placeholder. A step-in is not itself a wake; all but `typed` already
-wake the supervisor as an answer does. A supervisor that has retired is not woken to explain one, so it
+wake a supervisor as an answer does; one on a goal under a feature is listed at the feature's next wake. A supervisor that has retired is not woken to explain one, so it
 stays shown with no cause.
 
 **`explain_step_in {step_in, label, line, source?, fix, reason}`** settles one:
@@ -73,7 +75,8 @@ stays shown with no cause.
   `nothing-missing` is for what only a person could have brought, such as a new wish; it takes no fix;
 - **where it should have been written**: a [source](insights.md#where-it-should-have-come-from);
 - **what was done**: `suggested`, a change to the ticket or document; `notes`, kept in its notes; or
-  `operator`, where only they can close it, such as a source to connect or a fault in LubbDubb.
+  `operator`, where only they can close it, such as a source to connect or a fault in LubbDubb. A goal's
+  own supervisor cannot suggest a change to a ticket or document, so it is told to use this for one.
 
 A cause already given still asks for its fix. A label the harness filled in because nobody judged the
 question (`by` `lubbdubb`) is not a cause.
@@ -81,8 +84,8 @@ question (`by` `lubbdubb`) is not a cause.
 ## Did it hold
 
 What a supervisor says it did is a claim. `cameBackAfter` tests it: where an earlier step-in with the
-same gap label and source, for the same supervisor or goal, was said to be fixed before this one
-happened, this one **came back**. `other` and `nothing-missing` are never the same cause twice. The
+same gap label and source, for the same supervisor or goal, was said to be `suggested` or in `notes` before this one
+happened, however long ago, this one **came back**. One left to the `operator` was never fixed, so it never counts. `other` and `nothing-missing` are never the same cause twice. The
 supervisor is told so when it explains it, and to fix it somewhere it will hold.
 
 ## In the cockpit

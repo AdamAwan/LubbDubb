@@ -4,7 +4,7 @@ import { toolSchema } from '../../mcp/schema.js';
 import { whoSays } from '../guidance/guidance.js';
 import { labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
-import { cameBackAfter } from './causes.js';
+import { cameBackAfter, mendedCauses } from './causes.js';
 
 // → docs/spec/step-ins.md#the-cause
 
@@ -58,7 +58,7 @@ export const explainStepIn: SupervisorToolFactory = (ctx) => {
         return refuse(ctx, 'explain_step_in', 'say with `fix` what was done so the operator is not needed again');
       const use = settleGap(labels, stepIn.subject, stepIn.goal, checked.value, by);
       store.stepIns.fix(id, fix ?? null);
-      const back = cameBackAfter(store, store.stepIns.since(''), stepIn);
+      const back = cameBackAfter(store, mendedCauses(store), stepIn);
       feedRow(ctx, 'decided', `why the operator stepped in: ${use.label}, ${use.line} — ${reason}`);
       return done({
         step_in: id,

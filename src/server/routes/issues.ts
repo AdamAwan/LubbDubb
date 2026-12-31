@@ -241,7 +241,7 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
   app.post(
     '/api/issues/:number/instruction',
     checked({ params: IssueNumberParams, body: InstructionBody }, async ({ params, body }) => {
-      const instruction = leaveNote(store, params.number, body.text);
+      const instruction = leaveNote(system.supervisor.deps, params.number, body.text);
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
       return { ok: true, instruction };

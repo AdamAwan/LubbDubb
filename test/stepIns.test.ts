@@ -7,7 +7,7 @@ import type { StepInsPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { correctGuidance } from '../src/supervisor/guidance/guidance.js';
 import { readStepIns } from '../src/supervisor/stepIns/causes.js';
-import { typeAsOperator } from '../src/supervisor/stepIns/record.js';
+import { leaveNote, typeAsOperator } from '../src/supervisor/stepIns/record.js';
 import { buildApp } from '../src/server/app.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner } from './support/fakeStream.js';
@@ -20,6 +20,7 @@ import { join } from 'node:path';
 // → docs/spec/step-ins.md
 
 const GOAL = 12;
+const FEATURE = 10;
 const TICKET = { label: 'requirement', source: 'ticket', line: 'The story never says who.' };
 const SUGGESTED = { how: 'suggested', line: 'Suggested a criterion on the story.' };
 
@@ -100,7 +101,7 @@ test('an answer, a note, words typed to an agent and a correction are each a ste
   });
   assert.equal(note.statusCode, 200);
   const agent = worker(system);
-  assert.equal(typeAsOperator(system.store, system.agents, agent.id, 'Use the sandbox.'), true);
+  assert.equal(typeAsOperator(system.supervisor.deps, system.agents, agent.id, 'Use the sandbox.'), true);
   const said = system.store.guidance.record({
     by: GOAL,
     byName: 'the supervisor of #12',
@@ -146,7 +147,7 @@ test('a sign-off is not a step-in, and neither is an agent that has gone', async
     escalationId: plan.id,
   });
   system.escalations.answer(plan.id, 'Approved');
-  assert.equal(typeAsOperator(system.store, system.agents, 'agent_gone', 'hello'), false);
+  assert.equal(typeAsOperator(system.supervisor.deps, system.agents, 'agent_gone', 'hello'), false);
   assert.deepEqual(all(system), []);
   system.store.close();
 });
@@ -220,4 +221,77 @@ test('a plan turned down is listed with the step-ins', async () => {
     [['declined', GOAL, 'Wrong direction.']],
   );
   system.store.close();
+});
+
+test('words typed while a card is open answer that card, once, and each correction is its own', async () => {
+  const { system } = await bench();
+  const agent = worker(system);
+  const asked = system.escalations.create({
+    type: 'answer_question',
+    prompt: 'Which account?',
+    context: { originRef: `issue:${GOAL}` },
+    agentId: agent.id,
+    taskId: agent.taskId,
+  });
+  typeAsOperator(system.supervisor.deps, system.agents, agent.id, 'The sandbox one.');
+  system.escalations.answer(asked.id, 'Sandbox.');
+  assert.deepEqual(
+    all(system).map((s) => [s.kind, s.subject, s.said]),
+    [['answered', `escalation:${asked.id}`, 'The sandbox one.']],
+  );
+  const said = system.store.guidance.record({
+    by: GOAL,
+    byName: 'the supervisor of #12',
+    goal: GOAL,
+    kind: 'answer',
+    asked: 'Which bar?',
+    said: 'The old one.',
+    basis: [{ from: 'judgement', where: null, quote: 'A guess.', checked: false }],
+    agentId: null,
+  });
+  correctGuidance(system.supervisor.deps, said.id, 'The new one.');
+  await new Promise((r) => setTimeout(r, 5));
+  correctGuidance(system.supervisor.deps, said.id, 'The new one, on returns only.');
+  assert.equal(all(system).filter((s) => s.kind === 'corrected').length, 2);
+  system.store.close();
+});
+
+test('a note on a goal under a live feature is for the feature to explain', async () => {
+  const { system } = await bench();
+  const { store } = system;
+  assert.equal(leaveNote(system.supervisor.deps, GOAL, 'one').text, 'one');
+  store.features.mark(FEATURE);
+  store.features.setFeatureOf(GOAL, FEATURE);
+  store.supervisor.ensure(FEATURE);
+  leaveNote(system.supervisor.deps, GOAL, 'two');
+  assert.deepEqual(
+    all(system).map((s) => [s.said, s.owner, s.goal]),
+    [
+      ['two', FEATURE, GOAL],
+      ['one', GOAL, GOAL],
+    ],
+  );
+  store.close();
+});
+
+test('a cause left to the operator was never fixed, and one fixed long ago still counts', async () => {
+  const { system, brain } = await bench();
+  const { store } = system;
+  const step = async (said: string, fix: Record<string, string>) => {
+    system.escalations.answer(card(system, 'card', said).id, said);
+    const id = all(system)[0]!.id;
+    await explaining(system, brain, async (call) => {
+      await call('explain_step_in', { step_in: id, reason: 'r', ...TICKET, fix });
+    });
+    await new Promise((r) => setTimeout(r, 5));
+  };
+  await step('one', { how: 'operator', line: 'Connect it.' });
+  await step('two', SUGGESTED);
+  assert.equal(read(system).stepIns[0]!.cameBackAfter, null);
+  const old = new Date(Date.now() - 40 * 24 * 3_600_000).toISOString();
+  const db = (store as unknown as { db: { prepare(sql: string): { run(...a: unknown[]): void } } }).db;
+  db.prepare(`UPDATE step_ins SET at = ?, fixed_at = ? WHERE said = 'two'`).run(old, old);
+  await step('three', SUGGESTED);
+  assert.equal(read(system).stepIns[0]!.cameBackAfter, old);
+  store.close();
 });

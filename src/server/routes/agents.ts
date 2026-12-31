@@ -80,7 +80,7 @@ function registerLiveControls(app: FastifyInstance, ctx: RouteContext): void {
   app.post(
     '/api/agents/:id/respond',
     checked({ params: IdParams, body: RespondBody }, async ({ params, body, reply }) => {
-      const ok = typeAsOperator(ctx.system.store, agents, params.id, body.text);
+      const ok = typeAsOperator(ctx.system.supervisor.deps, agents, params.id, body.text);
       return ok ? { ok: true } : reply.code(409).send({ error: 'agent not live' });
     }),
   );

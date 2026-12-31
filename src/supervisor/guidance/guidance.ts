@@ -60,7 +60,7 @@ export function correctGuidance(
     owner: held.by,
     goal: held.goal,
     kind: 'corrected',
-    subject: `guidance:${id}`,
+    subject: `guidance:${id}:${corrected?.correctedAt ?? ''}`,
     asked: held.said,
     said: correction,
   });
