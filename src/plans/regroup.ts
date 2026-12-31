@@ -1,4 +1,4 @@
-import type { Plan, PlanAtom, PlanPart } from '../types.js';
+import type { Plan, PlanAtom, PlanCard, PlanPart } from '../types.js';
 import type { PlanDocument } from './planDocument.js';
 import { validatePlanDocument } from './planDocument.js';
 import { liveParts, partHasWork } from './parts.js';
@@ -100,6 +100,7 @@ export function regroupedDocument(input: {
     version: 1,
     reason: plan.reason,
     ...prose(plan),
+    ...regroupedCard(plan.card ?? null, kept, input.parts, carrier),
     evidence: plan.evidence.map((e) => ({
       path: e.path,
       ...(e.line === null ? {} : { line: e.line }),
@@ -127,6 +128,27 @@ function carriedOver(part: PlanPart, byAtom: Map<string, PlanAtom>) {
     ...(part.size ? { size: part.size } : {}),
     ...(part.expectedKind ? { expectedKind: part.expectedKind } : {}),
     ...(part.profile ? { profile: part.profile } : {}),
+    ...(part.change ? { change: part.change } : {}),
+    ...(part.changeNote ? { changeNote: part.changeNote } : {}),
+  };
+}
+
+/** A criterion follows its atoms: where the part that met it is gone, the parts now carrying its atoms meet it. */
+function regroupedCard(
+  card: PlanCard | null,
+  kept: ReadonlySet<string>,
+  before: readonly PlanPart[],
+  carrier: ReadonlyMap<string, string>,
+) {
+  if (card === null) return {};
+  const holders = (slug: string): string[] =>
+    kept.has(slug)
+      ? [slug]
+      : (before.find((p) => p.slug === slug)?.atoms ?? []).flatMap((atom) => carrier.get(atom) ?? []);
+  return {
+    purpose: card.purpose,
+    choices: card.choices,
+    criteria: card.criteria.map((c) => ({ ...c, parts: [...new Set(c.parts.flatMap(holders))] })),
   };
 }
 

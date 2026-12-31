@@ -11,7 +11,7 @@ import {
   rejectionSignalQuery,
 } from '../proposals/proposals.js';
 import { validationPlanProposalHold, validationPlanProposalRef } from '../validation/planApproval.js';
-import { amendmentWarnings, describeAmendment } from '../plans/planAmendment.js';
+import { amendmentNotes, describeAmendment } from '../plans/planAmendment.js';
 import { proposedPlanDiff } from '../plans/planDiff.js';
 import { planNarrative, planPartInputs, validatePlanDocument } from '../plans/planDocument.js';
 import { shortfallRef } from '../delivery/shortfall.js';
@@ -199,7 +199,7 @@ function describeAmendmentFor(store: Store, amendment: PlanAmendment): string {
       narrative: planNarrative(parsed.document),
       parts: declared,
     }),
-    warnings: amendmentWarnings(store.plans.listPlanParts(amendment.planId), declared),
+    warnings: amendmentNotes(store, amendment.planId, parsed.document),
   });
 }
 

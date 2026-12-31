@@ -55,6 +55,7 @@ const PAGE_READS = [
   '/api/retrospectives/issue%3A364',
   '/api/scratchpads/issue%3A364',
   '/api/plans/plan-390/history',
+  '/api/plans/plan-333/picture',
 ];
 
 const ask = (method: string, path: string) => demoAnswer(fixtures, method, new URL(path, 'http://demo'));

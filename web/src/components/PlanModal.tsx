@@ -13,6 +13,7 @@ import { WatchDigest } from './WatchDigest.js';
 import { WatchHintDigest } from './WatchHintDigest.js';
 import { partOriginOf, planIssueOf, refLink, relTime } from './util.js';
 import { Ref } from './refs.js';
+import { PlanCard, cardedPlan } from './PlanCard.js';
 import { PartBlock } from './PlanPart.js';
 import { HistoryView } from './PlanHistoryView.js';
 import { Tag } from './tag.js';
@@ -120,8 +121,15 @@ function PlanSheet(
   const { plan, checks, watches, queries, refUrls, live, queued, originOf, sections, focused, focusPart, jumpProof } =
     props;
   const shapeNote = plan.approach ? plan.reason : null;
+  const carded = cardedPlan(plan, live);
   return (
     <>
+      {carded && (
+        <JumpSection at="card" sections={sections}>
+          <PlanCard carded={carded} caveats={props.caveats} ack={props.ack} />
+        </JumpSection>
+      )}
+
       <VerdictSection plan={plan} live={live} refUrls={refUrls} sections={sections} />
 
       <JumpSection at="proof" sections={sections}>
@@ -396,6 +404,8 @@ function PlanFoot({
           proposalId={decidable.id}
           issueNumber={issueNumber}
           approveLabel={approveLabel(live, queued, originOf)}
+          carded={plan.card != null}
+          against={ack.against}
           outstanding={ack.outstanding}
           acknowledged={ack.acknowledged}
           answers={ack.answers}

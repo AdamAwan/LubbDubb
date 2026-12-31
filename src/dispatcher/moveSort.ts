@@ -171,7 +171,7 @@ function unsigned(act: Act, supervised: (goal: number) => boolean): Act {
   const goal = planIssueNumber(String(act.originRef ?? ''));
   if (goal === null || !supervised(goal)) return act;
   const caveats = Array.isArray(act.caveats) ? act.caveats : [];
-  return { ...act, caveats: [...caveats, unsignedCaveat(goal)] };
+  return { ...act, caveats: [...caveats, unsignedCaveat(goal, act.card === true)] };
 }
 
 function freeCandidate(pick: SupervisorPick): Candidate | null {

@@ -4,7 +4,9 @@ import { AsyncButton, SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { QuestionnaireModal } from './QuestionnaireModal.js';
 import { CaveatChecklist, heldTitle, useAcknowledgements } from './CaveatChecklist.js';
 import { useCheckDeclines } from './CheckSetAsk.js';
+import { PlanCard } from './PlanCard.js';
 import { PlanAnswers } from './PlanAnswers.js';
+import { isUnchecked } from '../planCaveats.js';
 import { Panel } from './panel.js';
 import { readCard, type Card, type CardProps } from './escalationReading.js';
 import {
@@ -38,8 +40,13 @@ export function EscalationCard(props: CardProps) {
 
   return (
     <Panel density="padded" className="card escalation">
-      <CardHead escalation={escalation} card={card} resumedAt={props.resumedAt} now={now} refUrls={refUrls} />
-      <CardProse escalation={escalation} card={card} refUrls={refUrls} />
+      {/* A plan's card opens with the plan's own title, so the ask's heading would only say it twice. */}
+      {card.carded === null && (
+        <>
+          <CardHead escalation={escalation} card={card} resumedAt={props.resumedAt} now={now} refUrls={refUrls} />
+          <CardProse escalation={escalation} card={card} refUrls={refUrls} />
+        </>
+      )}
       <CardDetail escalation={escalation} card={card} refUrls={refUrls} declines={declines} now={now} />
 
       {/*
@@ -213,10 +220,11 @@ function ReleaseAnswer({ props, text, setText }: AnswerProps): JSX.Element {
 function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Element {
   const { props, card, ack, decidable } = answer;
   const { refUrls, desktopFolder, onDecide, onBackOut, onViewPlan } = props;
-  const { caveats, planDecidable, planId, issueNumber } = card;
+  const { caveats, planDecidable, planId, issueNumber, carded } = card;
   const held = ack.outstanding.length > 0;
   return (
     <>
+      {carded && <PlanCard titled carded={carded} caveats={caveats} ack={ack} />}
       <CaveatChecklist
         caveats={caveats}
         ticked={ack.ticked}
@@ -225,11 +233,18 @@ function DecisionAnswer(answer: AnswerProps & { decidable: Proposal }): JSX.Elem
         onAnswer={ack.answer}
         refUrls={refUrls}
       />
+      {caveats.filter(isUnchecked).map((c) => (
+        <p key={c.id} className="muted small">
+          {c.label}.
+        </p>
+      ))}
       {planDecidable ? (
         <PlanAnswers
           proposalId={planDecidable.id}
           issueNumber={issueNumber}
           approveLabel={ACCEPT_LABEL.plan ?? 'Approve'}
+          carded={carded !== null}
+          against={ack.against}
           outstanding={ack.outstanding}
           acknowledged={ack.acknowledged}
           answers={ack.answers}

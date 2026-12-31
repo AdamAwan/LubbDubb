@@ -2,6 +2,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { prState } from '../pr/prHealth.js';
 import { prRef, type PrRefStyle } from '../pr/prRef.js';
 import type { PartOutcomeKind, Plan, PlanAtom, PlanPart, PullRequest } from '../types.js';
+import { cardLines, partTag } from './planCard.js';
 import { liveParts } from './partGroup.js';
 
 // → docs/spec/planning.md
@@ -151,10 +152,10 @@ export function currentPlanSummary(plan: Plan, parts: PlanPart[], style: PrRefSt
     const owns = p.touches.length === 0 ? '' : `\n  touches: ${p.touches.join(', ')}`;
     const size = p.size === null ? '' : `\n  size: ${p.size}`;
     const done = p.acceptance === null ? '' : `\n  done when: ${p.acceptance}`;
-    return `- "${p.slug}": ${p.title} [${p.status}, ${where}${stacks}${expects}] — ${p.scope}${owns}${size}${done}`;
+    return `- "${p.slug}": ${p.title} [${p.status}, ${where}${stacks}${expects}] — ${p.scope}${partTag(p)}${owns}${size}${done}`;
   });
   const why = plan.reason ? `\nIt was split because: ${plan.reason}` : '';
-  return `The current plan is "${plan.status}" with ${live.length} part(s).${why}\n${lines.join('\n')}`;
+  return `The current plan is "${plan.status}" with ${live.length} part(s).${why}\n${[...lines, ...cardLines(plan.card)].join('\n')}`;
 }
 
 export function siblingContext(

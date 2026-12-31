@@ -1,3 +1,4 @@
+import { UNREVIEWED } from './caveatRules.js';
 import type { FeatureReview, FeatureReviewStatus, Plan, PlanCaveat } from '../types.js';
 
 // → docs/spec/feature-supervisor.md#the-plan
@@ -40,21 +41,33 @@ export function reviewHolds(plan: Pick<Plan, 'featureReview'>, now: string): boo
 }
 
 /** What the approval ask says of the feature supervisor's review. */
-export function featureReviewNote(plan: Pick<Plan, 'featureReview'>): string {
+export function featureReviewNote(plan: Pick<Plan, 'featureReview' | 'card'>): string {
   const review = plan.featureReview;
   if (review === null || review.feature === null) return '';
   const who = `The supervisor of feature #${review.feature}`;
   if (review.status === 'endorsed')
     return `\n\n${who} reviewed this plan against the feature and endorses it${review.note ? `: ${review.note}` : '.'}`;
-  if (review.status === 'passed')
+  if (review.status === 'passed' && !plan.card)
     return `\n\n${who} did not review this plan${review.note ? ` (${review.note})` : ''}; it reaches you unreviewed.`;
   return '';
 }
 
-/** A feature supervisor's concerns are a caveat, ticked before the plan can be accepted. */
-export function featureReviewCaveat(plan: Pick<Plan, 'featureReview'>): PlanCaveat | null {
+/**
+ * A feature supervisor's concerns are a caveat, ticked before the plan can be accepted. On a plan with a card,
+ * a review that never came is a note, since the card is drawn in place of the prose that says so.
+ */
+export function featureReviewCaveat(plan: Pick<Plan, 'featureReview' | 'card'>): PlanCaveat | null {
   const review = plan.featureReview;
-  if (review?.status !== 'concerns' || review.feature === null) return null;
+  if (review === null || review.feature === null) return null;
+  const late = review.status === 'passed' || review.status === 'due' || review.status === 'pending';
+  if (plan.card && late)
+    return {
+      id: UNREVIEWED,
+      label: `Feature #${review.feature}’s supervisor has not reviewed this plan`,
+      detail: review.note,
+      kind: 'note',
+    };
+  if (review.status !== 'concerns') return null;
   return {
     id: 'feature-review',
     label: `Feature #${review.feature}’s supervisor has concerns`,

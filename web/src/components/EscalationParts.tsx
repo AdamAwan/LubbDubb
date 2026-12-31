@@ -229,7 +229,7 @@ export function CardDetail({
           wall it replaced, with a scrollbar. The card grows; the panel scrolls. */}
       {checkSet !== null ? <CheckSetAsk set={checkSet} declines={declines} /> : null}
 
-      {context.detail && checkSet === null ? (
+      {context.detail && checkSet === null && card.carded === null ? (
         <div className="esc-context">
           <div className="lb lb-sm">{detailLabel(context, escalation.agentId)}</div>
           <div className="esc-detail">{renderMarkdown(String(context.detail), refUrls)}</div>

@@ -511,6 +511,7 @@ test('plan_submit persists the verdict and hands the agent its status back', asy
   const agent = spawnAgent(system, 'issue:12:plan');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'Schema before reader.',
     parts: [
       { slug: 'schema', title: 'Add the table', scope: 'src/store' },
@@ -546,6 +547,7 @@ test('a malformed plan_submit returns the reason and leaves no partial rows', as
   const agent = spawnAgent(system, 'issue:12:plan');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'Circular.',
     parts: [
       { slug: 'a', title: 'A', scope: 'x', dependsOn: ['b'] },
@@ -558,6 +560,7 @@ test('a malformed plan_submit returns the reason and leaves no partial rows', as
   assert.deepEqual(system.store.plans.listPlans(), []);
 
   const fixed = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'Small after all.',
   });
@@ -572,6 +575,7 @@ test('plan_submit accepts and persists the widened document', async () => {
   const agent = spawnAgent(system, 'issue:231:plan');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'the signer must exist first',
     risks: 'part 2 briefly serves artifacts unguarded',
     outOfScope: 'capability revocation',
@@ -605,6 +609,7 @@ test('plan_submit carries the atoms and the parts that name them', async () => {
   assert.ok(schema.properties.atoms, 'the tool offers the atoms the file path accepts');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'the catalog must exist before anything moves into it',
     atoms: [
       {
@@ -638,6 +643,7 @@ test('plan_submit carries the validation block, on the verdict as well as the pa
   assert.ok(schema.properties.validation, 'the tool offers the block the file path accepts');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'the reap writer must land before anything reads it',
     verification: 'no stale refs survive a squash merge',
     parts: [{ slug: 'reap-writer', title: 'Delete the branch', scope: 'src/git', touches: [] }],
@@ -686,6 +692,7 @@ test('plan_submit hands back the reason for a malformed check, and writes nothin
   const agent = spawnAgent(system, 'issue:285:plan');
 
   const res = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'one PR',
     validation: {
@@ -697,6 +704,7 @@ test('plan_submit hands back the reason for a malformed check, and writes nothin
   assert.equal(system.store.plans.getPlanByOrigin('issue:285'), null);
 
   const fixed = await callTool(system, agent, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'one PR',
   });
@@ -710,6 +718,7 @@ test('identity is structural: an agent cannot submit a plan for work it was not 
   const worker = spawnAgent(system, 'issue:12');
 
   const res = await callTool(system, worker, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'Mine now.',
   });
@@ -719,6 +728,7 @@ test('identity is structural: an agent cannot submit a plan for work it was not 
 
   const planner = spawnAgent(system, 'issue:41:plan');
   await callTool(system, planner, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'Just one.',
   });
@@ -736,6 +746,7 @@ test('a revoked credential can no longer call tools', async () => {
 
   assert.equal(system.mcp.session(agent.id), null, 'no fresh session for a dead agent');
   const stale = (await session.call('plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
     reason: 'x',
   })) as ToolResultText;
@@ -945,6 +956,7 @@ test('reading an issue carries the plan graph, which lives only in the store', a
   system.store.world.setWorldBaseline(fakeWorld({ issues: [fakeIssue(12, { body: 'Split me.' })] }));
   const planner = spawnAgent(system, 'issue:12:plan');
   await callTool(system, planner, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'Schema before reader.',
     parts: [
       { slug: 'schema', title: 'Add the table', scope: 'src/store' },
@@ -1317,7 +1329,11 @@ test('a bridge connection handshakes, lists tools and calls one over a real sock
       method: 'tools/call',
       params: {
         name: 'plan_submit',
-        arguments: { parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }], reason: 'One PR is right.' },
+        arguments: {
+          purpose: 'What this goal is for, in a sentence.',
+          parts: [{ slug: 'whole', title: 'The change', scope: 'src/' }],
+          reason: 'One PR is right.',
+        },
       },
     }),
   ]);

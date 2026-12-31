@@ -12,7 +12,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
-import { proposedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 
 // One goal walked the whole way, at the buildSystem seam: the fake
 // provider for the tracker, fake worker processes at the streamSpawner seam, and a scripted brain for
@@ -236,6 +236,7 @@ async function deliver(w: Walk): Promise<void> {
   await cycle(w);
   const planner = liveWorker(w, 'issue-plan');
   await workerCalls(w, planner, 'plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'one change',
     parts: [{ slug: 'whole', title: 'Keep the columns', scope: 'src/export' }],
   });

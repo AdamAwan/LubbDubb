@@ -1,6 +1,8 @@
 import { validatePlanDocument } from '../../plans/planDocument.js';
 import { ingestPlanDocument } from '../../plans/planIngest.js';
 import { issueOrigin, planOriginIssue } from '../../plans/planning.js';
+import { misquotedCriteria } from '../../plans/planCard.js';
+import type { PlanDocument } from '../../plans/planDocument.js';
 import type { Task } from '../../types.js';
 import { z } from 'zod';
 import { PLAN_DOCUMENT_SHAPE, PROTOTYPE_SHAPE, planDocumentFromArgs } from '../planDocumentSchema.js';
@@ -23,6 +25,18 @@ function plannerIssue(task: Task): { ok: true; number: number } | { ok: false; e
   return { ok: true, number };
 }
 
+/** What the operator's card needs of a planner that the document's own shape cannot check. */
+function cardRefusal(doc: PlanDocument, ticket: string | null): string | null {
+  if (doc.purpose === undefined)
+    return 'purpose: required — one plain sentence on what this goal is for, as its feature means it';
+  const misquoted = ticket === null ? [] : misquotedCriteria(doc.criteria ?? [], ticket);
+  if (misquoted.length === 0) return null;
+  return (
+    `criteria: ${misquoted.map((text) => `"${text}"`).join(', ')} is not on the ticket in those words. Quote the ` +
+    'ticket exactly, mark it "source": "feature" if that is where it comes from, or leave it out'
+  );
+}
+
 export const planSubmit: ToolFactory = ({ deps, agent, task, ok }) => ({
   description:
     'Submit the delivery plan for the issue you were dispatched to plan, as an ordered list of ' +
@@ -40,10 +54,13 @@ export const planSubmit: ToolFactory = ({ deps, agent, task, ok }) => ({
     if (!parsed.ok) {
       return toolError(`Plan rejected: ${parsed.error}`);
     }
+    const refused = cardRefusal(parsed.document, task.originSummary);
+    if (refused !== null) return toolError(`Plan rejected: ${refused}`);
     const result = ingestPlanDocument(deps.store, {
       doc: parsed.document,
       originRef: issueOrigin(planner.number),
       title: task.originTitle ?? task.title,
+      wholeCard: true,
     });
     deps.agents.notePlanVerdict(agent.id);
     const refusals = (await deps.watch?.run(issueOrigin(planner.number))) ?? [];

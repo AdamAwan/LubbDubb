@@ -7,6 +7,7 @@ import { validatePlanDocument, planNarrative, planPartInputs } from './planDocum
 import { ingestPlanDocument } from './planIngest.js';
 import { proposedPlanDiff } from './planDiff.js';
 import type { PlanDiff } from './planDiff.js';
+import { cardAfter, cardChanges } from './planCard.js';
 import { liveParts, partHasWork, partSettled } from './parts.js';
 
 // → docs/spec/planning.md
@@ -74,7 +75,6 @@ export function proposePlanAmendment(
         'to a plan agents are working with no reason on it is one they cannot answer.',
     };
 
-  const parts = store.plans.listPlanParts(plan.id);
   const declared = planPartInputs(parsed.document);
   const amendment = store.plans.recordPlanAmendment({
     planId: plan.id,
@@ -92,7 +92,7 @@ export function proposePlanAmendment(
         narrative: planNarrative(parsed.document),
         parts: declared,
       }),
-      warnings: amendmentWarnings(parts, declared),
+      warnings: amendmentNotes(store, plan.id, parsed.document),
     },
   };
 }
@@ -164,6 +164,15 @@ export function supersedePlanAmendments(store: Store, planId: string, reason: st
   return settled;
 }
 
+/** What accepting an amendment does that its diff of parts and prose does not say. */
+export function amendmentNotes(store: Store, planId: string, doc: PlanDocument): string[] {
+  const card = store.plans.getPlan(planId)?.card ?? null;
+  return [
+    ...cardChanges(card, cardAfter(doc, card, false)),
+    ...amendmentWarnings(store.plans.listPlanParts(planId), planPartInputs(doc)),
+  ];
+}
+
 export function amendmentWarnings(existing: PlanPart[], declared: PlanPartInput[]): string[] {
   const keep = new Map(declared.map((p) => [p.slug, p]));
   const warnings: string[] = [];
@@ -232,7 +241,7 @@ export function describeAmendment(input: { note: string; diff: PlanDiff | null; 
       : '**What changes**\n\nNothing the harness can name — the amendment re-declares the plan as it stands.',
   );
   if (input.warnings.length > 0)
-    blocks.push(`**What it does not change**\n\n${input.warnings.map((w) => `- ${w}`).join('\n')}`);
+    blocks.push(`**Before you accept**\n\n${input.warnings.map((w) => `- ${w}`).join('\n')}`);
   return blocks.join('\n\n');
 }
 

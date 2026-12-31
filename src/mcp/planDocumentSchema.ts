@@ -1,3 +1,4 @@
+import { PART_CHANGES } from '../plans/planCard.js';
 import { z } from 'zod';
 
 // → docs/spec/tool-channel.md
@@ -26,8 +27,8 @@ export const PLAN_DOCUMENT_SHAPE = {
     .string()
     .describe(
       'What could go wrong with this split — one or two short sentences, or a couple of brief bullets. ' +
-        'It is drawn as a tick box the operator must read before they may approve, so keep it to what ' +
-        'would change a mind. Omit it when there is no real risk — filler here costs the operator a tick.',
+        'Keep it to what would change a mind. Omit it when there is no real risk — filler teaches the ' +
+        'operator to stop reading.',
     )
     .optional(),
   outOfScope: z.string().describe('What you deliberately left out, and why.').optional(),
@@ -44,9 +45,9 @@ export const PLAN_DOCUMENT_SHAPE = {
     .describe(
       'What you are least sure about: the assumption you would most like argued with, and what would ' +
         'change your mind. This is the agenda if the operator opens a discussion, so be specific about ' +
-        'the decision rather than modest about the plan. One or two short sentences — it is drawn as a ' +
-        'tick box on the approval card, and the write-up is where the long version belongs. Omit it when ' +
-        'nothing is genuinely open — an invented question costs the operator a tick.',
+        'the decision rather than modest about the plan. One or two short sentences — the ' +
+        'write-up is where the long version belongs. A decision that is expensive to reverse goes in ' +
+        '"choices" instead. Omit it when nothing is genuinely open.',
     )
     .optional(),
   conflicts: z
@@ -58,6 +59,54 @@ export const PLAN_DOCUMENT_SHAPE = {
         'feature’s supervisor rules on each before the operator sees the plan. Omitting this field says you found ' +
         'none, and that is checked.',
     )
+    .optional(),
+  purpose: z
+    .string()
+    .describe(
+      'One plain sentence on what this goal is for, as its feature means it. The first line the operator reads. ' +
+        'Send it with every plan you submit. In an amendment, leave out the card fields you are not changing.',
+    )
+    .optional(),
+  choices: z
+    .array(
+      z.object({
+        slug: z.string().describe('Stable lowercase kebab-case id.'),
+        question: z.string().describe('The decision, as a question.'),
+        why: z.string().describe('Why changing the answer once the pull request is open means starting again.'),
+        options: z
+          .array(z.object({ label: z.string(), detail: z.string().describe('What it means for a user.').optional() }))
+          .describe('Two to four.'),
+        recommended: z.string().describe('The label of the option this plan is built on.'),
+      }),
+    )
+    .describe(
+      'The decisions that would be expensive to reverse, three at most. The operator answers each before they ' +
+        'may approve, and an answer other than yours sends the plan back to be written on it. Not for anything a ' +
+        'reviewer could change in the pull request.',
+    )
+    .optional(),
+  criteria: z
+    .array(
+      z.object({
+        text: z.string().describe('The criterion, word for word.'),
+        source: z.enum(['ticket', 'feature']).optional(),
+        parts: z.array(z.string()).describe('The slugs of the parts that meet it. Empty when none does.').optional(),
+      }),
+    )
+    .describe('Every acceptance criterion the ticket lists, quoted, with the parts that meet it.')
+    .optional(),
+  picture: z
+    .object({
+      kind: z.enum(['html', 'text']),
+      before: z.string().describe('As it is today. Omit when there is nothing there yet.').optional(),
+      after: z.string(),
+    })
+    .describe(
+      'A rough sketch of what a person will see, before and after: self-contained HTML with inline styles and no ' +
+        'scripts, or plain text. `data-criterion="1"` on an element numbers it against the first criterion. ' +
+        'Null takes away the one the plan has.',
+    )
+    .nullable()
     .optional(),
   verification: z
     .string()
@@ -168,6 +217,17 @@ export const PLAN_DOCUMENT_SHAPE = {
         flag: z
           .string()
           .describe('With `visible`: the feature flag the change ships behind, where it ships behind one.')
+          .optional(),
+        change: z
+          .enum(PART_CHANGES)
+          .describe('What this part does to what is already there. The operator reads the parts by this tag.')
+          .optional(),
+        changeNote: z
+          .string()
+          .describe(
+            'What it reuses, changes or removes, in a few plain words. For `new`: the existing thing you looked ' +
+              'at and why it will not do.',
+          )
           .optional(),
       }),
     )
@@ -315,7 +375,7 @@ export const PLAN_DOCUMENT_SHAPE = {
     .describe(
       'How anyone will know, once this is deployed, that it worked — "intents" or "none" with a reason, never ' +
         'both. Required wherever this deployment watches an environment (the prompt says so when it does), and ' +
-        'ticked by the operator before they may approve the plan.',
+        'shown to the operator with the plan.',
     )
     .optional(),
   state: z

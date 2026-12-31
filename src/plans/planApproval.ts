@@ -174,9 +174,11 @@ function declinedPlanReason(reason: string | null, note: string | null): string 
   );
 }
 
+/** The note is what the next planner works from, so it goes whole and it is the older reason that is cut. */
 function appendPlanReason(reason: string | null, note: string): string {
-  const joined = reason ? `${reason}\n\n${note}` : note;
-  return joined.length > MAX_PLAN_REASON ? `${joined.slice(0, MAX_PLAN_REASON - 1)}…` : joined;
+  const room = MAX_PLAN_REASON - note.length - 2;
+  if (!reason || room < 1) return note;
+  return `${reason.length > room ? `${reason.slice(0, room - 1)}…` : reason}\n\n${note}`;
 }
 
 const MAX_PLAN_REASON = 4000;

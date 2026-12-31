@@ -1,9 +1,12 @@
+import type { JSX } from 'react';
 import type { PlanHistory } from '../types.js';
 import { proofCounts } from './ProofBand.js';
+import { isPick, isTick } from '../planCaveats.js';
 import { BareButton } from './button.js';
 import type { Derived, PlanModalProps, SheetView } from './planModalShared.js';
 
 export function PlanRail({
+  plan,
   checks,
   watches,
   queries,
@@ -29,9 +32,9 @@ export function PlanRail({
   }) {
   const liveChecks = checks.filter((c) => c.supersededReason === null);
   const settledChecks = liveChecks.filter((c) => c.state === 'passed' || c.state === 'waived').length;
-  const held = ack.outstanding.length > 0;
   return (
     <div className="pm-rail">
+      {plan.card && <CardJump ack={ack} jump={jump} />}
       <BareButton usage="plan.filter" className="pm-jump" onClick={() => jump('verdict')}>
         Verdict
       </BareButton>
@@ -54,20 +57,7 @@ export function PlanRail({
       <BareButton usage="plan.filter" className="pm-jump" onClick={() => jump('validation')}>
         Validation <i className="k">{liveChecks.length > 0 ? `${settledChecks}/${liveChecks.length}` : 'none'}</i>
       </BareButton>
-      {/* The one tab that can be asking for something. The checklist lives in the
-          section below now, so an operator who reaches for a held Approve without
-          having scrolled that far has nothing on the sheet telling them where the
-          boxes are — the rail is where they are already looking, and the count is
-          the way back. Amber while any box is outstanding, plain the moment the
-          last one is ticked. */}
-      <BareButton usage="plan.filter" className={`pm-jump${held ? ' waiting' : ''}`} onClick={() => jump('caveats')}>
-        Caveats
-        {decidable && caveats.length > 0 && (
-          <i className="k">
-            {caveats.length - ack.outstanding.length}/{caveats.length}
-          </i>
-        )}
-      </BareButton>
+      <CaveatsJump caveats={caveats} ack={ack} decidable={decidable} jump={jump} />
       <BareButton usage="plan.filter" className="pm-jump" onClick={() => jump('writeup')}>
         Write-up
       </BareButton>
@@ -81,6 +71,41 @@ export function PlanRail({
         setView={setView}
       />
     </div>
+  );
+}
+
+function CardJump({ ack, jump }: Pick<PlanModalProps & Derived, 'ack'> & { jump: (key: string) => void }): JSX.Element {
+  const picks = ack.outstanding.filter(isPick).length;
+  return (
+    <BareButton usage="plan.filter" className={`pm-jump${picks > 0 ? ' waiting' : ''}`} onClick={() => jump('card')}>
+      In short {picks > 0 && <i className="k">{picks} to answer</i>}
+    </BareButton>
+  );
+}
+
+/**
+ * The one tab that can be asking for something. The checklist lives in the section below now, so an operator
+ * who reaches for a held Approve without having scrolled that far has nothing on the sheet telling them where
+ * the boxes are — the rail is where they are already looking, and the count is the way back. Amber while any
+ * box is outstanding, plain the moment the last one is ticked.
+ */
+function CaveatsJump({
+  caveats,
+  ack,
+  decidable,
+  jump,
+}: Pick<PlanModalProps & Derived, 'caveats' | 'ack' | 'decidable'> & { jump: (key: string) => void }): JSX.Element {
+  const boxes = caveats.filter(isTick);
+  const left = ack.outstanding.filter(isTick).length;
+  return (
+    <BareButton usage="plan.filter" className={`pm-jump${left > 0 ? ' waiting' : ''}`} onClick={() => jump('caveats')}>
+      Caveats
+      {decidable && boxes.length > 0 && (
+        <i className="k">
+          {boxes.length - left}/{boxes.length}
+        </i>
+      )}
+    </BareButton>
   );
 }
 

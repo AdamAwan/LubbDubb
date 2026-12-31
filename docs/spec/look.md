@@ -45,7 +45,8 @@ Other presets keep their own colours and take the new shape.
 - The UI font is Inter first, at 14px.
 - Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
-- A tag is a soft tinted box: its tone's fill under its tone's border.
+- A tag is a soft tinted box: its tone's fill under its tone's border. The `quiet` one keeps the border and drops
+  the fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)).
 
 ## The page
 

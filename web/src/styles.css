@@ -489,6 +489,15 @@ body {
   text-transform: none;
   letter-spacing: 0;
 }
+/* A tag read as part of a sentence: the cockpit's own face, in the words' own case. */
+.tag-quiet {
+  font-family: inherit;
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 8px;
+  background: none;
+}
 .tag-fill {
   background: var(--tone-fill, var(--cn-panel-2));
 }
@@ -1897,6 +1906,189 @@ select:disabled {
   padding-left: 8px;
 }
 
+/* --------------------------------------------------------------------------
+   The plan card: what the operator decides from, on the ask and at the top of the
+   plan page. → docs/spec/cockpit.md#the-plan-card
+   -------------------------------------------------------------------------- */
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 820px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pc-title {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.pc-purpose,
+.pc-why {
+  margin: 0;
+  color: var(--muted);
+}
+.pc-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pc-picture {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.pc-side {
+  margin: 0;
+  min-width: 0;
+}
+.pc-frame,
+.pc-text {
+  display: block;
+  width: 100%;
+  height: 208px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+  resize: vertical;
+}
+.pc-after .pc-frame,
+.pc-after .pc-text {
+  border-color: var(--green);
+}
+.pc-text {
+  padding: 10px 12px;
+  background: var(--well);
+  font-size: 12.5px;
+  overflow: auto;
+}
+/* One decision, or one list: a rule above it and nothing around it. */
+.pc-section {
+  margin: 0;
+  min-width: 0;
+  padding: 22px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.pc-heading {
+  float: left;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pc-heading + * {
+  clear: both;
+}
+.pc-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+.pc-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  cursor: pointer;
+}
+.pc-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+.pc-option b {
+  font-weight: 600;
+}
+.pc-option.on {
+  border-color: var(--blue);
+}
+.pc-option-detail,
+.pc-note {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pc-note::first-letter {
+  text-transform: uppercase;
+}
+.pc-again {
+  margin: 0;
+  padding-top: 12px;
+  color: var(--amber);
+}
+.pc-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+.pc-parts li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+.pc-n {
+  color: var(--muted);
+}
+.plan-card ~ .pa-row {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+/* Waiting on an answer above, not a refused press: it takes the plain ground until there is something to press. */
+.plan-card ~ .pa-row .btn.btn.primary:disabled {
+  border-color: var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.plan-card ~ .pa-backout {
+  border-top: 0;
+}
+.plan-card ~ .pa-backout .btn.btn {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.plan-card ~ .pa-backout .btn.btn:hover {
+  color: var(--text);
+}
+.pc-criteria .fold-label {
+  color: var(--green);
+}
+.pc-criteria-short .fold-label {
+  color: var(--amber);
+}
+.pc-criteria ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.pc-met {
+  display: block;
+}
+
 .caveat-ack {
   margin-top: 10px;
   padding: 8px 10px;
@@ -2882,6 +3074,7 @@ select:disabled {
    place to scroll to. */
 .pm-rail {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   align-items: center;
   border-bottom: 1px solid var(--border);

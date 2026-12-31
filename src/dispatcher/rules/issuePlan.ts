@@ -1,4 +1,5 @@
 import { supersededReason } from '../admission.js';
+import { planCardNote } from '../../plans/planCard.js';
 import { conflictsNote } from '../../plans/featureReview.js';
 import { budgetNote } from '../../pr/prSplit.js';
 import { atomNote } from '../../plans/atoms.js';
@@ -100,6 +101,7 @@ export function issuePlan(s: StageContext): void {
           relatedWorkNote(issue, s.pickup.containerTypes, s.parentCandidates, s.pickup.parentedTypes) +
           investigationNote(investigationStanding(s.investigations, issue.number)) +
           conflictsNote() +
+          planCardNote() +
           s.watchNote +
           s.testPartNote +
           s.screenCheckNote,

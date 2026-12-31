@@ -26,6 +26,7 @@ export function Tag({
   fill,
   dashed,
   lower,
+  quiet,
   title,
   children,
 }: {
@@ -33,6 +34,8 @@ export function Tag({
   fill?: boolean;
   dashed?: boolean;
   lower?: boolean;
+  /** Read as a word in a sentence rather than as a stamp on a row. */
+  quiet?: boolean;
   title?: string;
   children: ReactNode;
 }): JSX.Element {
@@ -41,6 +44,7 @@ export function Tag({
   if (fill === true) cls.push('tag-fill');
   if (dashed === true) cls.push('tag-dashed');
   if (lower === true) cls.push('tag-lower');
+  if (quiet === true) cls.push('tag-quiet');
   return (
     <span className={cls.join(' ')} title={title}>
       {children}

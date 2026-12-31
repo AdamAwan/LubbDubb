@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS plans (
   feature_review TEXT,                -- JSON {status, feature, note, at}: the feature supervisor's review of the plan
   feature_check  TEXT,                -- JSON {status, feature, note, at}: its check of the whole once complete
   interfaces  TEXT,                   -- JSON array of {name, signature, lives, createdBy, usedBy}: what the parts meet on
+  card        TEXT,                   -- JSON {purpose, choices, criteria, picture}: what the approval card draws; null = before cards
   fresh_replan TEXT,                  -- JSON {at, by, why, pending}: the last replan from scratch asked for
   status_comment_ref TEXT,            -- provider comment id, edited in place
   created_at  TEXT NOT NULL,
@@ -64,6 +65,8 @@ CREATE TABLE IF NOT EXISTS plan_parts (
   coverage    TEXT,                   -- the end-to-end area this part adds or amends coverage for; null = not a test part
   visible     TEXT,                   -- what a user sees change once it ships; null = nothing a user sees
   flag        TEXT,                   -- the flag that visible change ships behind; null = none
+  change      TEXT,                   -- new | reuses | changes | removes; null = the plan predates the tag
+  change_note TEXT,                   -- what it reuses, changes or removes, or why nothing existing would do
   outcome_kind    TEXT,               -- what it actually produced, written at close (never for a merge)
   outcome_ref     TEXT,               -- flag:<id> | finding:<id>, optional evidence
   outcome_summary TEXT,               -- what the concluding agent found; required at close
@@ -184,6 +187,7 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     feature_review: 'TEXT',
     feature_check: 'TEXT',
     interfaces: 'TEXT',
+    card: 'TEXT',
     fresh_replan: 'TEXT',
   },
   plan_atoms: {
@@ -203,6 +207,8 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     coverage: 'TEXT',
     visible: 'TEXT',
     flag: 'TEXT',
+    change: 'TEXT',
+    change_note: 'TEXT',
     outcome_kind: 'TEXT',
     outcome_ref: 'TEXT',
     outcome_summary: 'TEXT',

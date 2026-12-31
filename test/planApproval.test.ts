@@ -17,7 +17,8 @@ import {
   refusePlan,
 } from '../src/plans/planApproval.js';
 import { planIsWedged, wedgedPlanPrompt } from '../src/plans/planWedge.js';
-import { caveatNotice, planCaveats, proposedCaveats, unacknowledgedCaveats } from '../src/plans/planCaveats.js';
+import { caveatNotice, planCaveats, unacknowledgedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 import { priorWorkBriefing } from '../src/briefing/priorWork.js';
 import { refCollisionReason } from '../src/plans/planReconciler.js';
 import { planProposalHold, planProposalRef } from '../src/proposals/proposals.js';
@@ -225,7 +226,9 @@ test('both transports honour the gate, so a verdict lands the same way whichever
   assert.equal(system.store.plans.getPlanByOrigin('issue:12')!.status, 'awaiting_approval');
 
   const toolPlanner = plannerAgent(system, 'issue:13:plan');
-  const result = await system.mcp.session(toolPlanner.id)!.call('plan_submit', doc);
+  const result = await system.mcp
+    .session(toolPlanner.id)!
+    .call('plan_submit', { ...doc, purpose: 'What this goal is for.' });
   const text = (result as { content: { text?: string }[] }).content[0]?.text ?? '';
   assert.equal(system.store.plans.getPlanByOrigin('issue:13')!.status, 'awaiting_approval');
   assert.match(text, /nothing is scheduled until an operator approves it/);

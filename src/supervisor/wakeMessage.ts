@@ -11,6 +11,7 @@ import type { Decline } from './declines.js';
 import { cardNewsNote, type OpenCard } from './cardNews.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 import { keepToldLines } from './keepTold.js';
+import { CARD_CHECK } from '../plans/planCard.js';
 import type { SlotReading } from '../worktree/slots.js';
 
 // → docs/spec/supervisor.md#the-wake
@@ -43,7 +44,7 @@ interface WakeMessageInput {
   menu: readonly MenuItem[];
   picks: readonly SupervisorPick[];
   /** The goal's plan proposal on the operator's card that its supervisor has not yet signed off. */
-  signoff?: string | null;
+  signoff?: { proposal: string; plan: readonly string[] } | null;
   cards: readonly WakeCard[];
   /** The worktree pool as the wake started; null where it could not be read. */
   slots?: SlotReading | null;
@@ -275,13 +276,16 @@ const CLOSING =
   'your own, a card, or hold when the right thing is to wait. Give each a one-line reason for the operator, ' +
   'and end your turn.';
 
-function signoffLines(proposal: string | null): string[] {
-  if (proposal === null) return [];
+function signoffLines(signoff: NonNullable<WakeMessageInput['signoff']> | null): string[] {
+  if (signoff === null) return [];
   return [
     '## Your plan, waiting on your sign-off',
     '',
-    `- The plan is already on the operator's card (${proposal}), with a warning that you have not signed it off. ` +
+    `- The plan is already on the operator's card (${signoff.proposal}), marked as one you have not signed off. ` +
       'They may decide without you. Call plan_signoff: endorse, or concerns with what they should weigh.',
+    `- ${CARD_CHECK}`,
+    '',
+    ...signoff.plan,
     '',
   ];
 }

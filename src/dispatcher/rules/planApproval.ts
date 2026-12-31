@@ -28,6 +28,7 @@ export function planApproval(s: StageContext): void {
       originRef: plan.originRef,
       detail: planApprovalDetail(plan),
       caveats,
+      card: plan.card != null,
       prompt:
         s.templates.render('plan-approval', {
           number: issueNumber,

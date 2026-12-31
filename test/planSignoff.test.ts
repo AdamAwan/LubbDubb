@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proposedCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 import { awaitsSignoff, signedOff, unsignedCaveat } from '../src/plans/supervisorSignoff.js';
 import type { Action, Proposal } from '../src/types.js';
 
@@ -22,7 +22,7 @@ function proposal(caveats: unknown[]): Proposal {
 const risks = { id: 'risks', label: 'Risks the planner named', detail: 'slow' };
 
 test('a plan raised without its supervisor carries the unsigned line until it signs off', () => {
-  const raised = proposal([risks, unsignedCaveat(12)]);
+  const raised = proposal([risks, unsignedCaveat(12, false)]);
   assert.equal(awaitsSignoff(raised), true);
 
   const endorsed = proposal((signedOff(raised, 12, null) as unknown as { caveats: unknown[] }).caveats);

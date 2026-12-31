@@ -1,6 +1,7 @@
 import type { AcceptanceCriterion, PlanAtom, PlanPartView, QueueItem } from '../types.js';
 import { ConfirmButton } from './ConfirmButton.js';
 import { ProfilePicker } from './ProfilePicker.js';
+import { PartChange } from './PlanCard.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 
@@ -70,6 +71,7 @@ function PartHead({
     <div className="pm-part-head">
       <span className="pm-part-title">{part.title}</span>
       <Tag lower>{part.slug}</Tag>
+      <PartChange part={part} />
       <Tag>{part.status.replace('_', ' ')}</Tag>
       {/* This is the surface plan approval exists for: seeing that step 3 is
           "write it up" rather than "build it" is what an operator is approving.

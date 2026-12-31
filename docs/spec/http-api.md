@@ -1970,6 +1970,13 @@ three of them into each snapshot. The diff is computed here rather than in the b
 _reading of the plan_, and a second derivation in the cockpit would be a second answer to a question
 the server already answers. → [planning](planning.md#on-the-plan-sheet)
 
+### `GET /api/plans/:id/picture`
+
+`{ kind: 'html'|'text', before: string|null, after }`, the planner's sketch of what changes on screen. 404
+when the plan has none. Its own route because a mock-up is up to 60,000 characters a side, read only where a card is
+open; `Plan.card.picture` says whether to ask. It is written by an agent, so a page that draws it draws it
+in a sandbox ([cockpit](cockpit.md#the-picture)). → [planning](planning.md#what-the-operator-is-shown)
+
 ### `POST /api/plans/:id/acceptance`
 
 `{ slug, criterion, met }`. 404 when the plan or the part is unknown; **409 when the text names no
@@ -2193,6 +2200,11 @@ naming a caveat this proposal never raised, or one whose words are blank, is dro
 against the plan and changes nothing else about the accept: the verdict is still an approval, and the
 plan is still released. Answering is never a substitute for ticking — a plan with an answer on every
 caveat and a box unticked is refused exactly as before.
+
+A `choice` or `gap` caveat is the exception: its answer must be one of its `options`' labels, and that is what
+clears it. Until then it is in `unacknowledged`. An answer the plan is not built on **sends the plan back**: the
+proposal returned is `rejected`, its note the picks, and nothing is released
+([planning](planning.md#picking-against-the-planner)). A `note` caveat needs neither.
 
 ### `POST /api/proposals/:id/back-out`
 

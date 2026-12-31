@@ -1,6 +1,7 @@
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { REVIEW_WAIT_MS } from '../../plans/featureReview.js';
+import { CARD_CHECK, cardLines, partTag } from '../../plans/planCard.js';
 import { planIssueNumber } from '../../plans/parts.js';
 import type { FeatureReviewStatus, Plan, PlanPart, SupervisorEvent } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
@@ -140,7 +141,7 @@ export function pendingPlan(
 function partLine(part: PlanPart, built: boolean): string {
   const scope = part.scope.length > SCOPE_MAX ? `${part.scope.slice(0, SCOPE_MAX)}…` : part.scope;
   if (!built)
-    return `  - ${part.slug}: ${part.title} — ${oneLine(scope)}${part.acceptance ? ` Done when: ${oneLine(part.acceptance)}` : ''}`;
+    return `  - ${part.slug}: ${part.title}${partTag(part)} — ${oneLine(scope)}${part.acceptance ? ` Done when: ${oneLine(part.acceptance)}` : ''}`;
   const pr = part.prNumber === null ? '' : ` (PR #${part.prNumber})`;
   const outcome = part.outcomeSummary === null ? '' : ` — ${oneLine(part.outcomeSummary)}`;
   return `  - ${part.slug}: ${part.title}, ${part.status}${pr}${outcome}`;
@@ -169,6 +170,8 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
         'question a source could answer later is a question_ask; one only a person can settle goes in ' +
         '`unknowns`, which the operator ticks before accepting.',
       '',
+      CARD_CHECK,
+      '',
     );
     for (const plan of reviews) {
       const parts = deps.store.plans.listPlanParts(plan.id).filter((p) => p.status !== 'retired');
@@ -178,6 +181,7 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
         ...(plan.approach ? [`  Approach: ${oneLine(plan.approach)}`] : []),
         `  Conflicts the planner declared: ${plan.conflicts ? oneLine(plan.conflicts) : 'none'}`,
         `  Open questions the planner named: ${plan.openQuestions ? oneLine(plan.openQuestions) : 'none'}`,
+        ...cardLines(plan.card).map((line) => `  ${line}`),
         '  Parts:',
         ...parts.map((p) => partLine(p, false)),
         '',

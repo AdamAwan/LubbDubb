@@ -126,6 +126,11 @@ file path alike — `watchHintRequired`, the test that makes `watchNote` non-emp
 `validatePlanDocument`'s option rather than as a second copy of the rule.
 → [post-merge](post-merge.md#the-planner-at-plan-time-writes-a-hint)
 
+A document with no `purpose` is refused here, and so is one that quotes a `criteria` entry as the ticket's
+when those words are not on it. Both are this tool's alone: `plan_correct`, the desktop tools and the file
+path take a document without a card and keep the one the plan has.
+→ [planning](planning.md#what-the-operator-is-shown)
+
 **Every field of the document is on the schema, and the handler passes each one through.** The
 handler builds the document field by field rather than forwarding `args`, which is what keeps the
 version literal and the origin out of the agent's hands — and it is why a field added to

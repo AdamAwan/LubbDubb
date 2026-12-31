@@ -33,7 +33,11 @@ schema that does not exist yet.
 - **A released plan reaches its goal's supervisor as news, through `onPlanReleased`.** A supervisor that keeps a gate in its notes and never hears the release reads the parts rule `plan-part` starts as unreleased work, and asks the operator to stop what they released on purpose. → [§](#a-release-is-news) · `test/planReleaseNews.test.ts`
 - **The schema refuses an atom carried by no part or by two, and an atom grouping that induces a cycle between parts.** An induced cycle is a part held `pending` for ever with nothing red, so the refusal must be loud. → [§](#what-the-schema-refuses) · `test/planAtoms.test.ts`
 - **Atoms are a reading only, and a plan with no atoms behaves as a plan of parts alone.** Nothing is dispatched for, branched from or blocked on an atom; rows with no atoms, human PRs and mid-upgrade replans all pass the same code. → [§](#an-atomless-plan-is-todays-plan-on-every-arm) · `test/planAtoms.test.ts`
-- **An accept is refused while any caveat on the list stored with the proposal is unticked, and only the accept is gated.** The list is never re-derived at accept time, or the operator is refused for a sentence nobody showed them. → [§](#what-the-plan-raises-is-acknowledged-not-merely-rendered) · `test/planApproval.test.ts`
+- **An accept is refused while any caveat on the list stored with the proposal is unticked, or any choice or gap on it has no option picked, and only the accept is gated.** The list is never re-derived at accept time, or the operator is refused for a sentence nobody showed them. → [§](#what-the-plan-raises-is-acknowledged-not-merely-rendered) · `test/planApproval.test.ts`
+- **An accept whose picks go against the plan releases nothing: it is a reject carrying the picks as its note.** A plan released on answers it was not built on is the wrong direction found at the pull request again, with the operator's name on it. → [§](#picking-against-the-planner) · `test/planCard.test.ts`
+- **A criterion marked as the ticket's is refused by `plan_submit` unless its words are on the ticket.** A check against criteria the planner reworded is a check against the plan, not the ticket. → [§](#what-the-operator-is-shown) · `test/planCard.test.ts`
+- **A card field an amendment leaves out is kept; only a planner's own document is the whole card.** An amendment that never learned the card must not blank what the operator approved from. → [§](#what-the-operator-is-shown) · `test/planCard.test.ts`
+- **Writing a plan again withdraws the ask that is open on it.** The ask holds the old plan's questions, and answers to those would release a plan they were never about. → [§](#what-the-operator-is-shown) · `test/planCard.test.ts`
 - **A refusal that retires parts declines their human-task asks through the one `withdrawPartAsks`.** An open ask on a part no plan schedules is an obligation nothing will ever settle. → [§](#a-tick-can-carry-words) · `test/planApproval.test.ts`
 - **A replan that re-declares a retired slug un-retires it.** Otherwise Reject-then-Replan releases a plan with nothing live in it, and the goal sits with nothing scheduled and nothing wedged. → [§](#a-tick-can-carry-words) · `test/planIngestion.test.ts`
 - **Declining a step for a person leaves its part `blocked`, never concluded.** Concluding it would satisfy `partSettled` and release every dependent of work nobody did. → [§](#declining-one-blocks-the-part-rather-than-concluding-it) · `test/humanTasks.test.ts`
@@ -455,6 +459,73 @@ already-decoded object. The `plan_submit` tool enters at the second, the file pa
 **both reach the same schema**, so the two transports accept and reject exactly the same documents.
 The difference is only that the tool can hand the reason back instead of burning an attempt to
 discover it.
+
+### What the operator is shown
+
+People approved plans without reading them and found the wrong direction at the pull request, where
+putting it right means starting again. The write-up was the reason: everything worth deciding was in
+it, among everything that was not. So a plan carries a **card**, four plan fields and two part fields
+(`src/plans/planCard.ts`), and the operator decides from that. The write-up is still there, one press
+away ([cockpit](cockpit.md#the-plan-card)).
+
+| Field        | Level | What it is                                                                                                                 |
+| ------------ | ----- | -------------------------------------------------------------------------------------------------------------------------- |
+| `purpose`    | plan  | One plain sentence on what the goal is for, as its feature means it                                                        |
+| `choices`    | plan  | At most three decisions, each with `question`, `why`, two to four `options` and the `recommended` one the plan is built on |
+| `criteria`   | plan  | The ticket's acceptance criteria, quoted, each with the `parts` that meet it. One from the feature says `source: feature`  |
+| `picture`    | plan  | A rough `before` and `after`: `html` for a screen, `text` for command output or a file. `before` may be left out           |
+| `change`     | part  | `new`, `reuses`, `changes` or `removes`                                                                                    |
+| `changeNote` | part  | What it reuses, changes or removes; for `new`, the existing thing that was looked at and why it will not do                |
+
+- **A choice is one that would mean starting again if it were changed at the pull request**: building
+  new where something could be reused, where data lives, which behaviour users get. A naming or
+  shared-class question is settled at review and stays off the card. Three is a cap, and none is a
+  normal answer: a card that asks about trifles is one people stop reading.
+- **A criterion no part meets keeps an empty `parts`**, and is a **gap** the operator answers. The
+  prompt asks for the gap rather than a part stretched to cover it. A criterion naming an unknown part
+  is refused by the schema.
+- **The words are the ticket's, and that is checked.** `plan_submit` refuses a criterion marked
+  `ticket` whose words are not in the ticket body the planner was dispatched with
+  (`misquotedCriteria`, which reads past case, punctuation and markup). The file path has no ticket to
+  hand and does not check. Where the ticket lists no criteria the field is left out: nobody is asked to
+  write any.
+- **`purpose` is required by `plan_submit` and optional in the schema.** It is what makes a plan a carded
+  one. A plan that never had one is approved exactly as before cards.
+- **What an amendment leaves out is kept** (`cardAfter`): an amendment or a correction sends the card
+  fields it changes, an empty list clears one, and a null `picture` takes the picture away. A planner's
+  document is the exception (`wholeCard`): with a `purpose` it is the whole card, so nothing from the
+  plan it replaces is left standing. One with no `purpose`, from a prompt overridden before cards, keeps
+  the card there was.
+- **`change` is what makes a wrong part visible in a list.** "Order filters, new" is noticeable to
+  somebody who has never opened the code; the same fact in a paragraph of approach is not.
+
+The planner is told all this by `planCardNote`, **appended** to `issue-plan` and `issue-replan` after
+the other notes, never interpolated. The card is a JSON column on `plans`; the picture is a
+[text file](store.md#the-files) read by its own route, and `Plan.card.picture` says only which kind there
+is, so a mock-up never rides in a snapshot.
+
+A part retired after the card was written no longer meets anything: `cardForParts` drops it from each
+criterion on ingest, and one left with no part becomes a gap. A [regroup](#regrouping) carries the card,
+and a criterion follows its atoms: where the part that met it is gone, the parts now carrying that
+part's atoms meet it.
+
+### The supervisors check the card
+
+The operator reads the card and may read nothing else, so what it leaves out is what they never see. No
+agent is added for this. The two supervisors that already rule on a plan are told what to look for, in
+one text (`CARD_CHECK`): a decision that would be expensive to reverse and is not among the choices; a
+purpose that is not what the feature means, or a plan that works against it; a part marked `new` where
+something could be reused; a criterion said to be met by a part that does not meet it.
+
+- The **feature supervisor** reads it in its review, before the ask goes out
+  ([feature-supervisor](feature-supervisor.md#the-plan)).
+- The **goal's supervisor** reads it at sign-off, beside the operator
+  ([moves](moves.md#a-plan-goes-straight-to-the-operator)). The wake message carries the approach, the
+  card and each part's tag, because its own reading of the plan holds only the parts and their status.
+
+What either finds is a caveat that holds the approval. Where the check is missing or late, the card says
+so and is not held: `isUnchecked` picks out the two notes that mean it, `supervisor` and
+`feature-unreviewed`, and the card and a small plan's line both draw them.
 
 ### The seven narrative fields
 
@@ -1013,8 +1084,11 @@ shortfall's assessor quote and for the same two reasons: it is the planner's pro
 label a block whose edges it can see ([cockpit](cockpit.md#how-an-escalation-card-is-laid-out)). It falls
 back to `reason` when the planner filled in neither, and is absent when it said nothing at all.
 
-**The split is not in the ask.** How the work is cut up is a question you reach _after_ agreeing the
-work is right, and the parts are one click away in the plan panel, drawn as waves. The card's **Read the
+**The split is not in the ask's words.** How the work is cut up is a question you reach _after_ agreeing the
+work is right, and the parts are one click away in the plan panel, drawn as waves. A plan with a
+[card](#what-the-operator-is-shown) lists its parts there, a title and a tag each, because what a part
+builds on is a question of direction rather than of size; the cockpit then draws the card in place of
+this quoted block. The card's **Read the
 full plan** control is the route to it, and the built-in template says so.
 
 `plan-approval` is rendered with `{parts}` — how many parts the plan has — and with `{list}`,
@@ -1036,7 +1110,43 @@ until a plan is approved") sits in the lead-in rather than mid-sentence: four an
 one block is where a reader stops at the first sentence and presses the primary button. `caveatNotice`
 appends after that — see below.
 
+### What holds an approval
+
+Every caveat has a `kind` (`PlanCaveatKind`), and only three of them hold. The rules are one module,
+`src/plans/caveatRules.ts`, which the desk's gate and the cockpit's held button both read:
+
+| Kind     | What it is                                                                                                        | Holds until         |
+| -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `tick`   | A real problem: a blocked part, an unclaimed pull request, a conflict with the ticket, a supervisor's concerns    | ticked              |
+| `choice` | One of the card's choices, id `choice:<slug>`                                                                     | an option is picked |
+| `gap`    | A criterion no part covers, id `gap:<n>`. _Add it to the plan_ or _Leave it out_                                  | an option is picked |
+| `note`   | Worth knowing: the planner's open questions and risks, how we'll know it worked, a supervisor that has not looked | never               |
+
+**A plan with no card has no notes.** Its risks, open questions and watch hint are ticks, as they were
+before cards: the operator has nowhere else on the ask to meet them. A caveat stored with no `kind` is a
+tick, which is what every proposal raised before kinds means.
+
+With a card those three stop holding, because they fired on nearly every plan and a gate that does is one
+people tick blind. What was worth asking in an open question is a choice now, with its options; the rest
+is on the plan page.
+
+### Picking against the planner
+
+The plan in front of the operator is built on the planner's own answers. A pick that agrees with every
+one of them, with each gap left out, releases it: `recommended` on a gap is _Leave it out_. **Any other pick sends it back**:
+`ProposalDesk.accept` asks `replanNote`, and where that is not null the accept becomes a `reject` whose
+note is the picks, so the planner writes the plan again on them. They are **not** recorded in
+`plan_caveat_answers`: builders are told those rows are what the operator said on approving the plan and
+outrank it, and this plan was never approved. The note is kept whole on `plan.reason`; where the two do
+not fit, the older reason is what is cut (`appendPlanReason`). It says the picks are settled, and the planner's prompt says not to ask them again.
+
+It is a reject and not a new state because everything after it is what a reject already does: parts with
+no work retired, the plan back in `planning`, a new ask when it lands. The button says which of the two
+it will do before it is pressed ([cockpit](cockpit.md#the-plan-card)).
+
 ### What the plan raises is acknowledged, not merely rendered
+
+This is how a `tick` works, and on a plan with no card it is every caveat there is.
 
 A plan approval starts every agent, branch and pull request the plan declares. A paragraph of warnings
 above a primary button is the most skippable thing on a card, and nothing would record whether it had
@@ -1068,8 +1178,7 @@ those words ride to whoever works the plan rather than back to a planner, that o
 detail _is_ the thing being acknowledged, and half of it under an ellipsis is worse than either the
 whole of it or none — an operator ticking a box cannot see what they cut off. Keeping `risks` and
 `openQuestions` short enough to read at a verdict is stated where they are specified instead — the
-`issue-plan` template's field guide and `planDocumentSchema.ts` both say a sentence or two, and name
-the tick box as the reason. The write-up is where the long version goes.
+`issue-plan` template's field guide and `planDocumentSchema.ts` both say a sentence or two. The write-up is where the long version goes.
 
 **Both are optional, and the prompt says leaving them out is a real answer.** Planners asked for a field
 fill it, so every plan arrived with an open question and a risk whether or not it had one — and a gate
@@ -1077,7 +1186,7 @@ that fires on every plan is one operators learn to tick blind. The field guide a
 to omit either when there is nothing genuine to raise; `planCaveats` already draws no box for an empty
 field.
 
-**The watch hint is a caveat on every plan that carries one**, id `watch`, labelled _How we'll know it
+**The watch hint is a caveat on every plan that carries one**, a tick on a plan with no card and a note on one with, id `watch`, labelled _How we'll know it
 worked_, with the intents or the `none` and its reason as its detail. That departs on purpose from the
 paragraph above. This box is not a warning being acknowledged. It is the operator agreeing, before
 anything is built, what the goal's [outcome](post-merge.md#the-outcome) will be measured
@@ -1690,7 +1799,8 @@ starts implementing has answered a question nobody asked.
 
 Two tools on the desktop channel do the rest (→ [tool-channel](tool-channel.md#the-desktop-channel)):
 
-- **`plan_read(issue)`** — the verdict fields, `openQuestions` (the planner's own nomination of what to
+- **`plan_read(issue, includePicture?)`** — the verdict fields, the [card](#what-the-operator-is-shown) (its picture
+  only when asked for, since it is long), `openQuestions` (the planner's own nomination of what to
   argue about, which is the agenda unless the operator brings one), the parts through
   `currentPlanSummary` so every slug is in front of the session, the acceptance criteria, the live
   validation checks and the revision count.
@@ -1738,6 +1848,11 @@ The rewrite gets three things right, and each of them is silent when wrong:
 3. **It says where to go next.** The reply carries the hand-back wording rather than a bare ok, the way
    `validation_report` states what it recorded: the plan is amended, nothing is scheduled, approve it in
    the cockpit — where "What changed" now draws the amendment against the version they were reading.
+
+**A planner that submits again while its ask is open** has the same trouble, and no route of its own to
+handle it. So ingestion withdraws the plan's pending ask (`withdrawStaleAsk`) on any document that is not
+an accepted amendment, and rule `plan-approval` asks again off the new one. It is a withdrawal and not a
+reject, so nothing is retired or sent back.
 
 Validation happens before any of that, so a rejected document leaves the plan graph exactly as it was
 and the retry is against an unchanged plan.
@@ -1815,6 +1930,10 @@ the plan's _rows_ rather than its declarations:
   a part that is already `dispatched`, and the agent — or the reviewer of the pull request open
   against it — carries on to the declaration it was dispatched under. The warning names the part, its
   status, its pull request if it has one, and which fields moved.
+
+**An amendment can also change the card, and accepting it asks nothing about that.** So `amendmentNotes`
+puts those changes first (`cardChanges`): a new purpose, a choice now built on a different answer, and a
+criterion no part covers any more. A gap the plan already had is not news and is left out.
 
 Each part draws **at most one** of the three, and a settled part draws the second rather than the
 third: "neither stopped nor re-dispatched" is nonsense about a part that has finished.

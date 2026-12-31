@@ -65,6 +65,7 @@ export function CaveatsSection({
           onToggle={ack.toggle}
           onAnswer={ack.answer}
           refUrls={refUrls}
+          notes
         />
       )}
     </JumpSection>

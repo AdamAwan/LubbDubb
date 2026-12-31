@@ -11560,3 +11560,33 @@ span.cn-gl-dot {
 .cn-ins-own-how li + li {
   margin-top: 4px;
 }
+
+/* Plans with nothing in them to decide, one line each. → docs/spec/needs-you.md#small-plans */
+.cn-small-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 18px;
+}
+.cn-small-plan + .cn-small-plan {
+  border-top: 1px solid var(--border);
+}
+.cn-small-plan-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: min(100%, 260px);
+  font-size: 15px;
+}
+.cn-small-plan-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.cn-small-plan-do {
+  display: flex;
+  gap: 6px;
+}

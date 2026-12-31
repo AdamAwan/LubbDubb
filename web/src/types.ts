@@ -91,6 +91,7 @@ export type {
   AcceptanceCriterion,
   Plan,
   PlanAtom,
+  PlanCard,
   PlanCaveat,
   PlanCaveatAnswer,
   CaveatAnswerInput,
@@ -103,6 +104,7 @@ export type {
   PlanHistory,
   PendingPlanAmendment,
   PlanPart,
+  PlanPicture,
   PlanPartView,
   PrDescriptionDraft,
   PrDescriptionVersion,
@@ -260,3 +262,4 @@ export type {
 } from '../../src/wire.js';
 
 // → docs/spec/http-api.md
+export { proposedCaveats } from '../../src/wire.js';

@@ -11,10 +11,12 @@ import type {
   PlanAmendment,
   PlanAmendmentAuthor,
   PlanAmendmentStatus,
+  PlanCard,
   PlanCaveatAnswer,
   PlanNarrative,
   PlanPart,
   PlanPartInput,
+  PlanPicture,
   PlanRevision,
   PlanStatus,
   FeatureReviewStatus,
@@ -40,6 +42,7 @@ import {
   type PlanRevisionRow,
   type PlanRow,
 } from './rows/plans.js';
+import { storedPicture } from '../plans/planCard.js';
 import { keptProse, redeclaredPart } from '../plans/redeclare.js';
 import type { TextFiles } from './textFiles.js';
 
@@ -53,6 +56,7 @@ export class PlanStore {
   constructor(
     private readonly ctx: StoreContext,
     private readonly prototypes: TextFiles,
+    private readonly pictures: TextFiles,
   ) {
     this.plans = planList(ctx);
     this.parts = planPartList(ctx);
@@ -264,17 +268,18 @@ export class PlanStore {
     const rows = parts.map((input) => redeclaredPart(planId, input, existing.get(input.slug), ts));
     const stmt = this.ctx.prep(
       `INSERT INTO plan_parts (id, plan_id, slug, seq, title, scope, touches, atoms, rationale, acceptance,
-         acceptance_met, size, expected_kind, profile, coverage, visible, flag,
+         acceptance_met, size, expected_kind, profile, coverage, visible, flag, change, change_note,
          outcome_kind, outcome_ref, outcome_summary, depends_on, branch, pr_number, status, blocked_reason,
          blocked_by, task_id, created_at, updated_at)
        VALUES (@id, @planId, @slug, @seq, @title, @scope, @touches, @atoms, @rationale, @acceptance,
-         @acceptanceMet, @size, @expectedKind, @profile, @coverage, @visible, @flag,
+         @acceptanceMet, @size, @expectedKind, @profile, @coverage, @visible, @flag, @change, @changeNote,
          @outcomeKind, @outcomeRef, @outcomeSummary, @dependsOn, @branch, @prNumber, @status, @blockedReason,
          @blockedBy, @taskId, @createdAt, @updatedAt)
        ON CONFLICT(plan_id, slug) DO UPDATE SET seq=excluded.seq, title=excluded.title, scope=excluded.scope,
          touches=excluded.touches, atoms=excluded.atoms, rationale=excluded.rationale, acceptance=excluded.acceptance,
          size=excluded.size, expected_kind=excluded.expected_kind, profile=excluded.profile,
          coverage=excluded.coverage, visible=excluded.visible, flag=excluded.flag,
+         change=excluded.change, change_note=excluded.change_note,
          depends_on=excluded.depends_on, status=excluded.status,
          blocked_reason=excluded.blocked_reason, blocked_by=excluded.blocked_by,
          updated_at=excluded.updated_at`,
@@ -463,6 +468,18 @@ export class PlanStore {
 
   prototypedPlanIds(): Set<string> {
     return new Set(this.prototypes.ids());
+  }
+
+  /** The picture is a text file beside the row, for the prototype's reason. */
+  setPlanCard(id: string, card: PlanCard, picture: PlanPicture | null): void {
+    this.ctx.prep(`UPDATE plans SET card=? WHERE id=?`).run(JSON.stringify(card), id);
+    if (picture !== null) this.pictures.write(id, JSON.stringify(picture));
+    else if (card.picture === null) this.pictures.remove(id);
+    this.plans.changed(id);
+  }
+
+  getPlanPicture(id: string): PlanPicture | null {
+    return this.getPlan(id)?.card?.picture ? storedPicture(this.pictures.read(id)) : null;
   }
 
   setPlanConflicts(id: string, conflicts: string | null): void {

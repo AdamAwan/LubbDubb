@@ -5,13 +5,13 @@ import { orderedProfiles } from '../../agents/modelPolicy.js';
 import { acceptanceCriteria, planIssueNumber } from '../../plans/parts.js';
 import { partRestartRefusal, restartPlanPart } from '../../plans/partRestart.js';
 import { latestPlanDiff, proposedPlanDiff } from '../../plans/planDiff.js';
-import { amendPlanInPlace, amendmentWarnings } from '../../plans/planAmendment.js';
+import { amendPlanInPlace, amendmentNotes } from '../../plans/planAmendment.js';
 import { freshReplanRefusal } from '../../plans/freshReplan.js';
 import { replanPlan } from '../../plans/replan.js';
 import { regroupedDocument } from '../../plans/regroup.js';
-import { planNarrative, planPartInputs, validatePlanDocument } from '../../plans/planDocument.js';
+import { planNarrative, planPartInputs, validatePlanDocument, type PlanDocument } from '../../plans/planDocument.js';
 import type { PendingPlanAmendment, PlanHistory } from '../../wire.js';
-import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput } from '../../types.js';
+import type { FreshReplan, PlanAmendment, PlanNarrative, PlanPartInput, PlanPicture } from '../../types.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type { Store } from '../../store/store.js';
 import { AcceptanceBody, checked, IdParams, optionalText, requiredText } from '../validation.js';
@@ -68,6 +68,15 @@ function registerPlanRoutes(app: FastifyInstance, { system, hub }: RouteContext)
         diff: latestPlanDiff(revisions),
         pending: pendingView(pending, store, system.errors),
       } satisfies PlanHistory;
+    }),
+  );
+
+  app.get(
+    '/api/plans/:id/picture',
+    checked({ params: IdParams }, async ({ params, reply }) => {
+      const picture = store.plans.getPlanPicture(params.id);
+      if (!picture) return reply.code(404).send({ error: 'this plan has no picture' });
+      return picture satisfies PlanPicture;
     }),
   );
 
@@ -221,14 +230,14 @@ function pendingView(
             narrative: declared.narrative,
             parts: declared.parts,
           }),
-    warnings: declared === null ? [] : amendmentWarnings(store.plans.listPlanParts(amendment.planId), declared.parts),
+    warnings: declared === null ? [] : amendmentNotes(store, amendment.planId, declared.document),
   };
 }
 
 function readDeclaration(
   amendment: PlanAmendment,
   errors: ErrorRecorder,
-): { narrative: PlanNarrative; parts: PlanPartInput[] } | null {
+): { document: PlanDocument; narrative: PlanNarrative; parts: PlanPartInput[] } | null {
   try {
     const parsed = validatePlanDocument(JSON.parse(amendment.document) as unknown);
     if (!parsed.ok) {
@@ -238,7 +247,11 @@ function readDeclaration(
       });
       return null;
     }
-    return { narrative: planNarrative(parsed.document), parts: planPartInputs(parsed.document) };
+    return {
+      document: parsed.document,
+      narrative: planNarrative(parsed.document),
+      parts: planPartInputs(parsed.document),
+    };
   } catch (err) {
     errors.record({
       source: 'server',

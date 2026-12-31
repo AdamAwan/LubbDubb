@@ -900,7 +900,8 @@ beyond what `npm run demo` already answers.
   and stays silent.
 - Both the dev server and the page answer through `demoAnswer` in `scripts/demoWorld.ts`, so they
   cannot disagree: the showcase cut of the fixture world, built per request so relative times stay
-  fresh, with a few more cycles' decisions and each goal's offered moves; supervisor goal pages,
+  fresh, with a few more cycles' decisions and each goal's offered moves, the waiting plan's
+  [card](cockpit.md#the-plan-card) and two [small plans](needs-you.md#small-plans) (`test/support/demoPlans.ts`); supervisor goal pages,
   their transcripts and traces; each page's own read from `demoRoutes` (below); 404 for any other
   read; 409 for any write.
 - **Every tab has something to show.** `test/support/demoRoutes.ts` merges one module per area —

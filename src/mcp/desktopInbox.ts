@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { isRecoveryVerdict } from '../agents/crashRecovery.js';
 import { toolSchema } from './schema.js';
-import { proposedCaveats, type CaveatAnswerInput } from '../plans/planCaveats.js';
+import { proposedCaveats } from '../plans/caveatRules.js';
+import type { CaveatAnswerInput } from '../plans/planCaveats.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { ProposalDesk } from '../proposals/proposalDesk.js';
 import type { CheckDecline, Proposal } from '../types.js';
@@ -65,7 +66,7 @@ export const proposalRead: DesktopToolFactory = (deps) => ({
       action: proposal.action,
       note: proposal.note,
       acceptWouldMean: ACCEPT_MEANS[proposal.kind] ?? 'the act is performed as recorded.',
-      caveats: caveats.map((c) => ({ id: c.id, label: c.label, detail: c.detail })),
+      caveats,
       backOutAvailable: proposal.kind === 'plan',
       next:
         proposal.status !== 'pending'
@@ -97,7 +98,8 @@ const PROPOSAL_DECIDE_INPUT = toolSchema(
       .array(z.string())
       .describe(
         'Caveat ids from proposal_read, for a plan that raises them. A plan is not released until every one ' +
-          'is named. Acknowledge them because the operator has read them, not to clear the gate.',
+          'of kind `tick` is named, and every one with `options` answered. Acknowledge them because the operator ' +
+          'has read them, not to clear the gate.',
       )
       .optional(),
     answers: z
@@ -110,7 +112,9 @@ const PROPOSAL_DECIDE_INPUT = toolSchema(
       .describe(
         'What the operator said back about a caveat — the option they picked between two the planner offered, ' +
           'or the question they still have. Optional, and never a substitute for acknowledging: an answer is ' +
-          'appended to the plan for the agents that work it, and does not send the plan back for a replan.',
+          'appended to the plan for the agents that work it, and does not send the plan back for a replan. A caveat ' +
+          'with `options` is the exception: its answer must be one of the labels, and one the plan is not built on ' +
+          'sends it back to be written that way.',
       )
       .optional(),
     declined: z
@@ -253,10 +257,10 @@ async function acceptProposal(
       id,
       verdict: 'refused',
       reason: `This plan raises ${accepted.unacknowledged.length} thing(s) that must be acknowledged before it can be approved.`,
-      unacknowledged: accepted.unacknowledged.map((c) => ({ id: c.id, label: c.label, detail: c.detail })),
+      unacknowledged: accepted.unacknowledged,
       next:
         'Put these to the operator in their own words, and pass their ids in `acknowledged` once they have ' +
-        'read them. They are the planner saying what it is least sure about, so acknowledging one nobody read ' +
+        'read them. One with `options` is answered in `answers` instead, with the label they picked. They are the planner saying what it is least sure about, so acknowledging one nobody read ' +
         'is the whole of what this gate exists to stop.',
     });
   if (accepted.proposal.status === 'rejected')
@@ -266,8 +270,11 @@ async function acceptProposal(
       kind,
       detail: accepted.detail,
       means:
-        'every row was declined, so nothing was released: the set went back to be written again, carrying ' +
-        'your reasons for the next author.',
+        kind === 'plan'
+          ? 'a pick went against the plan, so nothing was released: it went back to its planner to be written ' +
+            'on what the operator chose.'
+          : 'every row was declined, so nothing was released: the set went back to be written again, carrying ' +
+            'your reasons for the next author.',
     });
   return toolJson({
     id,

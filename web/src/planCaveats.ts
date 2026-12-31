@@ -1,17 +1,10 @@
-import type { PlanCaveat, Proposal } from './types.js';
+import { proposedCaveats, type PlanCaveat, type Proposal } from './types.js';
 
-// → docs/spec/planning.md
+// → docs/spec/planning.md#what-holds-an-approval
+
+/* The desk refuses an accept by these same rules, so the cockpit cannot hold a button it would take. */
+export { isNote, isOutstanding, isPick, isTick, isUnchecked, picksAgainst } from '../../src/wire.js';
 
 export function planCaveatsOf(proposal: Proposal | undefined): PlanCaveat[] {
-  if (!proposal || proposal.kind !== 'plan') return [];
-  const raw = (proposal.action as Record<string, unknown>).caveats;
-  if (!Array.isArray(raw)) return [];
-  const caveats: PlanCaveat[] = [];
-  for (const entry of raw) {
-    if (typeof entry !== 'object' || entry === null) continue;
-    const { id, label, detail } = entry as Record<string, unknown>;
-    if (typeof id !== 'string' || id === '' || typeof label !== 'string' || label === '') continue;
-    caveats.push({ id, label, detail: typeof detail === 'string' && detail ? detail : null });
-  }
-  return caveats;
+  return proposal?.kind === 'plan' ? proposedCaveats(proposal) : [];
 }

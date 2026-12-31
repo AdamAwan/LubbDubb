@@ -4,12 +4,8 @@ import type { ActionExecutor } from '../executor/actionExecutor.js';
 import type { CheckDecline, PlanCaveat, Proposal } from '../types.js';
 import { refusePlan } from '../plans/planApproval.js';
 import { declinePlanAmendment } from '../plans/planAmendment.js';
-import {
-  answeredCaveats,
-  proposedCaveats,
-  unacknowledgedCaveats,
-  type CaveatAnswerInput,
-} from '../plans/planCaveats.js';
+import { answeredCaveats, replanNote, unacknowledgedCaveats, type CaveatAnswerInput } from '../plans/planCaveats.js';
+import { proposedCaveats } from '../plans/caveatRules.js';
 import { backOutOfPlan, type BackOutContext, type BackOutVerdict } from '../plans/planBackOut.js';
 import { resolveDeclines, wholeSetNote } from '../validation/planDecline.js';
 import { readProposedAct } from './proposals.js';
@@ -44,7 +40,7 @@ export class ProposalDesk {
     const standing = this.store.escalations.getProposal(id);
     const raised = standing ? proposedCaveats(standing) : [];
     if (standing && standing.status === 'pending') {
-      const unacknowledged = unacknowledgedCaveats(raised, acknowledged);
+      const unacknowledged = unacknowledgedCaveats(raised, acknowledged, answers);
       if (unacknowledged.length > 0) return { unacknowledged };
     }
     const wholeSet = this.declinedWholeSet(standing, declined, note);
@@ -54,6 +50,8 @@ export class ProposalDesk {
     // carrying the operator's row-by-row words to the next planner.
     // → docs/spec/validation.md#declining-a-single-row
     if (wholeSet !== null) return this.reject(id, wholeSet);
+    const again = replanNote(raised, answers, note);
+    if (again !== null) return this.reject(id, again);
     const proposal = this.store.escalations.decideProposal(id, 'accepted', note?.trim() || null, 'human');
     if (!proposal) return null;
     this.recordAnswers(proposal, raised, answers);

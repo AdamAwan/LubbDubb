@@ -12,7 +12,8 @@ import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import { parsePlanDocument } from '../src/plans/planDocument.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
-import { planCaveats, proposedCaveats } from '../src/plans/planCaveats.js';
+import { planCaveats } from '../src/plans/planCaveats.js';
+import { proposedCaveats } from '../src/plans/caveatRules.js';
 import { watchHintRequired, watchNote } from '../src/plans/planning.js';
 import { Store } from '../src/store/store.js';
 import { SCHEMA } from '../src/store/schema.js';
@@ -85,6 +86,7 @@ async function submit(system: System, extra: Record<string, unknown>) {
   const session = system.mcp.session(spawnPlanner(system).id);
   assert.ok(session, 'a spawned agent has a live MCP credential');
   const result = (await session.call('plan_submit', {
+    purpose: 'What this goal is for, in a sentence.',
     reason: 'One part.',
     parts: [{ slug: 'fix', title: 'Fix the job', scope: 'src/jobs' }],
     ...extra,
@@ -212,7 +214,7 @@ test('the hint is a caveat labelled for what it is, with the intents or the reas
   assert.equal(caveat({ none: 'Docs only.' })!.detail, 'Nothing to watch: Docs only.');
 });
 
-test('approving is held until the hint is ticked', async () => {
+test('the hint is shown with a carded plan and does not hold it', async () => {
   const system = build([WATCHED]);
   system.connector.inject({ kind: 'new_issue', number: 12, title: 'Statement job', body: 'It times out.', labels: [] });
   assert.equal((await submit(system, { watchHint: INTENTS })).isError, false);
@@ -225,19 +227,12 @@ test('approving is held until the hint is ticked', async () => {
     caveats.map((c) => c.id),
     ['watch'],
   );
+  assert.equal(caveats[0]!.kind, 'note');
   assert.match(caveats[0]!.detail ?? '', /\*\*signal\*\* · logs — The statement job stops timing out/);
   const esc = system.store.escalations.getEscalation(proposal.escalationId!)!;
   assert.match(esc.prompt, /How we’ll know it worked/);
 
-  const refused = await system.proposals.accept(proposal.id, 'looks fine');
-  assert.ok(refused && 'unacknowledged' in refused);
-  assert.deepEqual(
-    refused.unacknowledged.map((c) => c.id),
-    ['watch'],
-  );
-  assert.equal(system.store.plans.getPlanByOrigin('issue:12')!.status, 'awaiting_approval');
-
-  const accepted = await system.proposals.accept(proposal.id, 'agreed', ['watch']);
+  const accepted = await system.proposals.accept(proposal.id, 'agreed');
   assert.ok(accepted && 'outcome' in accepted);
   assert.equal(accepted.outcome, 'performed');
   assert.equal(system.store.plans.getPlanByOrigin('issue:12')!.status, 'active');

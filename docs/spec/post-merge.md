@@ -781,10 +781,11 @@ The hint is a caveat on the approval card ([planning](planning.md#what-the-plan-
 id `watch`, labelled **How we'll know it worked**, with the intents — one line each, `**signal** · logs —
 The statement job stops timing out`, its `why` in brackets — or `Nothing to watch:` and the `none`
 reason, as its detail (`watchHintDetail`, `src/plans/watchHint.ts`). `planCaveats` raises it from the
-stored `plan.watchHint`, so a plan with no hint raises none. Approve is held until it is ticked,
-exactly as it is held for the planner's risks.
+stored `plan.watchHint`, so a plan with no hint raises none. On a plan with a
+[card](planning.md#what-the-operator-is-shown) it is a note, read on the plan page and holding nothing.
+On one without, Approve is held until it is ticked, exactly as it is held for the planner's risks.
 
-It is the one caveat raised on **every** plan where a hint is required, and that departs on purpose
+There it is the one caveat raised on **every** plan where a hint is required, and that departs on purpose
 from the rule that a gate firing on every plan gets ticked blind. A tick there is not a warning being
 acknowledged. It is the operator agreeing, before anything is built, what _worked_ is going to mean,
 and that is the agreement the whole outcome is measured against. The detail is different on every

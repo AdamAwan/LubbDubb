@@ -1,4 +1,5 @@
 import type {
+  PartChange,
   PartOutcomeKind,
   PlanAtom,
   PlanAtomRejection,
@@ -17,6 +18,7 @@ import type {
 } from '../../types.js';
 import { storedWatchHint } from '../../plans/watchHint.js';
 import { storedInterfaces } from '../../plans/interfaces.js';
+import { PART_CHANGES, storedCard } from '../../plans/planCard.js';
 import { storedFeatureReview } from '../../plans/featureReview.js';
 import { storedFreshReplan } from '../../plans/freshReplan.js';
 import type { StoreContext } from '../context.js';
@@ -74,6 +76,7 @@ export interface PlanRow {
   watch_hint: string | null | undefined;
   conflicts: string | null | undefined;
   interfaces: string | null | undefined;
+  card: string | null | undefined;
   feature_review: string | null | undefined;
   feature_check: string | null | undefined;
   fresh_replan: string | null | undefined;
@@ -133,6 +136,8 @@ export interface PlanPartRow {
   coverage: string | null | undefined;
   visible: string | null | undefined;
   flag: string | null | undefined;
+  change: string | null | undefined;
+  change_note: string | null | undefined;
   outcome_kind: string | null | undefined;
   outcome_ref: string | null | undefined;
   outcome_summary: string | null | undefined;
@@ -166,6 +171,7 @@ export function rowToPlan(r: PlanRow): Plan {
     watchHint: storedWatchHint(r.watch_hint),
     conflicts: r.conflicts ?? null,
     interfaces: storedInterfaces(r.interfaces),
+    card: storedCard(r.card),
     featureReview: storedFeatureReview(r.feature_review),
     featureCheck: storedFeatureReview(r.feature_check),
     freshReplan: storedFreshReplan(r.fresh_replan),
@@ -194,6 +200,8 @@ export function rowToPlanPart(r: PlanPartRow): PlanPart {
     coverage: r.coverage ?? null,
     visible: r.visible ?? null,
     flag: r.flag ?? null,
+    change: partChangeOf(r.change),
+    changeNote: r.change_note ?? null,
     outcomeKind: partOutcomeKindOf(r.outcome_kind),
     outcomeRef: r.outcome_ref ?? null,
     outcomeSummary: r.outcome_summary ?? null,
@@ -207,6 +215,10 @@ export function rowToPlanPart(r: PlanPartRow): PlanPart {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
+}
+
+function partChangeOf(raw: string | null | undefined): PartChange | null {
+  return PART_CHANGES.find((c) => c === raw) ?? null;
 }
 
 export interface PlanAtomRow {
@@ -404,6 +416,8 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
           coverage: text('coverage'),
           visible: text('visible'),
           flag: text('flag'),
+          change: partChangeOf(text('change')),
+          changeNote: text('changeNote'),
         },
       ];
     });
@@ -415,7 +429,7 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
 /** What an upsert keeps of a plan that already exists: what other writers set on it. */
 export function carriedOver(
   existing: Plan | null,
-): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces' | 'freshReplan'> {
+): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck' | 'interfaces' | 'card' | 'freshReplan'> {
   if (existing === null)
     return {
       watchHint: null,
@@ -423,15 +437,17 @@ export function carriedOver(
       featureReview: null,
       featureCheck: null,
       interfaces: [],
+      card: null,
       freshReplan: null,
     };
-  const { watchHint, conflicts, featureReview, featureCheck, interfaces, freshReplan } = existing;
+  const { watchHint, conflicts, featureReview, featureCheck, interfaces, card, freshReplan } = existing;
   return {
     watchHint,
     conflicts,
     featureReview,
     featureCheck,
     interfaces: interfaces ?? [],
+    card: card ?? null,
     freshReplan: freshReplan ?? null,
   };
 }

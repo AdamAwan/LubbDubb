@@ -136,6 +136,7 @@ export class AgentChannels {
       doc,
       originRef: origin,
       title: task.originTitle ?? task.title,
+      wholeCard: true,
     });
     debugLog(
       'fileEvents',

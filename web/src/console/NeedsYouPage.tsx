@@ -17,6 +17,7 @@ import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
+import { SmallPlans } from './smallPlans.js';
 import { StepModal, stepIndex } from './stepModal.js';
 import { useNeedsKeys } from './needsKeys.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
@@ -41,6 +42,7 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
       actions={<ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />}
     >
       <OrchestratorStrip view={view} actions={actions} />
+      <SmallPlans view={view} actions={actions} />
       {view.state.config.appErrors ? (
         <SignalsWithErrors view={view} actions={actions} />
       ) : (

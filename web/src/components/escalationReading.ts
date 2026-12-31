@@ -1,6 +1,7 @@
 import type { AgentAskQuestion, CaveatAnswerInput, CheckDecline, Escalation, Proposal } from '../types.js';
 import { checkSetOf } from '../checkSet.js';
 import { planCaveatsOf } from '../planCaveats.js';
+import type { CardedPlan } from './PlanCard.js';
 import type { Recommended } from './recommended.js';
 import { ticketChangeOf } from './ticketChange.js';
 
@@ -34,6 +35,8 @@ export interface CardProps {
   stallExpiresAt?: string | null;
   onExtend?: (agentId: string) => Promise<unknown> | unknown;
   onViewPlan?: (planId: string) => void;
+  /** The plan this card asks about, where it has a card of its own to draw. */
+  carded?: CardedPlan | null;
 }
 
 export type Card = ReturnType<typeof readCard>;
@@ -58,6 +61,7 @@ export function readCard(props: CardProps) {
     decidable,
     caveats,
     planDecidable,
+    carded: cardedOf(planDecidable, props),
     resumed: resumedOf(props),
     expiring: escalation.agentId && stallExpiresAt ? stallExpiresAt : null,
     headline: block
@@ -98,6 +102,10 @@ function blockOf(context: Context): NonNullable<Context['blocked']> | null {
 
 function decidableOf({ proposal, onDecide }: CardProps): Proposal | null {
   return proposal?.status === 'pending' && onDecide ? proposal : null;
+}
+
+function cardedOf(planDecidable: Proposal | null, { carded }: CardProps): CardedPlan | null {
+  return planDecidable === null ? null : (carded ?? null);
 }
 
 function planDecidableOf(decidable: Proposal | null, { onDecide, onBackOut }: CardProps): Proposal | null {

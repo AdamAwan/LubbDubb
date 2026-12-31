@@ -35,6 +35,8 @@ export interface Plan {
   featureCheck: FeatureReview | null;
   /** What the parts meet on, pulled from the planner's prototype. → docs/spec/planning.md#the-prototype-and-the-interfaces */
   interfaces?: PlanInterface[];
+  /** What the approval card is drawn from; null = a plan from before cards. → docs/spec/planning.md#what-the-operator-is-shown */
+  card?: PlanCard | null;
   /** The last replan from scratch asked for, and whether its planner has written yet. → docs/spec/planning.md#replanning-from-scratch */
   freshReplan?: FreshReplan | null;
   statusCommentRef: string | null;
@@ -65,10 +67,55 @@ export interface FeatureReview {
   at: string;
 }
 
+/**
+ * How a caveat stands in the way of an approval: `tick` holds it until acknowledged, `choice` and `gap`
+ * until one of `options` is picked, and `note` never does. Absent reads as `tick`.
+ * → docs/spec/planning.md#what-holds-an-approval
+ */
+export type PlanCaveatKind = 'tick' | 'note' | 'choice' | 'gap';
+
 export interface PlanCaveat {
   id: string;
   label: string;
   detail: string | null;
+  kind?: PlanCaveatKind;
+  options?: PlanChoiceOption[];
+  /** The option the planner built the plan on. */
+  recommended?: string;
+}
+
+interface PlanChoiceOption {
+  label: string;
+  detail: string | null;
+}
+
+interface PlanChoice {
+  slug: string;
+  question: string;
+  why: string;
+  options: PlanChoiceOption[];
+  recommended: string;
+}
+
+interface PlanCriterion {
+  text: string;
+  source: 'ticket' | 'feature';
+  /** The parts that meet it; none is a gap. */
+  parts: string[];
+}
+
+export interface PlanCard {
+  purpose: string;
+  choices: PlanChoice[];
+  criteria: PlanCriterion[];
+  /** Whether a before and after picture is held beside the plan, and in what form. */
+  picture: PlanPicture['kind'] | null;
+}
+
+export interface PlanPicture {
+  kind: 'html' | 'text';
+  before: string | null;
+  after: string;
 }
 
 export interface PlanCaveatAnswer {
@@ -139,6 +186,8 @@ export type PartSize = 's' | 'm' | 'l';
 
 type PlanPartStatus = 'pending' | 'ready' | 'dispatched' | 'in_review' | 'merged' | 'concluded' | 'blocked' | 'retired';
 
+export type PartChange = 'new' | 'reuses' | 'changes' | 'removes';
+
 export type PartOutcomeKind = 'code' | 'report' | 'determination' | 'human';
 
 export interface PlanPart {
@@ -161,6 +210,10 @@ export interface PlanPart {
   visible?: string | null;
   /** The flag the visible change ships behind; null = none. */
   flag?: string | null;
+  /** What the part does to what is already there; null = the plan predates the tag. */
+  change?: PartChange | null;
+  /** What it reuses, changes or removes, or why nothing existing would do. */
+  changeNote?: string | null;
   outcomeKind: PartOutcomeKind | null;
   outcomeRef: string | null;
   outcomeSummary: string | null;
@@ -222,4 +275,6 @@ export type PlanPartInput = Pick<
   | 'coverage'
   | 'visible'
   | 'flag'
+  | 'change'
+  | 'changeNote'
 >;

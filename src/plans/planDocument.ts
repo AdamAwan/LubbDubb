@@ -4,6 +4,7 @@ import { WatchSchema } from '../validation/watchDocument.js';
 import { StateSchema } from '../validation/stateDocument.js';
 import { WATCH_HINT_MISSING, WatchHintSchema } from './watchHint.js';
 import { InterfaceSchema, MAX_INTERFACES, MAX_PROTOTYPE_CHARS } from './interfaces.js';
+import { CARD_FIELDS, PART_CHANGES, refineCard } from './planCard.js';
 import type { PlanAtomInput, PlanNarrative, PlanPartInput } from '../types.js';
 
 // → docs/spec/planning.md
@@ -67,6 +68,8 @@ const PartSchema = z.object({
   coverage: z.string().min(1).optional(),
   visible: z.string().min(1).optional(),
   flag: z.string().min(1).optional(),
+  change: z.enum(PART_CHANGES).optional(),
+  changeNote: z.string().min(1).optional(),
 });
 
 const PlanDocumentSchema = z
@@ -98,6 +101,7 @@ const PlanDocumentSchema = z
       .min(1)
       .transform((s) => (s.length > MAX_PROTOTYPE_CHARS ? s.slice(0, MAX_PROTOTYPE_CHARS) : s))
       .optional(),
+    ...CARD_FIELDS,
     validation: ValidationSchema.optional(),
     watch: WatchSchema.optional(),
     watchHint: WatchHintSchema.optional(),
@@ -142,6 +146,7 @@ const PlanDocumentSchema = z
     }
     refineAtoms(doc, ctx);
     refineInterfaces(doc.interfaces ?? [], slugs, ctx);
+    refineCard(doc, slugs, (message) => ctx.addIssue({ code: 'custom', path: ['card'], message }));
   });
 
 function refineInterfaces(
@@ -345,6 +350,8 @@ export function planPartInputs(doc: PlanDocument): PlanPartInput[] {
     coverage: part.coverage ?? null,
     visible: part.visible ?? null,
     flag: part.flag ?? null,
+    change: part.change ?? null,
+    changeNote: part.changeNote ?? null,
   }));
 }
 

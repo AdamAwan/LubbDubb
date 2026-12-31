@@ -77,7 +77,12 @@ async function smokePlanSubmit(system: System, { frames, send }: Bridge): Promis
     method: 'tools/call',
     params: {
       name: 'plan_submit',
-      arguments: { verdict: 'parts', reason: 'Schema before reader.', parts: SMOKE_PARTS },
+      arguments: {
+        purpose: 'What this goal is for, in a sentence.',
+        verdict: 'parts',
+        reason: 'Schema before reader.',
+        parts: SMOKE_PARTS,
+      },
     },
   });
   await waitFor('plan_submit', () => frames.length >= 3, 5_000);
