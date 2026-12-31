@@ -48,6 +48,7 @@ function countIn(read: Read, span: Span): OwnerCounts {
     forwarded: q('forwarded'),
     open: q('open'),
     endorsed: r('endorsed'),
+    sentBack: r('sent_back'),
     concerns: r('concerns'),
     unreviewed: r('passed'),
     undeclared: read.labelUses.filter(

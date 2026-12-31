@@ -136,12 +136,12 @@ is the server's, `PageFinding.question`, set by `tagFinding` (`src/insights/ques
 first line's check, and a checked-and-fine line's by `tagFine` from its key. The map is total over
 `FindingCheck`:
 
-| Question                  | Headline                                                                                                                                                     | Vitals                                     | Checks                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Right work?**           | The share of goal agent time on goals that trace to an opportunity ([right work](#right-work)); off or unread, the share on the top five ranked goals.        | none                                       | `goal_over_rank`                                                                                                                             |
-| **Done right?**           | Merged without a send-back, with shipped with proof under it.                                                                                                | merged without a send-back, shipped with proof | `module_bugs`, `review_kind`, `shipped_not_holding`, `flaky_check`, `shipped_unchecked`, `triage_missed`, `module_look`                  |
-| **Your time well spent?** | The asks' median wait, the oldest open under it.                                                                                                             | asks wait on you                           | `ask_wait`, `gap_repeats`, `other_overused`, `advice_declined`                                                                               |
-| **Capacity going far?**   | Cost per shipped goal (the median), agent time under it; agent time alone where nothing reported money.                                                       | agent time per shipped goal, allowance     | `allowance`, `unreachable_tool`, `fleet_look`                                                                                                |
+| Question                  | Headline                                                                                                                                               | Vitals                                         | Checks                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Right work?**           | The share of goal agent time on goals that trace to an opportunity ([right work](#right-work)); off or unread, the share on the top five ranked goals. | none                                           | `goal_over_rank`                                                                                                        |
+| **Done right?**           | Merged without a send-back, with shipped with proof under it.                                                                                          | merged without a send-back, shipped with proof | `module_bugs`, `review_kind`, `shipped_not_holding`, `flaky_check`, `shipped_unchecked`, `triage_missed`, `module_look` |
+| **Your time well spent?** | The asks' median wait, the oldest open under it.                                                                                                       | asks wait on you                               | `ask_wait`, `gap_repeats`, `other_overused`, `advice_declined`                                                          |
+| **Capacity going far?**   | Cost per shipped goal (the median), agent time under it; agent time alone where nothing reported money.                                                | agent time per shipped goal, allowance         | `allowance`, `unreachable_tool`, `fleet_look`                                                                           |
 
 A question is **Worse** when any of its vitals is marked worse, else **Fine**: right work has no vital,
 so it reads Fine and leaves the judgement to its drill-down.
@@ -515,8 +515,8 @@ keeps both rulings and a pull request reviewed twice keeps both departures:
 - **Questions asked up** — each `feature_questions` row by when it was asked: `answered` by the
   feature, `passed_up` to its module, `forwarded` to the operator, still `open`
   ([questions](feature-supervisor.md#questions)).
-- **Plans reviewed** — each `feature_rulings` row of `which = 'review'`: `endorsed`, `concerns`, or
-  `passed` unreviewed. `rule` (`src/supervisor/feature/featureReviews.ts`) writes a row for every
+- **Plans reviewed** — each `feature_rulings` row of `which = 'review'`: `endorsed`, `sent_back`,
+  `concerns`, or `passed` unreviewed. `rule` (`src/supervisor/feature/featureReviews.ts`) writes a row for every
   ruling a feature settles or passes on, beside the `plans.feature_review` a replan overwrites
   ([the plan](feature-supervisor.md#the-plan)).
   The **hidden doubts** are `send_back` label uses on a `plan:<id>` subject, which only `review_plan`'s

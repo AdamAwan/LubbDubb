@@ -22,6 +22,7 @@ const HOLD: Record<Hold, string> = {
   superseded: 'another move on this goal goes first',
   sequenced: 'waits on an earlier part or story',
   questions: 'waits on open questions to you',
+  briefing: 'waits for its feature’s brief',
   review: 'the supervisor has to decide the review across the goal’s pull requests first',
 };
 

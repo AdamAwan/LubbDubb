@@ -17,7 +17,7 @@ export interface SmallPlan {
 
 /**
  * The plans waiting on an approval with nothing in them to decide: one small part that builds on what is
- * there, every criterion covered, no choice, no open question and nothing to tick. Read off the plan, never claimed by it.
+ * there, every criterion covered, no choice, no open question and nothing to tick, endorsed by its feature where it has one. Read off the plan, never claimed by it.
  */
 export function smallPlans(state: {
   escalations: readonly Escalation[];
@@ -32,6 +32,7 @@ export function smallPlans(state: {
     );
     const plan = state.plans.find((p) => p.id === escalation.context.planId);
     if (!proposal || !plan?.card || plan.openQuestions?.trim()) return [];
+    if (plan.featureReview?.feature != null && plan.featureReview.status !== 'endorsed') return [];
     const caveats = planCaveatsOf(proposal);
     if (!caveats.every(isNote)) return [];
     const live = liveParts(state.planParts.filter((p) => p.planId === plan.id));

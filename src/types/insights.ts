@@ -362,8 +362,9 @@ export interface OwnerCounts {
   passedUp: number;
   forwarded: number;
   open: number;
-  /** Plans a feature ruled on: endorsed, with concerns, or passed on unreviewed. */
+  /** Plans a feature ruled on: endorsed, sent back to be planned again, with concerns, or passed on unreviewed. */
   endorsed: number;
+  sentBack: number;
   concerns: number;
   unreviewed: number;
   /** Doubts a plan should have declared and did not, found by the feature's review. */

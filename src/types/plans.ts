@@ -31,6 +31,8 @@ export interface Plan {
   conflicts: string | null;
   /** The feature supervisor's review of the plan before its approval ask. → docs/spec/feature-supervisor.md#the-plan */
   featureReview: FeatureReview | null;
+  /** Each time the feature supervisor sent the plan back since the operator last did. → docs/spec/feature-supervisor.md#sending-it-back */
+  featureSentBack?: FeatureSentBack[];
   /** The feature supervisor's check of the whole once the plan completes. → docs/spec/feature-supervisor.md#the-whole */
   featureCheck: FeatureReview | null;
   /** What the parts meet on, pulled from the planner's prototype. → docs/spec/planning.md#the-prototype-and-the-interfaces */
@@ -58,7 +60,14 @@ export interface FreshReplan {
  * `none`: no live feature supervisor to ask. `passed`: not answered in time, or its supervisor went away.
  */
 export type FeatureReviewStatus =
-  'due' | 'pending' | 'none' | 'passed' | 'endorsed' | 'concerns' | 'aligned' | 'misaligned';
+  'due' | 'pending' | 'none' | 'passed' | 'endorsed' | 'concerns' | 'sent_back' | 'aligned' | 'misaligned';
+
+export interface FeatureSentBack {
+  feature: number;
+  /** What was wrong with its direction, as the planner was told it. */
+  note: string;
+  at: string;
+}
 
 export interface FeatureReview {
   status: FeatureReviewStatus;

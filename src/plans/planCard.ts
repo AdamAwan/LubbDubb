@@ -211,7 +211,7 @@ export const CARD_CHECK =
   'Check what the operator will be shown, because they decide from it and may read nothing else. Say so in your ' +
   'concerns where: a decision that would be expensive to reverse was made without being one of the choices; the ' +
   'purpose is not what the feature means by it, or the plan works against it; a part is marked new where ' +
-  'something existing could be reused; or a criterion is said to be met by a part that does not meet it. Leave ' +
+  'something existing could be reused, or follows an existing way of doing it that the feature is moving away from; or a criterion is said to be met by a part that does not meet it. Leave ' +
   'out anything a reviewer could change in the pull request.';
 
 const words = (text: string): string =>
@@ -256,7 +256,8 @@ export function planCardNote(): string {
       '`data-criterion="1"` on the element that meets the first criterion, and so on, wrapping a bare input or image. `"kind": "text"` suits ' +
       'command output or a file. Use the screen as it is today for `before`. Leave it out when nothing visible changes.',
     '- On **every part**, `change`: `new`, `reuses`, `changes` or `removes`, and `changeNote`: what it reuses, ' +
-      'changes or removes, in a few words. For `new`, say what existing thing you looked at and why it will not do.',
+      'changes or removes, in a few words. For `new`, say what existing thing you looked at and why it will not do. ' +
+      'Reuse is the default; if the feature is moving away from the way you are reusing, it is the wrong one.',
     '',
     '  "purpose": "...",',
     '  "choices": [{"slug": "filter-home", "question": "Where do the filters live?", "why": "...",',
@@ -266,7 +267,7 @@ export function planCardNote(): string {
     '  "picture": {"kind": "html", "before": "<div>...</div>", "after": "<div data-criterion=\\"1\\">...</div>"}',
     '',
     'What is written here is checked by the supervisors before or beside the operator: a decision that would be ' +
-      'expensive to reverse and is not among your `choices`, or a part marked `new` that could reuse something, ' +
+      'expensive to reverse and is not among your `choices`, a part marked `new` that could reuse something, or one that reuses what the feature is leaving behind, ' +
       'comes back as a concern.',
     '',
     'If this is a replan, the choices the operator has already made are in the note you were sent back with. ' +

@@ -12,6 +12,9 @@ export const UNSIGNED = 'supervisor';
 /** The line a carded plan carries when its feature's supervisor never reviewed it. */
 export const UNREVIEWED = 'feature-unreviewed';
 
+/** The line a plan carries when its feature's supervisor had it planned again before the operator saw it. */
+export const SENT_BACK = 'feature-sent-back';
+
 /** A check of the card that has not happened: it holds nothing, and is said wherever the plan is approved. */
 export const isUnchecked = (c: PlanCaveat): boolean => isNote(c) && (c.id === UNSIGNED || c.id === UNREVIEWED);
 

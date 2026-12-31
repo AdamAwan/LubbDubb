@@ -2728,7 +2728,7 @@ meant asking somebody to go and look. `partStall` (`web/src/view/partStall.ts`) 
 1. **Blocked** — the reconciler's `blockedReason`, verbatim (above). Red; every other stall is amber.
 2. **The dispatch queue** — an `upcoming.items` row for the part's origin or its pull request's
    (read through `standsFor`, indexed once per page), in words per status (`waiting` for a slot, `cooldown`, `capped`,
-   `unapproved`, `superseded`, `sequenced`, `questions`), with the rule's own reason beneath. A row
+   `unapproved`, `superseded`, `sequenced`, `questions`, `briefing`), with the rule's own reason beneath. A row
    `dispatching` is moving and says nothing.
 3. **The supervisor's menu** — an `upcoming.offered` move for it: offered, not picked yet, since when,
    and its hold where it has one.
@@ -4278,7 +4278,7 @@ usage, or that none has been reported — head the page's _slow, nothing for you
 queue is holding**, in the _part by part_ fold, is the queue's holds on the Feature's stories, grouped
 by cause: _waiting on you_ (`questions`, `unapproved`, and
 `sequenced` while the Feature's order is proposed and unanswered — the operator's answer is what moves it),
-_waiting on the fleet_ (`capped`, `cooldown`, `waiting`, `superseded`), _waiting on another goal_
+_waiting on the fleet_ (`capped`, `cooldown`, `waiting`, `superseded`, `briefing`), _waiting on another goal_
 (`sequenced`), and _ready but not dispatched_. A `ready` part with no row in the last cycle's queue is
 named with the cause the plan-part rule passed it over for, where the read can see one: a part for a
 person to do, or a story that is closed or unwatched (both _waiting on you_), or a plan that is not

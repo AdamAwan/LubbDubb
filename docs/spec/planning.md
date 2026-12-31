@@ -515,7 +515,7 @@ The operator reads the card and may read nothing else, so what it leaves out is 
 agent is added for this. The two supervisors that already rule on a plan are told what to look for, in
 one text (`CARD_CHECK`): a decision that would be expensive to reverse and is not among the choices; a
 purpose that is not what the feature means, or a plan that works against it; a part marked `new` where
-something could be reused; a criterion said to be met by a part that does not meet it.
+something could be reused, or one following a pattern the feature is leaving behind; a criterion said to be met by a part that does not meet it.
 
 - The **feature supervisor** reads it in its review, before the ask goes out
   ([feature-supervisor](feature-supervisor.md#the-plan)).
@@ -523,7 +523,9 @@ something could be reused; a criterion said to be met by a part that does not me
   ([moves](moves.md#a-plan-goes-straight-to-the-operator)). The wake message carries the approach, the
   card and each part's tag, because its own reading of the plan holds only the parts and their status.
 
-What either finds is a caveat that holds the approval. Where the check is missing or late, the card says
+What either finds is a caveat that holds the approval, except that the feature supervisor sends a plan going the
+wrong way back to its planner first ([sending it back](feature-supervisor.md#sending-it-back)). Where it did, the card
+says so at its foot, from the note `feature-sent-back`. Where the check is missing or late, the card says
 so and is not held: `isUnchecked` picks out the two notes that mean it, `supervisor` and
 `feature-unreviewed`, and the card and a small plan's line both draw them.
 

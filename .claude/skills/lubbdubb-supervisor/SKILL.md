@@ -44,6 +44,9 @@ sentences of 20 words or fewer, active voice, and end with what the operator nee
 
 ## Reviewing a plan
 
+As a feature supervisor, brief each new goal from the feature's ticket, `docs/mission.md` and the spec that
+owns it: say what it is for and, only where the feature is replacing a pattern, which one not to copy.
+
 As a feature supervisor, before `review_plan`, search for what bears on the plan and list each search
 in `searched`:
 
@@ -62,13 +65,13 @@ How soon to test: within 30 minutes of the operator's instance restarting onto t
 
 How long to watch, by kind of change:
 
-| Kind of change          | Read every   | Watch for  | Stop early when                 |
-| ----------------------- | ------------ | ---------- | ------------------------------- |
-| Cockpit only            | —            | no watch   | the release test passed         |
-| The pulse or a rule     | 1 hour       | 1 day      | `seen` > 100 pulses, no failure |
-| A tool on the channel   | 1 day        | 7 days     | it has been called and passed   |
-| A scheduled turn        | when it runs | 2 runs     | both runs `pass`                |
-| A rarely used path      | 1 day        | 14 days    | it has been `seen` and passed   |
+| Kind of change        | Read every   | Watch for | Stop early when                 |
+| --------------------- | ------------ | --------- | ------------------------------- |
+| Cockpit only          | —            | no watch  | the release test passed         |
+| The pulse or a rule   | 1 hour       | 1 day     | `seen` > 100 pulses, no failure |
+| A tool on the channel | 1 day        | 7 days    | it has been called and passed   |
+| A scheduled turn      | when it runs | 2 runs    | both runs `pass`                |
+| A rarely used path    | 1 day        | 14 days   | it has been `seen` and passed   |
 
 When to stop:
 
@@ -80,13 +83,13 @@ When to stop:
 
 ## What counts as proof
 
-| Kind of change       | Proof                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| A bug fix            | A test that failed before the fix passes, and the error it logged does not return on the instance over the watch.  |
-| A new endpoint       | A smoke call answers as specified on the instance, and the cockpit reached it (`seen` > 0).                        |
-| A cockpit change     | `/test-local` on the demo shows it, with a capture; `/test-release` passes on the instance.                         |
-| A new tool           | Agents called it (`tool-usage`, `seen` > 0) with refusals at or under 10%.                                         |
-| A behaviour change   | `npm run check` is green and the spec that owns it says what it now does, its invariant naming the test.           |
+| Kind of change     | Proof                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| A bug fix          | A test that failed before the fix passes, and the error it logged does not return on the instance over the watch. |
+| A new endpoint     | A smoke call answers as specified on the instance, and the cockpit reached it (`seen` > 0).                       |
+| A cockpit change   | `/test-local` on the demo shows it, with a capture; `/test-release` passes on the instance.                       |
+| A new tool         | Agents called it (`tool-usage`, `seen` > 0) with refusals at or under 10%.                                        |
+| A behaviour change | `npm run check` is green and the spec that owns it says what it now does, its invariant naming the test.          |
 
 ## Never
 

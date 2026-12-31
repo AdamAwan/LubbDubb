@@ -13,6 +13,16 @@ CREATE TABLE IF NOT EXISTS feature_goals (
 );
 CREATE INDEX IF NOT EXISTS feature_goals_feature ON feature_goals (feature);
 
+-- What a feature supervisor told a goal's planner before it planned. → docs/spec/feature-supervisor.md#the-brief
+CREATE TABLE IF NOT EXISTS feature_briefs (
+  goal     INTEGER PRIMARY KEY,
+  feature  INTEGER NOT NULL,
+  status   TEXT NOT NULL,             -- due | waiting | given | passed
+  brief    TEXT,
+  waits_on TEXT,                      -- waiting: the card, or the question to its module, the brief waits on
+  at       TEXT NOT NULL
+);
+
 -- A goal's question, put to its feature supervisor before the operator.
 -- → docs/spec/feature-supervisor.md#questions
 CREATE TABLE IF NOT EXISTS feature_questions (
@@ -40,7 +50,7 @@ CREATE TABLE IF NOT EXISTS feature_rulings (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
   plan_id  TEXT NOT NULL,
   which    TEXT NOT NULL,             -- review | check
-  status   TEXT NOT NULL,             -- endorsed | concerns | aligned | misaligned | passed | none
+  status   TEXT NOT NULL,             -- endorsed | concerns | sent_back | aligned | misaligned | passed | none
   at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS feature_rulings_at ON feature_rulings (at);

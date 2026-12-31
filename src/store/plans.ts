@@ -20,6 +20,7 @@ import type {
   PlanRevision,
   PlanStatus,
   FeatureReviewStatus,
+  FeatureSentBack,
   FreshReplan,
   WatchHint,
 } from '../types.js';
@@ -443,11 +444,12 @@ export class PlanStore {
     this.ctx
       .prep(
         `UPDATE plans SET status=?, reason=?, updated_at=?,
-           fresh_replan=json_set(fresh_replan, '$.pending', json('false')) WHERE id=?`,
+           fresh_replan=json_set(fresh_replan, '$.pending', json('false')),
+           feature_sent_back=CASE WHEN ? = 'planning' THEN NULL ELSE feature_sent_back END WHERE id=?`,
       )
-      .run(status, next, updatedAt, id);
+      .run(status, next, updatedAt, status, id);
     this.plans.changed(id);
-    return { ...rowToPlan(row), status, reason: next, updatedAt };
+    return this.getPlan(id);
   }
 
   setPlanWatchHint(id: string, hint: WatchHint): void {
@@ -495,6 +497,12 @@ export class PlanStore {
   ): void {
     const column = which === 'review' ? 'feature_review' : 'feature_check';
     this.ctx.prep(`UPDATE plans SET ${column}=? WHERE id=?`).run(JSON.stringify({ ...review, at: this.ctx.now() }), id);
+    this.plans.changed(id);
+  }
+
+  /** Records that the feature supervisor sent the plan back. `setPlanStatus` to `planning` clears it, so this comes after. */
+  setFeatureSentBack(id: string, sentBack: readonly FeatureSentBack[]): void {
+    this.ctx.prep(`UPDATE plans SET feature_sent_back=? WHERE id=?`).run(JSON.stringify(sentBack), id);
     this.plans.changed(id);
   }
 

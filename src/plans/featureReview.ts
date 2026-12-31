@@ -1,5 +1,5 @@
-import { UNREVIEWED } from './caveatRules.js';
-import type { FeatureReview, FeatureReviewStatus, Plan, PlanCaveat } from '../types.js';
+import { SENT_BACK, UNREVIEWED } from './caveatRules.js';
+import type { FeatureReview, FeatureReviewStatus, FeatureSentBack, Plan, PlanCaveat } from '../types.js';
 
 // → docs/spec/feature-supervisor.md#the-plan
 
@@ -13,6 +13,7 @@ const STATUSES: ReadonlySet<string> = new Set<FeatureReviewStatus>([
   'passed',
   'endorsed',
   'concerns',
+  'sent_back',
   'aligned',
   'misaligned',
 ]);
@@ -31,6 +32,61 @@ export function storedFeatureReview(raw: string | null | undefined): FeatureRevi
   } catch {
     return null;
   }
+}
+
+/** How often a feature supervisor may send a goal's plan back before the operator settles it. */
+export const SEND_BACKS_MAX = 2;
+
+export function storedSentBack(raw: string | null | undefined): FeatureSentBack[] {
+  if (raw === null || raw === undefined) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return (value as Partial<FeatureSentBack>[]).flatMap((v) =>
+      typeof v.feature === 'number' && typeof v.note === 'string' && typeof v.at === 'string'
+        ? [{ feature: v.feature, note: v.note, at: v.at }]
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Appended to the planner's prompt, never interpolated: what the feature's supervisor said was wrong, and how to
+ * disagree. '' where it sent nothing back.
+ */
+export function sentBackNote(plan: Pick<Plan, 'featureSentBack'> | null): string {
+  const sent = plan?.featureSentBack ?? [];
+  const last = sent.at(-1);
+  if (last === undefined) return '';
+  return [
+    '',
+    '',
+    '## The feature’s supervisor sent this plan back',
+    '',
+    `The operator has not seen it. The supervisor of feature #${last.feature} knows what the feature is for and where it ` +
+      'is heading, which this ticket and the code do not show. It said:',
+    '',
+    ...sent.map((s) => `- ${s.note.replace(/\n/g, '\n  ')}`),
+    '',
+    'Plan it again in that direction, not as a small edit to the old plan. If the code makes what it asks for wrong or ' +
+      'impossible, do not quietly keep your version: say what you found and where in `conflicts`, which it and the ' +
+      'operator both read.',
+  ].join('\n');
+}
+
+/** What was put right before the operator saw the plan: a note, so it holds nothing. */
+export function sentBackCaveat(plan: Pick<Plan, 'featureSentBack'>): PlanCaveat | null {
+  const sent = plan.featureSentBack ?? [];
+  const last = sent.at(-1);
+  if (last === undefined) return null;
+  return {
+    id: SENT_BACK,
+    label: `Feature #${last.feature}’s supervisor sent this plan back ${sent.length === 1 ? 'once' : `${sent.length} times`} before you saw it`,
+    detail: sent.map((s) => s.note).join('\n\n'),
+    kind: 'note',
+  };
 }
 
 /** Whether a plan's approval ask still waits on its feature supervisor's review. */

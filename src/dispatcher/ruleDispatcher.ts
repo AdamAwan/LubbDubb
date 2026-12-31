@@ -133,7 +133,9 @@ interface RuleDispatcherOptions {
   reviewPublisher?: ReviewPublisher;
   watchNote?: string;
   /** What a part's builder or reviewer must line the work up with. → docs/spec/feature-supervisor.md#building-to-the-ruling */
-  alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
+  alignmentNote?: (issueNumber: number, audience: 'plan' | 'build' | 'review') => string;
+  /** Why a goal waits for a brief before it is planned. → docs/spec/feature-supervisor.md#the-brief */
+  briefHold?: (issueNumber: number, nowIso: string) => string | null;
   /** The stored signal entries a pull request's reviewers are handed. → docs/spec/signals.md#who-reads-them-at-review */
   signalsNote?: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   watchPlanNote?: string;
@@ -442,6 +444,7 @@ type PromptNotes = Pick<
   | 'validationPlanNote'
   | 'stateDeclareNote'
   | 'alignmentNote'
+  | 'briefHold'
   | 'signalsNote'
 >;
 
@@ -455,6 +458,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     validationPlanNote = '',
     stateDeclareNote = '',
     alignmentNote = () => '',
+    briefHold = () => null,
     signalsNote = () => '',
   } = opts;
   return {
@@ -466,6 +470,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     validationPlanNote,
     stateDeclareNote,
     alignmentNote,
+    briefHold,
     signalsNote,
   };
 }

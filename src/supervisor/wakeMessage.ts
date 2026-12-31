@@ -68,6 +68,7 @@ const HELD_MEANS: Record<string, string> = {
   superseded: 'another move for this goal has to come first',
   sequenced: 'it waits on an earlier part or story',
   questions: 'it waits on open questions to the operator',
+  briefing: 'its feature’s supervisor is briefing the planner first',
   review: 'it waits on your review decisions across the goal’s pull requests: call review_decide',
 };
 
@@ -188,6 +189,8 @@ interface FeatureContext {
   feature: number;
   ticket: { title: string; body: string } | null;
   notes: string;
+  /** What it told this goal's planner. → docs/spec/feature-supervisor.md#the-brief */
+  brief?: string | null;
 }
 
 const TICKET_MAX = 3000;
@@ -227,6 +230,7 @@ function featureSection(feature: FeatureContext | null, unchanged: boolean): str
     '',
     notes === '' ? '(no notes yet)' : notes,
     '',
+    ...(feature.brief ? ['### Its brief for this goal', '', feature.brief, ''] : []),
   ];
 }
 

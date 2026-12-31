@@ -1,6 +1,6 @@
 import { supersededReason } from '../admission.js';
 import { planCardNote } from '../../plans/planCard.js';
-import { conflictsNote } from '../../plans/featureReview.js';
+import { conflictsNote, sentBackNote } from '../../plans/featureReview.js';
 import { budgetNote } from '../../pr/prSplit.js';
 import { atomNote } from '../../plans/atoms.js';
 import { prototypeNote } from '../../plans/interfaces.js';
@@ -30,6 +30,8 @@ function planHold(
   if (investigation !== null) return { reason: investigation, held: 'superseded' };
   const hold = s.issueHold(issueNumber);
   if (hold) return { reason: `${reason} ${hold.reason}`, held: hold.held };
+  const brief = s.briefHold(issueNumber, s.now);
+  if (brief !== null) return { reason: `${reason} ${brief}`, held: 'briefing' };
   return { reason, held: planner === 'cooldown' ? 'cooldown' : undefined };
 }
 
@@ -56,6 +58,15 @@ function escalatePlanner(s: StageContext, issue: Issue, attempts: number): void 
   } satisfies RawAction);
 }
 
+function planReason(issue: number, replanOf: Plan | null): string {
+  if (replanOf === null) return `Open issue #${issue} has no plan yet; plan it before dispatching work.`;
+  if (replanOf.freshReplan?.pending)
+    return `Issue #${issue} was sent back to be planned again from scratch: ${replanOf.freshReplan.why}`;
+  if (replanOf.featureSentBack?.length)
+    return `The supervisor of issue #${issue}'s feature sent its plan back; plan it again in the direction it gave.`;
+  return `Issue #${issue} was sent back for replanning; plan it again from its current state.`;
+}
+
 export function issuePlan(s: StageContext): void {
   for (const { issue } of s.eligibleIssues) {
     const route = s.routes.get(issue.number);
@@ -70,11 +81,7 @@ export function issuePlan(s: StageContext): void {
     const existing = s.plansByOrigin.get(issueOrigin(issue.number)) ?? null;
     const replan = existing !== null && existing.status === 'planning';
     const title = replan ? `Replan issue #${issue.number}` : `Plan issue #${issue.number}`;
-    const reason = replan
-      ? existing.freshReplan?.pending
-        ? `Issue #${issue.number} was sent back to be planned again from scratch: ${existing.freshReplan.why}`
-        : `Issue #${issue.number} was sent back for replanning; plan it again from its current state.`
-      : `Open issue #${issue.number} has no plan yet; plan it before dispatching work.`;
+    const reason = planReason(issue.number, replan ? existing : null);
     const hold = planHold(s, issue, reason, route.planner);
     s.candidates.push({
       origin,
@@ -102,6 +109,8 @@ export function issuePlan(s: StageContext): void {
           investigationNote(investigationStanding(s.investigations, issue.number)) +
           conflictsNote() +
           planCardNote() +
+          s.alignmentNote(issue.number, 'plan') +
+          sentBackNote(replan ? existing : null) +
           s.watchNote +
           s.testPartNote +
           s.screenCheckNote,

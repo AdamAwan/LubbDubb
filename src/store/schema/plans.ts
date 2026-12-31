@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS plans (
   conflicts   TEXT,                   -- where the planner found the ticket at odds with what it read
   feature_review TEXT,                -- JSON {status, feature, note, at}: the feature supervisor's review of the plan
   feature_check  TEXT,                -- JSON {status, feature, note, at}: its check of the whole once complete
+  feature_sent_back TEXT,             -- JSON [{feature, note, at}]: each send-back since the operator last sent it back
   interfaces  TEXT,                   -- JSON array of {name, signature, lives, createdBy, usedBy}: what the parts meet on
   card        TEXT,                   -- JSON {purpose, choices, criteria, picture}: what the approval card draws; null = before cards
   fresh_replan TEXT,                  -- JSON {at, by, why, pending}: the last replan from scratch asked for
@@ -186,6 +187,7 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     conflicts: 'TEXT',
     feature_review: 'TEXT',
     feature_check: 'TEXT',
+    feature_sent_back: 'TEXT',
     interfaces: 'TEXT',
     card: 'TEXT',
     fresh_replan: 'TEXT',

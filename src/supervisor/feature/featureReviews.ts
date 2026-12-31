@@ -1,6 +1,6 @@
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
-import { REVIEW_WAIT_MS } from '../../plans/featureReview.js';
+import { REVIEW_WAIT_MS, SEND_BACKS_MAX } from '../../plans/featureReview.js';
 import { CARD_CHECK, cardLines, partTag } from '../../plans/planCard.js';
 import { planIssueNumber } from '../../plans/parts.js';
 import type { FeatureReviewStatus, Plan, PlanPart, SupervisorEvent } from '../../types.js';
@@ -147,6 +147,26 @@ function partLine(part: PlanPart, built: boolean): string {
   return `  - ${part.slug}: ${part.title}, ${part.status}${pr}${outcome}`;
 }
 
+function reviewedPlanLines(deps: Pick<SupervisorDeps, 'store'>, plan: Plan): string[] {
+  const parts = deps.store.plans.listPlanParts(plan.id).filter((p) => p.status !== 'retired');
+  const sent = plan.featureSentBack ?? [];
+  return [
+    `- #${goalOf(plan) ?? '?'} ${plan.title}`,
+    `  Why this shape: ${oneLine(plan.reason ?? '(none given)')}`,
+    ...(plan.approach ? [`  Approach: ${oneLine(plan.approach)}`] : []),
+    `  Conflicts the planner declared: ${plan.conflicts ? oneLine(plan.conflicts) : 'none'}`,
+    `  Open questions the planner named: ${plan.openQuestions ? oneLine(plan.openQuestions) : 'none'}`,
+    ...sent.map((s) => `  You sent it back: ${oneLine(s.note)}`),
+    ...(sent.length >= SEND_BACKS_MAX
+      ? ['  It has been sent back as often as it may be: endorse it, or say concerns for the operator to settle.']
+      : []),
+    ...cardLines(plan.card).map((line) => `  ${line}`),
+    '  Parts:',
+    ...parts.map((p) => partLine(p, false)),
+    '',
+  ];
+}
+
 /** What a feature's wake shows of the plans and built wholes waiting on it. */
 export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number): string[] {
   const plans = deps.store.plans.listPlans();
@@ -157,6 +177,18 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
   if (reviews.length > 0) {
     lines.push(
       '## Plans to review',
+      '',
+      'You are the senior here. The planner had one ticket and the code, and it is easy from there to follow a pattern ' +
+        'because it is easy and looks sensible. You know the problem, who has it, what success is and where the ' +
+        'feature is heading. So ask of each plan: if this is built exactly as written, is the feature closer to what ' +
+        'it is for? A plan can meet every line of its ticket and still take the feature the wrong way.',
+      '',
+      'Where it is going the wrong way and you know the right one, do not leave it for the operator to spot: ' +
+        'review_plan with `send_back`, saying what is wrong, why, and what to do instead. Reusing what is there is ' +
+        'normally right; send it back for copying a pattern only where this feature means to leave that pattern ' +
+        'behind, and for building new only where what exists would serve. Never send back what the operator has ' +
+        'decided, or a detail a reviewer could change in the pull request. Where only the operator can settle it, ' +
+        'say `concerns`.',
       '',
       'Read each against the feature’s ticket, your notes and the module’s document, then call review_plan. ' +
         'Rule on each conflict the planner declared; your ruling binds the goal, so put a standing one in your ' +
@@ -173,20 +205,7 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
       CARD_CHECK,
       '',
     );
-    for (const plan of reviews) {
-      const parts = deps.store.plans.listPlanParts(plan.id).filter((p) => p.status !== 'retired');
-      lines.push(
-        `- #${goalOf(plan) ?? '?'} ${plan.title}`,
-        `  Why this shape: ${oneLine(plan.reason ?? '(none given)')}`,
-        ...(plan.approach ? [`  Approach: ${oneLine(plan.approach)}`] : []),
-        `  Conflicts the planner declared: ${plan.conflicts ? oneLine(plan.conflicts) : 'none'}`,
-        `  Open questions the planner named: ${plan.openQuestions ? oneLine(plan.openQuestions) : 'none'}`,
-        ...cardLines(plan.card).map((line) => `  ${line}`),
-        '  Parts:',
-        ...parts.map((p) => partLine(p, false)),
-        '',
-      );
-    }
+    lines.push(...reviews.flatMap((plan) => reviewedPlanLines(deps, plan)));
   }
   if (checks.length > 0) {
     lines.push(

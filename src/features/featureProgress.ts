@@ -44,6 +44,7 @@ const QUEUE_CAUSE: Record<QueueItem['status'], FeatureHoldCause | null> = {
   waiting: 'fleet',
   sequenced: 'anotherGoal',
   questions: 'operator',
+  briefing: 'fleet',
   unapproved: 'operator',
 };
 

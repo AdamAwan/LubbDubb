@@ -1,7 +1,9 @@
 import type { Store } from '../store/store.js';
-import type { Plan, PlanPart, Proposal } from '../types.js';
+import type { FeatureSentBack, Plan, PlanPart, Proposal } from '../types.js';
 import { liveParts, partsToRetire } from './parts.js';
 import { REFUSED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
+import { issueOrigin, planOrigin } from './planning.js';
+import { planProposalRef } from '../proposals/proposals.js';
 import { followupPartInput, followupSlot } from '../delivery/shortfall.js';
 
 // → docs/spec/planning.md
@@ -83,6 +85,42 @@ export function releasePlan(
 }
 
 export function refusePlan(store: Store, planId: string, originRef: string, note?: string | null): PlanSettlement {
+  return returnToPlanner(store, planId, originRef, (reason) => refusedPlanReason(reason, note ?? null));
+}
+
+/** The feature's supervisor sends a plan back before the operator is asked. → docs/spec/feature-supervisor.md#sending-it-back */
+export function sendPlanBack(store: Store, planId: string, goal: number, sent: FeatureSentBack): PlanSettlement {
+  const originRef = issueOrigin(goal);
+  const before = store.plans.getPlan(planId)?.featureSentBack ?? [];
+  const settled = returnToPlanner(store, planId, originRef, (reason) =>
+    appendPlanReason(reason, `The supervisor of feature #${sent.feature} sent this plan back: ${sent.note}`),
+  );
+  if (!settled.ok) return settled;
+  store.plans.setFeatureSentBack(planId, [...before, sent]);
+  withdrawPlanAsk(store, originRef, 'The feature’s supervisor sent this plan back, so it is asked about again.');
+  store.decisions.recordDecision({
+    cycleId: `feature:${sent.feature}`,
+    action: { type: 'no_op', reason: 'plan again what the feature sent back', settlesOrigin: planOrigin(goal) },
+    outcome: 'executed',
+    detail: `Attempts on the plan of ${originRef} start again: its feature sent back a plan that was written.`,
+  });
+  return settled;
+}
+
+/** An ask carries the questions of the plan it was raised for, so whatever replaces that plan takes it down. */
+export function withdrawPlanAsk(store: Store, originRef: string, why: string): void {
+  const pending = store.escalations.pendingProposalFor('plan', planProposalRef(originRef));
+  if (pending === null) return;
+  store.escalations.withdrawProposal(pending.id, why);
+  if (pending.escalationId !== null) store.escalations.answerEscalation(pending.escalationId, why);
+}
+
+function returnToPlanner(
+  store: Store,
+  planId: string,
+  originRef: string,
+  reasonFrom: (reason: string | null) => string,
+): PlanSettlement {
   const plan = store.plans.getPlan(planId);
   if (!plan) return { ok: false, detail: `plan ${planId} for ${originRef} no longer exists` };
   if (plan.status !== 'awaiting_approval')
@@ -93,7 +131,7 @@ export function refusePlan(store: Store, planId: string, originRef: string, note
   for (const part of retire) store.plans.updatePlanPart(part.id, { status: 'retired' });
   withdrawPartAsks(store, retire, REFUSED_PART_RESOLUTION);
   const surviving = survivorsOf(parts, retire);
-  store.plans.setPlanStatus(planId, 'planning', refusedPlanReason(plan.reason, note ?? null));
+  store.plans.setPlanStatus(planId, 'planning', reasonFrom(plan.reason));
 
   const kept =
     surviving.length === 0 ? '' : `; ${surviving.length} part(s) already in flight keep running while it replans`;
