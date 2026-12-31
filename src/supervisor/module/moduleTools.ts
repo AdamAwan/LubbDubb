@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { explainStepIn } from '../stepIns/explainStepIn.js';
 import { findingWrite } from '../findings/findingWrite.js';
 import { oneLine } from '../../asks/lines.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
@@ -56,6 +57,7 @@ export const MODULE_TOOL_NAMES = [
   'notes_write',
   'case_write',
   'finding_write',
+  'explain_step_in',
   'hold',
 ] as const;
 
@@ -404,6 +406,7 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   notes_write: moduleNotesWrite,
   case_write: caseWrite,
   finding_write: findingWrite,
+  explain_step_in: explainStepIn,
   hold,
 };
 

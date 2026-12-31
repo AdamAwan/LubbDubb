@@ -30,6 +30,7 @@ export type * from './types/pool.js';
 export type * from './types/discussions.js';
 export type * from './types/lessons.js';
 export type * from './types/guidance.js';
+export type * from './types/stepIns.js';
 export type * from './types/handled.js';
 export type * from './types/inbox.js';
 export type * from './types/listen.js';

@@ -8,6 +8,8 @@ import { DOC_MAX, type ModuleDoc } from './modules.js';
 // → docs/spec/module-supervisor.md#the-wake
 
 interface ModuleWakeInput {
+  /** When the operator had to step in, for it to explain. → docs/spec/step-ins.md#the-cause */
+  stepIns?: readonly string[];
   name: string;
   doc: string;
   document: ModuleDoc;
@@ -102,6 +104,7 @@ export function renderModuleWakeMessage(input: ModuleWakeInput): string {
     '',
     ...questionLines(input.questions),
     '',
+    ...(input.stepIns ?? []),
     '## Your cards',
     '',
     ...(cards.length > 0 ? cards : ['- None open.']),

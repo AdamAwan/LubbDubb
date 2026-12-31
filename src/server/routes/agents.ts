@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { checked, IdParams, optionalText } from '../validation.js';
 import { orderedProfiles, resolveAgentProfile } from '../../agents/modelPolicy.js';
 import type { AgentFilesPayload, AgentTranscript } from '../../wire.js';
+import { typeAsOperator } from '../../supervisor/stepIns/record.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/http-api.md
@@ -79,7 +80,7 @@ function registerLiveControls(app: FastifyInstance, ctx: RouteContext): void {
   app.post(
     '/api/agents/:id/respond',
     checked({ params: IdParams, body: RespondBody }, async ({ params, body, reply }) => {
-      const ok = agents.respond(params.id, body.text);
+      const ok = typeAsOperator(ctx.system.store, agents, params.id, body.text);
       return ok ? { ok: true } : reply.code(409).send({ error: 'agent not live' });
     }),
   );

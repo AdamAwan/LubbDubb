@@ -34,6 +34,7 @@ import { briefGoal } from './briefGoal.js';
 import { basisField, checkBasis } from '../guidance/basis.js';
 import { recordGuidance } from '../guidance/guidance.js';
 import { answerQuestion, forwardQuestionTool } from '../guidance/questionTools.js';
+import { explainStepIn } from '../stepIns/explainStepIn.js';
 import { replanGoal } from './replanGoal.js';
 import { changedFields, fieldList } from './storyChanges.js';
 import { judgeGoal, reviewPlan } from './featureReviewTools.js';
@@ -62,6 +63,7 @@ export const FEATURE_TOOL_NAMES = [
   'notes_write',
   'case_write',
   'finding_write',
+  'explain_step_in',
   'hold',
 ] as const;
 
@@ -331,6 +333,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   notes_write: featureNotesWrite,
   case_write: caseWrite,
   finding_write: findingWrite,
+  explain_step_in: explainStepIn,
   hold,
 };
 

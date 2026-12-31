@@ -15,6 +15,7 @@ import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { cardsWithNews, openCards, refusedAsks } from './wakeCards.js';
 import { gapLabelsText, labelsText } from '../insights/labels.js';
 import { labelDepsOf } from './labelling.js';
+import { stepInSection } from './stepIns/causes.js';
 import { declinesToLabel } from './declines.js';
 import { retireIfDone, retireModuleIfEmpty } from './retire.js';
 import { featureContextFor, isFeature, liveGoalsOf } from './feature/features.js';
@@ -327,6 +328,7 @@ export class SupervisorDesk {
         declines: declinesToLabel(store, wake.goal, this.d.deps.now().getTime()),
         labels: gapLabelsText(labelDepsOf(this.d.deps), true),
       },
+      stepIns: stepInSection(this.d.deps, wake.goal),
     });
   }
 
@@ -352,6 +354,7 @@ export class SupervisorDesk {
       sources: this.sharedSources('feature'),
       module: moduleContextFor(this.d.deps, wake.goal),
       reviews: [...briefLines(this.d.deps, wake.goal, issue), ...reviewLines(this.d.deps, wake.goal)],
+      stepIns: stepInSection(this.d.deps, wake.goal),
     });
   }
 
@@ -377,6 +380,7 @@ export class SupervisorDesk {
       notes,
       renewed: wake.renewed,
       sources: this.sharedSources('module'),
+      stepIns: stepInSection(this.d.deps, wake.goal),
       counts:
         module !== null && wake.events.some((e) => e.kind === 'timer' && e.payload.weekly === true)
           ? moduleCountLines(readModuleCounts(store, config, this.d.deps.now().getTime(), module.name))

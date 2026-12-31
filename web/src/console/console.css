@@ -6327,6 +6327,26 @@ button.cn-grow {
   color: var(--cn-green);
 }
 
+.si-causes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.si-causes strong {
+  color: var(--cn-fg);
+}
+.si-asked {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 /* ---------- needs you → docs/spec/needs-you.md ---------- */
 .cn-ny-status {
   margin-left: auto;
@@ -8102,6 +8122,7 @@ span.cn-gl-dot {
   background: var(--cn-panel);
 }
 .orc-seg > button {
+  flex: none;
   padding: 5px 12px;
   border-radius: var(--r-sm);
   color: var(--cn-fg-dim);

@@ -21,6 +21,7 @@ import type {
   AppErrorsPayload,
   BotPrsPayload,
   GuidancePayload,
+  StepInsPayload,
   HandledPayload,
 } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
@@ -730,9 +731,81 @@ function appErrorDetail(url: URL): AppErrorDetail | null {
   return DETAIL[url.searchParams.get('fingerprint') ?? ''] ?? null;
 }
 
+function stepIns(_url: URL, now: number): StepInsPayload {
+  const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  const feature = { owner: 300, ownerName: 'the supervisor of feature #300', cameBackAfter: null };
+  const cause = (label: string, source: string | null, line: string) => ({
+    label,
+    source,
+    line,
+    by: feature.ownerName,
+  });
+  return {
+    days: 28,
+    stepIns: [
+      {
+        ...feature,
+        key: 'guidance:4',
+        goal: 333,
+        kind: 'corrected',
+        subject: 'guidance:4',
+        asked: 'Keep saved items for thirty days, then clear them.',
+        said: 'Never clear them. Customers use the list as a wish list.',
+        at: at(1),
+        fix: null,
+        cause: null,
+      },
+      {
+        ...feature,
+        key: 'escalation:a',
+        goal: 333,
+        kind: 'answered',
+        subject: 'escalation:a',
+        asked: 'Can a guest save items, or only someone signed in?',
+        said: 'Signed in only.',
+        at: at(20),
+        cause: cause('requirement', 'ticket', 'The story never says who can save an item.'),
+        fix: {
+          how: 'suggested',
+          line: 'Suggested an acceptance criterion on #333: signed-in customers only.',
+          at: at(19),
+        },
+        cameBackAfter: at(70),
+      },
+      {
+        ...feature,
+        key: 'typed:b',
+        owner: 364,
+        ownerName: 'the supervisor of #364',
+        goal: 364,
+        kind: 'typed',
+        subject: 'typed:b',
+        asked: null,
+        said: 'Use the sandbox account, not the live one.',
+        at: at(44),
+        cause: cause('access', 'project-skill', 'Nothing says which payment account tests may use.'),
+        fix: { how: 'operator', line: 'The test-local skill needs the sandbox account named in it.', at: at(43) },
+      },
+      {
+        ...feature,
+        key: 'instruct:c',
+        goal: 333,
+        kind: 'note',
+        subject: 'instruct:c',
+        asked: null,
+        said: 'Add a count beside the saved list too.',
+        at: at(71),
+        cause: cause('nothing-missing', null, 'A new wish, not something anyone could have known.'),
+        fix: null,
+      },
+    ],
+  };
+}
+
 export const demoDesksRoutes: DemoRoutes = {
   '/api/bot-prs': botPrs,
   '/api/guidance': guidance,
+  '/api/step-ins': stepIns,
   '/api/handled': handled,
   '/api/app-errors': appErrors,
   '/api/app-errors/detail': appErrorDetail,

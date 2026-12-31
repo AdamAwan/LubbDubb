@@ -1206,6 +1206,7 @@ select:disabled {
   color: var(--cn-fg-faint);
 }
 .pg-acts {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;

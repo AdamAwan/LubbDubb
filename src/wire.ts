@@ -14,6 +14,7 @@ export type * from './wire/appErrors.js';
 export type * from './wire/settings.js';
 export type * from './wire/pets.js';
 export type * from './wire/guidance.js';
+export type * from './wire/stepIns.js';
 export type * from './wire/handled.js';
 export type * from './wire/inbox.js';
 export type * from './wire/search.js';

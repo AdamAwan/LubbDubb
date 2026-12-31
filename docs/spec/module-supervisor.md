@@ -293,6 +293,7 @@ card raised before `before` was kept shows its prompt as it always did.
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                               |
 | `case_write`         | Replaces its case for the ranking, as a feature's ([priorities](priorities.md#the-owners-case)).                                                          |
 | `finding_write`      | Judges a tripped count it owns, files on its own module, or writes a line on an ended check it filed ([insights](insights.md#who-counts-and-who-judges)). |
+| `explain_step_in`    | Says why the operator had to step in and what was done about it ([step-ins](step-ins.md#the-cause)).                                                      |
 | `read_try`           | Runs a script, a query or a discussion read now, guarded and recorded ([source-reads](source-reads.md#read-now)).                                         |
 | `question_ask`       | Asks a fixed question of what a read finds, answered later ([source-reads](source-reads.md#questions)).                                                   |
 | `script_write`       | Saves a script to this harness's library ([source-reads](source-reads.md#scripts)).                                                                       |

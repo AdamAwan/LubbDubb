@@ -124,13 +124,13 @@ function demoFindings(): Finding[] {
           filedBy: 'lubbdubb',
           filer: null,
           sentence:
-            '3 questions reached you this week for want of the same thing: customer. Most should have come from: customer-call.',
+            'You had to step in 3 times this week for want of the same thing: customer. Most should have come from: customer-call.',
           detail:
             'Which customers get the export first · Whether the reseller sees its customers’ invoices · Who owns the SSO tenant',
           goals: [412, 410, 398],
         },
       ],
-      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: '3 questions' },
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: '3 times' },
       actions: [
         act('open_goal', 'Open a goal to connect the customer-call', {
           ticket: { title: 'Let the fleet read the customer-call', body: 'Filed from Insights by LubbDubb.' },

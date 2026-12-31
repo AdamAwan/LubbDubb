@@ -820,7 +820,7 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
   _comments asking for naming from a bot_; the fallback _comments on billing from people_.
 - **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
   cost is the goal's agent time since that send-back, in the window.
-- **The same gap** is three or more gap uses of one label in the window, `other` never counted as
+- **The same gap** is three or more gap uses of one label in the window, `harness`, `nothing-missing` and `other` never counted as
   one thing; subject `gap:<label>`. It trips only where the [source](#where-it-should-have-come-from)
   most used beside those gaps is one the fleet could be given — a meeting, a customer call, a chat —
   and not `ticket`, `nowhere` or none. Labels are broad (`requirement`, `decision`), so three answers
@@ -1061,19 +1061,20 @@ It is recorded at the moment the decision is made, by whoever makes it, when it 
 always as a **tool argument**, never a sentence in a prompt, so an operator's override of a prompt
 cannot drop it ([CLAUDE.md](../../CLAUDE.md#prompts-and-templates)).
 
-| Question                                    | Recorded when                                      | By                                                     |
-| ------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
-| **Gap** — what was missing                  | A question reaches the operator from a supervisor. | The supervisor that passed it on.                      |
-| **Send-back** — why                         | The goal's supervisor next wakes after one.        | The supervisor of the goal.                            |
-| **Review comment** — what it asked for      | A worker answers a review thread.                  | The worker, in the reply tool that records the thread. |
-| **Source** — where it should have come from | With a gap, by whoever records the gap.            | The same caller, in the same argument.                 |
+| Question                                    | Recorded when                                                                      | By                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Gap** — what was missing                  | A question reaches the operator from a supervisor, or they [step in](step-ins.md). | The supervisor that passed it on, or that it landed on. |
+| **Send-back** — why                         | The goal's supervisor next wakes after one.                                        | The supervisor of the goal.                             |
+| **Review comment** — what it asked for      | A worker answers a review thread.                                                  | The worker, in the reply tool that records the thread.  |
+| **Source** — where it should have come from | With a gap, by whoever records the gap.                                            | The same caller, in the same argument.                  |
 
 A gap is the record [roadmap stage 5](../roadmap.md#5--close-the-gaps) starts with: a question that
 nobody above knew, kept with what was missing.
 
 - **The core list**, plus `other` (`CORE_LABELS`, `src/insights/labels.ts`). Gaps: `requirement`,
-  `decision`, `customer`, `constraint`, `access`, `test-data`, `design`, and `nothing-missing` (a
-  declined plan only; see [below](#from-a-declined-plan)). Sources: `ticket`, `module-doc`,
+  `decision`, `customer`, `constraint`, `access`, `test-data`, `design`, `harness` (it was written
+  down and still went wrong), and `nothing-missing` (a declined plan or a [step-in](step-ins.md#the-cause); see
+  [below](#from-a-declined-plan)). Sources: `ticket`, `module-doc`,
   `plan`, `test`, `project-skill`, `meeting`, `customer-call`, `chat`, `code`, `nowhere`. Send-backs: `misread`,
   `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `security`,
   `performance`, `naming`, `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
@@ -1115,8 +1116,8 @@ card (`forwardQuestion`, `forwardModuleQuestion`). Each records one gap use agai
   wait, no live supervisor ([feature-supervisor](feature-supervisor.md#questions),
   [module-supervisor](module-supervisor.md#questions)) — records the gap the feature passed it up with where
   there is one, else `other` with the question's first line, by `lubbdubb`.
-- **A supervisor's own card is not a gap**: a goal's `ask_operator` with no feature above it, or a
-  feature's or module's own, was not passed on by anyone who could have known.
+- **A supervisor's own card has no gap when it is raised**: nobody above it passed it on. Once the
+  operator answers it, it is a [step-in](step-ins.md), and its supervisor says what was missing.
 
 ### From a conversation
 
@@ -1128,7 +1129,8 @@ that is a gap made in a conversation rather than on a card.
   (`{label, line, source?}` or `{propose, source?}`, the shape of every labelling argument;
   `nothing-missing` is not on its list). Given, it records one gap use and its source beside it
   (`settleGap`): subject `instruct:<instruction id>`, goal the note's goal, by `conversation`. Absent,
-  nothing is recorded: a note that only decides something is not a correction.
+  the note is a [step-in](step-ins.md) for the goal's supervisor to explain, `nothing-missing` where it
+  only decided something.
 - The gap is checked before the note is written: a refused gap (a label or source off the list, a
   proposal past the caps) refuses the whole call and writes no note. A `gap` beside `withdraw` is
   refused.
@@ -1137,7 +1139,7 @@ that is a gap made in a conversation rather than on a card.
   that sentence, is what records it, so an operator whose listen skill is older still gets a note; it
   just has no gap.
 - A note from the cockpit or the HTTP route (`POST /api/issues/:number/instruction`) takes no `gap`:
-  the overseer typing a note is not asked to label it.
+  the overseer typing a note is not asked to label it. The goal's supervisor is ([step-ins](step-ins.md#the-cause)).
 
 ### From a declined plan
 
@@ -1182,7 +1184,7 @@ better ticket.
   and approves sources as for any question. Recording a gap again with no source drops the old one
   (`recordGapUse`, `src/insights/labels.ts`). `nothing-missing` takes no source.
 - Every place that takes a gap takes an optional `source` inside it: `forward_question`,
-  `goal_instruct`, `label_gap`. A forward with no judgement records no source.
+  `goal_instruct`, `label_gap`, `explain_step_in`. A forward with no judgement records no source.
 - `reply_to_review`'s `kind` takes the same optional `source` inside it (`checkSource`); recording a
   kind again with no source drops the old one.
 - [The same gap](#findings)'s line names the most used source among its gap uses, and trips only

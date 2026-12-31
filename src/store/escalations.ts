@@ -258,6 +258,11 @@ export class EscalationStore {
     return rows.map(rowToProposal);
   }
 
+  /** Whether this card asked the operator to accept or refuse something the harness proposed. */
+  hasProposal(escalationId: string): boolean {
+    return this.ctx.prep(`SELECT 1 FROM proposals WHERE escalation_id = ? LIMIT 1`).get(escalationId) !== undefined;
+  }
+
   /** Plan proposals the operator rejected, decided at or after `since`, newest first. → docs/spec/insights.md#from-a-declined-plan */
   rejectedPlanProposals(since: string): Proposal[] {
     const rows = this.ctx

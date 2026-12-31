@@ -31,7 +31,7 @@ export interface LabelUse {
   label: string;
   line: string;
   goal: number | null;
-  /** What was labelled: `escalation:<id>`, `send_back:<id>`, `thread:<pr>:<thread>`, `instruct:<id>`, `plan:<id>`, `proof_plan:<goal>:<version>`. */
+  /** What was labelled: `escalation:<id>`, `send_back:<id>`, `thread:<pr>:<thread>`, `instruct:<id>`, `plan:<id>`, `proof_plan:<goal>:<version>`, or a step-in's own (`docs/spec/step-ins.md`). */
   subject: string;
   at: string;
   by: string;

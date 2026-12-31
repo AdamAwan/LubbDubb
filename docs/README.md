@@ -100,6 +100,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Signals](spec/signals.md)                           | One turn that keeps summaries of the project's slow-moving signals                                                                                                                   |
 | [Source reads](spec/source-reads.md)                 | Queries, scripts and questions the harness runs for supervisors                                                                                                                      |
 | [Standup](spec/standup.md)                           | The daily update the supervisors and orchestrator write for standup                                                                                                                  |
+| [Step-ins](spec/step-ins.md)                         | Each time the operator had to step in: what counts, why it happened, what was done, and whether it came back                                                                         |
 
 ### Integrations
 

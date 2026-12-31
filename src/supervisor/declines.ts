@@ -1,6 +1,7 @@
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { readProposedAct } from '../proposals/proposals.js';
 import type { Store } from '../store/store.js';
+import type { ProofPlan } from '../types.js';
 
 // → docs/spec/insights.md#from-a-declined-plan
 
@@ -14,33 +15,46 @@ export interface Decline {
   note: string | null;
 }
 
+interface GoalDecline extends Decline {
+  goal: number;
+}
+
 type DeclineStore = Pick<Store, 'escalations' | 'supervisor' | 'labels'>;
 
-function planDeclines(store: DeclineStore, goal: number, since: string): Decline[] {
-  const out: Decline[] = [];
+function planDeclines(store: DeclineStore, since: string): GoalDecline[] {
+  const out: GoalDecline[] = [];
   for (const proposal of store.escalations.rejectedPlanProposals(since)) {
     const read = readProposedAct(proposal);
-    if (!read.ok || read.act.kind !== 'plan' || issueSubtreeNumber(read.act.originRef) !== goal) continue;
+    if (!read.ok || read.act.kind !== 'plan') continue;
+    const goal = issueSubtreeNumber(read.act.originRef);
     const subject = `plan:${read.act.planId}`;
-    if (out.some((d) => d.subject === subject)) continue;
-    out.push({ subject, what: 'work plan', at: proposal.decidedAt ?? proposal.createdAt, note: proposal.note });
+    if (goal === null || out.some((d) => d.subject === subject)) continue;
+    const at = proposal.decidedAt ?? proposal.createdAt;
+    out.push({ goal, subject, what: 'work plan', at, note: proposal.note });
   }
   return out;
 }
 
-function proofPlanDeclines(store: DeclineStore, goal: number, since: string): Decline[] {
-  return store.supervisor.sentBackProofPlans(goal, since).map((p) => ({
+function proofPlanDecline(p: ProofPlan): GoalDecline {
+  return {
+    goal: p.goal,
     subject: `proof_plan:${p.goal}:${p.version}`,
     what: `proof plan v${p.version}`,
     at: p.createdAt,
     note: p.note,
-  }));
+  };
+}
+
+/** Every plan the operator turned down since then, on any goal. */
+export function declinesSince(store: DeclineStore, since: string): GoalDecline[] {
+  return [...planDeclines(store, since), ...store.supervisor.sentBackProofPlans(null, since).map(proofPlanDecline)];
 }
 
 function declinesOf(store: DeclineStore, goal: number, since: string): Decline[] {
-  return [...planDeclines(store, goal, since), ...proofPlanDeclines(store, goal, since)].sort((a, b) =>
-    b.at.localeCompare(a.at),
-  );
+  return [
+    ...planDeclines(store, since).filter((d) => d.goal === goal),
+    ...store.supervisor.sentBackProofPlans(goal, since).map(proofPlanDecline),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 function labelled(store: DeclineStore, decline: Decline): boolean {

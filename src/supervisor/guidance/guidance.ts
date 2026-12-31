@@ -4,6 +4,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { Basis, Guidance, GuidanceKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { isModuleKey } from '../module/moduleKey.js';
+import { recordStepIn } from '../stepIns/record.js';
 import { moduleFor } from '../module/modules.js';
 
 // → docs/spec/guidance.md
@@ -55,6 +56,14 @@ export function correctGuidance(
   const said = `"${oneLine(held.said)}"`;
   const text = `${held.byName}${about}, said: ${said}\n\nThat was wrong. ${correction}`;
   const corrected = deps.store.guidance.correct(id, correction);
+  recordStepIn(deps.store, {
+    owner: held.by,
+    goal: held.goal,
+    kind: 'corrected',
+    subject: `guidance:${id}`,
+    asked: held.said,
+    said: correction,
+  });
   instruct(deps.store, issueOriginRef('root', held.goal), text);
   if (held.agentId !== null) deps.agents.tell(held.agentId, `From the operator: ${text}`);
   const rests = held.basis.map((b) => `${b.where === null ? b.from : `${b.from} ${b.where}`} ("${oneLine(b.quote)}")`);

@@ -1,3 +1,5 @@
+import { typeAsOperator } from '../supervisor/stepIns/record.js';
+import type { Store } from '../store/store.js';
 import { z } from 'zod';
 import type { AgentManager } from '../agents/agentManager.js';
 import type { Config } from '../config/config.js';
@@ -139,15 +141,22 @@ export const agentControl: DesktopToolFactory = (deps) => ({
     const agent = deps.store.agents.getAgent(id);
     if (!agent) return toolError(`No agent "${id}". Call fleet_status for the ones that are running.`);
 
-    return actOn(deps.agents(), id, agent.status, action, args.text);
+    return actOn(deps.store, deps.agents(), id, agent.status, action, args.text);
   },
 });
 
-function actOn(fleet: AgentManager, id: string, status: string, action: AgentAction, rawText: unknown): ToolCallResult {
+function actOn(
+  store: Store,
+  fleet: AgentManager,
+  id: string,
+  status: string,
+  action: AgentAction,
+  rawText: unknown,
+): ToolCallResult {
   if (action === 'respond') {
     const text = typeof rawText === 'string' ? rawText : '';
     if (!text.trim()) return toolError('text required for "respond" — it is typed into the agent verbatim.');
-    if (!fleet.respond(id, text)) return toolError(notLive(status, 'typed into'));
+    if (!typeAsOperator(store, fleet, id, text)) return toolError(notLive(status, 'typed into'));
     return toolJson({ agentId: id, action, means: AGENT_ACTIONS.respond });
   }
   if (action === 'interrupt') {
