@@ -12,6 +12,7 @@ import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
+import { answeredCard } from './stepIns/record.js';
 import { liveFeatureOf } from './feature/features.js';
 
 // → docs/spec/reaching-the-operator.md#the-answer
@@ -232,6 +233,7 @@ export function wireOperatorAnswers(deps: AnswerDeps, escalations: EscalationInb
   escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
     if (routing === 'resolved_out_of_band' && supervisorMark(escalation.context)?.kind === 'not_waking') return;
     if (isLoginCard(escalation)) return;
+    if (routing !== 'resolved_out_of_band') answeredCard(deps, escalation);
     escalationSettled(deps, escalation, 'answered');
   });
   escalations.on('dismissed', (escalation: Escalation) => {

@@ -61,6 +61,7 @@ is about.
 | `routes/work.ts`, `routes/tickets.ts`, `routes/features.ts` | The work graph, the tracker mirror and the feature board ([cockpit](cockpit.md))                                                                                                                                      |
 | `routes/listen.ts`                                          | `POST /api/listen/send` ([needs-you](needs-you.md#the-wait))                                                                                                                                                          |
 | `routes/guidance.ts`                                        | What supervisors told the work under them ([guidance](guidance.md))                                                                                                                                                   |
+| `routes/stepIns.ts`                                         | Each time the operator had to step in ([step-ins](step-ins.md))                                                                                                                                                       |
 | `routes/handled.ts`                                         | Handled for you ([handled](handled.md))                                                                                                                                                                               |
 | `routes/discussions.ts`                                     | A goal's discussion file ([discussions](discussions.md))                                                                                                                                                              |
 | `routes/pets.ts`                                            | The vivarium ([pets](pets.md#routes))                                                                                                                                                                                 |
@@ -341,6 +342,11 @@ refetches → each fan-out fails → recording the error broadcasts another `dir
 `{ prs: [{ number, agents }] }` — the live agents grouped by the pull request each is on, for the
 Azure DevOps overlay's bridge page. An experiment; how an agent is matched to a pull request is
 [integrations](integrations.md#which-pull-request-an-agent-is-on).
+
+### `GET /api/step-ins`
+
+Each time the operator had to step in ([step-ins](step-ins.md#in-the-cockpit)): `{ days, stepIns }`, the last
+`days` (28), newest first, each with its cause, its fix and whether it came back.
 
 ### `GET /api/guidance` · `POST /api/guidance/:id/correct`
 

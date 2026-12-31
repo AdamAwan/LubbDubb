@@ -28,6 +28,7 @@ import { shelveWorker } from './tools/shelveWorker.js';
 import { timerSet } from './tools/timerSet.js';
 import { readChange, readRegister, readStop } from './tools/standingReadTools.js';
 import { readHandUp } from './tools/readHandUp.js';
+import { explainStepIn } from './stepIns/explainStepIn.js';
 import { verdictPropose } from './tools/verdictPropose.js';
 import { previewDecide } from './tools/previewDecide.js';
 import { reviewDecide } from './tools/reviewDecide.js';
@@ -58,6 +59,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'shelve_worker',
   'label_send_back',
   'label_gap',
+  'explain_step_in',
   'hold',
 ] as const;
 
@@ -87,6 +89,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   shelve_worker: shelveWorker,
   label_send_back: labelSendBack,
   label_gap: labelGap,
+  explain_step_in: explainStepIn,
   hold,
 };
 

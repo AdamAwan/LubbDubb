@@ -61,6 +61,8 @@ interface WakeMessageInput {
   unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
   /** Its declined plans no gap label says what was missing for yet. → docs/spec/insights.md#from-a-declined-plan */
   declines?: { declines: readonly Decline[]; labels: string };
+  /** When the operator had to step in, for it to explain. → docs/spec/step-ins.md#the-cause */
+  stepIns?: readonly string[];
 }
 
 const HELD_MEANS: Record<string, string> = {
@@ -354,6 +356,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     ...featureSection(input.feature ?? null, resumed && !input.events.some((e) => e.kind === 'feature_note')),
     ...sendBackSection(input.unlabelled),
     ...declineSection(input.declines),
+    ...(input.stepIns ?? []),
     '## Your notes',
     '',
     resumed

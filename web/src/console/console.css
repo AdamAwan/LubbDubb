@@ -6298,7 +6298,7 @@ td.cn-refs {
   padding: 0;
 }
 .gd-row {
-  padding: 12px 10px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
 }
 .gd-head {
@@ -6342,6 +6342,26 @@ td.cn-refs {
   margin: 0;
   font-size: 12.5px;
   color: var(--cn-green);
+}
+
+.si-causes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  list-style: none;
+  margin: 0;
+  padding: 10px var(--cn-inset);
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.si-causes strong {
+  color: var(--cn-fg);
+}
+.si-asked {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 /* ---------- needs you → docs/spec/needs-you.md ---------- */
@@ -8146,6 +8166,7 @@ span.cn-gl-dot {
   background: var(--cn-panel);
 }
 .orc-seg > button {
+  flex: none;
   padding: 5px 12px;
   border-radius: var(--r-sm);
   color: var(--cn-fg-dim);

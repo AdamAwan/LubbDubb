@@ -8,6 +8,8 @@ import { keepToldLines } from '../keepTold.js';
 const BODY_MAX = 4000;
 
 interface FeatureWakeInput {
+  /** When the operator had to step in, for it to explain. → docs/spec/step-ins.md#the-cause */
+  stepIns?: readonly string[];
   feature: number;
   issue: Issue | null;
   goals: readonly {
@@ -189,6 +191,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     ...questionLines(input.questions),
     '',
     ...(input.reviews ?? []),
+    ...(input.stepIns ?? []),
     '## Your cards',
     '',
     ...(cards.length > 0 ? cards : ['- None open.']),

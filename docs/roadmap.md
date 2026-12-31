@@ -134,13 +134,15 @@ Next, in order:
   it); a send-back carries its goal supervisor's reason, and a review thread the kind of comment.
   Labels can be proposed and are approved or folded on the Insights page. A correction made in a
   conversation, and a declined work or proof plan, are recorded as gaps too, each with where the
-  missing thing should have come from as its own label.
+  missing thing should have come from as its own label. Every other time the overseer steps in is
+  recorded too, and its supervisor says why and what it did ([step-ins](spec/step-ins.md)).
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
   next. Built first: gaps are recorded and shown — Insights finds three gaps with the same label in a
   week and offers a goal to put it on the ticket template.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
   Built first: acting on a finding opens a fortnight's before and after; a count that did not move
-  brings the finding back, saying what was tried ([insights](spec/insights.md#after-you-act)).
+  brings the finding back, saying what was tried ([insights](spec/insights.md#after-you-act)). A step-in
+  whose cause was said to be fixed is marked when it comes back ([step-ins](spec/step-ins.md#did-it-hold)).
 
 ## 6 — Earn autonomy
 

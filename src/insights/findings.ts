@@ -114,7 +114,7 @@ const CHECKS: readonly Check[] = [
     fine: 'Goals merged in the last fortnight being sent back or reopened.',
     detect: shippedNotHolding,
   },
-  { key: 'gap_repeats', fine: 'Questions reaching you for want of the same thing.', detect: gapRepeats },
+  { key: 'gap_repeats', fine: 'Stepping in for want of the same thing.', detect: gapRepeats },
   {
     key: 'flaky_check',
     fine: 'A check going red then green with no new commit on two pull requests.',

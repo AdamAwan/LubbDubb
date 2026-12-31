@@ -492,7 +492,7 @@ const GAP: PageFinding = {
       check: 'gap_repeats',
       filedBy: 'lubbdubb',
       filer: null,
-      sentence: '2 questions reached you this week for want of the same thing: the support FAQ.',
+      sentence: 'You had to step in 2 times this week for want of the same thing: the support FAQ.',
       detail: 'How long a guest’s saved list lasts · Whether a guest’s list moves into a new account',
       goals: [GOAL.number],
     },

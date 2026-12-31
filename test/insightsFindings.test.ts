@@ -406,7 +406,7 @@ test('three gaps with the same label trip where most should have come from a sou
   assert.equal(found[0]!.subject, 'gap:customer');
   assert.equal(
     found[0]!.lines[0]!.sentence,
-    '3 questions reached you this week for want of the same thing: customer. Most should have come from: meeting.',
+    'You had to step in 3 times this week for want of the same thing: customer. Most should have come from: meeting.',
   );
   assert.deepEqual(found[0]!.lines[0]!.goals, [11, 12, 15]);
   const [act] = found[0]!.actions;

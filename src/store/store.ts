@@ -19,6 +19,7 @@ import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
 import { ListenStore } from './listen.js';
+import { StepInStore } from './stepIns.js';
 import { GuidanceStore } from './guidance.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
@@ -450,6 +451,11 @@ export class Store {
   /** What supervisors told the work under them, and what it rests on. → docs/spec/guidance.md#the-record */
   get guidance(): GuidanceStore {
     return new GuidanceStore(this.ctx);
+  }
+
+  /** Each time the operator had to step in. → docs/spec/step-ins.md#the-record */
+  get stepIns(): StepInStore {
+    return new StepInStore(this.ctx);
   }
 
   private get db(): Database.Database {

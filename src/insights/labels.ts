@@ -22,8 +22,21 @@ export const LABEL_QUESTIONS = [
 /** A declined plan's gap label when nothing was missing: it settles the decline and is never counted as a gap. */
 export const NOTHING_MISSING = 'nothing-missing';
 
+/** Everything needed was written down, and LubbDubb or its supervisor still got it wrong. */
+export const HARNESS_FAULT = 'harness';
+
 const CORE_LABELS: Record<LabelQuestion, readonly string[]> = {
-  gap: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', NOTHING_MISSING],
+  gap: [
+    'requirement',
+    'decision',
+    'customer',
+    'constraint',
+    'access',
+    'test-data',
+    'design',
+    HARNESS_FAULT,
+    NOTHING_MISSING,
+  ],
   send_back: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality'],
   review_comment: ['bug', 'security', 'performance', 'naming', 'style', 'tests', 'design', 'docs', 'scope'],
   source: [
@@ -309,7 +322,7 @@ export function checkGap(
   const choice = checkChoice(deps, 'gap', args, by);
   if (!choice.ok) return choice;
   if (!nothingMissing && choice.value.label === NOTHING_MISSING)
-    return { ok: false, error: `"${NOTHING_MISSING}" is only for a declined plan` };
+    return { ok: false, error: `"${NOTHING_MISSING}" is not for a question passed on: say what was missing` };
   if (args.source === undefined) return { ok: true, value: { choice: choice.value, source: null } };
   const source = checkSource(deps, args.source);
   if (!source.ok) return source;

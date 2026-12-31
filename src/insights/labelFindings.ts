@@ -1,5 +1,5 @@
 import type { LabelQuestion, LabelUse } from '../types.js';
-import { NOTHING_MISSING } from './labels.js';
+import { HARNESS_FAULT, NOTHING_MISSING } from './labels.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 
@@ -17,25 +17,25 @@ const QUESTION_WORDS: Record<LabelQuestion, string> = {
   source: 'source',
 };
 
+const NOT_ONE_THING: ReadonlySet<string> = new Set(['other', NOTHING_MISSING, HARNESS_FAULT]);
 const KEPT_IN_NOTES = new Set(['ticket', 'nowhere']);
 
 /**
- * The same gap label on three questions that reached the operator in the window, most of which should
+ * The same gap label on three times the operator had to step in in the window, most of which should
  * have come from a source the fleet cannot read yet; `other` is never one thing.
  */
 export function gapRepeats(input: FindingsInput): Detected {
   const gaps = input.labelUses.filter((u) => u.question === 'gap');
   if (gaps.length === 0) return { counted: false, found: [] };
   const byLabel = new Map<string, LabelUse[]>();
-  for (const g of gaps)
-    if (g.label !== 'other' && g.label !== NOTHING_MISSING) byLabel.set(g.label, [...(byLabel.get(g.label) ?? []), g]);
+  for (const g of gaps) if (!NOT_ONE_THING.has(g.label)) byLabel.set(g.label, [...(byLabel.get(g.label) ?? []), g]);
   const found: Draft[] = [];
   for (const [label, uses] of [...byLabel].sort(([a], [b]) => a.localeCompare(b))) {
     if (uses.length < GAP_REPEATS) continue;
     const source = topSource(input.labelUses, uses);
     if (source === null || KEPT_IN_NOTES.has(source)) continue;
     const goals = [...new Set(uses.flatMap((u) => (u.goal === null ? [] : [u.goal])))].sort((a, b) => a - b);
-    const sentence = `${uses.length} questions reached you this week for want of the same thing: ${label}. Most should have come from: ${source}.`;
+    const sentence = `You had to step in ${uses.length} times this week for want of the same thing: ${label}. Most should have come from: ${source}.`;
     found.push({
       subject: `gap:${label}`,
       goal: null,
@@ -50,7 +50,7 @@ export function gapRepeats(input: FindingsInput): Detected {
           goals,
         ),
       ],
-      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: `${uses.length} questions` },
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: `${uses.length} times` },
       actions: [
         action('open_goal', `Open a goal to connect the ${source}`, {
           ticket: {

@@ -6,7 +6,7 @@ import { issueConclusionOrigin } from '../../issueConclusion.js';
 import { bugTicketFields } from '../../tickets/bugFiling.js';
 import { trackerCoordinates } from '../../mcp/findings.js';
 import { dedupeCandidates, renderCandidates } from '../../tickets/candidates.js';
-import { MAX_INSTRUCTION, withdrawGoalInstruction, writeGoalInstruction } from '../../goalInstructions.js';
+import { MAX_INSTRUCTION, withdrawGoalInstruction } from '../../goalInstructions.js';
 import { goalFingerprint } from '../../intake/appraisal.js';
 import { ShortfallBody } from '../../delivery/shortfall.js';
 import { overruleShortfall } from '../../delivery/overrule.js';
@@ -21,6 +21,7 @@ import { issueOrigin } from '../../plans/planning.js';
 import { INVESTIGATION_RESOLUTIONS } from '../../intake/investigationResolutions.js';
 import { investigationStanding, investigationStandings } from '../../intake/investigation.js';
 import { checked, IssueNumberParams, optionalText, requiredBoolean, requiredText } from '../validation.js';
+import { leaveNote } from '../../supervisor/stepIns/record.js';
 import type { RouteContext } from './context.js';
 import type { GoalAgentsPayload } from '../../wire.js';
 
@@ -240,17 +241,16 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
   app.post(
     '/api/issues/:number/instruction',
     checked({ params: IssueNumberParams, body: InstructionBody }, async ({ params, body }) => {
-      const { instruction } = writeGoalInstruction(store, issueConclusionOrigin(params.number), body.text);
+      const instruction = leaveNote(system.supervisor.deps, params.number, body.text);
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
       return { ok: true, instruction };
     }),
   );
 
-  const InstructionParams = IssueNumberParams.extend({ id: z.string() });
   app.delete(
     '/api/issues/:number/instruction/:id',
-    checked({ params: InstructionParams }, async ({ params, reply }) => {
+    checked({ params: IssueNumberParams.extend({ id: z.string() }) }, async ({ params, reply }) => {
       const outcome = withdrawGoalInstruction(store, issueConclusionOrigin(params.number), params.id);
       if (!outcome.ok) return reply.code(409).send({ error: 'no standing instruction with that id' });
       hub.broadcast({ type: 'world:changed' });

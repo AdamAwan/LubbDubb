@@ -63,6 +63,7 @@ import { APP_ERROR_TICKETS_SCHEMA } from './schema/appErrorTickets.js';
 import { APP_ERROR_TRIAGE_SCHEMA } from './schema/appErrorTriage.js';
 import { LESSONS_SCHEMA } from './schema/lessons.js';
 import { GUIDANCE_SCHEMA } from './schema/guidance.js';
+import { STEP_INS_SCHEMA } from './schema/stepIns.js';
 import { HANDLED_SCHEMA } from './schema/handled.js';
 import { SUPERVISOR_SCHEMA } from './schema/supervisor.js';
 import { SHELVES_SCHEMA } from './schema/shelves.js';
@@ -143,6 +144,7 @@ export const SCHEMA =
   APP_ERROR_TRIAGE_SCHEMA +
   LESSONS_SCHEMA +
   GUIDANCE_SCHEMA +
+  STEP_INS_SCHEMA +
   HANDLED_SCHEMA +
   SUPERVISOR_SCHEMA +
   FEATURE_SUPERVISORS_SCHEMA +

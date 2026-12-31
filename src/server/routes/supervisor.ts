@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { checked, integerParam, optionalText, positiveInteger } from '../validation.js';
 import { bossLive, NOTES_MAX, writeBossNotes } from '../../supervisor/bossNotes.js';
 import { answerWaiting } from '../../supervisor/module/questions.js';
+import { recordStepIn } from '../../supervisor/stepIns/record.js';
 import type { RouteContext } from './context.js';
 import type {
   NotesCorrectedPayload,
@@ -109,6 +110,14 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
           .send({ error: `the notes are ${body.notes.length} characters; the most is ${NOTES_MAX}` });
       const payload: NotesCorrectedPayload = { written: write.written, told: write.written ? write.told : [] };
       if (!write.written) return payload;
+      recordStepIn(system.store, {
+        owner: params.key,
+        goal: params.key > 0 ? params.key : null,
+        kind: 'corrected',
+        subject: `notes:${params.key}:${new Date().toISOString()}`,
+        asked: 'Its notes',
+        said: body.reason ?? 'The notes were rewritten; no reason given.',
+      });
       system.supervisor.feed.append({
         goal: params.key,
         wakeId: null,
@@ -120,6 +129,21 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
     }),
   );
 
+  registerQuestionAnswer(app, { system, hub });
+  registerBudgetReset(app, { system, hub });
+
+  app.get(
+    '/api/trace',
+    checked({ query: TraceQuery }, ({ query, reply }) => {
+      const trace: TracePayload | null = buildTrace(store, query.of);
+      if (trace === null) return reply.code(404).send({ error: `nothing to trace for ${query.of}` });
+      return trace;
+    }),
+  );
+}
+
+/** → docs/spec/module-supervisor.md#waiting-questions */
+function registerQuestionAnswer(app: FastifyInstance, { system, hub }: Pick<RouteContext, 'system' | 'hub'>): void {
   app.post(
     '/api/supervisor/:key/questions/:id/answer',
     checked({ params: QuestionParams, body: AnswerBody }, ({ params, body, reply }) => {
@@ -129,17 +153,6 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
           .send({ error: `question ${params.id} no longer waits on ${params.key}: it was answered or passed on` });
       hub.broadcast({ type: 'dirty' });
       return { answered: params.id };
-    }),
-  );
-
-  registerBudgetReset(app, { system, hub });
-
-  app.get(
-    '/api/trace',
-    checked({ query: TraceQuery }, ({ query, reply }) => {
-      const trace: TracePayload | null = buildTrace(store, query.of);
-      if (trace === null) return reply.code(404).send({ error: `nothing to trace for ${query.of}` });
-      return trace;
     }),
   );
 }

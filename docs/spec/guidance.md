@@ -113,6 +113,7 @@ even to a question still waiting on a supervisor, is not one.
   every later agent reads ([store](store.md#operator-instructions-on-a-goal)). A delivered goal stays
   delivered: a correction asks for no new work;
 - tells the agent that asked, at once, or with its next answer where it is parked;
+- records a [step-in](step-ins.md), so the supervisor has to say what was missing and what it did;
 - wakes the supervisor that said it, naming what it had rested on, to suggest a change to that ticket or
   document or to mend its notes. Without this the next goal is told the same wrong thing.
 

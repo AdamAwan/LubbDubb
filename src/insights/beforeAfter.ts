@@ -28,7 +28,7 @@ const UNITS: Record<FindingCheck, { ms: true } | { one: string; many: string }> 
   review_kind: { ms: true },
   unreachable_tool: { one: 'refused call', many: 'refused calls' },
   shipped_not_holding: { one: 'send-back', many: 'send-backs' },
-  gap_repeats: { one: 'question', many: 'questions' },
+  gap_repeats: { one: 'time', many: 'times' },
   other_overused: { one: '`other` label', many: '`other` labels' },
   flaky_check: { one: 'flip', many: 'flips' },
   advice_declined: { one: 'suggestion turned down', many: 'suggestions turned down' },

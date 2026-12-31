@@ -8,6 +8,7 @@ export type {
   BugFiling,
   Basis,
   Guidance,
+  StepInView,
   HandledAction,
   HandledKind,
   StandupsPage,

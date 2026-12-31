@@ -1,3 +1,4 @@
+import { recordStepIn } from '../stepIns/record.js';
 import { oneLine } from '../../asks/lines.js';
 import { recordGap, type GapLabel } from '../../insights/labels.js';
 import { issueOriginRef } from '../../issueOrigins.js';
@@ -218,6 +219,14 @@ export function answerWaiting(deps: AnswerDeps, key: number, id: number, answer:
       ? deps.store.modules.settle(id, 'answered', answer, null)
       : deps.store.features.settle(id, 'answered', answer, null);
   if (!settled) return false;
+  recordStepIn(deps.store, {
+    owner: key,
+    goal: question.goal,
+    kind: 'answered_first',
+    subject: `${level}_question:${id}`,
+    asked: question.prompt,
+    said: answer,
+  });
   const root = level === 'module' ? workerRoot(deps, question as ModuleQuestion) : (question as FeatureQuestion);
   if (root !== null) deliverAnswer(deps, root, answer, null);
   tellAnswered(deps, { key, level, question, fromWorker: Boolean(root?.worker), answer });

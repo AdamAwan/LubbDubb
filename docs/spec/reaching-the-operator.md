@@ -220,7 +220,8 @@ agent's bridge still exits with its socket; its agent does not outlive the harne
 ## The answer
 
 `wireOperatorAnswers` (`src/supervisor/answers.ts`), wired once in `src/system/system.ts`, turns each
-of these into an `operator_answered` event for the goal. Like every source it only enqueues.
+of these into an `operator_answered` event for the goal. Like every source it only enqueues,
+but for one thing: an answered question is also recorded as a [step-in](step-ins.md#what-counts), for its supervisor to explain.
 
 - **A card** — any escalation whose context carries the `supervisor` mark: `card`,
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
@@ -243,7 +244,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
   un-parks it: it records the instruction, clears a standing delivery directly
   (`store.verdicts.clearDelivery`) if one is standing, and fires the listeners. It writes **no**
   operator `more_work` verdict and rewinds **no** plan — a goal whose plan had rolled up `complete`
-  stays `complete`; nothing here routes it back to a planner. The two HTTP and desktop callers
+  stays `complete`; nothing here routes it back to a planner. The two HTTP and desktop callers go through `leaveNote`, which also records a
+  [step-in](step-ins.md#what-counts), and
   (`POST /api/issues/:number/instruction`, the `goal_instruct` tool) carry that through: their
   response is `{instruction}`, with no `conclusion` and no `replanned`. This supersedes
   `docs/spec/planning.md`'s "An instruction written on a goal whose plan has rolled up `complete`"

@@ -1,9 +1,10 @@
+import { leaveNote } from '../supervisor/stepIns/record.js';
 import { z } from 'zod';
 import { overruleShortfall } from '../delivery/overrule.js';
 import { toolSchema } from './schema.js';
 import { goalFingerprint } from '../intake/appraisal.js';
 import { settlePlacement } from '../intake/placementSettle.js';
-import { MAX_INSTRUCTION, withdrawGoalInstruction, writeGoalInstruction } from '../goalInstructions.js';
+import { MAX_INSTRUCTION, withdrawGoalInstruction } from '../goalInstructions.js';
 import { issueConclusionOrigin } from '../issueConclusion.js';
 import { desktopIssueRef } from '../validation/desktop.js';
 import { checkGap, coreGapChoiceFields, settleGap, type CheckedGap, type LabelDeps } from '../insights/labels.js';
@@ -332,7 +333,7 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
     const labels = gapDeps(deps);
     const gap = checkInstructGap(labels, args.gap);
     if (!gap.ok) return toolError(`${gap.error}. Nothing was written.`);
-    const { instruction } = writeGoalInstruction(deps.store, originRef, text);
+    const instruction = leaveNote({ store: deps.store, config: deps.briefConfig() }, ref.issue, text);
     if (gap.value !== null) settleGap(labels, `instruct:${instruction.id}`, ref.issue, gap.value, CONVERSATION);
     await deps.runCycle();
     return toolJson({
