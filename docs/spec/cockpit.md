@@ -1550,9 +1550,8 @@ in** — `web/src/components/controls.tsx`, dressed by the `.cn-ctl*` block in `
 that draws controls reaches for these rather than writing class strings, because each of the faults a
 class string invites is invisible to every check the repo runs:
 
-- **`.cn button { font: inherit }` outranks a bare class.** A control built from a `<button>` and one
-  built from an `<a>` draw at two sizes in one row unless the rule that sets a control's font is
-  scoped `.cn` first, which the kit's is.
+- **A `<button>` and an `<a>` start from different type.** The two draw at two sizes in one row unless
+  one rule sets the font for both, which the kit's does.
 - **An "on" tint borrowed from another class brings that class's geometry with it.** The engaged tone
   is `cn-tglon`, a name no card wants.
 - **A `<select>` sizes itself.** From the same padding it draws shorter than its neighbours, with the
@@ -1688,8 +1687,8 @@ flash, the two-step arm — and take the look through the same props. A primary 
 wherever it is pressed, so there is one family of buttons, not one per sheet.
 
 **`.btn.btn` answers a specificity fault at its source.** `console.css` resets its own markup with
-`.cn button` at (0,1,1), which outranks a single class — so a single `.btn` inside `.cn` would lose its
-ground and border and draw as bare text. The doubled selector, as `.th-preset.th-preset` uses, is why
+`:where(.cn button)`, which weighs nothing, but a surface's own `.row button` at (0,1,1) would still
+outrank a single `.btn` and take its ground and border. The doubled selector, as `.th-preset.th-preset` uses, is why
 **`buttonClass` writes the base twice** and one rule dresses a button anywhere. Every modifier below it
 is already (0,2,0) or higher and needs no doubling.
 
@@ -1723,7 +1722,7 @@ navigation link, which the place already counts.
 
 **An anchor wearing the look measures like a button.** `a.btn` is an inline flex row with a 6px gap,
 so an icon before the label has room, and it takes the line height a `<button>` takes beside it: inside
-the console that is inherited (`.cn button { font: inherit }`, so `.cn a.btn` inherits too), and
+the console that is inherited (`:where(.cn button) { font: inherit }`, so `.cn a.btn` inherits too), and
 outside it is `normal`, as the UA gives a button there. A `DesktopLink` is small by default;
 `fullSize` draws it at the size of a full press, for a bar where it is one of the row's answers rather
 than an aside.
@@ -3663,17 +3662,15 @@ gets to.
 **Beside it, and not under it.** Stacking the countdown below the pause button reads worse whatever the
 pixels say: the strip is a single row of chips at one height, and a two-row gauge in
 it is a gauge that has grown a row. Inline it costs the bar nothing and stays on the baseline the
-readings share. It is selected as `.cn-cap .cn-countdown` rather than by its bare class, and that is
-load-bearing: `.cn button` resets `font` to `inherit` at (0,1,1), so a single-class rule loses the
-shorthand and the line renders at the bar's 13px/1.45 — taller than the row it sits in, which grows the
-whole bar with nothing red to say so.
+readings share. It is selected as `.cn-cap .cn-countdown`, and states its own font: at the bar's inherited 13px/1.45
+the line is taller than the row it sits in, which grows the whole bar with nothing red to say so.
 
 **The countdown carries no label.** A word such as "Scan" names the mechanism rather than the question —
 `14s`, `paused` and `held` each say what they are, in the one spot on the bar where the only thing that
 could be counting down is the next scan, and the word would cost a third of the chip. The sentence is
 the `title`, which is where the two states that are _not_ a
 countdown explain themselves. Its `line-height` is stated with its size rather than left to the shorthand
-because `.cn button` resets `font` to `inherit` at (0,1,1) and would otherwise hand it the bar's 1.45.
+because the reset has a button inherit its font, which would otherwise hand it the bar's 1.45.
 
 ### The ident
 
@@ -5894,7 +5891,7 @@ is a control row without being a `ControlGroup` — the top bar's `cn-asks`, whe
 
 **The look is otherwise the component's, and it is the shared button kit's.** Outside a control row it
 draws `buttonClass({ ghost: true, size: 'small' })` (`fullSize` drops the size), which carries `btn`
-twice and so survives `console.css`'s `.cn button` reset: the same element is native inside the
+twice and so outranks a surface's own `button` rule: the same element is native inside the
 console and outside it. A caller's `className` is a look the surface adds on top, never a replacement
 kit.
 
@@ -6049,25 +6046,23 @@ the shared classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site ha
 Controls that already read as controls — `.esc-open`, `.pm-jump`, `.cn-tgl`, the chip anchors — are
 deliberately untouched: the failure this fixes is text that looks like text.
 
-**`cn-refs` is the other half, and the half no token style can do**: a ruled slot at the right of a work
-row, so a reference is findable by _position_ and not only by looking like one. The rule separates what
+**`cn-refs` is the other half, and the half no token style can do.** Anywhere but a list's rail it is
+the references in a row at their own width, with no rule and no reserved space, so one beside a title
+sits beside it. On a work row (`.cn-frow`) it is a ruled slot at the right, so a reference is findable by _position_ and not only by looking like one. The rule separates what
 a row **is** from what it **names**. It is drawn on every row of a list, **empty where the row names
 nothing** — a fleet row with no origin renders the group and puts nothing in it — because a rule that
-comes and goes reads as ragged rather than as a column; `:empty` takes the line back off so an empty
-slot is space rather than a tick. Row anatomies differ after that slot (the rack carries two marks and
+comes and goes reads as ragged rather than as a column. Row anatomies differ after that slot (the rack carries two marks and
 two buttons, a signal carries its count), so this is a slot rather than a table column, and there is no
 header over it.
 
 **Every selector in that block doubles its class** — `.ref-goal.ref-goal`, not `.ref-goal` — and it has
 to. The same rule holds for the marks in the reading slot
 ([review](#the-fleet-reviews-mark), [checks](#the-checks-mark)):
-each is drawn as a `button` on a row, so the reset below took its border, its ground and its ink, and a
-tint that is declared, computed and then thrown away looks exactly like a mark nobody styled. `console.css` resets its own markup with `.cn button` and `.cn a`, which counts as (0,1,1) and so
-outranks a single class, and the console is where most references are drawn. Under one class the reset
-would win: `border: 0` would take the box off a goal token and `color: inherit` the colour off every
-reference in the console — right in the stylesheet, green in its test, and on screen nowhere an
-operator looks. The reset is not the thing to fix — the rest of `console.css` is written against it,
-and lowering it with `:where(.cn)` would restyle nearly every control in the console — so the token layer carries the weight to clear it, and `console.css` still names no shared class.
+each is drawn as a `button` on a row, and a surface's own `.row button` rule at (0,1,1) outranks a
+single class: it would take the box off a goal token or the hue off a mark, right in the stylesheet and
+on screen nowhere. The console's own reset is not one of those rules: it is written `:where(.cn button)`
+and `:where(.cn a)`, so any class outranks it ([look](look.md#styles-that-apply)),
+and `console.css` still names no shared class.
 
 `test/refLinks.test.ts` pins the box, the **absence** of a fill, the arrow, the token count, the focus
 rule, the doubled selectors and the slot's presence on every fleet row, because nothing in a render test

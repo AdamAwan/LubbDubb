@@ -22,7 +22,9 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
       </h3>
       {rows.map(({ plan, part, proposalId, unlooked, noCriteria }) => (
         <div key={plan.id} className="cn-small-plan">
-          <Ref to={plan.originRef} />
+          <span className="cn-refs">
+            <Ref to={plan.originRef} />
+          </span>
           <span className="cn-small-plan-what">
             <b>{part.title}</b>
             <span className="cn-small-plan-why">

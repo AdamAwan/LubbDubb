@@ -277,13 +277,15 @@ test('a pair drawn in a group narrower than it wants gives way from its number, 
   );
 });
 
-test('the references slot is a column, drawn on rows that have nothing to put in it', () => {
+test('a references group is a ruled column on a list’s rail and takes only its own width anywhere else', () => {
   const css = repoText('web/src/console/console.css');
-  const at = css.indexOf('\n.cn-refs {');
-  const body = css.slice(at, css.indexOf('}', at));
-  assert.match(body, /border-left: 1px solid var\(--cn-line\)/, 'the slot is ruled off the row’s own words');
-  assert.match(body, /min-width:/, 'a slot with no width is not a column');
-  assert.match(css, /\.cn-refs:empty \{[^}]*border-left-color: transparent/, 'an empty slot is space, not a tick');
+  const rule = (selector: string): string => {
+    const at = css.indexOf(`\n${selector} {`);
+    assert.notEqual(at, -1, `${selector} must still be a rule`);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  assert.match(rule('.cn-frow .cn-refs'), /border-left: 1px solid/, 'the slot is ruled off the row’s own words');
+  assert.doesNotMatch(rule('.cn-refs'), /border-left|min-width/, 'beside a title, a reserved width is a hole');
 });
 
 test('a surface off its own route merges that route’s refUrls over the shell’s', () => {

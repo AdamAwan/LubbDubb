@@ -17,9 +17,32 @@ import { prsOnYou } from '../view/prsOnYou.js';
 
 // → docs/spec/needs-you.md#the-claude-button
 
-export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
-  const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
-  return at === undefined ? null : <SentStrip at={at} now={view.now} />;
+export function SentLine({
+  item,
+  view,
+  showHeld = false,
+}: {
+  item: ListenItem;
+  view: CockpitView;
+  /** Set where the row's Claude slot is too small for words, so the line says the chat has it. */
+  showHeld?: boolean;
+}): JSX.Element | null {
+  const { listener, config } = view.state;
+  const at = listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
+  const held = showHeld ? heldByChat(listener, item) : null;
+  if (held === null && at === undefined) return null;
+  return (
+    <div className="cn-ny-sent">
+      {held === null ? (
+        <>
+          <Icon name="chat" /> In your Claude chat
+        </>
+      ) : (
+        <HeldMark held={held} item={item} folder={config.desktopFolder} />
+      )}
+      {at !== undefined && ` · sent ${relTime(at, view.now)}`}
+    </div>
+  );
 }
 
 export function ClaudeButton({
@@ -40,6 +63,12 @@ export function ClaudeButton({
   const { listener, config } = view.state;
   const folder = config.desktopFolder;
   const held = heldByChat(listener, item);
+  if (held !== null && compact)
+    return (
+      <span className="cn-ny-held-icon" aria-hidden="true">
+        <Icon name="chat" />
+      </span>
+    );
   if (held !== null) return <HeldMark held={held} item={item} folder={folder} />;
   if (listener.state === 'off') {
     if (!folder) return null;
@@ -75,15 +104,6 @@ export function ClaudeButton({
       <Icon name="chat" />
       {compact ? null : label}
     </AsyncButton>
-  );
-}
-
-function SentStrip({ at, now }: { at: string; now: number }): JSX.Element {
-  return (
-    <div className="cn-ny-sent">
-      <Icon name="chat" />
-      In your Claude chat · sent {relTime(at, now)}
-    </div>
   );
 }
 

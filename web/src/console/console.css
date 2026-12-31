@@ -127,6 +127,9 @@
 }
 
 .cn {
+  --cn-gutter: 20px;
+  --cn-inset: 18px;
+  --cn-prs-refs: 104px;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -143,21 +146,18 @@
      wrong on one of them. → docs/spec/cockpit.md#fields */
   accent-color: var(--cn-accent);
 }
-/* The console's reset for its own markup. It counts as (0,1,1) — stronger than a
-   single class — which the rest of this sheet is written against: `.cn-read`,
-   `.btn.ghost` and most of the console's controls take their chrome from a class
-   that only wins because it is more specific than this. Lowering it with
-   `:where(.cn)` restyles 66 of the 70 controls on the overview alone, so it stays
-   as it is; what has to clear it is the shared reference treatment, which does so
-   in `styles.css` rather than by being named here. */
-.cn button {
+/* The console's reset for its own markup. `:where` keeps it at no weight, so any class
+   outranks it and a style written for a button is the style drawn.
+   → docs/spec/look.md#styles-that-apply */
+:where(.cn button) {
+  padding: 0;
   font: inherit;
   color: inherit;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.cn a {
+:where(.cn a) {
   text-decoration: none;
   color: inherit;
 }
@@ -171,8 +171,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 18px;
+  padding: 6px var(--cn-gutter);
   min-height: 54px;
+  flex: none;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--cn-line);
   background: var(--cn-panel);
@@ -257,7 +258,7 @@
 .cn-reads {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   margin-left: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -271,6 +272,14 @@
   border-radius: var(--cn-r-sm);
   background: var(--cn-panel-2);
   white-space: nowrap;
+}
+/* In the bar the pressable readings are quiet until pointed at, which is also what
+   keeps the bar on one line at 1440px. */
+.cn-reads .cn-act {
+  align-items: center;
+  padding-inline: 6px;
+  border-color: transparent;
+  background: none;
 }
 .cn-read b {
   font: 600 12px/1 var(--cn-mono);
@@ -438,12 +447,7 @@
 }
 /* The countdown, with no label and no chrome of its own — it is inside the fleet
    reading's, and a second border around it would read as a second gauge. It wears the
-   face of a reading's value (`.cn-read b`) because that is what it is.
-
-   **Selected through its parent, and that is load-bearing.** `.cn button` resets
-   `font` to `inherit` at (0,1,1), so a bare `.cn-countdown` loses the shorthand and
-   the countdown renders at the bar's 13px/1.45 — taller than the row it sits in, which
-   grows the whole bar. */
+   face of a reading's value (`.cn-read b`) because that is what it is. */
 .cn-cap .cn-countdown {
   padding: 0 0 0 2px;
   font: 600 12px/1 var(--cn-mono);
@@ -930,12 +934,6 @@ a.cn-qbody {
   flex: 1 1 100%;
   margin-left: 0;
 }
-/* The reference a card carries. It is the row's *subject* rather than an act on
-   it, so it keeps the ruled slot it wears everywhere else — the rule reads as the
-   same "beyond here, you leave" it does on a work row. */
-.cn-qfoot .cn-refs {
-  min-width: 0;
-}
 .cn-fixline {
   display: flex;
   align-items: center;
@@ -1034,7 +1032,7 @@ a.cn-qbody {
 
 /* ---------- situation ---------- */
 .cn-sit {
-  padding: 14px;
+  padding: 14px var(--cn-gutter);
 }
 
 /* The shell at 1100 and up: the rail beside the situation area rather than above
@@ -1170,7 +1168,7 @@ a.cn-qbody {
 }
 .cn-ghid {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 9px;
   flex-wrap: wrap;
   min-width: 0;
@@ -1222,10 +1220,7 @@ a.cn-qbody {
  * strings, drawing at two sizes, one of them carrying an environments card's
  * margin, and a `<select>` at a third height because the platform drew it.
  *
- * Two specificity traps are load-bearing and neither is obvious:
- * `.cn button { font: inherit }` outranks a bare class, so anything here that
- * sets a control's font is scoped `.cn` first; and `.cn-tgl` sets no margin, so
- * a tone class must never be a name some *card* also uses.
+ * `.cn-tgl` sets no margin, so a tone class must never be a name some *card* also uses.
  * → docs/spec/cockpit.md#the-control-kit
  * ------------------------------------------------------------------------- */
 
@@ -1417,9 +1412,7 @@ a.cn-qbody {
    carries. No colour of its own, and so no new token: a theme moves the panel
    with everything else it already moves.
 
-   `.cn button` sets `background: none; border: 0` and outranks a bare class, so
-   every rule here that gives a tab a ground or an edge is scoped `.cn` first.
-   → CLAUDE.md, the control kit's specificity traps */
+   → docs/spec/cockpit.md#the-control-kit */
 .cn-tabp {
   min-width: 0;
 }
@@ -1836,7 +1829,7 @@ a.cn-qbody {
 }
 .cn-tick ul {
   margin: 9px 0 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
 }
 .cn-tick li {
   margin-bottom: 5px;
@@ -1991,7 +1984,8 @@ a.cn-qbody {
 .cn-part.cn-retired b {
   text-decoration: line-through;
 }
-.cn-part .cn-why {
+.cn-part > .cn-why {
+  display: block;
   color: var(--cn-red-ink);
 }
 .cn-part .cn-why.is-stalled {
@@ -2114,6 +2108,31 @@ a.cn-qbody {
   }
 }
 
+/* Stacked, the row starts at the card's own edge and its marks pack from the left:
+   an empty slot holds a column in a list, and there is no list here. */
+@container cn-rows (max-width: 459px) {
+  .cn-part .cn-partpr .cn-srow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+  .cn-part .cn-partpr .cn-grow {
+    flex: 1;
+  }
+  .cn-part .cn-partpr .cn-rowreads {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    order: 1;
+    gap: 6px;
+  }
+  .cn-part
+    .cn-partpr
+    :is(.cn-slot:empty, .cn-slot-read > [aria-hidden='true'], .cn-slot-read:not(:has(> :not([aria-hidden='true'])))) {
+    display: none;
+  }
+}
+
 .cn-part .cn-dep {
   font: 11px var(--cn-mono);
   color: var(--cn-fg-faint);
@@ -2123,6 +2142,8 @@ a.cn-qbody {
    would outweigh the part's own title, which is what the row is for. */
 .cn-part .cn-push {
   display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
   color: var(--cn-accent);
   font-weight: 600;
 }
@@ -2608,11 +2629,7 @@ a.cn-qbody {
 .cn-nested {
   padding-left: 41px;
 }
-/* Scoped to `.cn` on purpose, and this is load-bearing: `.cn button` sets
-   `font: inherit` at one specificity higher than a bare class, so for as long as
-   this rule was `.cn-tgl` the toggles that are *buttons* drew at the console's
-   13px while the two that are *links* drew at 11.5px — one row, two sizes, and
-   nothing red. → docs/spec/look.md#the-goal-page */
+/* → docs/spec/look.md#the-goal-page */
 .cn .cn-tgl {
   /* Inline-flex on the class itself, not only on the anchors: every one of these
      now carries a glyph beside its label, and an inline box would set them on the
@@ -2825,7 +2842,7 @@ a.cn-tgl {
   height: 100%;
   overflow-y: auto;
 }
-.cn-grid > .cn-card > h3 {
+.cn-grid > .cn-card > :where(h3) {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -2836,9 +2853,9 @@ a.cn-tgl {
 .cn-grid > .cn-card > .cn-group-foot {
   margin-top: auto;
 }
-.cn-card > h3 {
+.cn-card > :where(h3) {
   margin: 0;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
   color: var(--cn-fg-dim);
   display: flex;
@@ -3036,7 +3053,7 @@ a.cn-tgl {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
   min-width: 0;
 }
@@ -3254,38 +3271,23 @@ button.cn-grow {
   color: var(--cn-fg-dim);
   white-space: nowrap;
 }
-/* Where a row keeps the things it names — the goal it is under, the pull request
-   it is on. Beside the row's own control rather than inside it: a link nested in
-   a button is a second destination for one click, which is why these sit here at
-   all rather than in the sub-line where they read more naturally.
-   A ruled slot of its own, rather than references sitting loose at the end of the
-   row's own words: a token treatment answers "is this a way somewhere", and only a
-   position answers "where do I look for one". The rule is what separates what a
-   row *is* from what it *names*.
-
-   The slot is drawn whether or not the row has references to put in it — a fleet
-   row with no origin renders the group empty rather than dropping it — because a
-   rule that appears on some rows and not others reads as ragged rather than as a
-   column. `:empty` takes the line back off, so an empty slot is space, not a tick.
-
-   Only the box is set; the references style themselves through `styles.css`. */
+/* References at their own width; only a list's rail rules them off, below. → docs/spec/cockpit.md#links */
 .cn-refs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 6px;
   flex: none;
-  min-width: 92px;
-  padding-left: 10px;
-  border-left: 1px solid var(--cn-line);
   font: 12px var(--cn-mono);
   white-space: nowrap;
 }
-.cn-refs:empty {
-  border-left-color: transparent;
+:is(p, div).cn-refs {
+  display: flex;
+  flex-wrap: wrap;
 }
-/* On the grid the column is the width, so the group stops setting its own — and
-   it keeps its rule even when this row's is empty, because the rule is the
+td.cn-refs {
+  display: table-cell;
+}
+/* A ruled slot, drawn even when this row has nothing to put in it, because the rule is the
    card's edge between what a row *is* and what it *names*, not this row's.
 
    **Packed from the rule, not from the card's edge.** The group is always drawn in
@@ -3302,7 +3304,7 @@ button.cn-grow {
    from its number instead (`.ref-pair` in `styles.css`) and this only ever cuts
    into space. */
 .cn-frow .cn-refs {
-  justify-content: flex-start;
+  display: flex;
   /* The floor is the group's *arms*, and it is content-derived rather than a
      number: the pair's token shrinks to nothing before the arm gives up a pixel,
      so `min-content` here is one arm per reference plus the gaps between them —
@@ -3312,7 +3314,8 @@ button.cn-grow {
      arms and clipped the second one off entirely. */
   min-width: min-content;
   overflow: hidden;
-  border-left-color: var(--cn-line);
+  padding-left: 10px;
+  border-left: 1px solid var(--cn-line);
 }
 
 .cn-lamp {
@@ -4703,10 +4706,7 @@ button.cn-grow {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The thread's one control, and the one place `.cn-tgl` has to say its own border
-   out loud: the console's reset (`.cn button`) is more specific than the class, so
-   a toggle inside it draws as bare words — which on a card whose every other line
-   *is* words read as a label rather than as the thing you press. */
+/* The thread's one control: on a card whose every other line is words it needs an edge to read as a press. */
 .cn-throw .cn-tgl {
   margin-left: auto;
   border: 1px solid var(--cn-line);
@@ -4799,8 +4799,9 @@ button.cn-grow {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px var(--cn-inset);
   border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
   background: var(--cn-panel);
   font-size: 12px;
 }
@@ -4820,12 +4821,13 @@ button.cn-grow {
 .bp-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 10px;
   border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
   background: var(--cn-panel);
-  padding: 7px 10px;
-  margin-bottom: 4px;
+  padding: 12px var(--cn-inset);
+  margin-bottom: 8px;
 }
 .bp-title {
   font: 500 13px/1.4 var(--cn-ui);
@@ -4889,7 +4891,7 @@ button.cn-grow {
 
 /* The Errors tab. → docs/spec/app-errors.md#in-the-cockpit */
 .ae-moved {
-  margin-left: 6px;
+  margin: 0 6px;
   font: 600 11px/1 var(--cn-mono);
   font-style: normal;
   color: var(--cn-red);
@@ -4900,13 +4902,14 @@ button.cn-grow {
   gap: 10px;
 }
 .ae-card {
-  padding: 8px 10px;
   gap: 4px;
+  padding-bottom: 12px;
+}
+.ae-card > :not(h3) {
+  padding-inline: var(--cn-inset);
 }
 .ae-card > h3 {
-  margin: 0 0 2px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
+  margin-bottom: 6px;
 }
 .ae-line {
   margin: 0;
@@ -4932,8 +4935,9 @@ button.cn-grow {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px var(--cn-inset);
   border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
   background: var(--cn-panel);
   font-size: 12px;
 }
@@ -4948,7 +4952,6 @@ button.cn-grow {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
   font-size: 12px;
 }
 .ae-shows,
@@ -4991,6 +4994,7 @@ button.cn-grow {
 .ae-scroll {
   overflow-x: auto;
   border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
   background: var(--cn-panel);
 }
 .ae-tbl {
@@ -5003,14 +5007,20 @@ button.cn-grow {
   text-align: left;
   font-weight: 600;
   color: var(--cn-fg-dim);
-  padding: 7px 8px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--cn-line);
   white-space: nowrap;
 }
 .ae-tbl td {
-  padding: 7px 8px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--cn-line-soft);
   vertical-align: top;
+}
+.ae-tbl :is(th, td):first-child {
+  padding-left: var(--cn-inset);
+}
+.ae-tbl :is(th, td):last-child {
+  padding-right: var(--cn-inset);
 }
 .ae-tbl tr:last-of-type td {
   border-bottom: 0;
@@ -5045,7 +5055,9 @@ button.cn-grow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
+}
+.ae-title .ae-snooze {
+  margin-top: 6px;
 }
 .ae-snooze-said {
   font-size: 11.5px;
@@ -6223,14 +6235,16 @@ button.cn-grow {
   margin-left: auto;
 }
 .hf-group {
+  overflow: hidden;
   border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
   background: var(--cn-panel);
 }
 .hf-ghead {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px var(--cn-inset);
 }
 .hf-ghead > h3 {
   margin: 0;
@@ -6252,8 +6266,11 @@ button.cn-grow {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 7px 10px;
+  padding: 10px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
+}
+.hf-row > .cn-refs {
+  min-width: 72px;
 }
 .hf-what {
   flex: 1;
@@ -6369,8 +6386,14 @@ button.cn-grow {
   background: var(--cn-violet);
   color: var(--cn-on-accent);
 }
-.cn-ny-on a {
+.cn .cn-ny-on :is(.ref-goal.ref-goal, .ref-out.ref-out) {
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
+}
+.cn .cn-ny-on .ref-arm.ref-arm {
+  display: none;
 }
 .cn-ny-off {
   border: 1px dashed var(--cn-line-hi);
@@ -6394,8 +6417,7 @@ button.cn-grow {
 /* ---------- Pull requests: sections by verb, one line per pull request ----------
    → docs/spec/pull-requests.md#the-prs-tab */
 .cn-prs-sec {
-  margin-bottom: 14px;
-  padding: 4px 0 6px;
+  overflow: hidden;
 }
 .cn-prs-head {
   display: flex;
@@ -6403,7 +6425,6 @@ button.cn-grow {
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  padding: 10px 16px 6px;
 }
 .cn-prs-note {
   font-size: 12px;
@@ -6417,13 +6438,11 @@ button.cn-grow {
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding: 8px 16px;
+  padding: 8px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
 }
 .cn-prs-row > .cn-refs {
-  flex: none;
-  justify-content: flex-start;
-  min-width: 104px;
+  min-width: var(--cn-prs-refs);
 }
 .cn-prs-row-why .cn-refs {
   display: inline-flex;
@@ -6472,6 +6491,7 @@ button.cn-grow {
 .cn-prs-marks {
   display: flex;
   flex: none;
+  min-width: 84px;
   gap: 6px;
 }
 .cn-prs-age {
@@ -6483,6 +6503,30 @@ button.cn-grow {
 }
 .cn-prs-verb {
   flex: none;
+}
+/* One width whatever is in it, so the marks and the age line up down the card. */
+.cn-prs-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 122px;
+}
+.cn-prs-acts > .cn-prs-verb {
+  flex: 1;
+}
+.cn-ny-held-icon {
+  display: inline-flex;
+  justify-content: center;
+  width: 38px;
+  color: var(--cn-violet);
+}
+.cn-prs-sec .cn-ny-sent {
+  padding: 5px var(--cn-inset) 5px calc(var(--cn-inset) + var(--cn-prs-refs) + 12px);
+  border: 0;
+}
+.cn-prs-rungs .cn-ny-sent {
+  padding-left: 0;
 }
 .cn-prs-rung {
   flex: none;
@@ -6512,7 +6556,7 @@ button.cn-grow {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 10px var(--cn-inset);
 }
 .cn-prs-stack-title {
   font-size: 14px;
@@ -6521,7 +6565,7 @@ button.cn-grow {
   margin-left: auto;
 }
 .cn-prs-rungs {
-  margin: 0 16px 0 28px;
+  margin: 0 var(--cn-inset) 0 30px;
   padding: 0 0 0 12px;
   border-left: 2px solid var(--cn-line);
   list-style: none;
@@ -6540,7 +6584,7 @@ button.cn-grow {
 }
 .cn-prs-foot {
   margin: 0;
-  padding: 4px 16px 10px 42px;
+  padding: 4px var(--cn-inset) 10px 44px;
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
@@ -6579,7 +6623,7 @@ button.cn-grow {
 }
 .cn-prstop-said {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
@@ -6921,6 +6965,9 @@ button.cn-grow {
   white-space: nowrap;
   color: var(--cn-fg-dim);
 }
+.cn-needs .cn-ask-frame {
+  margin-bottom: 12px;
+}
 .cn-ny-ask-open .cn-ask-frame dd,
 .cn-needs .cn-ask-frame dd {
   white-space: normal;
@@ -7134,11 +7181,6 @@ button.cn-grow {
 .cn-plainrefs .ref-pair:hover .ref-arm.ref-arm,
 .cn-plainrefs .ref-pair:focus-within .ref-arm.ref-arm {
   opacity: 1;
-}
-.cn-plainrefs .cn-refs {
-  min-width: 0;
-  padding-left: 0;
-  border-left: 0;
 }
 .cn-ny-ask .cn-ny-acts {
   opacity: 0;
@@ -8005,7 +8047,7 @@ span.cn-gl-dot {
   background: var(--cn-panel-2);
 }
 .home-attn > li > .cn-refs {
-  min-width: 0;
+  order: 1;
 }
 .home-dot {
   flex: none;
@@ -8115,6 +8157,8 @@ span.cn-gl-dot {
 }
 .orc-seg {
   display: inline-flex;
+  justify-self: start;
+  align-self: center;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--cn-line);
@@ -8352,6 +8396,7 @@ span.cn-gl-dot {
 }
 .orc-nav-head {
   margin: 10px 8px 4px;
+  padding: 0 0 6px;
   font-size: var(--label-size-sm);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-track);
@@ -8452,9 +8497,7 @@ span.cn-gl-dot {
   color: var(--cn-amber-ink);
 }
 .orc-tree-row > .cn-refs {
-  min-width: 0;
   padding: 5px 0 0;
-  border-left: 0;
 }
 @media (max-width: 900px) {
   .orc-nav {
@@ -9389,7 +9432,7 @@ span.cn-gl-dot {
   gap: 12px;
 }
 .cn-ins-vital {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-lb,
 .cn-ins-was {
@@ -9422,7 +9465,7 @@ span.cn-gl-dot {
   grid-template-columns: repeat(3, 1fr);
 }
 .cn-ins-bars {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-bars h4,
 .cn-ins-rec h4 {
@@ -9537,7 +9580,7 @@ span.cn-gl-dot {
   fill: var(--cn-fg-faint);
 }
 .cn-ins-trend {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-th {
   display: flex;
@@ -9606,7 +9649,7 @@ span.cn-gl-dot {
   margin: 0 4px 0 6px;
 }
 .cn-ins-time {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -9734,7 +9777,7 @@ span.cn-gl-dot {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px 18px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
 }
 .cn-ins-finding:first-child {
@@ -9753,9 +9796,6 @@ span.cn-gl-dot {
 }
 .cn-ins-why .cn-refs,
 .cn-ins-act .cn-refs {
-  display: inline-flex;
-  width: auto;
-  justify-content: flex-start;
   margin-left: 6px;
 }
 .cn-ins-act .cn-refs {
@@ -9795,12 +9835,12 @@ span.cn-gl-dot {
   font-size: 12px;
 }
 .cn-ins-none {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   margin: 0;
   color: var(--cn-fg-dim);
 }
 .cn-ins-fine {
-  padding: 6px 18px;
+  padding: 6px var(--cn-inset);
 }
 .cn-ins-fine div {
   padding: 7px 0;
@@ -9828,7 +9868,7 @@ span.cn-gl-dot {
   font-style: italic;
 }
 .cn-ins-records {
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   margin-top: 20px;
 }
 .cn-ins-recs {
@@ -9882,7 +9922,7 @@ span.cn-gl-dot {
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
 }
 .cn-ins-label:first-child {
@@ -9961,7 +10001,7 @@ span.cn-gl-dot {
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   text-align: left;
   font: inherit;
   color: var(--cn-fg);
@@ -10098,7 +10138,8 @@ span.cn-gl-dot {
     overflow-x: auto;
   }
   .cn-gl-grid {
-    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    grid-template-columns: 220px 560px;
+    width: max-content;
     gap: 8px;
   }
   .cn-gl-callout:not(.cn-gl-callout-big) {
@@ -10261,6 +10302,10 @@ span.cn-gl-dot {
   .cn-frow:not(.cn-srow) > .cn-slot:empty {
     display: none;
   }
+  .cn-prs-sec .cn-ny-sent {
+    flex-wrap: wrap;
+    padding-left: var(--cn-inset);
+  }
   .cn-bar > .cn-bar-more {
     display: inline-flex;
     position: relative;
@@ -10285,7 +10330,7 @@ span.cn-gl-dot {
     flex: 0 1 auto;
     min-width: 0;
   }
-  .cn-card > h3 {
+  .cn-card > :where(h3) {
     flex-wrap: wrap;
   }
 }
@@ -10336,7 +10381,7 @@ span.cn-gl-dot {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .wt-head > strong {
   font-size: 15px;
@@ -10383,7 +10428,7 @@ span.cn-gl-dot {
 }
 .wt-noplan {
   margin: 0;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
   color: var(--cn-fg-dim);
 }
@@ -10398,7 +10443,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 18px;
+  padding: 12px var(--cn-inset);
   background: var(--cn-panel);
 }
 .wt-item-head {
@@ -10430,6 +10475,8 @@ span.cn-gl-dot {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 .wt-item-said,
 .wt-edit-note {
@@ -10533,10 +10580,6 @@ span.cn-gl-dot {
   height: 10px;
   margin-left: -5px;
 }
-.wt-head .cn-refs {
-  border: 0;
-  padding: 0;
-}
 .wt-filters {
   display: flex;
   gap: 6px;
@@ -10559,7 +10602,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
@@ -10588,7 +10631,7 @@ span.cn-gl-dot {
 }
 .wt-fread {
   display: grid;
-  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr) minmax(140px, 220px);
+  grid-template-columns: minmax(220px, 380px) minmax(0, 1fr) minmax(110px, auto);
   align-items: center;
   gap: 16px;
 }
@@ -10601,6 +10644,7 @@ span.cn-gl-dot {
 .wt-fread-name > code {
   font-family: var(--cn-mono);
   font-size: 12px;
+  white-space: nowrap;
 }
 .wt-fread-from {
   color: var(--cn-fg-dim);
@@ -11142,7 +11186,7 @@ span.cn-gl-dot {
 }
 /* Review comments, people and bots apart. → docs/spec/insights.md#people-and-bots */
 .cn-ins-rs-card {
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-aim {
   margin: 10px 0;
@@ -11189,7 +11233,7 @@ span.cn-gl-dot {
 }
 .cn-ins-rs-mirror {
   margin-top: 12px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .cn-ins-rs-row {
   display: grid;
@@ -11336,7 +11380,8 @@ span.cn-gl-dot {
   padding: 12px 8px;
 }
 .cn-ny-rail-head {
-  margin: 0 10px 4px;
+  margin: 0 0 8px;
+  padding: 4px 10px 10px;
   font-size: var(--label-size-sm);
   text-transform: uppercase;
   letter-spacing: var(--label-track);
@@ -11485,7 +11530,7 @@ span.cn-gl-dot {
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
 }
 .oc-gaps {
   flex: 1 1 320px;
@@ -11630,7 +11675,7 @@ span.cn-gl-dot {
 }
 .cn-ins-own-how ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--cn-inset);
 }
 .cn-ins-own-how li + li {
   margin-top: 4px;
@@ -11642,7 +11687,10 @@ span.cn-gl-dot {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-  padding: 14px 18px;
+  padding: 14px var(--cn-inset);
+}
+.cn-small-plan > .cn-refs {
+  min-width: 72px;
 }
 .cn-small-plan + .cn-small-plan {
   border-top: 1px solid var(--border);

@@ -339,7 +339,7 @@ body {
 .cn-watch-head,
 .cn-sig-field > span,
 .cn-grpname,
-.cn-card > h3,
+.cn-card > :where(h3),
 .cn-setup-tbl th,
 .cn-fact-k,
 .cn-group {
@@ -450,12 +450,7 @@ body {
 
 /* ---------- why the marks below double their class ----------
 
-   `console.css` resets its own markup with `.cn button`, which is (0,1,1) and so
-   outranks a single class: `border: 0`, `background: none` and `color: inherit`
-   won over every tinted mark drawn as a button inside the console — which is every
-   surface that draws one. The tint was declared, computed and then thrown away, so
-   the marks read as bare glyphs on a row and looked exactly like marks nobody had
-   styled. `.rv.rv` is (0,2,0) and wins. The same rule `cn-refs` already keeps.
+   A surface's own `.row button` rule is (0,1,1) and would outrank a single class.
    → docs/spec/cockpit.md#links */
 
 /* The border is always drawn — the two weights are the same box, so a row of
@@ -517,12 +512,7 @@ body {
 }
 
 /* **The class is doubled**, and that is what makes this the app's only button.
-   The console draws inside `.cn`, where `console.css` resets its own markup with
-   `.cn button` at (0,1,1) — stronger than a single class. A bare `.btn` in there
-   lost its ground and its border and drew as text, which is why the console grew
-   a second button family in the first place. At (0,2,0) it does not, so one rule
-   dresses a button wherever it sits and `primary` means one thing in the whole
-   cockpit. Everything below is already (0,2,0) or higher and needs no doubling.
+   A surface's own `.row button` rule is (0,1,1) and would outrank a single class.
    → docs/spec/cockpit.md#the-button */
 .btn.btn {
   background: var(--panel-2);
@@ -548,6 +538,12 @@ body {
      wrong; unwrapped, it overruns its slot, which is a rail measured too small
      and says so. */
   white-space: nowrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 .btn:hover {
   border-color: var(--blue);
@@ -592,13 +588,10 @@ body {
    than behind a click handler — so these are only the three things an <a> does not
    already inherit from `.btn`. No colour of its own: it is the same control. */
 a.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   line-height: normal;
   text-decoration: none;
 }
-/* The console's buttons inherit their line height (`.cn button { font: inherit }`), so a link
+/* The console's buttons inherit their line height (`:where(.cn button) { font: inherit }`), so a link
    wearing the same look there inherits it too, or it sits short of the press beside it. */
 .cn a.btn {
   line-height: inherit;
@@ -1013,16 +1006,8 @@ select:disabled {
    distinction nobody was given a legend for. Shape carries it now, so it survives
    the print sheet and an operator who cannot separate the hues.
 
-   **Every selector here doubles its class**, which is the one thing to keep when
-   editing this block. `console.css` resets its own markup with `.cn button` and
-   `.cn a` — (0,1,1), stronger than a single class — and the console is where most
-   references are drawn. Under a single class the reset won: `border: 0` took the
-   box off a goal token and `color: inherit` took the colour off every reference in
-   the console, which is how a treatment can be correct in the stylesheet, pass its
-   test and still not be on screen anywhere an operator looks. The reset is not
-   wrong to be there — the rest of `console.css` is written against it, and lowering
-   it restyles 66 of the 70 controls on the overview — so the token layer, which is
-   a contract shared components rely on, carries the weight to clear it instead. */
+   **Every selector here doubles its class**, so a surface's own `.row button` rule at
+   (0,1,1) cannot outrank it. → docs/spec/cockpit.md#links */
 .ext-ref.ext-ref {
   color: var(--link-ink);
   text-decoration: none;
@@ -1172,7 +1157,7 @@ select:disabled {
   width: 100%;
   min-width: 0;
   margin-inline: auto;
-  padding: 10px 4px 48px;
+  padding: 10px 0 48px;
 }
 .pg-reading {
   max-width: 1040px;
@@ -2778,8 +2763,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--panel-2);
-  padding: 9px 12px 4px;
-  margin-bottom: 10px;
+  padding: 14px var(--cn-inset) 10px;
 }
 .work-unrecorded h3 {
   font-size: 13px;
@@ -2807,6 +2791,7 @@ select:disabled {
   align-items: center;
   gap: 8px;
   width: 100%;
+  justify-content: flex-start;
   padding: 6px 4px;
   border: 0;
   border-radius: 0;
@@ -2826,7 +2811,7 @@ select:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 4px;
+  padding: 6px 0;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
@@ -2945,6 +2930,7 @@ select:disabled {
   align-items: baseline;
   gap: 8px;
   width: 100%;
+  justify-content: flex-start;
   padding: 6px 4px;
   border: 0;
   border-radius: 0;
@@ -4877,8 +4863,7 @@ select:disabled {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 9px 11px;
-  margin-bottom: 10px;
+  padding: 9px var(--cn-inset);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
@@ -4920,9 +4905,8 @@ select:disabled {
   background: var(--cn-hover);
 }
 .tickets-seg button.on {
-  background: var(--cn-blue-bg);
+  background: var(--cn-hover);
   color: var(--cn-fg);
-  box-shadow: inset 0 -2px 0 var(--cn-accent);
 }
 .tickets-sum {
   margin-left: auto;
@@ -4965,7 +4949,7 @@ select:disabled {
   min-width: 0;
 }
 .tickets-thead {
-  padding: 8px 13px;
+  padding: 8px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
   position: sticky;
@@ -5001,7 +4985,7 @@ select:disabled {
 }
 
 .tickets-row {
-  padding: 9px 13px;
+  padding: 9px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
 }
 .tickets-row:last-child {
@@ -5178,8 +5162,7 @@ select:disabled {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  padding: 8px 11px;
-  margin-bottom: 8px;
+  padding: 9px var(--cn-inset);
   border: 1px solid var(--cn-line);
   border-radius: var(--cn-r);
   background: var(--cn-panel);
@@ -5300,7 +5283,7 @@ select:disabled {
   grid-template-columns: 22px 10px minmax(0, 1fr) auto auto;
   gap: 9px;
   align-items: center;
-  padding: 8px 12px;
+  padding: 8px var(--cn-inset);
   border-top: 1px solid var(--cn-line);
   background: var(--cn-panel);
 }
@@ -5341,7 +5324,10 @@ select:disabled {
   font-size: 11.5px;
 }
 .tickets-row.nested .tickets-id {
-  padding-left: 18px;
+  padding-left: 8px;
+}
+.tickets-rows .cn-refs {
+  justify-self: end;
 }
 
 /* The row's name is the control and the refs sit beside it: a reference never goes
@@ -5375,6 +5361,7 @@ select:disabled {
   background: var(--cn-amber-bg);
 }
 .tickets-reason {
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 
@@ -5434,33 +5421,27 @@ select:disabled {
   overflow: hidden;
   background: var(--cn-panel-2);
 }
-.tickets-switch button,
-.tickets-switch i {
-  padding: 3px 8px;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
+.tickets-switch .btn.btn {
+  min-height: 26px;
+  padding: 3px 10px;
   border: 0;
   border-right: 1px solid var(--cn-line);
+  border-radius: 0;
   background: none;
-  cursor: pointer;
-  font-style: normal;
+  font-size: 12px;
 }
-.tickets-switch > :last-child {
+.tickets-switch > .btn.btn:last-child {
   border-right: 0;
 }
 .tickets-switch button:hover:not(:disabled) {
   color: var(--cn-fg);
   background: var(--cn-hover);
 }
-.tickets-switch .on.w {
+.tickets-switch .btn.on.w {
   background: var(--cn-green-fill);
   color: var(--cn-green-ink);
 }
-.tickets-switch .on.i {
-  background: var(--cn-red-fill);
-  color: var(--cn-red-ink);
-}
-.tickets-switch .on.u {
+.tickets-switch .btn.on.u {
   background: var(--cn-hover);
   color: var(--cn-fg-dim);
   cursor: default;
@@ -6891,12 +6872,7 @@ select:disabled {
    edits the palette is drawn from the palette, so a theme that breaks a row is
    visible on the page that made it.
 
-   **The two rules that style a `<button>` double their class**, for the reason the
-   reference treatment above does: this section is drawn inside `.cn`, and
-   `console.css` resets its own markup with `.cn button` at (0,1,1) — stronger than
-   a single class. Under a single class the preset cards rendered with no ground and
-   no border, which is the failure that block warns about, found here exactly as
-   described: correct in the sheet, green in the tests, and not on the screen. */
+   The rules that style a `<button>` double their class, as the references do. */
 .th {
   display: grid;
   gap: 14px;
@@ -7164,8 +7140,9 @@ select:disabled {
 }
 .pets-wallet {
   border: 1px solid var(--border);
+  border-radius: var(--cn-r);
   background: var(--panel-2);
-  padding: 12px 14px;
+  padding: 14px var(--cn-inset);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -7216,6 +7193,7 @@ select:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: var(--r-md);
   background: var(--well);
   border: 1px solid var(--border);
 }
@@ -7235,6 +7213,7 @@ select:disabled {
   text-transform: uppercase;
   padding: 3px 5px;
   border: 1px solid currentColor;
+  border-radius: var(--r-xs);
   flex: none;
 }
 /* Semantic-by-tier rather than by the accent: rarity is a category, and drawing
@@ -7509,6 +7488,7 @@ select:disabled {
   letter-spacing: 0.08em;
   padding: 3px 5px;
   border: 1px solid currentColor;
+  border-radius: var(--r-xs);
   flex: none;
   color: var(--muted);
   cursor: help;
@@ -8055,7 +8035,7 @@ select:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px 22px;
-  align-items: start;
+  align-items: center;
 }
 @media (max-width: 1100px) {
   .cn-fb-grid {
@@ -8071,6 +8051,9 @@ select:disabled {
 .cn-fb-reading {
   font: 11.5px var(--cn-mono);
   color: var(--cn-fg-faint);
+}
+.cn-fb-move {
+  text-align: right;
 }
 .cn-fb-never {
   color: var(--cn-fg-faint);
@@ -8127,15 +8110,8 @@ select:disabled {
 .cn-fb-attn b {
   color: var(--cn-fg);
 }
-/* Refs inside the sentence stay in the sentence: the group's own right-packing and
-   rule are for a row's trailing column, and a line of prose has neither. */
 .cn-fb-attn .cn-refs,
 .cn-fb-brief-list .cn-refs {
-  display: inline-flex;
-  justify-content: flex-start;
-  border-left: 0;
-  padding-left: 0;
-  min-width: 0;
   vertical-align: baseline;
 }
 
@@ -8358,13 +8334,6 @@ p.cn-fb-quiet {
   min-width: 0;
   color: var(--cn-fg-dim);
 }
-.cn-fb-hold-about .cn-refs {
-  display: inline-flex;
-  justify-content: flex-start;
-  border-left: 0;
-  padding-left: 0;
-  min-width: 0;
-}
 .cn-fb-hold-story {
   min-width: 0;
   overflow: hidden;
@@ -8436,11 +8405,6 @@ p.cn-fb-quiet {
   overflow-wrap: anywhere;
 }
 .cn-fb-story .cn-refs {
-  display: inline-flex;
-  justify-content: flex-start;
-  border-left: 0;
-  padding-left: 0;
-  min-width: 0;
   vertical-align: baseline;
 }
 .cn-fb-story-end {
@@ -8624,13 +8588,6 @@ p.cn-fb-quiet {
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--cn-fg);
-  min-width: 0;
-}
-.cn-fb-order .cn-refs {
-  display: inline-flex;
-  justify-content: flex-start;
-  border-left: 0;
-  padding-left: 0;
   min-width: 0;
 }
 .cn-fb-order-body {
@@ -9263,7 +9220,7 @@ button.rv.rv {
    a chip pinned 900px from the text it belongs to reads as decoration. */
 .vp-row {
   display: grid;
-  grid-template-columns: 2ch minmax(0, 74ch) auto auto;
+  grid-template-columns: 2ch minmax(0, 74ch) 16ch auto;
   justify-content: start;
   gap: 12px;
   align-items: start;
@@ -10024,13 +9981,6 @@ button.rv.rv {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.sr-head > .cn-refs {
-  justify-content: flex-start;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 .sr-hit > .cn-refs {
   margin-right: 8px;

@@ -51,6 +51,7 @@ export function UnrecordedWork({ now, canFileTickets }: { now: number; canFileTi
         <div className="work-ignored">
           <Button
             ghost
+            size="small"
             usage={showIgnored ? 'ticket.close' : 'ticket.expand'}
             className="work-ignored-head"
             onClick={() => setShowIgnored(!showIgnored)}
@@ -79,6 +80,7 @@ function RowActions({
       {item.ignored ? (
         <AsyncButton
           ghost
+          size="small"
           usage="ticket.undo"
           onClick={() => api.setWorkItemIgnored(item.ref, false).then(() => load())}
           title="Put this back in the list"
@@ -93,6 +95,7 @@ function RowActions({
             canFileTickets && (
               <AsyncButton
                 ghost
+                size="small"
                 usage={{ counted: 'ticket.create' }}
                 onClick={() => api.fileWorkItem(item.ref).then(() => load())}
                 title="Ask an agent to create a tracker item recording this work"
@@ -103,6 +106,7 @@ function RowActions({
           )}
           <AsyncButton
             ghost
+            size="small"
             usage="ticket.waive"
             onClick={() => api.setWorkItemIgnored(item.ref, true).then(() => load())}
             title="No tracker item is wanted for this — clear it from the list"
