@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync } from 'node:fs';
 import { chromium, type Browser } from 'playwright';
+import type { TestContext } from 'node:test';
 import { repoPath } from './paths.js';
 
 function freePort(): Promise<number> {
@@ -17,8 +18,7 @@ function freePort(): Promise<number> {
   });
 }
 
-/** `npm run demo` on a free port, for a test that measures the drawn page. */
-export async function startDemo(): Promise<{ url: string; stop: () => void }> {
+async function startDemo(): Promise<{ url: string; stop: () => void }> {
   const port = await freePort();
   const demo = spawn(process.execPath, ['--import', 'tsx', repoPath('scripts', 'demo.ts')], {
     cwd: repoPath(),
@@ -35,12 +35,31 @@ export async function startDemo(): Promise<{ url: string; stop: () => void }> {
 }
 
 const SANDBOX_CHROMIUM = '/opt/pw-browsers/chromium';
-export const NO_CHROMIUM = 'no Chromium for Playwright here: `npx playwright install chromium-headless-shell`';
+const NO_CHROMIUM = 'no Chromium for Playwright here: `npx playwright install chromium-headless-shell`';
 
 /** Playwright's own Chromium, else a cloud session's; null where there is neither. */
-export async function launchChromium(): Promise<Browser | null> {
+async function launchChromium(): Promise<Browser | null> {
   return chromium.launch().catch((err: Error) => {
     if (!err.message.includes("Executable doesn't exist")) throw err;
     return existsSync(SANDBOX_CHROMIUM) ? chromium.launch({ executablePath: SANDBOX_CHROMIUM }) : null;
   });
+}
+
+/** Runs `measure` against `npm run demo` in a real browser, or skips the test where there is no browser. */
+export async function onDrawnDemo(
+  t: TestContext,
+  measure: (browser: Browser, url: string) => Promise<void>,
+): Promise<void> {
+  const browser = await launchChromium();
+  if (browser === null) return t.skip(NO_CHROMIUM);
+  try {
+    const demo = await startDemo();
+    try {
+      await measure(browser, demo.url);
+    } finally {
+      demo.stop();
+    }
+  } finally {
+    await browser.close();
+  }
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { repoText } from './support/paths.js';
-import { launchChromium, NO_CHROMIUM, startDemo } from './support/runDemo.js';
+import { onDrawnDemo } from './support/runDemo.js';
 
 // → docs/spec/look.md#alignment
 
@@ -15,16 +15,13 @@ test('the console’s element reset has no weight, so a class always outranks it
   assert.doesNotMatch(css, /(^|\n|, ?)\.cn (button|a)(,| \{)/, 'a weighted reset silently cancels class styles');
 });
 
-test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, async (t) => {
-  const browser = await launchChromium();
-  if (browser === null) return t.skip(NO_CHROMIUM);
-  const demo = await startDemo();
-  try {
+test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, (t) =>
+  onDrawnDemo(t, async (browser, url) => {
     const width = { viewport: { width: 1440, height: 1000 } };
     const readings = await Promise.all(
       TABS.map(async (tab) => {
         const page = await browser.newPage(width);
-        await page.goto(`${demo.url}/?tab=${tab}`);
+        await page.goto(`${url}/?tab=${tab}`);
         await page.waitForSelector('.pg-title');
         await page.waitForLoadState('networkidle');
         const drawn = await page.evaluate(() => ({
@@ -39,7 +36,7 @@ test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, async (t) => 
     assert.deepEqual(off, [], 'every full-width page starts at the gutter, under a one-line bar');
 
     const page = await browser.newPage(width);
-    await page.goto(`${demo.url}/?tab=prs`);
+    await page.goto(`${url}/?tab=prs`);
     await page.waitForSelector('.cn-prs-row');
     const columns = await page.evaluate(() =>
       ['.cn-prs-row-body', '.cn-prs-marks', '.cn-prs-acts'].map((part) => [
@@ -67,8 +64,5 @@ test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, async (t) => 
       }),
     );
     assert.equal(heading, row, 'a card’s heading and its rows start on one line');
-  } finally {
-    await browser.close();
-    demo.stop();
-  }
-});
+  }),
+);

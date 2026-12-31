@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchChromium, NO_CHROMIUM, startDemo } from './support/runDemo.js';
+import { onDrawnDemo } from './support/runDemo.js';
 
 // → docs/spec/look.md#phone
 
@@ -21,15 +21,12 @@ const PAGES = [
 ].map((tab) => `?tab=${tab}`);
 const GOAL_PAGE = '?tab=home&goal=issue:364';
 
-test('on a phone no cockpit page is wider than the screen', { timeout: 180_000 }, async (t) => {
-  const browser = await launchChromium();
-  if (browser === null) return t.skip(NO_CHROMIUM);
-  const demo = await startDemo();
-  try {
+test('on a phone no cockpit page is wider than the screen', { timeout: 180_000 }, (t) =>
+  onDrawnDemo(t, async (browser, url) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const wider: string[] = [];
     for (const query of [...PAGES, GOAL_PAGE]) {
-      await page.goto(`${demo.url}/${query}`);
+      await page.goto(`${url}/${query}`);
       await page.waitForLoadState('networkidle');
       const { scroll, screen } = await page.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
@@ -38,8 +35,5 @@ test('on a phone no cockpit page is wider than the screen', { timeout: 180_000 }
       if (scroll > screen) wider.push(`${query}: ${scroll}px`);
     }
     assert.deepEqual(wider, [], 'every page fits a 390px screen');
-  } finally {
-    await browser.close();
-    demo.stop();
-  }
-});
+  }),
+);

@@ -620,13 +620,13 @@ reads as a reason to wait.
 first full read that shows it moot. `settledPrAsks` (`src/escalation/settledPrAsks.ts`) is the
 predicate, pure and unit-tested:
 
-| Concern     | Settled when                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------------- |
-| any         | The pull request merged or closed, by the work graph, and is not in the open list.                 |
-| `ci`        | No fix is owed (`ciNeedsAttention`) and every check the ask names is passing.                      |
-| `ci-gate`   | No check the ask names is still pending: it passed, or it went red and is `pr-ci-failing`'s now.   |
-| `comments`  | Every review thread on it is handled.                                                              |
-| `mergeable` | The provider states a mergeable state, says it can merge, and it is neither conflicted nor behind. |
+| Concern     | Settled when                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| any         | The pull request merged or closed, by the work graph, and is not in the open list.                  |
+| `ci`        | No fix is owed (`ciNeedsAttention`) and every check the ask names is passing.                       |
+| `ci-gate`   | No check the ask names is still pending: it passed, or it went red and is `pr-ci-failing`'s now.     |
+| `comments`  | Every review thread on it is handled.                                                               |
+| `mergeable` | The provider states a mergeable state, says it can merge, and it is neither conflicted nor behind.                     |
 
 - **The checks are the ask's own**, kept as `ciChecks` in its context, so an unrelated check that never
   finishes does not hold the card. One missing from the reading counts as settled only where CI as a
