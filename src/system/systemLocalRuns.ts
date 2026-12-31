@@ -32,8 +32,9 @@ function choicesOf(store: Foundation['store'], originRef: string): LocalRunChoic
   const number = planIssueNumber(originRef);
   const world = store.world.getWorldBaseline();
   const issue = number === null ? undefined : world?.issues.find((i) => i.number === number);
-  const own = issue ? (openPrForIssue(issue, world?.pullRequests ?? [])?.branch ?? null) : null;
-  return localRunChoices(plan ? store.plans.listPlanParts(plan.id) : [], own);
+  const prs = world?.pullRequests ?? [];
+  const own = issue ? (openPrForIssue(issue, prs)?.branch ?? null) : null;
+  return localRunChoices(plan ? store.plans.listPlanParts(plan.id) : [], own, prs);
 }
 
 export function buildLocalRuns(

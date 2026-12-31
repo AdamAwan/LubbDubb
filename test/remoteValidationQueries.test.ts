@@ -119,21 +119,20 @@ test('the fake is the only thing a configured deployment reaches, and it spawns 
 test('the query text reaches the spawned command’s env only, never the command string or its argv', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-state-cmd-'));
   const record = join(dir, 'record.json');
-  const script = join(dir, 'query.sh');
+  const script = join(dir, 'query.mjs');
   writeFileSync(
     script,
     [
-      '#!/bin/sh',
-      `printf '%s' "$*" > ${JSON.stringify(join(dir, 'argv.txt'))}`,
-      `printf '%s' "$LUBBDUBB_WATCH_QUERY" > ${JSON.stringify(join(dir, 'env.txt'))}`,
-      `cat ${JSON.stringify(record)}`,
+      `import { readFileSync, writeFileSync } from 'node:fs';`,
+      `writeFileSync(${JSON.stringify(join(dir, 'argv.txt'))}, process.argv.slice(2).join(' '));`,
+      `writeFileSync(${JSON.stringify(join(dir, 'env.txt'))}, process.env.LUBBDUBB_WATCH_QUERY ?? '');`,
+      `process.stdout.write(readFileSync(${JSON.stringify(record)}, 'utf8'));`,
       '',
     ].join('\n'),
-    { mode: 0o755 },
   );
   writeFileSync(record, JSON.stringify([watchRow(QUERY.id, { id: 7, channel: 'web' })]));
 
-  const command = `${JSON.stringify(script)} acceptance`;
+  const command = `node "${script}" acceptance`;
   const result = await new CommandStateReader(dir).read({
     environment: 'acceptance',
     command,
