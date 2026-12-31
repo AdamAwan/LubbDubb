@@ -335,8 +335,7 @@ export class WorktreeManager implements Worktrees {
     const onto = await this.switchOnto(req);
     this.mark(dir, null);
     const swept = await this.sweep(dir);
-    rmSync(resolve(dir, HARNESS_ARTEFACTS), { recursive: true, force: true });
-    const wipe = ['clean', warm ? '-ffd' : '-ffdx'];
+    const wipe = warm ? '-ffd' : '-ffdx';
     let refused = await this.wiped(dir, wipe);
     let named: SlotProcess[] | null = swept;
     if (refused !== null) {
@@ -433,9 +432,10 @@ export class WorktreeManager implements Worktrees {
     }
   }
 
-  private async wiped(dir: string, wipe: string[]): Promise<string | null> {
+  private async wiped(dir: string, wipe: '-ffd' | '-ffdx'): Promise<string | null> {
     try {
-      await runGit(dir, wipe);
+      await runGit(dir, ['clean', wipe]);
+      await runGit(dir, ['clean', '-ffdx', '--', HARNESS_ARTEFACTS]);
       return null;
     } catch (err) {
       return (err as Error).message;
@@ -460,7 +460,7 @@ export class WorktreeManager implements Worktrees {
     for (const [dir, condemnation] of [...this.condemned]) {
       if (existsSync(dir)) {
         if ((condemnation.blockers ?? []).some((path) => existsSync(path))) continue;
-        if ((await this.wiped(dir, ['clean', '-ffdx'])) !== null) continue;
+        if ((await this.wiped(dir, '-ffdx')) !== null) continue;
       }
       this.condemned.delete(dir);
       freed += 1;
