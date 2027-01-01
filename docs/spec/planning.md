@@ -2003,7 +2003,7 @@ deployment whose provider is not `PrCloseCapable` — where the whole control is
 sheet rather than drawn and refused, the way the board draws no drag where `canSetWorkItemState` is
 false ([integrations](integrations.md#outbound-is-many-small-interfaces-not-one-fat-one)).
 
-On the sheet it is a two-step confirm on a part in review, beside its PR chip: `in_review` is exactly
+On the sheet it is a two-step confirm on a part in review, in the part's heading: `in_review` is exactly
 the state that means an open pull request and no agent running, so the control is offered only where it
 applies. → [cockpit](cockpit.md#the-plan-sheet)
 

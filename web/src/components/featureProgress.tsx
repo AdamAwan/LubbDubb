@@ -84,14 +84,16 @@ function StoryRow({ story }: { story: FeatureProgressStory }): JSX.Element {
   return (
     <li className="cn-fp-story">
       <div>
-        <span className="cn-fb-quiet">wave {story.wave + 1}</span> <Ref to={`issue:${story.number}`} /> {story.title}
+        <span className="cn-fb-quiet">Wave {story.wave + 1}</span> <Ref to={`issue:${story.number}`} /> {story.title}
       </div>
       {story.waitsOn.length > 0 && (
-        <div className="cn-fb-quiet cn-refs">
-          waits on{' '}
-          {story.waitsOn.map((n) => (
-            <Ref key={n} to={`issue:${n}`} />
-          ))}
+        <div className="cn-fb-quiet">
+          Waits on{' '}
+          <span className="cn-refs">
+            {story.waitsOn.map((n) => (
+              <Ref key={n} to={`issue:${n}`} />
+            ))}
+          </span>
         </div>
       )}
       {story.parts.length === 0 ? (
@@ -139,7 +141,7 @@ export function FleetLine({ fleet }: { fleet: FeatureProgress['fleet'] }): JSX.E
     fleet.sevenDayUsed === null ? null : `7d ${Math.round(fleet.sevenDayUsed)}%`,
   ].filter((u) => u !== null);
   return (
-    <p className="cn-fb-quiet">
+    <p className="cn-fpg-body cn-fb-quiet">
       Fleet {fleet.paused ? 'paused' : `${fleet.running} of ${fleet.cap} running`}
       {' · '}
       {usage.length === 0 ? 'no usage reported yet' : `usage ${usage.join(', ')}`}

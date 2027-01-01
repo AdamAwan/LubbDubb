@@ -1861,7 +1861,7 @@ in `Page`, and the ask it opens is the modal's: a backdrop and three ways out ar
 second card.
 
 **`className` is a modifier, never a second face.** What makes a frame _that_ frame stays at the call
-site — `.cn-fb-wants` tinting a Feature that wants a person, `.cfg-pending` bordering staged edits,
+site — `.cfg-pending` bordering staged edits,
 `.tickets-card` clipping its rows — and every one of those weighs (0,1,0) just as the base does, so
 `.pl` sits high in the sheet and source order is what lets a card override its own frame.
 
@@ -4173,7 +4173,10 @@ onward to people with no cockpit in front of them.
 So every card on the board **is a brief** and nothing more. The brief is five
 lines: the name, with who is on it and what is in the way counted beside it; the standing, quoted
 whole and stamped; **the account's other three fields** — usable now, needs a person, left to do; the
-bar and the reach; the movement. **The name is the control** that opens the Feature's page
+bar, the reach, the spend and the movement. Every card is the kit's `Card` under its `CardHead`, whether or not it wants a
+person: what does is said by the count in the heading, not by the frame. The last line is a strip of
+four fixed columns under a rule, so the bars, environments, spends and movements line up down the board.
+**The name is the control** that opens the Feature's page
 ([below](#the-feature-page)), and the reference sits beside it in its own group — a reference never
 goes inside a button ([links](#links)).
 
@@ -4204,7 +4207,7 @@ conversation rather than a job ([tool-channel](tool-channel.md#talking-about-a-f
 or because something is waiting on them. So the order is the order of those questions, and every
 section that has nothing to say says so in one quiet line rather than drawing an empty heading:
 
-1. **The headline.** The summariser's `headline` as the page's largest text. Above it is the page's own
+1. **The headline.** The summariser's `headline`, at 16px. Above it is the page's own
    heading: the page is a `Page` ([look](look.md#the-page)), one centred reading-width column like every
    tab, titled with the Feature's name, with its [colour](#the-feature-colour), reference and state beside it and its two standing
    marks as the page's actions. Without a headline it says
@@ -4218,11 +4221,14 @@ section that has nothing to say says so in one quiet line rather than drawing an
    (`featureRoute`, `web/src/view/featurePage.ts`); a wave is done when all its stories are, stuck
    when any is, being worked once any has started, and says how many of its stories are done
    (`featureWaves`). The line below a done wave is green. The story where the first change users see
-   lands wears _users see it here_; every ask on you about a story is a numbered red mark on its row.
+   lands wears a _Users see it here_ tag; every ask on you about a story is a numbered amber mark on its
+   row, and each row's state is a word in one column at its right.
    Under the line, the reach and the spend. Before the progress read arrives the stories are the
    board's children in one group, so the route is never blank while it loads.
-3. **Needs you.** The operator's holds, numbered as the route marks them, each with its own button; a
-   proposed order is one of them, because the answer is what moves it.
+3. **Needs you.** The operator's holds, numbered as the route marks them, one row each: the mark, its
+   references, what is asked over whose story it is, and its button. Only the first button is filled. A
+   proposed order is one of them, because the answer is what moves it, and its _Accept_ is filled only
+   when nothing is listed above it.
 4. **What users see first**, beside **slow, nothing for you to do** — the fleet's facts and the fleet's
    and the world's holds, the first three and a count of the rest.
 5. **Is what shipped working?** The Feature's standing reads off `/api/watch`, each with its reason,
@@ -4294,8 +4300,8 @@ unreadable for one of thirty: three screens of scrolling to find a name, and no 
 see two Features at once. So the board has a second shape — **rows**, one line each —
 and a control naming both, beside the sort.
 
-**A row is the name and the headline, and almost nothing else.** It keeps the hue, the
-bar, your own court's count and the two marks; it drops the lede, the three fields, the
+**A row is the name over the headline, and almost nothing else.** The rows share one card. Each
+keeps the hue, the bar, your own court's count and the two marks; it drops the lede, the three fields, the
 reach, the spend, the movement, the stamp and the fleet's and the world's counts. Every
 one of those is detail about a Feature the reader has not chosen yet, and the line they
 were taking is the headline's.
@@ -4348,14 +4354,14 @@ attention line already says so in the words that fit. `settled`, `done` and `unw
 are skipped for the same reason: nobody's court.
 
 The three **counts** on the brief are the lengths of these lists, drawn only when non-zero — a row that
-always shows three chips is one the eye learns to skip, and `world 0` on every card says nothing about
+always shows three counts is one the eye learns to skip, and `world 0` on every card says nothing about
 any of them. Your court is amber, and red where an agent is stopped against it (an escalation or a
 permission — Needs you's own split).
 
-**Only yours is a chip.** Fleet and world are drawn as plain dim mono beside it, because they are
-counts of work nobody is being asked to do anything about, and three boxes of equal weight would teach
+**Only yours is a tag.** Fleet and world are drawn as plain dim text beside it, because they are
+counts of work nobody is being asked to do anything about, and three tags of equal weight would teach
 the eye to skip all three — including the one that is asking. The distinction is the same one the
-[reference vocabulary](#how-a-reference-is-drawn) keeps: a box is spent on the thing you can act on.
+[reference vocabulary](#how-a-reference-is-drawn) keeps: a tag is spent on the thing you can act on.
 
 **One control per row, and it is Needs you's.** A row that is a needs-you row opens the same ask panel
 Needs you opens; anything else opens the page its reference names. No merge or answer button is drawn
@@ -4406,7 +4412,7 @@ on the story.
 
 ### Movement
 
-`3 landed in the last 7 days · last 3h ago`, or `never landed`. The lens ships **stamps**
+`3 landed in the last 7 days · last 3h ago`, or `Never landed`. The lens ships **stamps**
 (`FeatureRollup.landings`, newest first, bounded by `FEATURE_LANDINGS`) and the cockpit counts them
 inside a window it names on the label. Nothing says whether three is many: how much movement is enough
 is a policy nobody has stated, and a rate shipped from the server would be the board's own opinion.
@@ -4470,8 +4476,8 @@ up into the one field on the board that is supposed to be somebody's own words.
 
 #### The layout is the structure, so the prose does not have to be
 
-The headline is the brief's first line, at 16px and the only thing on the card set larger than body
-text; the lede follows it a shade dimmer, so the two do not read as one block of equal type. The
+The headline is the brief's first line, at body size in the card's strongest ink; the lede and its
+stamp follow it at detail size and dimmer, so the three do not read as one block of equal type. The
 three fields that are each a **question the reader is holding** —
 what can I use, what do you need from me, what is left — are drawn beside each other under it,
 bulleted, one line per thing. The row is `repeat(auto-fit, minmax(220px, 1fr))` and not three tracks:
@@ -4584,10 +4590,9 @@ and tabbable while faded, because the fade is ink and nothing else; focusing it 
 the click lands, which is what makes the keyboard path work. `focus-within` is not optional garnish
 here: without it the one control that undoes the state is unreadable to anybody not using a pointer.
 
-A paused card also drops the `cn-fb-wants` frame and its attention line. The amber border means _read
-this one first_, and the operator has just said the opposite; leaving it on would put the loudest ink
-on the page on the card they parked. What it does **not** drop is the count in the header — the frame
-is a ranking and the count is a fact.
+A paused card also drops its attention line. That line means _read this one first_, and the operator
+has just said the opposite. What it does **not** drop is the count in the header — the line is a
+ranking and the count is a fact.
 
 ### What it deliberately does not draw
 
@@ -5431,9 +5436,10 @@ agreed, not just the question that was asked: "show me the plan for #231" works 
 or after it is answered, not only while the approval card is up.
 
 **It is a page** ([How a surface opens](#how-a-surface-opens)), drawn in the console's place under a
-crumb back to the goal or tab it was opened from, opened through `viewPlan(planId: string | null)` on
+crumb back to the goal or tab it was opened from, as one centred card at reading width, opened through `viewPlan(planId: string | null)` on
 `CockpitActions`: one implementation, reachable from whichever surface mentions the plan. The head,
-the rail and the decision bar stay put while the plan scrolls between them.
+the rail and the decision bar stay put while the plan scrolls between them. Its sections are divided by
+a rule each and carry no frame of their own, and the page has one filled button: the approval.
 
 **One scroll with an anchor rail** (`PlanRail`), not tabs. A tab is a thing a reader has to know to
 click: the write-up behind one would make the most considered thing a planner wrote the part least
@@ -5442,9 +5448,9 @@ scrolling reaches all of them anyway. The head, the rail and the decision bar ar
 scrolls between them, because a plan is read _while_ deciding and the verdict buttons must not scroll
 away from the part being read.
 
-**A rail tab goes amber while its section is asking for something.** Two do: `Caveats`, which carries
-a ticked/total count and stays amber until the last box is ticked, and the `History` control on the
-right when a change is waiting on the operator. The rail is otherwise navigation, so the tint is the
+**The rail goes amber where something is being asked for.** Three do: `In short`, which counts the
+choices still to answer, `Caveats`, which carries a ticked/total count and stays amber until the last
+box is ticked, and the _What changed_ button on the right when a change is waiting on the operator. The rail is otherwise navigation, so the tint is the
 only thing on it that means "not done", and it is what a held Approve points back to — the checklist
 sits in the scroll, and an operator who has not scrolled that far would otherwise have a disabled
 button and nowhere on the sheet saying where the boxes are.
@@ -5487,7 +5493,7 @@ its rows — `manual` on the validation digest, `suite` on the parts, `watch` an
 digests — so a number on the band and the rows it stands for cannot disagree, which a second rendering
 of the same checks a screen higher would be free to do.
 
-**A cell with nothing declared still draws**, grey rather than in its own hue, and says which nothing:
+**A cell with nothing declared still draws**, its count in grey, and says which nothing:
 _no test part_, _no watch declared_, _no state query_. This is [post-merge](post-merge.md#declaring-nothing-is-a-legitimate-answer)'s
 rule one surface up — nothing declared is a third fact and not a synonym for clean — and drawing only
 the cells that had something would invert it, since a plan would read as a fuller proof the less its
@@ -5519,7 +5525,7 @@ from. It is the cockpit's only drawing.
 - **An edge that skips a wave is routed along a bus below the diagram.** Drawn directly it would pass
   through whatever sits between its ends, and a line crossing a node reads as an edge _to_ that node —
   exactly the wrong reading on the rejoin that needs it.
-- A **human step** has a dashed amber border and no status stripe. Status is a 3px stripe rather than a
+- A **human step** has a dashed accent border and no status stripe. Status is a 3px stripe rather than a
   fill: a fill dark enough to read on is a fill too dark to tell apart.
 - Clicking a node scrolls to that part's card and marks it, which is what makes the map a way _in_
   rather than a second place the same facts are stated.
@@ -5569,7 +5575,11 @@ different sittings, and the grouping is changed on [its own surface](#regrouping
 than half-offered here. A part with no atoms draws its card without the atoms block, which is every part
 of every plan written before atoms existed.
 
-**A part in review carries a restart**, beside its PR chip: a two-step `ConfirmButton` that closes the
+Its heading is two lines: the title, slug, status, pull request and queue state, then what it changes,
+its kind and size, and its model. Status and queue state are tags; kind and size are plain text, because
+they are facts and not states.
+
+**A part in review carries a restart**, on the second of those: a two-step `ConfirmButton` that closes the
 pull request, drops the branch and puts the part back to `ready`
 ([planning](planning.md#restarting-a-part)). Offered only on `in_review`, which is exactly the state that
 means an open pull request with no agent running — the other states are refusals the route would have
@@ -5594,7 +5604,8 @@ why it does nothing.
 
 It draws the parts, each with the atoms it carries, and one control per atom: **move to**, a select of
 the other parts. A part can be added — slug, title, what it achieves — and one that was added can be
-dropped, but only once it is empty, because dropping a part cannot decide where its work goes. Saving
+dropped, but only once it is empty, because dropping a part cannot decide where its work goes. Its
+save is outlined, since the page's filled button is the approval. Saving
 posts the grouping and the sheet goes back to the plan, which is then waiting on approval again.
 
 **Two things it must draw, and the first is the loud one.**
@@ -5755,8 +5766,8 @@ is not shown this plan ([planning](planning.md#replanning-from-scratch)).
 **Nothing asks for words until an answer that needs them is chosen.** There is no note box at rest.
 `Change something first` and `Close the ticket` each open a drawer under the row, focused, captioned
 with what happens to what is typed, and **held until there is something** — `disabled` rather than left
-to a 400, the same call the held Approve makes. The change drawer is tinted in the accent and the close
-drawer in the red family, because only one of them writes anything outside this harness.
+to a 400, the same call the held Approve makes. The change drawer has an ordinary border and the close
+drawer a red one, because only one of them writes anything outside this harness.
 
 **A part carries no verdict of its own.** A per-part control that looks like an act but composes a
 note reads as a plan that can be edited part by part, which it cannot. The one place to disagree with a plan is `Change something first`, in the

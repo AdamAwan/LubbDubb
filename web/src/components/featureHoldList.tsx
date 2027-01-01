@@ -5,7 +5,9 @@ import { Ref } from './refs.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 import type { Destination } from './button.js';
+import { classes } from './classes.js';
 import { relAge } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 
 export function Courts({ holds, yoursOnly }: { holds: FeatureHolds; yoursOnly?: boolean }): JSX.Element | null {
   const you = holds.you.length;
@@ -19,11 +21,11 @@ export function Courts({ holds, yoursOnly }: { holds: FeatureHolds; yoursOnly?: 
     <span className="cn-fb-courts">
       {you > 0 && (
         <Tag tone={holds.you.some(isRed) ? 'red' : 'amber'} fill>
-          you {you}
+          You {you}
         </Tag>
       )}
-      {fleet > 0 && <span className="cn-fb-court-quiet">fleet {fleet}</span>}
-      {world > 0 && <span className="cn-fb-court-quiet">world {world}</span>}
+      {fleet > 0 && <span>Fleet {fleet}</span>}
+      {world > 0 && <span>World {world}</span>}
     </span>
   );
 }
@@ -55,22 +57,19 @@ export function HoldRow({
 }): JSX.Element {
   const open = openHold(hold, actions);
   const said = withoutStory(hold.title, story);
+  const about = [story?.title, hold.detail, hold.since === null ? null : relAge(hold.since, now)].filter(
+    (part) => part != null,
+  );
   return (
-    <div className={`cn-fb-hold cn-fb-hold-${hold.court}${isRed(hold) ? ' cn-fb-hold-red' : ''}`}>
+    <div className="cn-fb-hold">
       {mark !== undefined && <span className="cn-fr-mark">{mark}</span>}
+      <HoldRefs holdRef={hold.ref} story={story} />
       <div className="cn-fb-hold-body">
-        {(story !== null || hold.ref !== null) && <HoldAbout holdRef={hold.ref} story={story} />}
-        <div className="cn-fb-hold-title">{said}</div>
-        {(hold.detail !== null || hold.since !== null) && (
-          <div className="cn-fb-quiet">
-            {hold.detail !== null && <span className="cn-fb-said-inline">{hold.detail}</span>}
-            {hold.detail !== null && hold.since !== null && ' · '}
-            {hold.since !== null && relAge(hold.since, now)}
-          </div>
-        )}
+        <div className={classes('cn-fb-hold-title', mark !== undefined && 'cn-fb-hold-yours')}>{capitalise(said)}</div>
+        {about.length > 0 && <div className="cn-fb-quiet">{about.join(' · ')}</div>}
       </div>
       {open !== null && (
-        <Button size="small" usage={open.usage} onClick={open.go}>
+        <Button size="small" tone={mark === 1 ? 'primary' : undefined} usage={open.usage} onClick={open.go}>
           {hold.needId !== null ? 'Answer' : 'Open'}
         </Button>
       )}
@@ -78,7 +77,7 @@ export function HoldRow({
   );
 }
 
-function HoldAbout({
+function HoldRefs({
   holdRef,
   story,
 }: {
@@ -87,13 +86,10 @@ function HoldAbout({
 }): JSX.Element {
   const storyRef = story === null ? null : `issue:${story.number}`;
   return (
-    <div className="cn-fb-hold-about">
-      <span className="cn-refs">
-        {storyRef !== null && <Ref to={storyRef} />}
-        {holdRef !== null && holdRef !== storyRef && <Ref to={holdRef} />}
-      </span>
-      {story !== null && <span className="cn-fb-hold-story">{story.title}</span>}
-    </div>
+    <span className="cn-refs">
+      {storyRef !== null && <Ref to={storyRef} />}
+      {holdRef !== null && holdRef !== storyRef && <Ref to={holdRef} />}
+    </span>
   );
 }
 

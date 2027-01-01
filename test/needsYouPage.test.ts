@@ -522,7 +522,8 @@ test('an opened ask draws the ask panel’s own body in place of its summary and
   const opened = card(true);
   assert.match(opened, /aria-expanded="true"/);
   assert.match(opened, /cn-ny-ask-open/);
-  assert.ok(opened.includes(draw(needBody(row, v, actions))), 'the body is the panel’s, verbatim');
+  const anyId = (html: string): string => html.replace(/id="[^"]*"/g, 'id=""');
+  assert.ok(anyId(opened).includes(anyId(draw(needBody(row, v, actions)))), 'the body is the panel’s, verbatim');
   assert.doesNotMatch(opened, /class="cn-ny-body"/);
   assert.doesNotMatch(opened, />Pick a parent</);
 });

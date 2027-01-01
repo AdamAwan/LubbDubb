@@ -13,7 +13,9 @@ import type { CockpitView } from '../view/viewModel.js';
 import { FeatureFocus } from './FeatureFocus.js';
 import { FeatureSummariesAd } from './FeatureSummariesAd.js';
 import { RefLinksExtended } from './refs.js';
-import { BareButton, Button } from './button.js';
+import { Button } from './button.js';
+import { Card } from './kit.js';
+import { Segmented } from './segmented.js';
 import { fmtUsd } from './util.js';
 import type { FeatureBoardPayload } from '../types.js';
 import { Crumb, type CrumbStep } from '../console/Crumb.js';
@@ -114,6 +116,17 @@ function BoardBody({
   const cards = orderCards(buildCards(board, view), view.featureSort);
   const rows = drawsRows(view.featureDensity, cards.length);
 
+  const drawn = cards.map((card) => (
+    <BoardCard
+      key={card.rollup.number}
+      card={card}
+      rows={rows}
+      view={view}
+      actions={actions}
+      onAnswered={() => void read()}
+    />
+  ));
+
   return (
     <RefLinksExtended refUrls={board.refUrls}>
       <BoardPage board={board} cards={cards.length} closed={closed} view={view} actions={actions}>
@@ -125,20 +138,10 @@ function BoardBody({
           <FeatureFocus board={board} view={view} actions={actions} onAnswered={() => void read()} />
         )}
 
-        {view.featureMode === 'board' &&
-          cards.map((card) => (
-            <BoardCard
-              key={card.rollup.number}
-              card={card}
-              rows={rows}
-              view={view}
-              actions={actions}
-              onAnswered={() => void read()}
-            />
-          ))}
+        {view.featureMode === 'board' && (rows && cards.length > 0 ? <Card>{drawn}</Card> : drawn)}
 
         {view.featureMode === 'board' && unresolved > 0 && (
-          <p className="cn-fb-quiet cn-fb-unresolved">
+          <p className="cn-fb-quiet">
             {unresolved} {unresolved === 1 ? 'item’s' : 'items’'} parent link could not be read, so{' '}
             {unresolved === 1 ? 'it is' : 'they are'} counted nowhere above.
           </p>
@@ -272,27 +275,20 @@ function FeatureDetail({
   );
 }
 
+const MODE_SEGMENTS: Record<FeatureMode, { label: string; title: string }> = {
+  board: { label: 'Board', title: 'Every Feature at once — how the work is going' },
+  focus: { label: 'Focus', title: 'One Feature at a time, with its asks in front — what to do about it' },
+};
+
 function ModeControl({ mode, actions }: { mode: FeatureMode; actions: CockpitActions }): JSX.Element {
   return (
-    <span className="cn-fb-mode">
-      {FEATURE_MODES.map((m) => (
-        <BareButton
-          key={m}
-          usage="feature.filter"
-          logs={m !== mode}
-          aria-pressed={m === mode}
-          className={m === mode ? 'cn-fb-mode-on' : ''}
-          title={
-            m === 'board'
-              ? 'Every Feature at once — how the work is going'
-              : 'One Feature at a time, with its asks in front — what to do about it'
-          }
-          onClick={() => actions.setFeatureMode(m)}
-        >
-          {m === 'board' ? 'Board' : 'Focus'}
-        </BareButton>
-      ))}
-    </span>
+    <Segmented
+      label="How to read the board"
+      usage="feature.filter"
+      segments={FEATURE_MODES.map((value) => ({ value, ...MODE_SEGMENTS[value] }))}
+      value={mode}
+      onPick={(m) => actions.setFeatureMode(m)}
+    />
   );
 }
 
@@ -319,32 +315,25 @@ function DensityControl({
   cards: number;
   actions: CockpitActions;
 }): JSX.Element {
-  const rows = drawsRows(density, cards);
   return (
-    <span className="cn-fb-density" role="group" aria-label="How much of each Feature">
-      <Button
-        size="small"
-        usage="feature.filter"
-        logs={rows}
-        ghost={rows}
-        aria-pressed={!rows}
-        title="Every Feature in full — its account, its progress and where it has reached"
-        onClick={() => actions.setFeatureQuery({ featureDensity: 'brief' })}
-      >
-        Full
-      </Button>
-      <Button
-        size="small"
-        usage="feature.filter"
-        logs={!rows}
-        ghost={!rows}
-        aria-pressed={rows}
-        title="One line each — the name and how far along it is, with the card you open still drawn in full"
-        onClick={() => actions.setFeatureQuery({ featureDensity: 'rows' })}
-      >
-        Rows
-      </Button>
-    </span>
+    <Segmented
+      label="How much of each Feature"
+      usage="feature.filter"
+      segments={[
+        {
+          value: 'brief',
+          label: 'Full',
+          title: 'Every Feature in full — its account, its progress and where it has reached',
+        },
+        {
+          value: 'rows',
+          label: 'Rows',
+          title: 'One line each — the name and how far along it is, with the card you open still drawn in full',
+        },
+      ]}
+      value={drawsRows(density, cards) ? 'rows' : 'brief'}
+      onPick={(featureDensity) => actions.setFeatureQuery({ featureDensity })}
+    />
   );
 }
 
@@ -380,21 +369,15 @@ const SORT_WORD: Record<FeatureSort, string> = {
 
 function SortControl({ sort, actions }: { sort: FeatureSort; actions: CockpitActions }): JSX.Element {
   return (
-    <span className="cn-fb-sort" role="group" aria-label="Order">
+    <span className="cn-fb-sort">
       <span className="cn-fb-quiet">Order</span>
-      {FEATURE_SORTS.map((s) => (
-        <Button
-          key={s}
-          size="small"
-          usage="feature.filter"
-          logs={s !== sort}
-          ghost={s !== sort}
-          aria-pressed={s === sort}
-          onClick={() => actions.setFeatureQuery({ featureSort: s })}
-        >
-          {SORT_WORD[s]}
-        </Button>
-      ))}
+      <Segmented
+        label="Order"
+        usage="feature.filter"
+        segments={FEATURE_SORTS.map((value) => ({ value, label: SORT_WORD[value] }))}
+        value={sort}
+        onPick={(featureSort) => actions.setFeatureQuery({ featureSort })}
+      />
     </span>
   );
 }

@@ -13,7 +13,6 @@ import { AsyncButton } from './AsyncButton.js';
 import { DesktopLink } from './DesktopLink.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
-import { Tag } from './tag.js';
 import { relAge } from './util.js';
 
 export function held(feature: FeatureRollup): FeatureSequence | null {
@@ -24,10 +23,13 @@ export function Sequence({
   feature,
   view,
   onAnswered,
+  lead = false,
 }: {
   feature: FeatureRollup;
   view: CockpitView;
   onAnswered: () => void;
+  /** Nothing above it holds the card's one filled button. */
+  lead?: boolean;
 }): JSX.Element | null {
   const sequence = feature.sequence;
   if (sequence === null) return null;
@@ -70,7 +72,7 @@ export function Sequence({
       </p>
       <div className="cn-fb-seq-ctrls">
         <AsyncButton
-          tone="primary"
+          tone={lead ? 'primary' : undefined}
           size="small"
           usage="sequence.accept"
           onClick={async () => {
@@ -199,7 +201,7 @@ export function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element 
   return (
     <ul className="cn-fb-seq-edges">
       {sequence.edges.map((edge) => (
-        <li key={`${edge.issue}>${edge.dependsOn}`}>
+        <li key={`${edge.issue}>${edge.dependsOn}`} className="hdr">
           <span className="cn-refs">
             <Ref to={`issue:${edge.issue}`} />
           </span>{' '}
@@ -207,8 +209,9 @@ export function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element 
           <span className="cn-refs">
             <Ref to={`issue:${edge.dependsOn}`} />
           </span>
-          <Tag>{EDGE_SOURCE[edge.source]}</Tag>
-          {edge.reason !== null && <span className="cn-fb-seq-edge-why">{edge.reason}</span>}
+          <span className="cn-fb-quiet">
+            {[EDGE_SOURCE[edge.source], edge.reason].filter((said) => said !== null).join(' · ')}
+          </span>
         </li>
       ))}
     </ul>
