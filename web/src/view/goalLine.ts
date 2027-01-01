@@ -6,6 +6,7 @@ import { robotJob, type RobotJob } from './robots.js';
 import type { Agent } from '../types.js';
 import { plural } from './plural.js';
 import { prGates, type PrGates } from './prGates.js';
+import { releaseWatches, type ReleaseWatch } from './releaseWatch.js';
 
 // → docs/spec/needs-you.md#the-line
 
@@ -17,7 +18,7 @@ const BUILD = 2;
 const REVIEW = 3;
 /** Where a goal's parts rejoin its own track. */
 export const LINE_JOIN = 4;
-const LAST = LINE_STATIONS.length - 1;
+export const LINE_WATCH = LINE_STATIONS.length - 1;
 
 const STATION_OF: Record<WorkStage['name'], number> = {
   Intake: 0,
@@ -25,7 +26,7 @@ const STATION_OF: Record<WorkStage['name'], number> = {
   Build: BUILD,
   Validate: LINE_JOIN,
   Close: 5,
-  Watch: 6,
+  Watch: LINE_WATCH,
 };
 
 type TrainState = 'stopped' | 'moving' | 'watching' | 'waiting' | 'done' | 'snoozed';
@@ -72,6 +73,8 @@ export interface LineGoal extends LineTrain {
   module: string | null;
   /** A story under its feature that nothing is moving, drawn so the feature shows why. */
   idle: boolean;
+  /** The goal's release being watched right now; null unless a watch window is open. → docs/spec/needs-you.md#the-lighthouse */
+  releaseWatch: ReleaseWatch | null;
 }
 
 export interface GoalLine {
@@ -84,7 +87,7 @@ export interface GoalLine {
 
 function goalStation(work: GoalWork): number {
   const current = work.stages.find((s) => s.stage.tone !== 'green');
-  if (current === undefined) return LAST;
+  if (current === undefined) return LINE_WATCH;
   if (current.name === 'Build' && work.prs.length > 0) return REVIEW;
   return STATION_OF[current.name];
 }
@@ -178,6 +181,7 @@ function lineGoal(
   moduleOf: ReadonlyMap<number, string>,
   titleOf: ReadonlyMap<number, string>,
   placedIn: ReadonlyMap<number, string>,
+  releaseWatch: ReleaseWatch | null,
 ): LineGoal {
   const feature = featureOf(work, titleOf);
   const { parts, taken, busy } = partTrains(work, originOf);
@@ -219,6 +223,7 @@ function lineGoal(
     feature,
     module: moduleOfGoal(work, feature, moduleOf, placedIn),
     idle: !inFlight(work) && work.asks.length === 0,
+    releaseWatch,
   };
 }
 
@@ -286,11 +291,12 @@ export function goalLine(view: CockpitView): GoalLine {
   for (const f of section.features)
     if (f.questions.length > 0) waiting.set(`feature:${String(f.goal)}`, f.questions.length);
   const snoozedAsks = snoozedByGoal(view);
+  const watches = releaseWatches(view.state);
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     const asleep = snoozedAsks.get(work.ref) ?? [];
     if (!onTheLine(work, work.issue, asleep)) continue;
-    goals.push(lineGoal(work, asleep, originOf, moduleOf, titleOf, placedIn));
+    goals.push(lineGoal(work, asleep, originOf, moduleOf, titleOf, placedIn, watches.get(work.ref) ?? null));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {
@@ -298,6 +304,18 @@ export function goalLine(view: CockpitView): GoalLine {
     loose: view.needsYou.filter((row) => !onLine.has(row.id)),
     waiting,
   };
+}
+
+/**
+ * How the goal's lighthouse stands at Watch: `alone` in place of its plain dot, `beside` anything else its
+ * train draws there, `ahead` of a train still at an earlier station; null with no release being watched.
+ */
+export function lightStands(goal: LineGoal): 'alone' | 'beside' | 'ahead' | null {
+  if (goal.releaseWatch === null) return null;
+  if (goal.at < LINE_WATCH) return 'ahead';
+  const plain =
+    goal.asks.length === 0 && goal.working.length === 0 && goal.snoozed === null && goal.state !== 'watching';
+  return plain ? 'alone' : 'beside';
 }
 
 /** Every ask a goal holds, its own train's first. */

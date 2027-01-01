@@ -5989,6 +5989,155 @@ td.cn-refs {
   font-size: var(--label-size);
   color: var(--cn-fg-faint);
 }
+/* The lighthouse at Watch and the pet by its heading → docs/spec/needs-you.md#places-on-the-line */
+.cn-gl-light {
+  --cn-gl-lamp: var(--amber);
+  --cn-gl-band: var(--blue);
+  position: absolute;
+  width: 18px;
+  height: 26px;
+  transform: translate(-50%, -20px);
+}
+.cn-gl-light.cn-gl-light-beside {
+  margin-left: -34px;
+}
+.cn-gl-light.cn-gl-light-regressed {
+  --cn-gl-lamp: var(--cn-amber);
+  --cn-gl-band: var(--cn-amber);
+}
+.cn-gl-light svg {
+  position: relative;
+  display: block;
+}
+.cn-gl-light-tower {
+  fill: color-mix(in srgb, var(--cn-fg) 12%, var(--cn-panel));
+  stroke: var(--cn-fg-dim);
+  stroke-width: 1;
+}
+.cn-gl-light-band {
+  fill: var(--cn-gl-band);
+}
+.cn-gl-light-lamp {
+  fill: var(--cn-gl-lamp);
+}
+.cn-gl-light-base {
+  fill: var(--cn-fg-dim);
+}
+.cn-gl-beam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 44px;
+  height: 14px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cn-gl-lamp) 95%, transparent), transparent);
+  clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+  pointer-events: none;
+  animation: cn-gl-sweep 7s linear infinite;
+}
+.cn-gl-light-regressed .cn-gl-beam {
+  animation: none;
+}
+.cn-gl-light-regressed .cn-gl-light-lamp {
+  animation: cn-gl-alarm 1.6s steps(1) infinite;
+}
+@keyframes cn-gl-sweep {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(0.05);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+  75% {
+    transform: scaleX(-0.05);
+    opacity: 0.5;
+  }
+}
+@keyframes cn-gl-alarm {
+  50% {
+    opacity: 0.25;
+  }
+}
+.cn .cn-gl-perch {
+  position: absolute;
+  right: -13px;
+  top: -12px;
+  width: 28px;
+  height: 36px;
+  cursor: pointer;
+}
+.cn-gl-perch-pet {
+  position: absolute;
+  inset: auto -8px 0;
+  display: flex;
+  justify-content: center;
+  line-height: 0;
+}
+.cn-gl-perch-pet canvas {
+  image-rendering: pixelated;
+}
+.cn-gl-perch-awake .cn-gl-perch-pet {
+  animation: cn-gl-hop 2.4s ease-out infinite;
+}
+.cn-gl-planks {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: color-mix(in srgb, var(--cn-amber) 55%, var(--cn-panel));
+}
+.cn-gl-perch-zs {
+  position: absolute;
+  left: -13px;
+  top: 2px;
+  overflow: visible;
+}
+.cn-gl-perch-zs path {
+  fill: none;
+  stroke: var(--cn-fg-dim);
+  stroke-width: 1.5;
+  animation: cn-gl-doze 3.2s linear infinite;
+}
+.cn-gl-perch-zs path + path {
+  animation-delay: -1.6s;
+}
+@keyframes cn-gl-hop {
+  0%,
+  20%,
+  40%,
+  100% {
+    transform: translateY(0);
+  }
+  10%,
+  30% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes cn-gl-doze {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-beam,
+  .cn-gl-light-regressed .cn-gl-light-lamp,
+  .cn-gl-perch-awake .cn-gl-perch-pet,
+  .cn-gl-perch-zs path {
+    animation: none;
+  }
+}
 .cn-gl-dot {
   display: block;
   box-sizing: border-box;

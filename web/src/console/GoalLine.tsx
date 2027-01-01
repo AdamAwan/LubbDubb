@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import { useMemo, type JSX, type ReactNode } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_STATIONS,
@@ -7,6 +7,7 @@ import {
   folded,
   foldedOwner,
   hiddenParts,
+  lightStands,
   mergedParts,
   type GoalLine,
   type LineGoal,
@@ -21,6 +22,7 @@ import { HEAD, Labels, ROW, STATE_WORD, rowHeight, type Placed } from './goalLin
 import { Peek } from './askRail.js';
 import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
 import { Worker } from './goalLineRobot.js';
+import { Lighthouse } from './goalLinePlaces.js';
 import { featureFoldKey, featureKey, moduleFoldKey, moduleKey, type Head } from './goalLineOwners.js';
 
 // → docs/spec/needs-you.md#the-line
@@ -221,7 +223,7 @@ function GoalTrain({
   onPick: (row: NeedRow) => void;
   hover: Hover;
 }): JSX.Element | null {
-  if (!drawGoal(row)) return null;
+  if (!drawGoal(row) || lightStands(row.goal) === 'alone') return null;
   return <Train train={row.goal} y={row.y} at={trainX(row)} selected={selected} onPick={onPick} {...hover} />;
 }
 
@@ -237,6 +239,8 @@ interface StripProps {
   onGoal: (ref: string) => void;
   hover: Hover;
   now: number;
+  /** What sits beside the Watch heading, in the header band. */
+  corner: ReactNode;
 }
 
 export function GoalLineStrip({
@@ -250,6 +254,7 @@ export function GoalLineStrip({
   onGoal,
   hover,
   now,
+  corner,
 }: StripProps): JSX.Element {
   const { rows, height } = useMemo(() => place(line.goals, pressed, hover.order), [line.goals, pressed, hover.order]);
   return (
@@ -273,6 +278,7 @@ export function GoalLineStrip({
                 {name}
               </span>
             ))}
+            {corner}
             {rows.map((row) => (
               <span key={row.goal.ref}>
                 {row.heads.map(
@@ -331,6 +337,7 @@ function GoalRow({
   return (
     <>
       <Merged row={row} />
+      <Lighthouse goal={row.goal} y={row.y} />
       {row.goal.snoozed !== null ? (
         <Asleep
           goal={row.goal}

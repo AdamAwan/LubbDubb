@@ -268,9 +268,9 @@ export function ZeroNote({ onDone }: { onDone: () => void }): JSX.Element {
   );
 }
 
-const CONTROLS = '.cn-gl-signal, .cn-gl-worker, .cn-gl-eye, .cn-gl-asleep';
+const CONTROLS = '.cn-gl-signal, .cn-gl-worker, .cn-gl-eye, .cn-gl-asleep, .cn-gl-perch';
 
-/** Stands the notes at the card's top right, or as near under it as covers no ask and no agent. */
+/** Stands the notes at the card's top right, or as near under it as covers no control. */
 function usePlaced(notes: RefObject<HTMLDivElement | null>, card: () => Element | null, showing: string): void {
   const read = useRef(card);
   useLayoutEffect(() => {
