@@ -35,7 +35,8 @@ export interface Placed {
   goal: LineGoal;
   y: number;
   open: boolean;
-  parts: { part: LineTrain; y: number; why: string | null }[];
+  /** `more` marks the one row that stands for the parts the goal keeps hidden. */
+  parts: { part: LineTrain; y: number; why: string | null; more: boolean }[];
   /** The urgent ask's reason, written under the goal's name. */
   why: string | null;
   /** The module and feature rows drawn above this goal. */
@@ -112,7 +113,7 @@ function GoalLabel({
   onFold: (key: string, open: boolean) => void;
   onPick: (row: NeedRow) => void;
 }): JSX.Element {
-  const { goal, open, parts, why } = row;
+  const { goal, open, why } = row;
   return (
     <div
       className={classes(
@@ -134,7 +135,6 @@ function GoalLabel({
         <Star on={goal.priority} />
         <GoalTitle goal={goal} onPick={onPick} />
         {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
-        {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onFold(goal.ref, true)} />}
         {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
         {goal.snoozed !== null && <em className="cn-gl-snoozed">{snoozeWords(goal.snoozed)}</em>}
       </span>
@@ -215,7 +215,17 @@ export function Labels({
           ))}
           {!row.hidden && <GoalLabel row={row} on={has(row.goal)} onFold={onFold} onPick={onPick} />}
           {!row.hidden &&
-            row.parts.map(({ part, why }) => <PartLabel key={part.key} part={part} why={why} on={has(part)} />)}
+            row.parts.map(({ part, why, more }) =>
+              more ? (
+                <div key={part.key} className="cn-gl-label cn-gl-part" style={{ height: ROW }}>
+                  <span className="cn-gl-line">
+                    <MoreParts part={part} onOpen={() => onFold(row.goal.ref, true)} />
+                  </span>
+                </div>
+              ) : (
+                <PartLabel key={part.key} part={part} why={why} on={has(part)} />
+              ),
+            )}
         </div>
       ))}
     </div>

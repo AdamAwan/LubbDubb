@@ -13,11 +13,11 @@ export function PartName({ part }: { part: LineTrain }): JSX.Element {
   );
 }
 
-export function MoreParts({ hidden, onOpen }: { hidden: number; onOpen: () => void }): JSX.Element | null {
-  if (hidden === 0) return null;
+/** The hidden parts' row: opens them all. */
+export function MoreParts({ part, onOpen }: { part: LineTrain; onOpen: () => void }): JSX.Element {
   return (
     <BareButton usage="escalation.expand" className="cn-gl-more" onClick={onOpen}>
-      +{hidden} more
+      +{part.label}
     </BareButton>
   );
 }

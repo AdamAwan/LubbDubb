@@ -552,6 +552,46 @@ test('a folded feature hides its goals, and its row carries every ask under it',
   assert.equal(stops(shut), stops(open), 'every ask under a folded feature is still a stop on the line');
 });
 
+test('a goal drawn as its parts has no track of its own between the fork and the rejoin', () => {
+  const tracks = (html: string, from: number, to: number): number =>
+    html.match(new RegExp(`class="cn-gl-track" d="M${String(from)}[.\\d]*,[\\d.]+ H${String(to)}[.\\d]*"`, 'g'))
+      ?.length ?? 0;
+  const at = (open: boolean): string =>
+    render(view('needs', () => undefined, open ? { needsOpen: ['issue:390'] } : { needsShut: ['issue:390'] }));
+  const [shut, split] = [at(false), at(true)];
+  assert.equal(tracks(shut, 71, 928) - tracks(split, 71, 928), 1, 'its one track from Intake to Watch is gone');
+  assert.equal(tracks(split, 71, 244) - tracks(shut, 71, 244), 1, 'for one to the fork');
+  assert.equal(tracks(split, 612, 928) - tracks(shut, 612, 928), 1, 'and one from the rejoin');
+  assert.match(at(true), /class="cn-gl-merged"[^>]*>1 of 6 merged</);
+  assert.ok(!at(false).includes('>1 of 6 merged<'), 'folded, there is no gap to say it in');
+});
+
+test('only the agents on a priority goal are rockets, on its parts too, and its track is like any other', () => {
+  const rockets = (html: string): number => html.match(/class="cn-gl-flame"/g)?.length ?? 0;
+  const draw = (flagged: boolean, open: boolean): string =>
+    render(
+      view(
+        'needs',
+        (state) => {
+          state.world.issues = state.world.issues.map((i) => (flagged ? i : { ...i, priority: null }));
+          state.tasks = state.tasks.map((t) =>
+            t.agentId === 'agent-a4' ? { ...t, originRef: 'issue:390:part:refunds' } : t,
+          );
+        },
+        open ? { needsOpen: ['issue:390'] } : { needsShut: ['issue:390'] },
+      ),
+    );
+  const drawn = (html: string): string[] =>
+    (/<svg class="cn-gl-svg".*?<\/svg>/s.exec(html)?.[0].match(/<path class="[^"]*"/g) ?? [])
+      .map((path) => path.replace(' cn-gl-comet-priority', ''))
+      .sort();
+  for (const open of [true, false]) {
+    assert.ok(rockets(draw(true, open)) > 0);
+    assert.equal(rockets(draw(false, open)), 0);
+    assert.deepEqual(drawn(draw(true, open)), drawn(draw(false, open)));
+  }
+});
+
 test('a feature’s name on the line opens it on the Features tab; a module’s name is plain', async () => {
   const { OwnerLabel } = await import('../web/src/console/goalLineOwners.js');
   const opened: number[] = [];
