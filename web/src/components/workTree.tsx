@@ -11,7 +11,7 @@ export function WorkRow({ node, nodes, now }: { node: WorkNodeView; nodes: WorkN
     <div className={`work-node ${node.kind}`} style={{ marginLeft: `${depth(node, nodes) * 14}px` }}>
       <span className="work-mark">{MARK[node.kind] ?? '·'}</span>
       <span className="work-title">{node.title}</span>
-      <Tag tone={node.terminal ? 'green' : undefined}>{node.status}</Tag>
+      <Tag tone={node.terminal ? 'green' : undefined}>{node.status.replaceAll('_', ' ')}</Tag>
       {/* Absence-means-merged is a deliberate fallback everywhere in the harness,
           but a durable record has no business forgetting it *was* one. */}
       {node.provenance === 'inferred' && (

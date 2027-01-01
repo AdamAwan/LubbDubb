@@ -91,14 +91,13 @@ export function PartDescriptionTag({ slug, prNumber }: { slug: string; prNumber:
   const written = held.parts[slug] !== undefined;
   return (
     <span
-      className="cn-desc-mark"
       title={
         written
           ? 'Somebody has said what this pull request does — open it to read it'
           : 'Nobody has said what this pull request does — open the pull request to write it'
       }
     >
-      <Tag tone={written ? undefined : 'amber'}>{written ? 'Described' : 'Describe it \u2192'}</Tag>
+      {written ? 'Described · ' : <Tag tone="amber">Describe it {'\u2192'}</Tag>}
     </span>
   );
 }

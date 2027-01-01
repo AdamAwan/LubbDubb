@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import type { GoalPageView } from '../view/goalPage.js';
 import type { GoalReachCell, GoalReachRow } from '../view/goalReachMatrix.js';
 import { buildGoalReachMatrix } from '../view/goalReachMatrix.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
 
 // → docs/spec/environments.md
@@ -35,11 +36,8 @@ export function GoalReachMatrix({ page }: { page: GoalPageView }): JSX.Element |
   const matrix = buildGoalReachMatrix(page);
   if (matrix.environments.length === 0 || matrix.rows.length === 0) return null;
   return (
-    <section className="cn-card cn-reachm">
-      <h3>
-        Every part, every environment
-        <i className="cn-n">{heading(matrix.rows, matrix.owed)}</i>
-      </h3>
+    <Card className="cn-gcard">
+      <CardHead title="Every part, every environment" note={heading(matrix.rows, matrix.owed)} />
       <table className="cn-reachm-grid">
         <thead>
           <tr>
@@ -79,7 +77,7 @@ export function GoalReachMatrix({ page }: { page: GoalPageView }): JSX.Element |
           cannot state. Said here and nowhere else on the pane — the Close pane draws this card and
           not a second copy of the line. */}
       <p className="cn-reachm-said">{said(matrix)}</p>
-    </section>
+    </Card>
   );
 }
 

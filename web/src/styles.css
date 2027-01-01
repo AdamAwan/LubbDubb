@@ -331,8 +331,6 @@ body {
 .cn-ctlcap,
 .cn-tkk,
 .cn-needs > header,
-.cn-coln,
-.cn-watch-head,
 .cn-sig-field > span,
 .cn-grpname,
 .cn-card > :where(h3),
@@ -2754,7 +2752,10 @@ select:disabled {
    indent is what the padding here is for: the root is filtered out, so its
    children start at depth 0 and would otherwise sit against the border. */
 .work-record {
-  padding: 8px 13px 10px;
+  padding: 12px var(--cn-inset) 16px;
+}
+.work-record > .cn-empty {
+  padding: 0;
 }
 .work-record .work-node:first-child {
   padding-top: 0;
@@ -8859,15 +8860,17 @@ button.rv.rv {
   font-size: 12px;
   margin-bottom: 8px;
 }
+.vq-about .pm-vnote {
+  margin-top: 0;
+  padding-left: 0;
+  border-left: 0;
+}
 /* Every check the sheet is not answering: a line each. The set stays countable
    and skimmable, and none of it competes with the one check that is asking a
    question. */
 .vq-markall {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 8px;
 }
 .vq-rest {
   margin-top: 10px;
@@ -8883,6 +8886,26 @@ button.rv.rv {
    open until a row is clicked — the card header already carries the count, and a check drawn open
    is three hundred pixels of one answer above the list it belongs to.
    → docs/spec/cockpit.md#the-validate-pane */
+.vq-band.fold-panel {
+  margin-top: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.vq-band.fold-panel > .fold-head {
+  padding: 0 0 8px;
+  background: none;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.vq-band.fold-panel > .fold-body {
+  padding: 0;
+}
+.vq-check + .vq-check {
+  border-top: 1px solid var(--cn-line-soft);
+}
+.vq-check .vq-line {
+  padding: 8px 6px;
+}
 .vq-band-dot {
   display: inline-block;
   vertical-align: middle;
@@ -8906,11 +8929,11 @@ button.rv.rv {
   background: var(--green);
 }
 .vq-band-count {
-  font: 600 11px var(--cn-mono);
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .vq-band-runner {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .vq-band-runner::before {
@@ -8919,8 +8942,8 @@ button.rv.rv {
 }
 .vq-band-hint {
   margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 /* What a banded line says beyond its title: quiet text, never a chip. A chip is a box, a border and
    a shout, and a list of twelve rows carrying two each is what the pane was rebuilt to stop.

@@ -33,14 +33,16 @@ import { DesktopLink } from '../components/DesktopLink.js';
 import { ValidationSection } from '../components/ValidationSection.js';
 import { checkStandings, type CheckStanding } from '../view/validatePane.js';
 import { GoalReachMatrix } from '../components/GoalReachMatrix.js';
-import { HeadRow } from '../components/panel.js';
 import { BelowLine, NeedsBand } from './NeedsBand.js';
 import { AssignGroup } from './assignAsks.js';
 import { groupAsks } from '../view/askGroups.js';
 import { OrphanBand } from './OrphanBand.js';
-import { BareButton, Button } from '../components/button.js';
+import { Segmented } from '../components/segmented.js';
+import { Button } from '../components/button.js';
+import { CardHead, Kit } from '../components/kit.js';
+import { logControl } from '../cockpit/usage.js';
 import { TabbedPanel, type PanelTab } from './TabbedPanel.js';
-import { buildFolds, Disclosure, type Fold } from './goalFold.js';
+import { buildFolds, Disclosure, GoalCard, type Fold } from './goalFold.js';
 import { Header } from './goalHeader.js';
 import { LocalValidation, RemoteValidation, RunStrip, Signals, TenantBanner } from './goalRunners.js';
 import { PlanWaves } from './goalPlan.js';
@@ -84,9 +86,7 @@ export function GoalPage({
           it three hundred.
           → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */}
       <AskLines rows={asks.lines} below={asks.below} view={view} actions={actions} />
-      {/* The stages are the tabs, and the tabs are cut out of the panel they
-          select: one object, so the row cannot read as a strip that merely sits
-          above the pane. → docs/spec/cockpit.md#the-panes */}
+      {/* → docs/spec/cockpit.md#the-tabs-and-the-pane */}
       <TabbedPanel
         tabs={goalTabs(page, tab, picked, opening)}
         selected={tab}
@@ -435,23 +435,22 @@ function ObligationPicker({
   const choices = obligationChoices(page, tab);
   if (choices.length === 0) return null;
   return (
-    <HeadRow className="cn-envpick">
-      {choices.map(({ name, status }) => (
-        <Button
-          key={name}
-          usage="validation.filter"
-          onClick={() => actions.openRemoteSheet(name)}
-          title={`What this goal reads in ${name}`}
-        >
-          {name}
-          {status !== null && (
-            <Tag tone={REACH_TONE[status]} fill={name === showing}>
-              {status}
-            </Tag>
-          )}
-        </Button>
-      ))}
-    </HeadRow>
+    <Segmented
+      label="Environment"
+      usage="validation.filter"
+      value={showing}
+      onPick={(name) => actions.openRemoteSheet(name)}
+      segments={choices.map(({ name, status }) => ({
+        value: name,
+        title: `What this goal reads in ${name}`,
+        label: (
+          <>
+            {name}
+            {status !== null && <Tag tone={REACH_TONE[status]}>{status}</Tag>}
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -474,36 +473,25 @@ function Validation({
   const { live, settled } = checkTally(page);
 
   return (
-    <section className="cn-card" id={GOAL_ANCHOR.validation}>
-      <h3>
-        <Disclosure subject="validation" open={fold.open} onToggle={fold.onToggle} label="Checks" />
-        {live > 0 && (
-          <i className="cn-n">
-            {settled} of {live} done
-          </i>
-        )}
-        {live === 0 && <i className="cn-n">no checks</i>}
+    <GoalCard id={GOAL_ANCHOR.validation}>
+      <CardHead
+        title={<Disclosure subject="validation" open={fold.open} onToggle={fold.onToggle} label="Checks" />}
+        note={live > 0 ? `${settled} of ${live} done` : 'no checks'}
+      >
         {/* Where the checks come from, said on the card that manages them: an
             operator who wants the wording changed has to know it is the plan that
             writes it, and this is the only place that connection is drawn. */}
-        <span className="cn-more">
-          written by the plan
-          {plan !== null && (
-            <BareButton
-              usage={{ counted: 'plan.view' }}
-              className="cn-linkish"
-              onClick={() => actions.viewPlan(plan.id)}
-            >
-              amend it there ↗
-            </BareButton>
-          )}
-        </span>
+        <span className="kit-note">written by the plan</span>
+        {plan !== null && (
+          <Button ghost size="small" usage={{ counted: 'plan.view' }} onClick={() => actions.viewPlan(plan.id)}>
+            Amend it there ↗
+          </Button>
+        )}
         {/* The one control on this card that is not about a particular check, and
             it sits here because most checks cannot begin until it has been used:
             it opens the operator's own Claude Code and asks it to get the
             application up. An anchor rather than a button — a deep link is a
-            destination — and outside `cn-more` so it reads as an action beside
-            that sentence rather than as part of it. Drawn unconditionally: the
+            destination. Drawn unconditionally: the
             `local-run` prompt always has a body, so there is nothing to check
             first and no configuration state to fall out of step with. */}
         <DesktopLink
@@ -512,7 +500,7 @@ function Validation({
           prompt={localRunPrompt(issue.number)}
           explain="so this goal’s work is running on the machine in front of you — then it offers you the checks."
         />
-      </h3>
+      </CardHead>
       {fold.open && (
         <div className="cn-vin">
           <ValidationSection
@@ -538,6 +526,6 @@ function Validation({
           />
         </div>
       )}
-    </section>
+    </GoalCard>
   );
 }

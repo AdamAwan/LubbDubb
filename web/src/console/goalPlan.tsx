@@ -10,7 +10,9 @@ import { PanelRows, type PanelRowModel } from './PanelRow.js';
 import { closedPrRow, prRow } from './prRow.js';
 import { NeedsBand } from './NeedsBand.js';
 import { AgentOnIt } from '../components/AgentOnIt.js';
-import { BareButton } from '../components/button.js';
+import { BareButton, Button } from '../components/button.js';
+import { CardHead } from '../components/kit.js';
+import { GoalCard } from './goalFold.js';
 import { relTime } from '../components/util.js';
 import type { PartStall } from '../view/partStall.js';
 
@@ -66,19 +68,17 @@ export function PlanWaves({
   const verdict = planVerdictAsk(page, view.state.escalations);
 
   return (
-    <section className="cn-card" id={GOAL_ANCHOR.plan}>
-      <PlanHeading page={page} actions={actions} />
+    <div className="cn-stack" id={GOAL_ANCHOR.plan}>
       {/* Above the parts, and only while the plan is undecided: the ask itself is
           drawn — not a second spelling of it — so the caveats, the check set and
           every refusal the routes can give are the rail's own.
           → docs/spec/cockpit.md#the-verdict-where-the-plan-was-read */}
-      {verdict !== null && (
-        <div className="cn-plan-verdict">
-          <NeedsBand row={verdict} view={view} actions={actions} />
-        </div>
-      )}
-      <PlanBoard page={page} board={planBoard(page, view, actions)} view={view} actions={actions} />
-    </section>
+      {verdict !== null && <NeedsBand row={verdict} view={view} actions={actions} />}
+      <GoalCard>
+        <PlanHeading page={page} actions={actions} />
+        <PlanBoard page={page} board={planBoard(page, view, actions)} view={view} actions={actions} />
+      </GoalCard>
+    </div>
   );
 }
 
@@ -86,29 +86,30 @@ function PlanHeading({ page, actions }: { page: GoalPageView; actions: CockpitAc
   const plan = page.plan;
   const retired = page.retiredParts;
   return (
-    <h3>
-      The plan
-      {page.parts.length > 0 && <i className="cn-n">{page.parts.length} parts</i>}
-      {page.parts.length === 0 && retired.length > 0 && <i className="cn-n">{retired.length} retired</i>}
-      <span className="cn-more">
-        left to right is dispatch order
-        {/* The way to the whole plan, on the card that draws its summary. The
-            waves are titles and dependencies; the diagnosis, the map, each part's
-            acceptance and what was decided are the sheet's, and it was reachable
-            from here only through the validation card's aside about amending the
-            checks — a door nobody looking for the plan would think to try. */}
-        {plan !== null && (
-          <BareButton
-            usage={{ counted: 'plan.view' }}
-            className="cn-linkish"
-            title="The plan sheet — the write-up, the shape, each part in full, and the decision that was made on it"
-            onClick={() => actions.viewPlan(plan.id)}
-          >
-            open the full plan ↗
-          </BareButton>
-        )}
-      </span>
-    </h3>
+    <CardHead
+      title="The plan"
+      count={page.parts.length > 0 ? page.parts.length : undefined}
+      note={
+        page.parts.length === 0 && retired.length > 0
+          ? `${retired.length} retired · left to right is dispatch order`
+          : 'left to right is dispatch order'
+      }
+    >
+      {/* The way to the whole plan, on the card that draws its summary. The
+          waves are titles and dependencies; the diagnosis, the map, each part's
+          acceptance and what was decided are the sheet's. */}
+      {plan !== null && (
+        <Button
+          ghost
+          size="small"
+          usage={{ counted: 'plan.view' }}
+          title="The plan sheet — the write-up, the shape, each part in full, and the decision that was made on it"
+          onClick={() => actions.viewPlan(plan.id)}
+        >
+          Open the full plan ↗
+        </Button>
+      )}
+    </CardHead>
   );
 }
 
@@ -166,7 +167,7 @@ function PlanBoard({
       {groups.length === 0 && <p className="cn-empty">{emptyBoard(page)}</p>}
       {groups.map(({ group, parts }) => (
         <div className="cn-col" key={group}>
-          <div className="cn-coln">{GROUP_LABEL[group]}</div>
+          <div className={`cn-coln cn-coln-${group}`}>{GROUP_LABEL[group]}</div>
           {parts.map((p) => (
             <Part
               key={p.part.id}
@@ -196,7 +197,7 @@ function PlanBoard({
           {loose.map((pr) => (
             <div className="cn-part cn-loose" key={pr.pr.number}>
               <PartPrRow pr={pr} rail={prRail} view={view} actions={actions} />
-              <span className="cn-dep">no part of the plan names this</span>
+              <span className="cn-dep">No part of the plan names this</span>
             </div>
           ))}
         </div>
@@ -285,9 +286,9 @@ function Part({ part, group, agentId, agentLive, stall, push, pr, prRail, view, 
           where the parts are told apart, so it is where an operator reads which of
           them wants a sentence. The card is the way to the page that takes one.
           → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */}
-      <PartDescriptionTag slug={part.slug} prNumber={part.prNumber} />
       <span className="cn-dep">
-        {part.dependsOn.length > 0 ? `depends on ${part.dependsOn.join(', ')}` : 'depends on nothing'}
+        <PartDescriptionTag slug={part.slug} prNumber={part.prNumber} />
+        {part.dependsOn.length > 0 ? `Depends on ${part.dependsOn.join(', ')}` : 'Depends on nothing'}
         {/* A live agent gets the chip the whole cockpit says this with; a
             finished one keeps the plain way in, because what it offers is the
             record of what happened here and not a claim that anything still is. */}
@@ -303,7 +304,7 @@ function Part({ part, group, agentId, agentLive, stall, push, pr, prRail, view, 
                 title="Open the agent that worked this part — its transcript, what it cost, and its controls"
                 onClick={() => actions.select(agentId)}
               >
-                open the agent ↗
+                Open the agent ↗
               </BareButton>
             )}
           </>

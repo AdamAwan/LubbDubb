@@ -531,7 +531,7 @@ test('the ask rows are tiles, so the answer sits under the question on any width
   assert.doesNotMatch(rule('.cn-needs-what'), /nowrap/, 'the question wraps inside its tile');
 });
 
-test('the plan’s verdict is asked on the plan card, and its row stays as the way down to it', () => {
+test('the plan’s verdict is asked above the plan card, and its row stays as the way down to it', () => {
   const ref = goalRef();
   const plan = goalView(() => {}, ref, [], [], 'plan');
   const row = plan.needsYou.find((n) => n.goalRef === ref && n.kind === 'plan');
@@ -545,7 +545,11 @@ test('the plan’s verdict is asked on the plan card, and its row stays as the w
       .map((chunk) => decode(chunk.slice(0, chunk.indexOf('</button>'))));
 
   const html = render(plan);
-  assert.ok(html.includes('cn-plan-verdict'), 'the ask is drawn in full where the plan is read');
+  assert.match(
+    html,
+    /<div class="cn-stack" id="[^"]*plan[^"]*"><div class="cn-needs cn-t-/,
+    'the ask is drawn in full where the plan is read',
+  );
   const kept = linesOf(html).filter((line) => line.includes(oneLine(row.title)));
   assert.equal(kept.length, 1, 'the row stays, so pressing the tab moves nothing under it');
   assert.match(kept[0]!, /Below/, 'and it reads as the way down to the card, not a second way to answer');
@@ -554,7 +558,7 @@ test('the plan’s verdict is asked on the plan card, and its row stays as the w
   /* Every other pane draws no plan card, so the row is the only thing there that
      says a verdict is waiting. */
   const elsewhere = render(goalView(() => {}, ref, [], [], 'ask'));
-  assert.ok(!elsewhere.includes('cn-plan-verdict'), 'no plan card where the plan is not drawn');
+  assert.ok(!elsewhere.includes('class="cn-needs cn-t-'), 'the ask is not drawn in full where the plan is not');
   assert.ok(
     linesOf(elsewhere).some((line) => line.includes(oneLine(row.title))),
     'the row is kept on a pane the card is not drawn in',
@@ -643,8 +647,8 @@ test('the plan card is a way into the whole plan, not only its shape', () => {
   assert.ok(v.goalPage?.plan, 'the plan must reach the page of the goal it hangs off');
 
   const html = decode(render(v));
-  assert.ok(html.includes('open the full plan'), 'the plan card must offer the sheet');
-  assert.ok(html.indexOf('open the full plan') < html.indexOf('cn-waves'), 'the way in belongs in the header');
+  assert.ok(html.includes('Open the full plan'), 'the plan card must offer the sheet');
+  assert.ok(html.indexOf('Open the full plan') < html.indexOf('cn-waves'), 'the way in belongs in the header');
 });
 
 test('a goal with no plan draws no way into one', () => {
@@ -652,7 +656,7 @@ test('a goal with no plan draws no way into one', () => {
   const page = v.goalPage;
   assert.ok(page, 'the fixture goal must resolve to a page');
   const html = decode(render({ ...v, goalPage: { ...page, plan: null } }));
-  assert.ok(!html.includes('open the full plan'), 'a control onto a plan that does not exist is a dead end');
+  assert.ok(!html.includes('Open the full plan'), 'a control onto a plan that does not exist is a dead end');
 });
 
 test('the ticket is drawn as HTML when the tracker wrote HTML', () => {
@@ -1535,7 +1539,7 @@ test('the checks band into panels the Checks card owns, each saying what it asks
   assert.ok(html.includes('no runner can answer these'), 'and the residue says why it is the reader’s');
   assert.match(
     html,
-    /<h3><button type="button" class="fold-toggle" aria-expanded="true"[^>]*>.*?<span class="fold-label">Checks<\/span><span class="fold-hint">hide<\/span>/,
+    /<h3[^>]*><button type="button" class="fold-toggle" aria-expanded="true"[^>]*>.*?<span class="fold-label">Checks<\/span><span class="fold-hint">hide<\/span>/,
     'the card heading is the fold the bands hang from',
   );
 });
@@ -1640,7 +1644,7 @@ test('a pull request no part carries is drawn as a part with nothing known about
   const html = render(goalView(() => {}, 'issue:390', [], [], 'plan'));
   assert.ok(html.includes('Not in the plan'), 'the board carries a column for what the plan does not account for');
   assert.ok(html.includes('class="cn-part cn-loose"'), 'and each is a card on the board rather than a list below it');
-  assert.ok(html.includes('no part of the plan names this'), 'which says why it is standing on its own');
+  assert.ok(html.includes('No part of the plan names this'), 'which says why it is standing on its own');
 });
 
 test('every tab is drawn in the one centred page, under one heading', () => {

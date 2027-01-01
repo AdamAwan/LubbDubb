@@ -889,7 +889,7 @@
 .cn-goal {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
 /* Three rows with fixed roles, rather than one row of everything with the
@@ -900,7 +900,7 @@
 .cn-gh {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 12px;
   min-width: 0;
 }
 .cn-ghid {
@@ -915,37 +915,6 @@
   font-size: 22px;
   line-height: 1.3;
   font-weight: 600;
-}
-.cn-ghmeta {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-/* The measurements, held apart from the verdicts beside them by weight alone —
-   they are the same size and one step fainter, which is the difference between a
-   reading you scan and a judgement you read. */
-.cn-ghfacts {
-  color: var(--cn-fg-faint);
-  opacity: 0.85;
-}
-/* The agent count carries the glyph the cockpit says "agent" with, and the names
-   behind it are the hover. `help` rather than the arrow, because the reading is
-   not a control — it says there is more to read where the pointer is. */
-.cn-ghagents {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: help;
-}
-/* A verdict chip carries the glyph that says whose reading it is, so it lays out
-   like a control even though it is not one. */
-.cn-ghverdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 /* ---------------------------------------------------------------------------
  * The control kit
@@ -1128,42 +1097,14 @@
   color: var(--cn-fg);
 }
 
-/* The tabbed panel — the dressing for `web/src/console/TabbedPanel.tsx`.
-
-   One object, not two: the tabs sit on a bar of their own and the selected one
-   is cut out of the panel below it — the panel's ground, no bottom edge, its own
-   top corners. A row of separate cards above a separate panel reads as two
-   surfaces that happen to be stacked, and nothing about that says the row is
-   what changes what is underneath.
-
-   The bar is a *continuous* surface behind the tabs rather than a gap between
-   them: with the page showing through, each tab reads as its own card again and
-   the bar it is supposed to be sitting on does not exist. Unselected tabs are
-   told apart by a hairline, which is what a bar with no gaps leaves room for.
-
-   `cn-tabp` rather than `cn-strip`, which is gone, or `cn-gnav`, which this
-   replaced: the rack's second line uses `--cn-strip-cols` a thousand lines below
-   and the two matched silently once already. A new class name in this sheet is
-   grepped for first.
-
-   Every tab takes its hue from `--cn-tone-*`, set by the `cn-t-*` alias it
-   carries. No colour of its own, and so no new token: a theme moves the panel
-   with everything else it already moves.
-
-   → docs/spec/cockpit.md#the-control-kit */
+/* A goal's stages as tabs on the page, and the chosen one's cards under them.
+   → docs/spec/cockpit.md#the-tabs-and-the-pane */
 .cn-tabp {
   min-width: 0;
 }
 .cn-tabp-bar {
   display: flex;
-  align-items: stretch;
-  gap: 1px;
-  /* The hairlines between tabs are this ground showing through the gap, which is
-     why the bar is a line colour and not a panel one. */
-  background: var(--cn-line);
-  border: 1px solid var(--cn-line);
-  border-bottom: 0;
-  border-radius: var(--cn-r) var(--cn-r) 0 0;
+  border-bottom: 1px solid var(--cn-line);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1175,73 +1116,50 @@
   flex: 1 1 0;
   flex-direction: column;
   gap: 4px;
-  /* Past this the row scrolls rather than wrapping: five tabs on two lines stop
-     reading as one row of alternatives, and the panel below is what width is for. */
+  /* Past this the row scrolls rather than wrapping. */
   min-width: 124px;
-  padding: 9px 13px 10px;
-  /* Darker than the panel, so the selected tab is the one that lifts. The bar is
-     chrome and the panel is the page's own surface; a tab that stood *above* the
-     panel's lightness would read as the selected one wherever the eye landed. */
-  background: var(--cn-bg);
-  border: 0;
-  border-radius: 0;
+  padding: 8px 12px 10px;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
   text-align: left;
-  font: inherit;
-  color: inherit;
   cursor: pointer;
-}
-.cn .cn-tabp-tab:first-child {
-  border-top-left-radius: var(--cn-r);
-}
-.cn .cn-tabp-tab:last-child {
-  border-top-right-radius: var(--cn-r);
 }
 .cn .cn-tabp-tab:hover {
   background: var(--cn-hover);
 }
-/* The selected tab is the panel, standing up: same ground, and it keeps the
-   hairline on either side of it so the cut reads as a cut. */
 .cn .cn-tabp-tab.cn-on {
-  background: var(--cn-panel);
+  border-bottom-color: var(--accent);
 }
 .cn-tabp-name {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font-size: 14px;
+  color: var(--cn-fg-dim);
 }
 .cn .cn-tabp-tab.cn-on .cn-tabp-name {
+  font-weight: 600;
   color: var(--cn-fg);
 }
-/* The environment that carries an obligation, on the tab that is it. Quieter than the
-   name and never instead of it: the tab is the obligation, and the environment is where
-   it is discharged. It takes the name line's own colour so it dims and lifts with the
-   tab, which is what keeps it reading as part of the name rather than as a second badge.
-   → docs/spec/cockpit.md#the-panes */
+/* → docs/spec/cockpit.md#the-panes */
 .cn-tabp-on {
-  font-family: var(--cn-mono);
   font-size: 11px;
   font-style: normal;
-  letter-spacing: 0.02em;
-  color: var(--cn-fg-faint);
+  font-weight: 400;
+  color: var(--cn-fg-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.85;
 }
-/* One dot, where an ask is waiting in that pane. It is what a whole band above
-   the navigation used to say, said by the control you would press anyway — the
-   ask itself is a row at the top of the page. */
 .cn-tabp-dot {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--cn-amber);
 }
 .cn-tabp-read {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--cn-tone-ink);
   white-space: nowrap;
@@ -1259,52 +1177,44 @@
   height: 100%;
   background: var(--cn-tone);
 }
-/* A tab with nothing to measure draws no meter at all, rather than an empty one.
-   An empty bar under "no checks" reads as every check outstanding, which is the
-   one thing a null reading exists to keep it from saying. */
 .cn-tabp-meter.cn-none {
   background: none;
 }
-/* The panel. Its top edge is the bar's own, so it carries none. */
 .cn-tabp-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
-  padding: 14px;
-  background: var(--cn-panel);
-  border: 1px solid var(--cn-line);
-  border-top: 0;
-  border-radius: 0 0 var(--cn-r) var(--cn-r);
+  padding-top: 16px;
 }
-/* The panel takes focus when a jump lands in it, and a focus ring around the
-   whole page body is furniture: the tab that selected it is the thing that
-   reads as focused. */
 .cn-tabp-body:focus {
   outline: none;
 }
-/* A card sitting directly on the panel is a section of that one surface, not a
-   box on it: its own border and ground would be a box inside a box. Direct
-   children only — a card nested inside a component keeps its own edges, which
-   are what tell it apart from the card holding it. */
-.cn-tabp-body > .cn-card {
-  border: 0;
-  border-radius: 0;
-  background: none;
+/* A card on a pane: its rows are ruled off its heading, and every line starts on the inset. */
+.cn-gcard {
+  min-width: 0;
 }
-.cn-tabp-body > .cn-card + .cn-card {
-  padding-top: 12px;
+.cn-gcard > .kit-head + * {
   border-top: 1px solid var(--cn-line-soft);
 }
-/* The asks, a row each, above the tabs. */
+.cn-gcard > .kit-head > .kit-acts {
+  flex-wrap: wrap;
+}
+.cn-gcard .cn-sub {
+  color: var(--cn-fg-dim);
+}
+.cn-gcard .cn-empty {
+  margin: 0;
+  padding: 12px var(--cn-inset) 16px;
+  color: var(--cn-fg-dim);
+}
 /* The pane's own asks, above its cards. Same gap as the rows above the
    navigation, so the two sets read as one kind of thing seen at two weights.
    → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn-paneasks {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 16px;
 }
 
 .cn-asklines {
@@ -1370,12 +1280,6 @@
 }
 .cn-orphan-quiet p {
   color: var(--cn-fg-faint);
-}
-
-/* The plan's verdict where the plan is read: the band's own box, given room off
-   the heading above it and the board below. */
-.cn-plan-verdict {
-  margin: 14px 0;
 }
 
 /* Same four tone properties as the rail row, and that is the whole of why a band
@@ -1487,26 +1391,7 @@
    one — it dresses its buttons through the `buttonClass` seam instead, the way the
    needs bands dress `EscalationCard`. */
 .cn-vin {
-  padding: 4px 13px 13px;
-}
-/* A reading that goes somewhere. Not a `.btn` — it sits in a header among chips
-   and would read as a control of its own rather than as the chip it is. */
-.cn-jump {
-  cursor: pointer;
-  font: inherit;
-}
-.cn-jump:hover {
-  border-color: currentColor;
-}
-.cn-card > h3 .cn-linkish {
-  margin-left: 6px;
-  font: inherit;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--cn-accent);
-}
-.cn-card > h3 .cn-linkish:hover {
-  text-decoration: underline;
+  padding: 12px var(--cn-inset) 16px;
 }
 
 /* What is left once the plan and the validation card are full width: four
@@ -1519,9 +1404,13 @@
    rail is four: the ratio was carrying the plan's waves, and they have left. */
 .cn-gcols {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   grid-template-columns: 1fr;
   align-items: start;
+}
+.cn-gcols:has(> .cn-stack:empty),
+.cn-gcols > .cn-stack:empty {
+  display: contents;
 }
 @media (min-width: 1200px) {
   .cn-gcols {
@@ -1531,25 +1420,22 @@
 .cn-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
-}
-/* The reference footer: the two surfaces that ask nothing of the reader, below
-   everything that does. Its own container rather than more cards in a stack, so
-   the gap above it says the page has stopped being about what is happening. */
-.cn-refs-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  /* On top of the page's own gap, not instead of it: the extra says the page has
-     stopped being about what is happening, which a uniform gap cannot. */
-  margin-top: 8px;
 }
 .cn-tick {
   padding: 13px;
   font-size: 14px;
   line-height: 1.6;
   color: var(--cn-fg-dim);
+}
+.cn-gcard > .cn-tick {
+  padding: 12px var(--cn-inset) 16px;
+}
+.cn-gcard > .cn-tick > .cn-empty,
+.cn-gcard .cn-waves > .cn-empty,
+.cn-gcard > .cn-vin > .cn-empty {
+  padding: 0;
 }
 .cn-tick ul {
   margin: 9px 0 0;
@@ -1625,7 +1511,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 13px;
+  padding: 8px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
   font-size: 12px;
 }
@@ -1633,18 +1519,18 @@
   border-bottom: 0;
 }
 .cn-kv span {
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .cn-kv b {
-  font: 12px var(--cn-mono);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* the plan's waves stack below 1200px rather than scrolling sideways */
 .cn-waves {
   display: grid;
-  gap: 12px;
-  padding: 13px;
+  gap: 16px;
+  padding: 12px var(--cn-inset) var(--cn-inset);
 }
 @media (min-width: 1200px) {
   /* Wrapping tracks rather than one implicit row per wave: how many waves fit is
@@ -1654,31 +1540,19 @@
      waves spilled past the card's edge until roughly 1680px. The card is full
      width now, so the breakpoint is about the waves alone and comes down 300px. */
   .cn-waves {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   }
 }
-/* One tone per group, and the same four the segment track uses: green for what
-   landed, blue for what is moving, red for what is stuck, dimmed for what has
-   not started. */
-.cn-part.cn-merged {
-  border-color: var(--cn-green-line);
-}
+/* A part's ground says its group: moving, stuck, or neither. What is over or not
+   begun is dimmed in its type, never faded. → docs/spec/cockpit.md#the-plan */
 .cn-part.cn-now {
-  border-color: var(--cn-blue-line-hi);
   background: var(--cn-blue-bg);
 }
 .cn-part.cn-held {
-  border-color: var(--cn-red-line);
   background: var(--cn-red-bg);
 }
-.cn-part.cn-waiting {
-  opacity: 0.55;
-}
-/* The card is a block, so the badge rides at the head of the dependency line it
-   sits above — beside the part's other standing rather than on a row of its own,
-   which on five cards would be five rows saying nothing most of the time. */
-.cn-desc-mark {
-  margin-right: 6px;
+.cn-part:is(.cn-merged, .cn-waiting, .cn-retired) b {
+  color: var(--cn-fg-dim);
 }
 /* The card itself is the way into the part, so the pointer is on the whole of it
    and the title is the control a keyboard reaches — reset to the card's own type,
@@ -1687,7 +1561,7 @@
   cursor: pointer;
 }
 .cn-part.is-pickable:hover {
-  border-color: var(--cn-accent);
+  border-color: var(--cn-line-hi);
 }
 .cn-part .cn-partpick {
   display: block;
@@ -1702,8 +1576,8 @@
    merely dimmed: "not started" and "never will be" are different claims, and
    dimming alone says the first. */
 .cn-part.cn-retired {
-  opacity: 0.5;
-  border-style: dashed;
+  border: 1px dashed var(--cn-line-hi);
+  background: none;
 }
 .cn-part.cn-retired b {
   text-decoration: line-through;
@@ -1720,57 +1594,44 @@
   color: var(--cn-fg-dim);
 }
 
-/* plan approval */
-.cn-dag {
-  display: flex;
-  align-items: stretch;
-  overflow: auto;
-  padding: 13px;
-}
 .cn-col {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  min-width: 250px;
-  flex: 1;
+  gap: 8px;
+  min-width: 0;
 }
 .cn-coln {
-  font-family: var(--cn-mono);
-  color: var(--cn-fg-faint);
-  padding-bottom: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg-dim);
+}
+.cn-coln-now {
+  color: var(--cn-blue-ink);
+}
+.cn-coln-held {
+  color: var(--cn-red-ink);
 }
 .cn-part {
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
   background: var(--cn-panel-2);
-  padding: 10px 12px;
+  padding: 12px;
 }
 .cn-part b {
   display: block;
-  font-size: 12px;
-  margin-bottom: 4px;
+  font-size: 14px;
   font-weight: 600;
 }
 .cn-part p {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 12px;
   color: var(--cn-fg-dim);
   line-height: 1.45;
-}
-/* What the part's pull request is waiting on, drawn with the *same* two
-   components the pull-request card draws — the CI ladder and the court chip,
-   embedded rather than re-derived. The board said where a part sat in dispatch
-   order and nothing about whether it was moving: "Now" covered a part with red
-   CI, a part sitting on a reviewer and a part an agent was mid-way through, and
-   telling them apart meant scrolling to another card and matching PR numbers by
-   eye. Anything drawn here that read the PR a second time would be a second
-   chance to disagree with that card. */
-.cn-part .cn-pstate {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 /* The pull request carrying this part, as the cockpit's one pull-request row.
@@ -1778,7 +1639,12 @@
    the rule that separate a list's rows from each other — what is left is the row
    itself, aligned across the whole board by `PanelRows`' rail. */
 .cn-part .cn-partpr {
-  margin: 0 0 6px;
+  align-self: stretch;
+  min-width: 0;
+}
+.cn-part .cn-partpr .cn-row.cn-spent {
+  opacity: 1;
+  filter: none;
 }
 /* The board's rails were measured for a card the width of the page, and the
    part cards are columns of a wave — at their widths the row's floors add up
@@ -1794,18 +1660,10 @@
    rail's widths are declared on `.cn-rows`, and a token set on an ancestor of
    the element that declares it loses. */
 .cn-part .cn-partpr .cn-rows {
+  --cn-w-lamp: 20px;
   --cn-w-title: 0px;
   --cn-w-chips: 68px;
   --cn-w-refs: 96px;
-}
-/* A pull request the plan does not account for, drawn as a part with nothing
-   known about it: the card's own ground, no state border, and the row it carries
-   is the whole of what there is to say. */
-.cn-part.cn-loose {
-  border-color: var(--cn-line);
-}
-.cn-part.cn-loose .cn-partpr {
-  margin-bottom: 4px;
 }
 
 .cn-part .cn-partpr .cn-row {
@@ -1858,15 +1716,10 @@
 }
 
 .cn-part .cn-dep {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
-/* The way into a part's agent. It sits inside the dependency line, so it keeps
-   that line's mono and says "control" by colour alone — a filled button here
-   would outweigh the part's own title, which is what the row is for. */
 .cn-part .cn-push {
-  display: block;
-  margin-bottom: 4px;
   font-size: 12px;
   color: var(--cn-accent);
   font-weight: 600;
@@ -1883,30 +1736,19 @@
 .cn-part .cn-openagent:hover {
   text-decoration: underline;
 }
-.cn-arrow {
-  width: 26px;
-  display: grid;
-  place-items: center;
-  color: var(--cn-line-hi);
-  font-size: 16px;
-}
-.cn-warnbox {
-  border: 1px solid var(--cn-amber-line);
-  background: var(--cn-amber-bg);
-  border-radius: var(--cn-r);
-  padding: 11px 13px;
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: var(--cn-amber-ink);
-}
 .cn-criteria {
-  padding: 12px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   font-size: 12px;
   color: var(--cn-fg-dim);
-  line-height: 1.6;
 }
-.cn-criteria li {
-  margin-bottom: 5px;
+.cn-criteria > p {
+  margin: 0;
 }
 
 /* The post-deploy watch, drawn *inside* an environment's row on the goal page: an
@@ -1938,72 +1780,17 @@
   font-weight: 650;
 }
 .cn-env-member {
-  padding-left: 13px;
-  border-left: 2px solid var(--cn-line-soft);
-}
-.cn-watch {
-  background: var(--cn-panel-2);
-  border-left: 2px solid var(--cn-blue-line);
-  margin: 0 13px 10px 26px;
-  border-radius: var(--cn-r-sm);
-  padding: 7px 10px;
+  padding-left: 16px;
 }
 .cn-watch-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--cn-fg-faint);
-  margin-bottom: 5px;
-}
-/* The extend control, drawn as a quiet word at the end of the window's own line
-   rather than as a button among the readings: it is about the *window*, and a
-   control sitting level with the checks would read as an answer to one of them.
-   Every colour is a token — a literal here is a surface that stays dark when
-   somebody switches to Light, which `test/cockpitTheme.test.ts` is the only thing
-   in `npm run check` that would catch. */
-.cn-watch-more {
-  margin-left: auto;
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: var(--cn-fg-dim);
-  cursor: pointer;
-  border-bottom: 1px dotted var(--cn-line);
-}
-.cn-watch-more:hover {
-  color: var(--cn-fg);
-}
-.cn-watch-row {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-  border-top: 1px solid var(--cn-line-soft);
-  min-width: 0;
-}
-.cn-watch-row:first-of-type {
-  border-top: 0;
-}
-/* A rail per reading. `unknown` takes the amber a still-owed row takes rather than
-   a neutral one, deliberately: an environment nobody could read is work, not an
-   all-clear, and it is the reading that most looks like success. */
-.cn-watch-row.clean {
-  border-left: 2px solid var(--cn-green-line);
-}
-.cn-watch-row.regressed,
-.cn-watch-row.unknown {
-  border-left: 2px solid var(--cn-amber-line);
-}
-.cn-watch-row.unread {
-  border-left: 2px solid var(--cn-inert);
-}
-.cn-watch-row > .cn-grow {
-  min-width: 0;
-  flex: 1;
-  padding-left: 8px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px var(--cn-inset);
+  border-bottom: 1px solid var(--cn-line-soft);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 /* The outcome a goal's Watch pane opens on: one answer above every check, drawn in
    the hue of the answer through the shared tone classes — `cn-t-amber` for couldn't
@@ -2011,26 +1798,28 @@
    still watching, the deliberately-not-a-verdict tone.
    → docs/spec/post-merge.md#the-outcome */
 .cn-outcome {
-  background: var(--cn-tone-fill);
-  border-left: 3px solid var(--cn-tone-line);
+  padding-bottom: 12px;
 }
-.cn-outcome > h3 {
+.cn-outcome > .kit-head h3 {
   color: var(--cn-tone-ink);
 }
-.cn-outcome > .cn-sub {
-  display: block;
-  margin: 4px 13px;
+.cn-outcome .cn-sub {
+  margin: 4px 0;
+  white-space: normal;
+}
+.cn-outcome > :not(.kit-head) {
+  padding-inline: var(--cn-inset);
+}
+.cn-outcome > .kit-head + * {
+  padding-top: 8px;
 }
 .cn-outcome-checks {
   list-style: none;
-  margin: 4px 13px 8px;
+  margin: 0;
   padding: 0;
 }
 .cn-outcome-checks > li {
   padding: 3px 0;
-}
-.cn-outcome-checks .cn-sub {
-  display: block;
 }
 .cn-outcome-num {
   color: var(--cn-fg-dim);
@@ -2040,7 +1829,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 4px 13px 10px;
+  padding-top: 12px;
 }
 /* The signals card: one goal's declared checks, and the form that writes one.
    Rows rather than a table, because a check is four things of different shapes —
@@ -2058,9 +1847,9 @@
 .cn-sig-row {
   display: grid;
   grid-template-columns: 2px minmax(0, 1fr) auto;
-  gap: 0 12px;
+  gap: 0 6px;
   align-items: start;
-  padding: 11px 13px 11px 0;
+  padding: 12px var(--cn-inset) 12px 0;
   border-top: 1px solid var(--cn-line-soft);
   min-width: 0;
 }
@@ -2112,8 +1901,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 10px 13px 10px 10px;
-  background: var(--cn-panel-2);
+  padding: 12px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
 }
 /* Full-width beneath the gate's controls: the sentence belongs to the reseed
@@ -2128,51 +1916,8 @@
   min-width: 0;
   padding-left: 10px;
 }
-.cn-sig-expect {
-  margin: 3px 0 0;
-  color: var(--cn-fg-dim);
-  font-size: 12px;
-}
-/* The query, and the presence query under it. Its own scroller: a Kusto line is
-   long, and a card that scrolls the page sideways to show one is a card nobody
-   reads twice. */
-.cn-sig-query {
-  margin: 6px 0 0;
-  padding: 6px 9px;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line-soft);
-  border-radius: var(--cn-r-sm);
-  font: 12px/1.5 var(--cn-mono);
-  color: var(--cn-fg-dim);
-  overflow-x: auto;
-  white-space: pre;
-}
-.cn-sig-why {
-  margin-top: 6px;
-  color: var(--cn-fg-faint);
-  font-size: 12px;
-}
-.cn-sig-read {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cn-sig-read.fires {
-  color: var(--cn-green-ink);
-}
-.cn-sig-read.zero,
-.cn-sig-read.unknown {
-  color: var(--cn-amber-ink);
-}
-.cn-sig-ctrls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.cn-sig-form {
-  min-width: 0;
-  padding-left: 10px;
+.cn-sheet-gate > .cn-sig-body {
+  padding-left: 0;
 }
 .cn-sig-expect {
   margin: 3px 0 0;
@@ -2227,9 +1972,8 @@
   gap: 3px;
 }
 .cn-sig-field > span {
-  font-family: var(--cn-mono);
   line-height: 1.4;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 /* `.cn-in` carries the field itself — a class on the element and never `.cn input`,
    which would reach inside every component the console embeds. This adds only what
@@ -2279,14 +2023,21 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 11px 13px 2px 10px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
+}
+.cn-sig-add > .cn-sub {
+  white-space: normal;
+}
+.cn-sig-body > .cn-sig-add {
+  padding: 8px 0 0;
+  border-top: 0;
 }
 /* The way into the agent that ran a row, beside the runner's own report. Same
    weight as that link and the same reason as a part's: the row's own title is
    what the reader came for, and a filled button here would outweigh it. */
 .cn-sig-add .cn-openagent {
-  font: 11px var(--cn-mono);
+  font-size: 12px;
   color: var(--cn-accent);
 }
 .cn-sig-add .cn-openagent:hover {
@@ -5336,13 +5087,9 @@ td.cn-refs {
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
-.cn .cn-needs-below {
-  opacity: 0.45;
-  transition: opacity 0.15s;
-}
-.cn .cn-needs-below:hover,
-.cn .cn-needs-below:focus-visible {
-  opacity: 0.8;
+.cn .cn-needs-below,
+.cn .cn-needs-below > * {
+  color: var(--cn-fg-dim);
 }
 .cn-closeout {
   display: grid;
@@ -5396,26 +5143,34 @@ td.cn-refs {
 .cn-reachm-grid {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 4px;
 }
 .cn-reachm-grid th,
 .cn-reachm-grid td {
-  padding: 5px 8px;
+  padding: 8px;
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--cn-line);
+  font-size: 12px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn-reachm-grid .cn-sub {
+  white-space: normal;
+}
+.cn-reachm-grid tr > :first-child {
+  padding-left: var(--cn-inset);
+}
+.cn-reachm-grid tr > :last-child {
+  padding-right: var(--cn-inset);
 }
 .cn-reachm-grid thead th {
   font-size: var(--label-size);
   font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .cn-reachm-grid tbody th {
   font-weight: 400;
   max-width: 340px;
 }
-.cn-reachm-env,
-.cn-reachm-cell {
+.cn-reachm-grid :is(.cn-reachm-env, .cn-reachm-cell) {
   text-align: center;
   width: 92px;
 }
@@ -5431,6 +5186,7 @@ td.cn-refs {
   font-style: normal;
   font-weight: 600;
   border: 1px solid var(--cn-line);
+  border-radius: var(--r-xs);
 }
 .cn-reachm-reached {
   background: var(--cn-green-fill);
@@ -5467,9 +5223,10 @@ td.cn-refs {
   background: color-mix(in srgb, var(--cn-fg) 3%, transparent);
 }
 .cn-reachm-said {
-  margin: 10px 0 0 0;
+  margin: 0;
+  padding: 12px var(--cn-inset);
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 
 /* The grid is the one thing on this pane that genuinely needs width. Below the break the
@@ -5480,8 +5237,7 @@ td.cn-refs {
   .cn-reachm-grid tbody th {
     font-size: 12px;
   }
-  .cn-reachm-env,
-  .cn-reachm-cell {
+  .cn-reachm-grid :is(.cn-reachm-env, .cn-reachm-cell) {
     width: 56px;
   }
   .cn-reachm-grid th,
@@ -5509,44 +5265,45 @@ td.cn-refs {
 }
 /* The sheet's rows, folded behind the run they belong to on the goal page: the checks they answer
    are the panel above. → docs/spec/cockpit.md#the-validate-pane */
+.cn-sheet-fold {
+  margin: 12px 0;
+}
 .cn-sheet-fold > .fold-head {
-  padding: 4px 10px;
+  padding: 0 var(--cn-inset);
+}
+.cn-sheet-fold > .fold-body {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
 }
 
 /* The pane's run strip: one line per runner that could take a check, above the list they answer,
    and the one place a run is started. → docs/spec/cockpit.md#the-validate-pane */
-.cn-runstrip {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  background: var(--cn-line-soft);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
-  overflow: hidden;
+.cn-runstrip > * + * {
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-runstrip-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 7px 10px;
-  background: var(--cn-panel);
+  gap: 8px 12px;
+  padding: 12px var(--cn-inset);
 }
 .cn-runstrip-who {
-  min-width: 11ch;
+  min-width: 12ch;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--cn-fg-dim);
 }
 .cn-runstrip .cn-sub {
   min-width: 0;
+  white-space: normal;
 }
 .cn-runstrip .cn-ok-why {
   flex: 1 1 40ch;
 }
 .cn-runstrip .launch-error {
   margin: 0;
-  padding: 7px 10px;
-  background: var(--cn-panel);
+  padding: 8px var(--cn-inset);
 }
 /* An unhealthy tenant, first on the validate pane: it decides whether any reading below is worth
    reading, so it is said before them and carries the control that fixes it.
@@ -5554,11 +5311,11 @@ td.cn-refs {
 .cn-tenant-alert {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 12px;
+  padding: 12px var(--cn-inset);
   background: var(--cn-red-bg);
   border: 1px solid var(--cn-red-line);
-  border-radius: var(--r-sm);
+  border-radius: var(--cn-r);
   color: var(--cn-red-ink);
 }
 .cn-tenant-alert-body {
@@ -5602,15 +5359,14 @@ td.cn-refs {
 }
 .vq-run .cn-openagent {
   flex: none;
-  font: 11px var(--cn-mono);
   color: var(--cn-accent);
 }
 .vq-run .cn-openagent:hover {
   text-decoration: underline;
 }
 .cn-sheet-checks {
-  margin: 6px 0 0;
-  padding: 0 13px 0 10px;
+  margin: 12px 0;
+  padding: 0 var(--cn-inset);
 }
 
 /* → docs/spec/discussions.md#in-the-cockpit */
@@ -5619,13 +5375,17 @@ td.cn-refs {
 .cn-disc-related,
 .cn-disc > .cn-disc-list {
   margin: 0;
-  padding: 8px 14px;
+  padding: 12px var(--cn-inset);
+}
+.cn-disc > .cn-disc-list,
+.cn-disc-related .cn-disc-list {
+  padding-block: 0;
 }
 .cn-disc-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  border-bottom: 1px solid var(--cn-line);
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--cn-line-soft);
 }
 .cn-disc-filters > span {
   display: inline-flex;
@@ -5644,17 +5404,17 @@ td.cn-refs {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 .cn-disc-entry {
-  border: 1px solid var(--cn-line);
-  border-left: 3px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  padding: 6px 10px;
+  padding: 12px 0;
   min-width: 0;
 }
-.cn-disc-open {
-  border-left-color: var(--cn-question-rule);
+.cn-disc-entry + .cn-disc-entry {
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-disc-list > .cn-disc-open {
+  margin: 0 calc(-1 * var(--cn-inset));
+  padding-inline: var(--cn-inset);
   background: var(--cn-question-fill);
 }
 .cn-disc-meta {
@@ -5689,15 +5449,15 @@ td.cn-refs {
 .cn-disc-related {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-bottom: 1px solid var(--cn-line);
+  gap: 12px;
+  border-bottom: 1px solid var(--cn-line-soft);
 }
 .cn-disc-near h4 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
+  gap: 8px;
+  margin: 0;
   font-size: 12px;
 }
 .cn-disc-near .cn-disc-list {
@@ -6593,7 +6353,6 @@ td.cn-refs {
 /* Something's wrong — the goal's problem strip and the Needs you problem card.
    → docs/spec/cockpit.md#something-wrong-on-the-goal */
 .cn-gprob {
-  margin: 8px 0 4px;
   border: 1px solid var(--cn-red-line);
   background: var(--cn-red-bg);
   border-radius: var(--cn-r);
@@ -6609,7 +6368,7 @@ td.cn-refs {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 12px var(--cn-inset);
   color: var(--cn-red-ink);
 }
 .cn-gprob-guess .cn-gprob-head {
@@ -6626,7 +6385,7 @@ td.cn-refs {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 8px var(--cn-inset);
   border-color: var(--cn-line);
   background: var(--cn-panel);
   color: var(--cn-fg-dim);
@@ -6638,7 +6397,7 @@ td.cn-refs {
   gap: 8px 12px;
 }
 .cn-prob-row {
-  padding: 8px 12px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-red-line);
 }
 .cn-gprob-guess .cn-prob-row {
@@ -6812,10 +6571,29 @@ td.cn-refs {
 .sf-pane {
   display: grid;
   gap: 16px;
-  padding: 4px 0;
+  max-width: none;
+}
+.sf-pane .orc-split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+.sf-pane .orc-split > .cn-gcard .orc-wake {
+  padding: 12px var(--cn-inset);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.sf-pane .orc-split > .cn-gcard .orc-wakes {
+  gap: 0;
+}
+.sf-pane .orc-split > .cn-gcard .orc-wake + .orc-wake {
+  border-top: 1px solid var(--cn-line-soft);
+}
+.sf-plan {
+  padding: 12px var(--cn-inset) 16px;
+  overflow-x: auto;
 }
 .sf-pane h3 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 14px;
 }
 .sf-planhead {
@@ -6858,9 +6636,15 @@ td.cn-refs {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 6px;
   font-size: 12px;
+}
+.sf-evidence > li,
+.sf-waiting > li {
+  padding: 12px var(--cn-inset);
+}
+.sf-evidence > li + li,
+.sf-waiting > li + li {
+  border-top: 1px solid var(--cn-line-soft);
 }
 .sf-raw {
   margin: 4px 0 0;
@@ -7501,6 +7285,9 @@ span.cn-gl-dot {
   background: var(--cn-panel);
 }
 .orc-seg > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
   min-height: 22px;
   padding: 0 10px;

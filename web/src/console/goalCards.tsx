@@ -5,24 +5,26 @@ import type { GoalPageView } from '../view/goalPage.js';
 import { GOAL_ANCHOR } from '../view/goalPage.js';
 import type { Issue } from '../types.js';
 import { AsyncButton } from '../components/AsyncButton.js';
-import { BareButton } from '../components/button.js';
+import { Button } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
 import { renderRichText } from '../components/richText.js';
 import { fmtUsd } from '../components/util.js';
 import { Ref } from '../components/refs.js';
 import { waitingOnThis, waitsOn, waveOf, wavesOf } from '../view/sequence.js';
-import { CONTROL_CLASS } from '../components/controls.js';
 import { WorkRecord } from '../components/WorkRecord.js';
-import { Disclosure, type Fold } from './goalFold.js';
+import { Disclosure, GoalCard, type Fold } from './goalFold.js';
 
 // → docs/spec/cockpit.md
 
 export function Instructions({ issue, actions }: { issue: Issue; actions: CockpitActions }): JSX.Element | null {
   if (issue.instructions.length === 0) return null;
   return (
-    <section className="cn-card">
-      <h3>
-        What you’ve asked for <span className="cn-more">standing until an agent concludes this goal</span>
-      </h3>
+    <GoalCard>
+      <CardHead
+        title="What you’ve asked for"
+        count={issue.instructions.length}
+        note="standing until an agent concludes this goal"
+      />
       <div className="cn-rows">
         {issue.instructions.map((instruction) => (
           <div className="cn-row" key={instruction.id}>
@@ -31,7 +33,7 @@ export function Instructions({ issue, actions }: { issue: Issue; actions: Cockpi
               <span className="cn-sub">{instruction.createdAt}</span>
             </span>
             <AsyncButton
-              className={CONTROL_CLASS}
+              size="small"
               usage="goal.undo"
               onClick={() => actions.withdrawInstruction(issue.number, instruction.id)}
               title="Take this back — it stops being sent to the next agent"
@@ -41,22 +43,19 @@ export function Instructions({ issue, actions }: { issue: Issue; actions: Cockpi
           </div>
         ))}
       </div>
-    </section>
+    </GoalCard>
   );
 }
 
 export function Ticket({ issue, refUrls }: { issue: Issue; refUrls: Record<string, string> }): JSX.Element {
   return (
-    <section className="cn-card" id="cn-ticket">
-      <h3>
-        The ticket
-        <span className="cn-more">as it stood at pickup</span>
-      </h3>
+    <GoalCard id="cn-ticket">
+      <CardHead title="The ticket" note="as it stood at pickup" />
       <div className="cn-tick">
         {issue.body.trim() === '' ? <p className="cn-empty">The ticket has no description.</p> : null}
         {renderRichText(issue.body, refUrls)}
       </div>
-    </section>
+    </GoalCard>
   );
 }
 
@@ -70,17 +69,15 @@ export function Sequence({ page, fold }: { page: GoalPageView; fold: Fold }): JS
   const behind = waitsOn(me, sequence.edges);
   const ahead = waitingOnThis(me, sequence.edges);
   return (
-    <section className="cn-card">
-      <h3>
-        <Disclosure subject="goal" open={fold.open} onToggle={fold.onToggle} label="Sequence" />
-        <i className="cn-n">
-          wave {mine + 1} of {waves.length}
-          {ahead.length === 0 ? '' : ` · ${ahead.length} waiting on this`}
-        </i>
+    <GoalCard>
+      <CardHead
+        title={<Disclosure subject="goal" open={fold.open} onToggle={fold.onToggle} label="Sequence" />}
+        note={`wave ${mine + 1} of ${waves.length}${ahead.length === 0 ? '' : ` · ${ahead.length} waiting on this`}`}
+      >
         <span className="cn-refs">
           <Ref to={`issue:${parent}`} />
         </span>
-      </h3>
+      </CardHead>
       {fold.open && (
         <div className="cn-rows">
           {/* Either side of this goal, and nothing else: the whole order belongs
@@ -90,7 +87,7 @@ export function Sequence({ page, fold }: { page: GoalPageView; fold: Fold }): JS
           <SequenceSide label="Waiting on this" issues={ahead} empty="nothing" />
         </div>
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -124,7 +121,7 @@ function SequenceSide({
 export function Reference({ page, view, fold }: { page: GoalPageView; view: CockpitView; fold: Fold }): JSX.Element {
   const ref = `issue:${page.issue.number}`;
   return (
-    <div className="cn-refs-foot">
+    <>
       {/* Embedded exactly as the work tree and the launch desk are: it reaches its
           own route, which `console/` may not, but rendering a component that does
           is not reaching — the import ban is on `api.js` and still holds.
@@ -134,10 +131,10 @@ export function Reference({ page, view, fold }: { page: GoalPageView; view: Cock
           drawn out here would either carry no count or carry a stale one. Folded
           away it also fetches nothing, which is what keeps "on open, never polled"
           true now that the card no longer opens with the page. */}
-      <section className="cn-card">
+      <Card className="cn-gcard">
         <WorkRecord goalRef={ref} now={view.now} open={fold.open} onToggle={fold.onToggle} />
-      </section>
-    </div>
+      </Card>
+    </>
   );
 }
 
@@ -145,8 +142,8 @@ export function Spend({ issue }: { issue: Issue }): JSX.Element | null {
   const spend = issue.spend;
   if (spend === null) return null;
   return (
-    <section className="cn-card">
-      <h3>Spend</h3>
+    <GoalCard>
+      <CardHead title="Spend" />
       <div className="cn-rows">
         <div className="cn-kv">
           <span>Total</span>
@@ -171,20 +168,20 @@ export function Spend({ issue }: { issue: Issue }): JSX.Element | null {
           </b>
         </div>
       </div>
-    </section>
+    </GoalCard>
   );
 }
 
 export function Tail({ issue, actions, fold }: { issue: Issue; actions: CockpitActions; fold: Fold }): JSX.Element {
   const check = issue.delivery?.summary ?? issue.shortfall?.summary ?? null;
   return (
-    <section className="cn-card" id={GOAL_ANCHOR.tail}>
-      <h3>
-        <Disclosure subject="goal" open={fold.open} onToggle={fold.onToggle} label="The tail" />
-        <i className="cn-n">{issue.state === 'open' ? 'ticket open' : issue.state}</i>
-      </h3>
+    <GoalCard id={GOAL_ANCHOR.tail}>
+      <CardHead
+        title={<Disclosure subject="goal" open={fold.open} onToggle={fold.onToggle} label="The tail" />}
+        note={issue.state === 'open' ? 'ticket open' : issue.state}
+      />
       {fold.open && <TailRows issue={issue} check={check} actions={actions} />}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -214,13 +211,9 @@ function TailRows({
           <span className="cn-sub">{issue.retrospective?.summary ?? 'not written'}</span>
         </span>
         {issue.retrospective !== null && (
-          <BareButton
-            usage={{ counted: 'retro.view' }}
-            className={CONTROL_CLASS}
-            onClick={() => actions.viewRetro(ref)}
-          >
+          <Button size="small" usage={{ counted: 'retro.view' }} onClick={() => actions.viewRetro(ref)}>
             Read
-          </BareButton>
+          </Button>
         )}
       </div>
       <div className="cn-row">
@@ -239,13 +232,9 @@ function TailRows({
           </span>
         </span>
         {issue.scratchpad !== null && (
-          <BareButton
-            usage={{ counted: 'scratchpad.view' }}
-            className={CONTROL_CLASS}
-            onClick={() => actions.viewScratchpad(ref)}
-          >
+          <Button size="small" usage={{ counted: 'scratchpad.view' }} onClick={() => actions.viewScratchpad(ref)}>
             Open
-          </BareButton>
+          </Button>
         )}
       </div>
     </div>
