@@ -39,8 +39,7 @@ import { groupAsks } from '../view/askGroups.js';
 import { OrphanBand } from './OrphanBand.js';
 import { Segmented } from '../components/segmented.js';
 import { Button } from '../components/button.js';
-import { CardHead, Kit } from '../components/kit.js';
-import { logControl } from '../cockpit/usage.js';
+import { CardHead } from '../components/kit.js';
 import { TabbedPanel, type PanelTab } from './TabbedPanel.js';
 import { buildFolds, Disclosure, GoalCard, type Fold } from './goalFold.js';
 import { Header } from './goalHeader.js';
@@ -435,22 +434,24 @@ function ObligationPicker({
   const choices = obligationChoices(page, tab);
   if (choices.length === 0) return null;
   return (
-    <Segmented
-      label="Environment"
-      usage="validation.filter"
-      value={showing}
-      onPick={(name) => actions.openRemoteSheet(name)}
-      segments={choices.map(({ name, status }) => ({
-        value: name,
-        title: `What this goal reads in ${name}`,
-        label: (
-          <>
-            {name}
-            {status !== null && <Tag tone={REACH_TONE[status]}>{status}</Tag>}
-          </>
-        ),
-      }))}
-    />
+    <div>
+      <Segmented
+        label="Environment"
+        usage="validation.filter"
+        value={showing}
+        onPick={(name) => actions.openRemoteSheet(name)}
+        segments={choices.map(({ name, status }) => ({
+          value: name,
+          title: `What this goal reads in ${name}`,
+          label: (
+            <>
+              {name}
+              {status !== null && <Tag tone={REACH_TONE[status]}>{status}</Tag>}
+            </>
+          ),
+        }))}
+      />
+    </div>
   );
 }
 
