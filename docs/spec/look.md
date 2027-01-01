@@ -15,7 +15,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 
 ## Invariants
 
-- **A surface draws with the cockpit's shared components and never adds a second one that does the same job.** → [§](#what-to-draw-with) · lint, _no test_
+- **A surface draws with the cockpit's shared components and never adds a second one that does the same job.** → [§](#what-to-draw-with) · _no test_
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
