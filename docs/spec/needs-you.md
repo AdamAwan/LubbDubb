@@ -40,9 +40,10 @@ button.
 - **A goal is never drawn past Intake while its appraisal or investigation holds it, nor past Plan while its planner is out**: only an agent doing build work or later moves a goal with no plan to Build. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every open story under a feature is on the line**, whether or not anything is moving it; one that nothing is moving is drawn _idle_, with its pickup reason as what holds it. → [§](#idle-stories) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
+- **While a goal's parts are drawn, the goal has no track of its own between the fork and the rejoin**: nothing is drawn there that is not a part's work. → [§](#parts) · `test/needsYouPage.test.ts`
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is number one before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
-- **A goal the operator flagged a priority is drawn as an express on the line**, in gold, never in a colour that says a state; an urgent ask's red still wins on the signal it is on. → [§](#priority-goals) · `test/goalLine.test.ts`
+- **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
 - **At most one ask is open at a time, opened with its own controls, and none until the operator picks one**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -244,6 +245,13 @@ the ask, and sees where an owner is waiting on them.
 
 - A goal whose plan has at least two live parts can be drawn as a tree: its track forks after Plan
   into one branch per part, in plan order, and the branches rejoin before Validate.
+- **Between the fork and the rejoin the goal is its parts**, so its own track stops at the fork and
+  starts again at the rejoin, for a plan not yet approved too. It was once drawn straight through,
+  and read as one more piece of work that nobody was doing.
+- What is the goal's and no one part's — an ask that names no part's pull request, an agent on the
+  goal itself — stands at the fork while the goal is at Build or Review.
+- In the gap the line says how many parts are merged (`mergedParts`, "2 of 6 merged"), counting the
+  hidden ones, once the plan is approved.
 - A part stands at Build, at Review once it has an open pull request, and at the end of its branch
   once merged. Before the plan is approved every branch is drawn unstarted.
 - A part's name, in the labels beside its branch, is a reference to its pull request once it has
@@ -297,9 +305,10 @@ no alert of its own; it reorders and marks what is already there.
 - **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
   under its name in the labels, in place of **held:**, one line with the whole of it on hover. It was
   once a line of its own across the map, which put a gap row under the train that its label had no
-  part in. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
-  open the rest; the operator's own fold still stands. An agent out on a hidden branch is drawn on the
-  goal's own train, as a folded goal draws it.
+  part in. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped. The
+  rest are one last branch, "+N more parts" (`hiddenParts`), which carries the agents out on them and
+  stands where the first of its moving parts does, or the first unfinished one where none is moving;
+  pressing its name opens them all. The operator's own fold still stands.
 - **The ask in front.** The queue already puts urgent asks first, so an urgent ask is number one on
   [the rail](#the-rail), and the modal leads with "Why first:" and its reason.
 - **The tab.** Needs you carries a red "N urgent" badge in the top bar.
@@ -307,7 +316,7 @@ no alert of its own; it reorders and marks what is already there.
 ## Priority goals
 
 A goal the operator flagged a priority (`Issue.priority`, the flag the goal's header sets and the
-[queue reads](priorities.md)) is drawn as an **express** on the line. Urgency and priority are two
+[queue reads](priorities.md)) is marked on the line. Urgency and priority are two
 things: an urgent ask is the project's judgement that customers are exposed now, and red; a priority
 is the operator's word that this goal's work goes first, and gold (`--amber`), a hue no train state
 uses — stopped is orange, urgent red, moving green, watching blue. A goal can be both, and both are
@@ -316,17 +325,19 @@ which takes it first, puts it within [its owners](#owners-on-the-line).
 
 `LineGoal.priority` is set once in `goalLine`. On a priority goal's row:
 
-- **Its name** carries a gold ★, with a gold edge and wash on the row.
-- **Its track** is gold from the feature's join to Watch, under a gold halo that pulses.
-- **Ahead of its train**, gold chevrons stream toward Watch — from its train, or from where its
-  branches rejoin where its parts are drawn — the clear road a priority has.
-- **Its train** wears a gold livery: the worker's badge, ping and glow are gold, as is the dot or the
-  signal's dot, unless that signal's ask is urgent, which stays red. A gold ring turns round it and
-  sparks fly back off it. Only the goal's own train is dressed; its parts are not.
+- **Its name** carries a gold ★, with a gold edge and wash on the row. It is there whether or not
+  anything is moving.
+- **Every agent out on it is a rocket** (`Rocket`, `web/src/console/goalLinePriority.tsx`), on the
+  goal's own train, a part's or the hidden parts': the badge bobs with a flame and embers behind it
+  and a propeller beanie on top. The badge keeps its state's colour. A star with no flame is a priority
+  nobody is working on.
 - **The light along its runs**, the goal's and its parts', runs faster than the rest of the fleet's.
 
-Motion — the halo, the chevrons, the ring, the sparks — stops where the operator's system asks for
-reduced motion; the gold stays.
+**Its track is drawn like any other goal's.** It was once gold from end to end with chevrons streaming
+to Watch, which read as work that had already got there. The flame is behind the agent, over track it
+has travelled, and nothing ahead of it is lit.
+
+Where the operator's system asks for reduced motion the rocket holds still, without its embers.
 
 ## The ask in front
 

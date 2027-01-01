@@ -5,11 +5,6 @@ import type { JSX } from 'react';
 /** A priority goal's class, or nothing for any other. */
 export const gold = (priority: boolean | undefined, name: string): string | false => priority === true && name;
 
-/** The pulsing gold halo along a priority goal's track. */
-export function Halo({ on, d }: { on: boolean; d: string }): JSX.Element | null {
-  return on ? <path className="cn-gl-express-halo" d={d} /> : null;
-}
-
 /** The ★ beside a priority goal's name. */
 export function Star({ on }: { on: boolean }): JSX.Element | null {
   if (!on) return null;
@@ -20,27 +15,29 @@ export function Star({ on }: { on: boolean }): JSX.Element | null {
   );
 }
 
-/** A priority goal's clear road: chevrons streaming from its train toward Watch. */
-export function Express({ on, from, to, y }: { on: boolean; from: number; to: number; y: number }): JSX.Element | null {
-  if (!on || from >= to) return null;
+/** What an agent on a priority goal flies with: a flame and embers behind it, and a propeller beanie. */
+export function Rocket({ on }: { on: boolean }): JSX.Element | null {
+  if (!on) return null;
   return (
-    <i
-      className="cn-gl-express"
-      aria-hidden="true"
-      style={{ left: `${String(from / 10)}%`, width: `${String((to - from) / 10)}%`, top: y }}
-    />
-  );
-}
-
-/** Gold sparks flicking backwards off a priority goal's train. */
-export function Sparks({ on }: { on: boolean | undefined }): JSX.Element | null {
-  if (on !== true) return null;
-  return (
-    <span className="cn-gl-sparks" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
+    <>
+      <svg className="cn-gl-flame" aria-hidden="true" width="50" height="22" viewBox="0 0 50 22">
+        <path d="M50 2 C30 0 18 7 0 11 C18 15 30 22 50 20 Q44 11 50 2Z" />
+        <path d="M48 6 C36 5 28 9 16 11 C28 13 36 17 48 16 Q46 11 48 6Z" />
+      </svg>
+      <i className="cn-gl-ember" />
+      <i className="cn-gl-ember" />
+      <i className="cn-gl-ember" />
+      <svg className="cn-gl-hat" aria-hidden="true" width="18" height="15" viewBox="0 0 18 15">
+        <path className="cn-gl-hat-dome" d="M2 13 C2 3 16 3 16 13Z" />
+        <path
+          className="cn-gl-hat-trim"
+          d="M7 13 C7 8 8 5.5 9 5.5 C10 5.5 11 8 11 13Z M1 12 H17 V14.5 H1Z M8.4 2 H9.6 V6 H8.4Z"
+        />
+        <path
+          className="cn-gl-hat-blade"
+          d="M9 2 C6 -0.5 2 0 2 2 C2 4 6 4.5 9 2 C12 -0.5 16 0 16 2 C16 4 12 4.5 9 2Z"
+        />
+      </svg>
+    </>
   );
 }

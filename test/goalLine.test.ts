@@ -7,6 +7,8 @@ import {
   branchesOpen,
   foldedOwner,
   goalLine,
+  hiddenParts,
+  mergedParts,
   shownParts,
   type LineGoal,
 } from '../web/src/view/goalLine.js';
@@ -236,6 +238,41 @@ test('an urgent goal shows only its stopped parts until the operator opens it', 
   );
   assert.equal(shownParts(goal, new Map([[goal.ref, true]])).length, goal.parts.length);
   assert.equal(shownParts({ ...goal, urgent: false }, new Map()).length, goal.parts.length);
+});
+
+test('the parts an urgent goal hides are one train that keeps their agents', () => {
+  const goal = goalLine(
+    view((state) => {
+      prioritise(state);
+      state.asks = state.asks.map((ask) => (ask.id === 'esc-7' ? { ...ask, prNumber: 413 } : ask));
+      state.tasks = state.tasks.map((t) =>
+        t.agentId === 'agent-a4' ? { ...t, originRef: 'issue:390:part:refunds' } : t,
+      );
+    }),
+  ).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined);
+  const shown = shownParts(goal, new Map());
+  const more = hiddenParts(goal, shown);
+  assert.ok(more !== null);
+  assert.equal(more.label, `${String(goal.parts.length - 1)} more parts`);
+  assert.ok(more.working.includes('agent-a4'));
+  assert.equal(more.state, 'moving');
+  assert.equal(
+    [...goal.working, ...shown.flatMap((p) => p.working), ...more.working].length,
+    allWorking(goal).length,
+    'every agent is on exactly one train',
+  );
+  assert.equal(hiddenParts(goal, goal.parts), null);
+  const merged = goal.parts.filter((p) => p.state === 'done');
+  assert.equal(hiddenParts({ ...goal, parts: merged }, [])?.state, 'done');
+});
+
+test('a split goal says how many of its parts are merged, and nothing before its plan is approved', () => {
+  const goal = goalLine(view()).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined);
+  assert.equal(mergedParts(goal), `1 of ${String(goal.parts.length)} merged`);
+  assert.equal(mergedParts({ ...goal, at: 1 }), null);
+  assert.equal(mergedParts({ ...goal, parts: [] }), null);
 });
 
 test('the queue puts asks with a priority reason first, as answer-now, in both orders', () => {

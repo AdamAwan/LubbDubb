@@ -3,6 +3,7 @@ import { isUrgent, type NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
+import { plural } from './plural.js';
 import { prGates, type PrGates } from './prGates.js';
 
 // → docs/spec/needs-you.md#the-line
@@ -344,8 +345,27 @@ export function foldedOwner(
   return { key, label, at, state, asks, working, pr: null, gates: null };
 }
 
-/** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
-export function withHidden(goal: LineGoal, shown: readonly LineTrain[]): LineGoal {
-  const hidden = goal.parts.filter((part) => !shown.includes(part)).flatMap((part) => part.working);
-  return hidden.length === 0 ? goal : { ...goal, working: [...goal.working, ...hidden] };
+/** The parts an open goal keeps hidden, as one train, so an agent out on one still shows; null where none is. */
+export function hiddenParts(goal: LineGoal, shown: readonly LineTrain[]): LineTrain | null {
+  const hidden = goal.parts.filter((part) => !shown.includes(part));
+  if (hidden.length === 0) return null;
+  const live = hidden.filter((part) => part.state !== 'done');
+  const moving = live.filter((part) => part.state === 'moving');
+  return {
+    key: `${goal.ref}:more`,
+    label: plural(hidden.length, 'more part'),
+    at: Math.min(...(moving.length > 0 ? moving : live.length > 0 ? live : hidden).map((part) => part.at)),
+    state: moving.length > 0 ? 'moving' : live.length > 0 ? 'waiting' : 'done',
+    asks: hidden.flatMap((part) => part.asks),
+    working: hidden.flatMap((part) => part.working),
+    pr: null,
+    gates: null,
+  };
+}
+
+/** How many of a goal's parts are merged, said in the gap its branches leave; null before its plan is approved. */
+export function mergedParts(goal: LineGoal): string | null {
+  if (goal.parts.length === 0 || goal.at <= LINE_PLAN) return null;
+  const merged = goal.parts.filter((part) => part.at === LINE_JOIN).length;
+  return `${String(merged)} of ${String(goal.parts.length)} merged`;
 }
