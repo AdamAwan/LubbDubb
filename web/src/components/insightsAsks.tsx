@@ -1,8 +1,9 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayAndTime, share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 import { Ref } from './refs.js';
+import { Tag } from './tag.js';
 
 // → docs/spec/insights.md#are-your-asks-worth-your-time
 
@@ -11,9 +12,9 @@ type Kind = Asks['kinds'][number];
 type Clue = Asks['slowest'][number]['clues'][number];
 
 const READING = {
-  maybe_skip: { text: 'Maybe stop asking', className: 'cn-ins-ask-skip' },
-  mostly_taken: { text: 'Mostly as suggested', className: 'cn-ins-ask-mostly' },
-  worth_asking: { text: 'Worth asking', className: 'cn-ins-ask-worth' },
+  maybe_skip: { text: 'Maybe stop asking', tone: 'amber' },
+  mostly_taken: { text: 'Mostly as suggested', tone: 'grey' },
+  worth_asking: { text: 'Worth asking', tone: 'green' },
 } as const;
 
 function clueText(clue: Clue): string {
@@ -35,7 +36,7 @@ function TakenCell({ kind }: { kind: Kind }): JSX.Element {
   if (kind.suggested === 0) return <span className="cn-ins-quiet">suggests nothing</span>;
   const fraction = kind.taken / kind.suggested;
   return (
-    <span className="cn-ins-ask-taken">
+    <span className="cn-ins-ask-bar">
       <span className="cn-ins-track" title={`${kind.taken} of ${kind.suggested} as suggested`}>
         <span className="cn-ins-fill cn-ins-s0" style={{ width: `${fraction * 100}%` }} />
       </span>
@@ -49,7 +50,7 @@ function TakenCell({ kind }: { kind: Kind }): JSX.Element {
 function KindsTable({ kinds, longestMedianMs }: { kinds: readonly Kind[]; longestMedianMs: number }): JSX.Element {
   return (
     <div className="cn-ins-scroll">
-      <table className="cn-ins-table cn-ins-asks">
+      <table className="cn-ins-table">
         <thead>
           <tr>
             <th>Kind of ask</th>
@@ -74,13 +75,11 @@ function KindsTable({ kinds, longestMedianMs }: { kinds: readonly Kind[]; longes
                 {k.reading === null ? (
                   <span className="cn-ins-quiet">{k.suggested === 0 ? '' : 'too few to say'}</span>
                 ) : (
-                  <span className={`cn-ins-ask-reading ${READING[k.reading].className}`}>
-                    {READING[k.reading].text}
-                  </span>
+                  <Tag tone={READING[k.reading].tone}>{READING[k.reading].text}</Tag>
                 )}
               </td>
               <td className="num">
-                <span className="cn-ins-ask-wait">
+                <span className="cn-ins-ask-bar">
                   <span className="cn-ins-track">
                     <span
                       className="cn-ins-fill cn-ins-s2"
@@ -104,7 +103,7 @@ function KindsTable({ kinds, longestMedianMs }: { kinds: readonly Kind[]; longes
 function SlowestTable({ slowest }: { slowest: Asks['slowest'] }): JSX.Element {
   return (
     <div className="cn-ins-scroll">
-      <table className="cn-ins-table cn-ins-asks">
+      <table className="cn-ins-table">
         <thead>
           <tr>
             <th>Ask</th>
@@ -124,15 +123,8 @@ function SlowestTable({ slowest }: { slowest: Asks['slowest'] }): JSX.Element {
                 {agentTime(s.waitedMs)}
                 {s.open && <small className="cn-ins-quiet"> still open</small>}
               </td>
-              <td>
-                <span className="cn-ins-ask-clues">
-                  <span className="cn-ins-ask-clue">Raised {dayAndTime(s.raisedAt)}</span>
-                  {s.clues.map((c) => (
-                    <span key={c.kind} className="cn-ins-ask-clue">
-                      {clueText(c)}
-                    </span>
-                  ))}
-                </span>
+              <td className="cn-ins-quiet">
+                {[`Raised ${dayAndTime(s.raisedAt)}`, ...s.clues.map(clueText)].join(' · ')}
               </td>
             </tr>
           ))}
@@ -147,31 +139,28 @@ export function AsksSection({ asks }: { asks: Asks }): JSX.Element | null {
   const longestMedianMs = Math.max(0, ...asks.kinds.map((k) => k.medianMs ?? 0));
   return (
     <>
-      <section>
-        <h3 className="cn-ins-h">
-          By kind of ask <small>settled this week, and open now</small>
-        </h3>
-        <HowToRead>
-          As suggested is how often you settled an ask the way it suggested. Nearly always means it may not need asking;
-          often not means it is worth your time. The waits say which kinds sit longest on you.
-        </HowToRead>
-        <div className="cn-ins-card">
-          <KindsTable kinds={asks.kinds} longestMedianMs={longestMedianMs} />
-        </div>
-      </section>
+      <InsightsSection
+        title="By kind of ask"
+        note="settled this week, and open now"
+        read="As suggested is how often you settled an ask the way it suggested. Nearly always means it may not need asking; often not means it is worth your time. The waits say which kinds sit longest on you."
+        flush
+      >
+        <KindsTable kinds={asks.kinds} longestMedianMs={longestMedianMs} />
+      </InsightsSection>
       {asks.slowest.length > 0 && (
-        <section>
-          <h3 className="cn-ins-h">
-            Longest waits <small>and what may explain them</small>
-          </h3>
-          <HowToRead>
-            The week&apos;s slowest asks, open ones included. The clues are what each looked like when it was raised:
-            when, how many others were waiting, whether it recommended an answer and how much there was to read.
-          </HowToRead>
-          <div className="cn-ins-card">
-            <SlowestTable slowest={asks.slowest} />
-          </div>
-        </section>
+        <InsightsSection
+          title="Longest waits"
+          note="and what may explain them"
+          read={
+            <>
+              The week&apos;s slowest asks, open ones included. The clues are what each looked like when it was raised:
+              when, how many others were waiting, whether it recommended an answer and how much there was to read.
+            </>
+          }
+          flush
+        >
+          <SlowestTable slowest={asks.slowest} />
+        </InsightsSection>
       )}
     </>
   );

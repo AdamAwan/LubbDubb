@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/planning.md#whether-it-pays
 
@@ -22,27 +22,32 @@ const ROWS: { label: string; read: (g: Group) => string | null }[] = [
 export function PrototypeSection({ prototype }: { prototype: Pays }): JSX.Element | null {
   if (prototype.with.plans === 0 && prototype.without.plans === 0) return null;
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Does the prototype pay? <small>plans of more than one part, with a prototype and without</small>
-      </h3>
-      <HowToRead>
-        Plans of more than one part, with a prototype built first and without. If the prototype side isn&apos;t quicker
-        or cleaner, the prototype isn&apos;t paying for itself.
-      </HowToRead>
-      <div className="cn-ins-grid2">
+    <InsightsSection
+      title="Does the prototype pay?"
+      note="plans of more than one part, with a prototype and without"
+      read={
+        <>
+          Plans of more than one part, with a prototype built first and without. If the prototype side isn&apos;t
+          quicker or cleaner, the prototype isn&apos;t paying for itself.
+        </>
+      }
+    >
+      <div className="cn-ins-cols">
         <Side title="With a prototype" group={prototype.with} />
         <Side title="Without one" group={prototype.without} />
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 
 function Side({ title, group }: { title: string; group: Group }): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-bars">
+    <div className="cn-ins-plain">
       <h4>
-        {title} · {group.plans} plans, {group.parts} parts
+        {title}{' '}
+        <small>
+          {group.plans} plans, {group.parts} parts
+        </small>
       </h4>
       {ROWS.map((row) => (
         <div key={row.label} className="cn-ins-row">

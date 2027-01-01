@@ -1,7 +1,9 @@
-import { useState, type JSX } from 'react';
+import { Fragment, useState, type JSX } from 'react';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import type { SourceHistoryPage } from '../types.js';
+import { capital } from './FeedRows.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
 import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
@@ -66,18 +68,18 @@ function Row({
 }): JSX.Element {
   const lines = foot.filter((f): f is string => f !== null);
   return (
-    <article className="su-update">
-      <header className="su-head">
+    <li className="hv-row">
+      <header className="hv-head">
         <span>{head}</span>
         <Tag tone={tag[1]}>{tag[0]}</Tag>
       </header>
-      <div className="su-body">{body}</div>
+      <div className="hv-body">{body}</div>
       {lines.map((l) => (
-        <p key={l} className="sf-faint">
+        <p key={l} className="orc-dim">
           {l}
         </p>
       ))}
-    </article>
+    </li>
   );
 }
 
@@ -86,17 +88,17 @@ type Step = { key: string; head: JSX.Element; lines: (string | null)[] };
 
 function youSettled(card: Card | undefined, now: number): { step: Step; tag: [string, TagTone] } {
   if (card === undefined || card.status === 'open')
-    return { step: { key: 'you', head: <>Waiting on you</>, lines: [] }, tag: ['waiting on you', 'violet'] };
+    return { step: { key: 'you', head: <>Waiting on you</>, lines: [] }, tag: ['Waiting on you', 'violet'] };
   const when = card.answeredAt === null ? '' : ` · ${relTime(card.answeredAt, now)}`;
   if (card.status === 'dismissed')
-    return { step: { key: 'you', head: <>You dismissed it{when}</>, lines: [] }, tag: ['dismissed by you', 'grey'] };
+    return { step: { key: 'you', head: <>You dismissed it{when}</>, lines: [] }, tag: ['Dismissed by you', 'grey'] };
   return {
     step: {
       key: 'you',
       head: <>You answered{when}</>,
       lines: [card.response === null ? null : `Answer: ${card.response}`],
     },
-    tag: ['answered by you', 'green'],
+    tag: ['Answered by you', 'green'],
   };
 }
 
@@ -107,8 +109,8 @@ function moduleSteps(
   cards: Map<string, Card>,
 ): { steps: Step[]; tag: [string, TagTone] } {
   const who = <Who owner={-q.module} modules={modules} />;
-  if (q.status === 'open') return { steps: [], tag: ['waiting on the module', 'amber'] };
-  if (q.status === 'withdrawn') return { steps: [], tag: ['withdrawn: its agent ended or was answered', 'grey'] };
+  if (q.status === 'open') return { steps: [], tag: ['Waiting on the module', 'amber'] };
+  if (q.status === 'withdrawn') return { steps: [], tag: ['Withdrawn: its agent ended or was answered', 'grey'] };
   if (q.status === 'answered')
     return {
       steps: [
@@ -122,7 +124,7 @@ function moduleSteps(
           lines: [q.answer === null ? null : `Answer: ${q.answer}`],
         },
       ],
-      tag: ['answered by the module', 'green'],
+      tag: ['Answered by the module', 'green'],
     };
   const you = youSettled(q.escalationId === null ? undefined : cards.get(q.escalationId), now);
   return {
@@ -145,16 +147,16 @@ function moduleSteps(
 function Thread({ steps, tag, body }: { steps: Step[]; tag: [string, TagTone]; body: string }): JSX.Element {
   const [first, ...rest] = steps;
   return (
-    <article className="su-update">
-      <header className="su-head">
+    <li className="hv-row">
+      <header className="hv-head">
         <span>{first?.head}</span>
         <Tag tone={tag[1]}>{tag[0]}</Tag>
       </header>
-      <div className="su-body">{body}</div>
+      <div className="hv-body">{body}</div>
       {first?.lines
         .filter((l): l is string => l !== null)
         .map((l) => (
-          <p key={l} className="sf-faint">
+          <p key={l} className="orc-dim">
             {l}
           </p>
         ))}
@@ -166,7 +168,7 @@ function Thread({ steps, tag, body }: { steps: Step[]; tag: [string, TagTone]; b
               {s.lines
                 .filter((l): l is string => l !== null)
                 .map((l) => (
-                  <p key={l} className="sf-faint">
+                  <p key={l} className="orc-dim">
                     {l}
                   </p>
                 ))}
@@ -174,7 +176,7 @@ function Thread({ steps, tag, body }: { steps: Step[]; tag: [string, TagTone]; b
           ))}
         </ol>
       )}
-    </article>
+    </li>
   );
 }
 
@@ -191,9 +193,9 @@ function ownerOf(q: FeatureAsk): { name: JSX.Element; waiting: [string, TagTone]
     ),
     waiting:
       q.status === 'withdrawn'
-        ? ['withdrawn: its agent ended or was answered', 'grey']
-        : [own ? 'waiting on its supervisor' : 'waiting on the feature', 'amber'],
-    answered: own ? 'answered by its supervisor' : 'answered by the feature',
+        ? ['Withdrawn: its agent ended or was answered', 'grey']
+        : [own ? 'Waiting on its supervisor' : 'Waiting on the feature', 'amber'],
+    answered: own ? 'Answered by its supervisor' : 'Answered by the feature',
   };
 }
 
@@ -264,7 +266,7 @@ function featureThread(
       ),
       lines: [passed?.note == null ? null : `The feature added: ${passed.note}`],
     });
-    if (passed === undefined) tag = ['passed to the module', 'blue'];
+    if (passed === undefined) tag = ['Passed to the module', 'blue'];
     else {
       const up = moduleSteps(passed, now, modules, cards);
       steps.push(...up.steps);
@@ -316,8 +318,8 @@ function upItems(page: SourceHistoryPage, now: number, modules: Map<number, stri
 function sourceItem(q: SourceAsk, now: number, modules: Map<number, string>): Item {
   const tag: [string, TagTone] =
     q.status === 'asking'
-      ? ['asking', 'amber']
-      : [q.answer ?? 'unknown', q.answer === 'yes' ? 'green' : q.answer === 'no' ? 'grey' : 'red'];
+      ? ['Asking', 'amber']
+      : [capital(q.answer ?? 'unknown'), q.answer === 'yes' ? 'green' : q.answer === 'no' ? 'grey' : 'red'];
   return {
     key: `q${q.id}`,
     kind: 'source',
@@ -356,8 +358,8 @@ function readItem(r: Run, now: number, modules: Map<number, string>): Item {
         }
         tag={
           r.status === 'answered'
-            ? [r.verdict ?? 'answered', r.verdict === 'fail' ? 'red' : 'green']
-            : ['unknown', 'red']
+            ? [capital(r.verdict ?? 'answered'), r.verdict === 'fail' ? 'red' : 'green']
+            : ['Unknown', 'red']
         }
         body={r.summary}
         foot={[
@@ -395,21 +397,25 @@ export function HistoryView({ now, owner }: { now: number; owner?: number }): JS
     .filter((i) => kind === 'all' || i.kind === kind)
     .sort((a, b) => b.at.localeCompare(a.at));
   return (
-    <div className="su">
-      <div className="bp-strip">
-        <span>
-          {owner === undefined
-            ? 'What the supervisors asked and read to find out what they needed: a goal’s question up to its feature or module and how it was settled, a question put to a source, and every read the harness ran.'
-            : 'What this supervisor asked up the chain or was asked, and how each was settled; the questions it put to a source; and every read the harness ran for it.'}
-        </span>
-      </div>
-      <p className="sf-faint">{tally(reading)}</p>
-      <Segmented label="Kind" segments={KINDS} value={kind} onPick={setKind} />
+    <Card className="orc-card">
+      <CardHead title="History">
+        <Segmented label="Kind" segments={KINDS} value={kind} onPick={setKind} />
+      </CardHead>
+      <p className="cn-ins-read">
+        {owner === undefined
+          ? 'What the supervisors asked and read to find out what they needed: a goal’s question up to its feature or module and how it was settled, a question put to a source, and every read the harness ran.'
+          : 'What this supervisor asked up the chain or was asked, and how each was settled; the questions it put to a source; and every read the harness ran for it.'}{' '}
+        {tally(reading)}
+      </p>
       {items.length === 0 ? (
-        <p className="empty">Nothing has been asked or read yet.</p>
+        <p className="orc-empty">Nothing has been asked or read yet.</p>
       ) : (
-        items.map((i) => <div key={i.key}>{i.node}</div>)
+        <ul className="hv-rows">
+          {items.map((i) => (
+            <Fragment key={i.key}>{i.node}</Fragment>
+          ))}
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }

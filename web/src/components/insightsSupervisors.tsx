@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { money, share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#what-the-supervisors-cost
 
@@ -27,22 +27,25 @@ export function SupervisorsSection({ levels }: { levels: readonly Level[] }): JS
   const total = levels.reduce((sum, l) => sum + l.costUsd, 0);
   const max = Math.max(0.01, ...levels.map((l) => l.costUsd));
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        What the supervisors cost{' '}
-        <small>
+    <InsightsSection
+      title="What the supervisors cost"
+      note={
+        <>
           {money(total)} this week ·{' '}
-          <span className="cn-ins-legend">
+          <span>
             <span className="cn-ins-key cn-ins-k0">wakes that acted</span>
             <span className="cn-ins-key cn-ins-k3">wakes that did nothing</span>
           </span>
-        </small>
-      </h3>
-      <HowToRead>
-        What each level&apos;s turns cost. The grey part is wakes that did nothing; a level that is mostly grey is
-        checking in without acting.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-bars cn-ins-sup">
+        </>
+      }
+      read={
+        <>
+          What each level&apos;s turns cost. The grey part is wakes that did nothing; a level that is mostly grey is
+          checking in without acting.
+        </>
+      }
+    >
+      <div className="cn-ins-sup">
         {levels.map((l) => (
           <div key={l.level} className="cn-ins-sup-level">
             <div className="cn-ins-row">
@@ -66,6 +69,6 @@ export function SupervisorsSection({ levels }: { levels: readonly Level[] }): JS
           </div>
         ))}
       </div>
-    </section>
+    </InsightsSection>
   );
 }

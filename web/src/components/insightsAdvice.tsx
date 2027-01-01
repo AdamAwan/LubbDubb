@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#is-the-advice-any-good
 
@@ -43,24 +43,27 @@ export function AdviceSection({ advice }: { advice: Advice }): JSX.Element | nul
   const kinds = advice.byKind.filter((k) => total(k) > 0 || total(k.before) > 0);
   if (kinds.length === 0) return null;
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Is the advice any good?{' '}
-        <small>
+    <InsightsSection
+      title="Is the advice any good?"
+      note={
+        <>
           what became of the supervisors’ suggestions ·{' '}
-          <span className="cn-ins-legend">
+          <span>
             <span className="cn-ins-key cn-ins-k0">accepted</span>
             <span className="cn-ins-key cn-ins-k2">declined</span>
             <span className="cn-ins-key cn-ins-k3">left a week unanswered</span>
           </span>
-        </small>
-      </h3>
-      <HowToRead>
-        What became of each level&apos;s suggestions. A low accepted share means a level suggests things you don&apos;t
-        want; many left unanswered means its asks weren&apos;t worth your time.
-      </HowToRead>
-      <div className="cn-ins-grid2">
-        <div className="cn-ins-card cn-ins-bars cn-ins-sup">
+        </>
+      }
+      read={
+        <>
+          What became of each level&apos;s suggestions. A low accepted share means a level suggests things you
+          don&apos;t want; many left unanswered means its asks weren&apos;t worth your time.
+        </>
+      }
+    >
+      <div className="cn-ins-cols">
+        <div className="cn-ins-sup">
           <h4>By kind</h4>
           {kinds.map((k) => (
             <div key={k.kind} className="cn-ins-sup-level">
@@ -78,7 +81,7 @@ export function AdviceSection({ advice }: { advice: Advice }): JSX.Element | nul
             </div>
           ))}
         </div>
-        <div className="cn-ins-card cn-ins-bars cn-ins-sup">
+        <div className="cn-ins-sup">
           <h4>By level</h4>
           {advice.byLevel.length === 0 && <p className="cn-ins-quiet">Nothing settled this week.</p>}
           {advice.byLevel.map((l) => (
@@ -93,6 +96,6 @@ export function AdviceSection({ advice }: { advice: Advice }): JSX.Element | nul
           ))}
         </div>
       </div>
-    </section>
+    </InsightsSection>
   );
 }

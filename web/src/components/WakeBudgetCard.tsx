@@ -3,6 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { SupervisorSection } from '../types.js';
 import { MINUTE_MS, SOON_MINUTES, WINDOW_MINUTES, wakeRefill, type RefillGroup } from '../view/wakeRefill.js';
 import { ConfirmButton } from './ConfirmButton.js';
+import { Card, CardHead } from './kit.js';
 import { relTime } from './util.js';
 
 // → docs/spec/supervisor.md#budget
@@ -67,14 +68,11 @@ export function WakeBudgetCard({
 }): JSX.Element {
   const refill = wakeRefill(budget, now);
   return (
-    <section className="cn-card orc-card" aria-label="Supervisor wake budget">
-      <header className="orc-card-head">
-        <h3>
-          {refill.left} of {refill.perHour} wakes left
-          {refill.nextInMin !== null && (
-            <small className="orc-budget-next"> · next back in {refill.nextInMin} min</small>
-          )}
-        </h3>
+    <Card className="orc-card">
+      <CardHead
+        title={`${refill.left} of ${refill.perHour} wakes left`}
+        note={refill.nextInMin === null ? undefined : `next back in ${refill.nextInMin} min`}
+      >
         {refill.left < refill.perHour && (
           <ConfirmButton
             ghost
@@ -87,7 +85,7 @@ export function WakeBudgetCard({
             onConfirm={() => actions.resetWakeBudget()}
           />
         )}
-      </header>
+      </CardHead>
       <div className="orc-budget">
         {refill.groups.length === 0 ? (
           <p className="orc-budget-note">None spent in the last hour.</p>
@@ -115,6 +113,6 @@ export function WakeBudgetCard({
           {budget.resetAt !== null && <> Reset {relTime(budget.resetAt, now)}.</>}
         </p>
       </div>
-    </section>
+    </Card>
   );
 }

@@ -13,6 +13,7 @@ import { plural } from '../view/plural.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { Collapsible } from './collapsible.js';
+import { Card, CardHead } from './kit.js';
 import { Segmented } from './segmented.js';
 import { fmtPct } from './spendTrendFormat.js';
 import { Tag, type TagTone } from './tag.js';
@@ -36,12 +37,12 @@ function transcriptLoaderFor(goal: number, session: string | null): () => Promis
 }
 
 const ROLE_MARK: Record<TranscriptRole, { label: string; tone: TagTone; dashed?: boolean; fill?: boolean }> = {
-  wake: { label: 'wake message', tone: 'blue' },
-  assistant: { label: 'supervisor', tone: 'grey' },
-  thinking: { label: 'thinking', tone: 'grey', dashed: true },
-  tool_call: { label: 'tool', tone: 'accent', fill: true },
-  tool_result: { label: 'result', tone: 'grey', dashed: true },
-  compaction: { label: 'compacted', tone: 'violet', fill: true },
+  wake: { label: 'Wake message', tone: 'blue' },
+  assistant: { label: 'Supervisor', tone: 'grey' },
+  thinking: { label: 'Thinking', tone: 'grey', dashed: true },
+  tool_call: { label: 'Tool', tone: 'accent', fill: true },
+  tool_result: { label: 'Result', tone: 'grey', dashed: true },
+  compaction: { label: 'Compacted', tone: 'violet', fill: true },
 };
 
 function shortTool(name: string): string {
@@ -60,14 +61,14 @@ function Entry({ entry }: { entry: TranscriptEntry }): JSX.Element {
         </Tag>
         {entry.tool !== undefined && <span className="sf-mono">{shortTool(entry.tool)}</span>}
         {entry.usage !== undefined && (
-          <span className="sf-faint">
+          <span className="orc-dim">
             {fmtTokens(entry.usage.input)} in · {fmtTokens(entry.usage.cacheRead)} from cache ·{' '}
             {fmtTokens(entry.usage.output)} out
           </span>
         )}
       </div>
       {long ? (
-        <Collapsible subject="feed" title={entry.role === 'wake' ? 'the wake message' : 'the text'}>
+        <Collapsible subject="feed" title={entry.role === 'wake' ? 'The wake message' : 'The text'}>
           {body}
         </Collapsible>
       ) : (
@@ -79,11 +80,11 @@ function Entry({ entry }: { entry: TranscriptEntry }): JSX.Element {
 
 function TurnCard({ turn, now }: { turn: TranscriptTurn; now: number }): JSX.Element {
   return (
-    <li className="orc-wake">
-      <div className="orc-wake-head">
+    <li>
+      <div className="orc-entry-head">
         <b>Turn {turn.index}</b>
-        {turn.at !== null && <span className="sf-faint">{relTime(turn.at, now)}</span>}
-        <span className="sf-faint">
+        {turn.at !== null && <span className="orc-dim">{relTime(turn.at, now)}</span>}
+        <span className="orc-dim">
           {fmtTokens(turn.input)} in · {turn.input === 0 ? '—' : fmtPct(turn.cacheRead / turn.input)} from cache ·{' '}
           {fmtTokens(turn.output)} out
         </span>
@@ -115,10 +116,8 @@ function ContextCard({
   const rate = cacheHitRate(wakes);
   const cost = wakes.reduce((n, w) => n + (w.costUsd ?? 0), 0);
   return (
-    <section className="cn-card orc-card">
-      <header className="orc-card-head">
-        <h3>Context and cache</h3>
-      </header>
+    <Card className="orc-card">
+      <CardHead title="Context and cache" />
       <dl className="orc-dl">
         <dt>Context at the last call</dt>
         <dd>{last === null ? '—' : `${fmtTokens(last)} tokens`}</dd>
@@ -133,7 +132,7 @@ function ContextCard({
         <dt>Wake messages</dt>
         <dd>about {fmtTokens(Math.round(wakeChars / 4))} tokens sent in this session</dd>
         <dt>Compactions</dt>
-        <dd>{compactions === 0 ? 'none' : compactions}</dd>
+        <dd>{compactions === 0 ? 'None' : compactions}</dd>
       </dl>
       {turns.length > 0 && (
         <div className="orc-bars orc-bars-small" aria-label="Context at the end of each turn">
@@ -148,7 +147,7 @@ function ContextCard({
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -178,9 +177,8 @@ export function Transcript({
   const wakes = reading.wakes.filter((w) => w.sessionId === talk.session);
   return (
     <div className="orc-split">
-      <section>
-        <div className="orc-card-head">
-          <h3>Transcript</h3>
+      <Card className="orc-card">
+        <CardHead title="Transcript">
           {sessions.length > 1 && (
             <Segmented
               label="Session"
@@ -193,22 +191,22 @@ export function Transcript({
               onPick={(id) => actions.setSupervisorView('transcript', id === inUse ? null : id)}
             />
           )}
-        </div>
+        </CardHead>
         {talk.session === null ? (
-          <p className="muted">This supervisor has not woken yet, so there is no conversation to show.</p>
+          <p className="orc-empty">This supervisor has not woken yet, so there is no conversation to show.</p>
         ) : talk.entries === null ? (
-          <p className="muted">
+          <p className="orc-empty">
             No transcript for this session is saved on this machine. Claude Code keeps it under its config folder, in
             the project’s folder, named <span className="sf-mono">{talk.session}.jsonl</span>.
           </p>
         ) : (
-          <ol className="orc-wakes">
+          <ol className="orc-turns">
             {[...turns].reverse().map((t) => (
               <TurnCard key={t.index} turn={t} now={view.now} />
             ))}
           </ol>
         )}
-      </section>
+      </Card>
       <div className="orc-col">
         <ContextCard
           turns={turns}

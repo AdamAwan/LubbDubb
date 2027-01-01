@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, money, ordinal } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 import { Ref } from './refs.js';
 import { parts } from './insightsVitals.js';
 
@@ -20,7 +20,7 @@ interface Bar {
 function Bars({ title, bars }: { title: string; bars: readonly Bar[] }): JSX.Element {
   const max = Math.max(1, ...bars.map((b) => b.agentMs));
   return (
-    <div className="cn-ins-card cn-ins-bars">
+    <div>
       <h4>{title}</h4>
       {bars.length === 0 && <p className="cn-ins-quiet">No agent time this week.</p>}
       {bars.map((bar) => (
@@ -76,20 +76,18 @@ const KIND_TONES = { feature: 0, bug: 1, tech_debt: 2, rework: 3 } as const;
 
 export function EffortSection({ effort }: { effort: Effort }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Where the effort went{' '}
-        <small>
+    <InsightsSection
+      title="Where the effort went"
+      note={
+        <>
           {parts(`${agentTime(effort.total.agentMs)} agent time`, money(effort.total.costUsd))}
           {effort.fallbackMs > 0 &&
             ` · ${agentTime(effort.fallbackMs)} of it counted from start to end, before running time was recorded`}
-        </small>
-      </h3>
-      <HowToRead>
-        Agent time by goal, by module and by kind of work. Check the top goals match what you ranked first. A large
-        share of rework or bug fixes means work is being done twice.
-      </HowToRead>
-      <div className={effort.byModule === null ? 'cn-ins-grid2' : 'cn-ins-grid3'}>
+        </>
+      }
+      read="Agent time by goal, by module and by kind of work. Check the top goals match what you ranked first. A large share of rework or bug fixes means work is being done twice."
+    >
+      <div className={effort.byModule === null ? 'cn-ins-cols' : 'cn-ins-cols cn-ins-cols-3'}>
         <Bars title="By goal" bars={goalBars(effort)} />
         {effort.byModule !== null && (
           <Bars
@@ -114,6 +112,6 @@ export function EffortSection({ effort }: { effort: Effort }): JSX.Element {
           }))}
         />
       </div>
-    </section>
+    </InsightsSection>
   );
 }

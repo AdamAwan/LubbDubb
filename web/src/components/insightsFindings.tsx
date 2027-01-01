@@ -9,7 +9,7 @@ import { Label } from './label.js';
 import { Ref } from './refs.js';
 import { UpstreamSuggestionModal } from './UpstreamSuggestionModal.js';
 import { relTime } from './util.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#findings
 
@@ -81,7 +81,7 @@ function FindingActionButton({
     );
   };
   return (
-    <span className="cn-ins-act">
+    <>
       <Button
         tone={primary ? 'primary' : undefined}
         size="small"
@@ -99,7 +99,7 @@ function FindingActionButton({
       )}
       {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
       {upstream && <UpstreamSuggestionModal subject={finding.subject} onClose={() => setUpstream(false)} />}
-    </span>
+    </>
   );
 }
 
@@ -179,15 +179,19 @@ export function FindingView({
   now,
   onAct,
   tag = null,
+  leads = false,
 }: {
   finding: Finding;
   now: number;
   onAct: FindingActHandler;
   /** The question it answers, where findings of every question are drawn together. */
   tag?: string | null;
+  /** The list's first, whose first action is the filled one. */
+  leads?: boolean;
 }): JSX.Element {
   const counted = finding.lines.filter((l) => l.filedBy === 'lubbdubb');
   const judged = finding.lines.filter((l) => l.filedBy !== 'lubbdubb');
+  const bound = finding.actions.length > 1 && finding.actions.some((a) => a.goal !== null);
   const [issue, advice] = counted.length > 0 ? [counted, judged] : [judged, []];
   return (
     <div className="cn-ins-finding">
@@ -212,17 +216,21 @@ export function FindingView({
         {advice.map((line, i) => (
           <FindingLineView key={`${line.check}-${i}`} line={line} goal={null} part="fix" />
         ))}
-        <div className="hdr cn-ins-acts">
-          {finding.actions.map((action, i) => (
-            <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
-          ))}
-          <DismissButton finding={finding} onAct={onAct} />
+        <div className="cn-ins-acts">
+          <span className={bound ? 'cn-ins-act-lines' : 'hdr'}>
+            {finding.actions.map((action, i) => (
+              <span key={action.id} className="cn-ins-act">
+                <FindingActionButton finding={finding} action={action} primary={leads && i === 0} onAct={onAct} />
+              </span>
+            ))}
+          </span>
           <span className="cn-ins-by">
             {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by{' '}
             {[...new Set(['LubbDubb', ...finding.lines.flatMap((l) => (l.filer === null ? [] : [l.filer.name]))])].join(
               ' · ',
             )}
           </span>
+          <DismissButton finding={finding} onAct={onAct} />
         </div>
       </div>
     </div>
@@ -239,21 +247,20 @@ export function FindingsSection({
   onAct: FindingActHandler;
 }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Findings <small>ranked by the agent time they cost</small> <LookNow />
-      </h3>
-      <HowToRead>
-        Each finding is a problem LubbDubb counted, then what you can do about it. The top one costs the most agent
-        time, so fixing it saves the most.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-findings">
+    <InsightsSection
+      title="Findings"
+      note="ranked by the agent time they cost"
+      acts={<LookNow />}
+      read="Each finding is a problem LubbDubb counted, then what you can do about it. The top one costs the most agent time, so fixing it saves the most."
+      flush
+    >
+      <div className="cn-ins-findings">
         {findings.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
-        {findings.map((finding) => (
-          <FindingView key={finding.subject} finding={finding} now={now} onAct={onAct} />
+        {findings.map((finding, i) => (
+          <FindingView key={finding.subject} finding={finding} leads={i === 0} now={now} onAct={onAct} />
         ))}
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState, type JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#labels
 
@@ -28,12 +28,11 @@ function LabelAskLine({ label, now }: { label: LabelAsk; now: number }): JSX.Ele
   const used = label.uses === 1 ? 'used once' : `used ${label.uses} times`;
   return (
     <div>
-      <div className="cn-ins-label-what">
-        {QUESTION_WORDS[label.question]}:{' '}
-        <span className={label.ask === 'provisional' ? 'cn-ins-tag cn-ins-tag-prov' : 'cn-ins-tag'}>{label.name}</span>{' '}
+      <div>
+        {QUESTION_WORDS[label.question]}: <code>{label.name}</code>{' '}
         {label.ask === 'provisional' ? (
           <>
-            proposed, {used}. Would fold into <span className="cn-ins-tag">{suggested}</span>.
+            proposed, {used}. Would fold into <code>{suggested}</code>.
           </>
         ) : (
           <>
@@ -66,20 +65,13 @@ function LabelDecideControls({ label, onDecide }: { label: LabelAsk; onDecide: L
   const suggested = suggestedFold(label);
   const elsewhere = label.folds.filter((f) => f !== suggested);
   return (
-    <div className="hdr cn-ins-acts">
+    <div className="hdr">
       {label.ask === 'provisional' && (
-        <Button
-          tone="primary"
-          size="small"
-          usage={{ counted: 'insights.accept' }}
-          disabled={state.busy}
-          onClick={() => decide(null)}
-        >
+        <Button size="small" usage={{ counted: 'insights.accept' }} disabled={state.busy} onClick={() => decide(null)}>
           Approve
         </Button>
       )}
       <Button
-        tone={label.ask === 'unused' ? 'primary' : undefined}
         size="small"
         usage={{ counted: 'insights.accept' }}
         disabled={state.busy}
@@ -140,24 +132,24 @@ export function LabelsSection({
 }): JSX.Element | null {
   if (labels.length === 0 && !asked) return null;
   return (
-    <section id={LABELS_ID}>
-      <h3 className="cn-ins-h">
-        Labels to decide <small>rejecting one relabels every use of it</small>
-      </h3>
-      <HowToRead>
-        Supervisors sort gaps and review comments into labels so they can be counted. Approve a new label, or fold it
-        into one that exists so the counts stay meaningful.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-labels">
-        {labels.length === 0 && (
-          <p className="cn-ins-none">
-            No label proposed yet; a supervisor proposes one when other keeps hiding a reason.
-          </p>
-        )}
-        {labels.map((label) => (
-          <LabelAskView key={`${label.question}:${label.name}`} label={label} now={now} onDecide={onDecide} />
-        ))}
-      </div>
-    </section>
+    <div id={LABELS_ID}>
+      <InsightsSection
+        title="Labels to decide"
+        note="rejecting one relabels every use of it"
+        read="Supervisors sort gaps and review comments into labels so they can be counted. Approve a new label, or fold it into one that exists so the counts stay meaningful."
+        flush
+      >
+        <div>
+          {labels.length === 0 && (
+            <p className="cn-ins-none">
+              No label proposed yet; a supervisor proposes one when other keeps hiding a reason.
+            </p>
+          )}
+          {labels.map((label) => (
+            <LabelAskView key={`${label.question}:${label.name}`} label={label} now={now} onDecide={onDecide} />
+          ))}
+        </div>
+      </InsightsSection>
+    </div>
   );
 }
