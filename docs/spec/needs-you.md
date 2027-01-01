@@ -44,6 +44,8 @@ button.
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is number one before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
+- **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; the badge's title says the same in words. → [§](#robots) · `test/robots.test.ts`
+- **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
 - **At most one ask is open at a time, opened with its own controls, and none until the operator picks one**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -154,7 +156,7 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
   out on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and for a
   part _merged_. A goal the operator snoozed is _snoozed_ whatever else holds, drawn dimmed and last
-  in its group with a 💤 in place of its signal ([snooze](snooze.md#on-the-line)).
+  in its group with a sleeping robot in place of its signal ([snooze](snooze.md#on-the-line)).
 - **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
   and the word beside the goal's name. A pull request is a person's when its branch is none of the
   shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,
@@ -173,7 +175,8 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   the one thing on the line that moves. Motion stops where the operator's system asks for reduced
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
-  request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
+  request's (`pr:<n>`, or any concern on it such as `pr:<n>:review`), and on the goal's own train
+  otherwise. Pressing the logo opens the agent. What it wears is its job ([robots](#robots)).
 - **Under the goal's name**, on a second line, so the name keeps the row's width: the urgent ask's
   reason where there is one ([urgent asks](#urgent-asks)), otherwise **held:** with the first
   thing holding it that is not an ask, and a count of the rest, all of them on hover; then its spend
@@ -329,7 +332,8 @@ which takes it first, puts it within [its owners](#owners-on-the-line).
   anything is moving.
 - **Every agent out on it is a rocket** (`Rocket`, `web/src/console/goalLinePriority.tsx`), on the
   goal's own train, a part's or the hidden parts': the badge bobs with a flame and embers behind it
-  and a propeller beanie on top. The badge keeps its state's colour. A star with no flame is a priority
+  and a spinning propeller on top: mounted on the hat its [job](#robots) gives it, or on a beanie where
+  the job gives it none. The badge keeps its state's colour. A star with no flame is a priority
   nobody is working on.
 - **The light along its runs**, the goal's and its parts', runs faster than the rest of the fleet's.
 
@@ -338,6 +342,42 @@ to Watch, which read as work that had already got there. The flame is behind the
 has travelled, and nothing ahead of it is lit.
 
 Where the operator's system asks for reduced motion the rocket holds still, without its embers.
+
+## Robots
+
+Each worker's badge (`Worker`, `web/src/console/goalLineRobot.tsx`) says what its agent is doing and, where
+its train is stopped, how long the operator has kept it waiting. The pictures are in
+`web/src/console/goalLineGear.tsx`, what they stand for in `web/src/view/robots.ts`.
+
+**Its job** is read off the task's origin, through `standsFor` (`robotJob`; `LineTrain.jobs`, one per
+agent in `working`'s order). With several agents it is the first one's, the one the badge opens.
+
+| Wears                    | Job           | Origins                                                                                              |
+| ------------------------ | ------------- | ---------------------------------------------------------------------------------------------------- |
+| Hard hat                 | building      | `issue:<n>`, `:part:`                                                                                |
+| Hard hat                 | fixing        | `pr:<n>:ci`, `:mergeable`, `:comments`, `:comment:`, `:answers-fix`; `issue:<n>:validate-local-fix:` |
+| Deerstalker              | investigating | `issue:<n>:appraisal`, `:investigate`, `:validate-failure:`                                          |
+| Magnifying glass         | reviewing     | `pr:<n>:review`                                                                                      |
+| Lab coat, bubbling flask | testing       | `issue:<n>:validate:`, `:validate-local:`, `:validate-remote:`, `:local:`                            |
+
+Every other origin wears nothing: planning, descriptions, assessments and retros are none of these jobs,
+a supervisor's own `:run:` is whatever its brief says, and a bare `pr:<n>` does not say whether the agent
+is reviewing or fixing. No agent is ever sent out to watch a release, so nothing is worn for it.
+
+**Its wait** is the age of the oldest ask on its own train (`oldestAsk`, `robotMood`):
+
+- under an hour, two feet, one tapping;
+- from an hour, also an arm with a watch it keeps checking;
+- from four hours, a bench, a steaming cup of tea and half-closed eyes. A tester puts its flask down for
+  the watch and the tea, which take the flask's place.
+
+The badge grows a little at each step, short of the ask's number beside it, and the watch and the cup are
+on the side it came from, so they cover no number. An ask that does not say when it was raised gives no
+mood. When the last ask on the train goes and the same agent is still out, the robot hops, once; folding
+or opening a row is not an answer and does not make it hop.
+
+Everything worn is hidden from assistive technology and takes no presses: the badge's title is where the
+job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
 
 ## The ask in front
 
@@ -1063,6 +1103,8 @@ widget when it helps explain something or the operator asks for one.
 
 `npm run demo` cuts the fixture world's queue down to thirteen asks — three on #368 and two each on
 #376 and #388, so stops stack on a train — and adds a reviewer ask for #411, puts its merge ask on the part
-whose pull request it names, sends one more agent out on another part and moves #396's pull request
-onto a person's branch (`scripts/demoWorld.ts`), so the page opens on a tree with a signal and a worker on
-its branches, and a goal the harness only watches.
+whose pull request it names, sends three more agents out — on another part, reviewing a part's pull request and testing #395 — and moves
+#396's pull request onto a person's branch (`scripts/demoWorld.ts`). It also gives the fixture's agents the
+origins of the work they are on, ages two of their asks past one hour and past four, and snoozes #359. So the
+page opens on a tree with a signal and a worker on its branches, a goal the harness only watches, and
+[robots](#robots) in every job and mood.

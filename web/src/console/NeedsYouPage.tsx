@@ -211,6 +211,7 @@ function Signals({
           onFeature={(n) => actions.openFeature(n)}
           onGoal={(ref) => actions.selectGoal(ref)}
           hover={{ order, hovered, onHover: setHovered }}
+          now={view.now}
         />
         <AskRail
           rows={rail}

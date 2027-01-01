@@ -2,6 +2,7 @@ import type { CockpitView } from './viewModel.js';
 import { isUrgent, type NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
+import { robotJob, type RobotJob } from './robots.js';
 import type { Agent } from '../types.js';
 import { plural } from './plural.js';
 import { prGates, type PrGates } from './prGates.js';
@@ -37,6 +38,8 @@ export interface LineTrain {
   asks: NeedRow[];
   /** The agents out on this train, by id. */
   working: string[];
+  /** What each of them is doing, in the same order; null where its origin does not say. */
+  jobs: (RobotJob | null)[];
   /** A part's pull request as a `pr:<n>` ref; null on a goal's own train and on a part with none. */
   pr: string | null;
   /** The part's pull request's CI, review and comments gates; null where there is no open pull request. */
@@ -101,6 +104,14 @@ function askPr(ask: NeedRow): number | null {
 
 type OriginOf = (agent: Agent) => string | null;
 
+/** The agents out on a train, and what each is doing. */
+const crew = (agents: readonly Agent[], originOf: OriginOf): Pick<LineTrain, 'working' | 'jobs'> => ({
+  working: agents.map((a) => a.id),
+  jobs: agents.map((a) => robotJob(originOf(a))),
+});
+
+const PR_ORIGIN = /^(pr:\d+):.+$/;
+
 interface Parts {
   parts: LineTrain[];
   /** The asks and the agents the parts carry. */
@@ -120,11 +131,11 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
       `${work.ref}:part:${part.slug}`,
       ...(part.prNumber === null ? [] : [`pr:${String(part.prNumber)}`]),
     ]);
-    const working = work.agents.filter((a) => origins.has(originOf(a) ?? '')).map((a) => a.id);
-    for (const id of working) busy.add(id);
+    const mine = work.agents.filter((a) => origins.has((originOf(a) ?? '').replace(PR_ORIGIN, '$1')));
+    for (const { id } of mine) busy.add(id);
     const done = mark === '✓';
     const state: TrainState =
-      asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || working.length > 0 ? 'moving' : 'waiting';
+      asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || mine.length > 0 ? 'moving' : 'waiting';
     const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
     const prRef = part.prNumber === null ? null : `pr:${String(part.prNumber)}`;
     return {
@@ -133,7 +144,7 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
       at,
       state,
       asks,
-      working,
+      ...crew(mine, originOf),
       pr: prRef,
       gates: pr === undefined || done ? null : prGates(pr),
     };
@@ -190,7 +201,10 @@ function lineGoal(
     at: goalStation(work),
     state,
     asks,
-    working: work.agents.filter((a) => !busy.has(a.id)).map((a) => a.id),
+    ...crew(
+      work.agents.filter((a) => !busy.has(a.id)),
+      originOf,
+    ),
     pr: null,
     gates: null,
     parts,
@@ -295,6 +309,8 @@ export const allWorking = (goal: LineGoal): string[] => [
   ...goal.parts.flatMap((part) => part.working),
 ];
 
+const allJobs = (goal: LineGoal): LineTrain['jobs'] => [...goal.jobs, ...goal.parts.flatMap((part) => part.jobs)];
+
 /** The first ask in the queue that names each pull request. */
 export function asksByPr(asks: readonly NeedRow[]): ReadonlyMap<number, NeedRow> {
   const byPr = new Map<number, NeedRow>();
@@ -321,7 +337,13 @@ export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>
 export function folded(goal: LineGoal): LineGoal {
   const asks = allAsks(goal);
   const working = allWorking(goal);
-  return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
+  return {
+    ...goal,
+    asks,
+    working,
+    jobs: allJobs(goal),
+    ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }),
+  };
 }
 
 /**
@@ -339,10 +361,11 @@ export function foldedOwner(
   if (trains.length === 0) return null;
   const asks = trains.flatMap((g) => g.asks).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const working = trains.flatMap((g) => g.working);
+  const jobs = trains.flatMap((g) => g.jobs);
   const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0);
   const at = Math.min(...(busy.length > 0 ? busy : trains).map((g) => g.at));
   const state = asks.length > 0 ? 'stopped' : working.length > 0 ? 'moving' : 'waiting';
-  return { key, label, at, state, asks, working, pr: null, gates: null };
+  return { key, label, at, state, asks, working, jobs, pr: null, gates: null };
 }
 
 /** The parts an open goal keeps hidden, as one train, so an agent out on one still shows; null where none is. */
@@ -358,6 +381,7 @@ export function hiddenParts(goal: LineGoal, shown: readonly LineTrain[]): LineTr
     state: moving.length > 0 ? 'moving' : live.length > 0 ? 'waiting' : 'done',
     asks: hidden.flatMap((part) => part.asks),
     working: hidden.flatMap((part) => part.working),
+    jobs: hidden.flatMap((part) => part.jobs),
     pr: null,
     gates: null,
   };

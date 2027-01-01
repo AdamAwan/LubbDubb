@@ -23,7 +23,7 @@ may carry an end date, and it reaches the asks and the asks vital as well as pic
 - **A snoozed goal is not picked up**, nor is anything under it: a snooze is the goal pause, and cascades as it does. → [§](#what-a-snooze-does) · `test/featurePause.test.ts`
 - **A snooze lasts until the operator wakes the goal or, where it has one, until its date**; a dated snooze that has passed holds nothing. → [§](#how-long-it-lasts) · `test/snooze.test.ts`
 - **A snoozed goal's asks are not standing**: they leave Needs you, the top bar's count, the one-at-a-time order and Claude Code's queue, and are still shipped, marked `snoozed`. → [§](#its-asks) · `test/snooze.test.ts`
-- **A snoozed goal stays on the line, dimmed, last in its group, with a sleeping mark in place of its signal** that opens the goal. → [§](#on-the-line) · `test/snooze.test.ts`
+- **A snoozed goal stays on the line, dimmed, last in its group, with a sleeping robot in place of its signal** that opens the goal. → [§](#on-the-line) · `test/snooze.test.ts`
 - **Time an ask's goal spent snoozed is not counted as a wait** in the asks vital, its trend, its finding or its records table. → [§](#the-asks-vital) · `test/snooze.test.ts`
 - **Every stretch a goal was snoozed is kept after it ends.** → [§](#the-record) · `test/snooze.test.ts`
 - **The pause set is folded into the pickup policy on every cycle, never snapshotted at boot.** A boot-time copy would keep dispatching under a Feature the operator paused ten minutes ago. → [§](#the-pause-set-is-folded-in-per-cycle) · `test/featurePause.test.ts`
@@ -120,8 +120,10 @@ On Needs you a snoozed goal's train ([needs-you](needs-you.md#the-line)) has the
 
 - its run is a dim, dashed grey, and its label is faded with _snoozed_ or _snoozed until Tue 15 Dec_
   beside the name;
-- a 💤 mark stands where its dot or signal would, with a count where more than one ask is set aside.
-  Pressing it opens the goal, where _Wake_ is;
+- a dim robot stands where its dot or signal would (`Asleep`), eyes shut, in a nightcap, with small z's
+  drifting off it, and a count where more than one ask is set aside. Pressing it opens the goal, where
+  _Wake_ is. Where a worker is still out its badge keeps the station and the sleeping robot stands to the
+  right of it. Under reduced motion the z's hold still;
 - it sorts after the other goals of its feature, so the trains that need the operator come first;
 - it carries no signal, so none of its asks is put in front.
 

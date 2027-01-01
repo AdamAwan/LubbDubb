@@ -44,28 +44,75 @@ const SHOWCASE_ASKS = [
 ];
 const MERGE_ASK = { id: 'esc-7', prNumber: 413 };
 
-const PART_AGENT = { from: 'agent-a4', id: 'agent-a6', origin: 'issue:390:part:refunds', branch: 'issue/390/refunds' };
+const HOUR = 3_600_000;
 
-/** One more agent, out on a part of the tree's goal, so the line draws a worker on a branch. */
-function partAgent(state: AppState): Pick<AppState, 'agents' | 'tasks'> {
-  const agent = state.agents.find((a) => a.id === PART_AGENT.from);
-  const task = state.tasks.find((t) => t.agentId === PART_AGENT.from);
-  if (agent === undefined || task === undefined) return state;
-  const taskId = `task-${PART_AGENT.id}`;
-  return {
-    agents: [...state.agents, { ...agent, id: PART_AGENT.id, taskId, note: 'moving refunds onto the new provider' }],
-    tasks: [
-      ...state.tasks,
-      {
-        ...task,
-        id: taskId,
-        agentId: PART_AGENT.id,
-        title: 'Move refunds onto the new provider (#390 · refunds)',
-        originRef: PART_AGENT.origin,
-        branch: PART_AGENT.branch,
-      },
-    ],
-  };
+/** What the fixture's own agents are out for, as the origins the dispatcher gives that work. */
+const JOBS: Readonly<Record<string, string>> = {
+  'agent-a1': 'pr:412:ci',
+  'agent-a2': 'pr:409:mergeable',
+  'agent-a5': 'issue:399:investigate',
+};
+
+/** More agents, so the line draws a worker on a branch, a reviewer and a tester. */
+const EXTRA_AGENTS = [
+  {
+    from: 'agent-a4',
+    id: 'agent-a6',
+    origin: 'issue:390:part:refunds',
+    branch: 'issue/390/refunds',
+    title: 'Move refunds onto the new provider (#390 · refunds)',
+    note: 'moving refunds onto the new provider',
+  },
+  {
+    from: 'agent-a1',
+    id: 'agent-a7',
+    origin: 'pr:431:review',
+    branch: 'review/pr-431',
+    title: 'Review PR #431',
+    note: 'Reading how a receipt is built when a refund is partial',
+  },
+  {
+    from: 'agent-a1',
+    id: 'agent-a8',
+    origin: 'issue:395:validate-local:demo',
+    branch: 'validate-local/issue/395',
+    title: 'Run #395’s checks locally',
+    note: 'Refunding a test order, then reading the ledger for the day',
+  },
+];
+
+/** How long the operator has left an agent's question, so its robot's wait shows. */
+const OLD_ASKS: Readonly<Record<string, { hours: number; agent: string }>> = {
+  'esc-9': { hours: 1.5, agent: 'agent-a5' },
+  'esc-6': { hours: 5.1, agent: 'agent-a4' },
+};
+
+const hoursAgo = (hours: number): string => new Date(Date.now() - hours * HOUR).toISOString();
+
+function fleet(state: AppState): Pick<AppState, 'agents' | 'tasks'> {
+  const asked = new Map(Object.values(OLD_ASKS).map(({ agent, hours }) => [agent, hours]));
+  const agents = state.agents.map((a) => {
+    const hours = asked.get(a.id);
+    return hours === undefined ? a : { ...a, startedAt: hoursAgo(hours + 0.5) };
+  });
+  const tasks = state.tasks.map((t) => ({ ...t, originRef: JOBS[t.agentId ?? ''] ?? t.originRef }));
+  for (const { from, id, origin, branch, title, note } of EXTRA_AGENTS) {
+    const agent = state.agents.find((a) => a.id === from);
+    const task = state.tasks.find((t) => t.agentId === from);
+    if (agent === undefined || task === undefined) continue;
+    const taskId = `task-${id}`;
+    agents.push({ ...agent, id, taskId, note });
+    tasks.push({ ...task, id: taskId, agentId: id, title, originRef: origin, branch });
+  }
+  return { agents, tasks };
+}
+
+const SNOOZED = 359;
+
+/** One goal set aside for three days, so the line draws a sleeping robot. */
+function snoozed(world: AppState['world']): AppState['world'] {
+  const pause = { originRef: `issue:${SNOOZED}`, since: hoursAgo(2), until: hoursAgo(-72) };
+  return { ...world, issues: world.issues.map((i) => (i.number === SNOOZED ? { ...i, snoozed: pause } : i)) };
 }
 
 const WATCHED_PR = { number: 426, branch: 'feature/admin-header-bar' };
@@ -75,7 +122,7 @@ function watchedPr(state: AppState): Pick<AppState, 'world'> {
   const pullRequests = state.world.pullRequests.map((pr) =>
     pr.number === WATCHED_PR.number ? { ...pr, branch: WATCHED_PR.branch } : pr,
   );
-  return { world: { ...state.world, pullRequests } };
+  return { world: snoozed({ ...state.world, pullRequests }) };
 }
 
 /** A few more cycles' decisions and each goal's unpicked menu, so the Orchestrator tab has something to show. */
@@ -120,11 +167,15 @@ function reviewerAsk(state: AppState, asks: AppState['asks']): Pick<AppState, 'w
 function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
-    .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
+    .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask))
+    .map((ask) => {
+      const old = OLD_ASKS[ask.id];
+      return old === undefined ? ask : { ...ask, raisedAt: hoursAgo(old.hours) };
+    });
   return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
-    ...partAgent(state),
+    ...fleet(state),
     ...orchestration(state, fixtures),
     ...reviewerAsk({ ...state, ...watchedPr(state) }, asks),
   });

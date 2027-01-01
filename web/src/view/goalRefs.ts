@@ -68,7 +68,7 @@ export function goalOfPr(state: AppState, prNumber: number): string | null {
 
 /**
  * The goal a dispatch was raised against, as `issue:<n>` — the origin ref read through whichever
- * of its two shapes it wears (`issue:390`, or `pr:412`). Null for a ticketless pull request.
+ * of its two shapes it wears (`issue:390`, or `pr:412`, each with or without a suffix). Null for a ticketless pull request.
  *
  * @public shared with buildViewModel's agentOnGoal
  */
@@ -77,7 +77,7 @@ export function goalOfOrigin(state: AppState, originRef: string | null): string 
   if (ref === null) return null;
   const issue = /^issue:(\d+)/.exec(ref);
   if (issue) return `issue:${issue[1]}`;
-  const pr = /^pr:(\d+)$/.exec(ref);
+  const pr = /^pr:(\d+)(?::|$)/.exec(ref);
   return pr ? goalOfPr(state, Number(pr[1])) : null;
 }
 
