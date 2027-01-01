@@ -8,6 +8,7 @@ export interface Segment<T extends string> {
   value: T;
   label: string;
   title?: string;
+  disabled?: boolean;
 }
 
 /** A row of mutually exclusive views, the chosen one pressed. */
@@ -34,6 +35,7 @@ export function Segmented<T extends string>({
           className={s.value === value ? 'cn-on' : undefined}
           aria-pressed={s.value === value}
           title={s.title}
+          disabled={s.disabled}
           onClick={() => onPick(s.value)}
         >
           {s.label}

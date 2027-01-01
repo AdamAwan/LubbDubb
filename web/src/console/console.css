@@ -7517,6 +7517,10 @@ span.cn-gl-dot {
   color: var(--cn-fg-dim);
   font-size: 12px;
 }
+.orc-seg > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .orc-readings {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

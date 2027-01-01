@@ -4782,16 +4782,6 @@ select:disabled {
   margin-left: -68px;
   margin-right: 8px;
 }
-.tickets-seg {
-  color: var(--cn-fg-dim);
-}
-.tickets-seg[data-active] {
-  color: var(--cn-fg);
-}
-.tickets-seg-mark {
-  top: 0;
-  left: 0;
-}
 .tickets-sum,
 .tickets-gate-key {
   margin-left: auto;

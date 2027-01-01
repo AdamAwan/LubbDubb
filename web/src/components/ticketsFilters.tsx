@@ -1,5 +1,4 @@
 import type { JSX } from 'react';
-import { SegmentedControl } from '@mantine/core';
 import type {
   TicketFeatureFacet,
   TicketOrder,
@@ -8,10 +7,10 @@ import type {
   TicketWatchFilter,
 } from '../types.js';
 import { statePick } from '../cockpit/place.js';
-import { logControl } from '../cockpit/usage.js';
 import { fmtUsd } from './util.js';
 import { BareButton } from './button.js';
 import { classes } from './classes.js';
+import { Segmented, type Segment as View } from './segmented.js';
 
 export interface TicketQueryPlace {
   watch: TicketWatchFilter;
@@ -329,7 +328,7 @@ function Segment<T extends string>({
   hint,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: T; label: string; title: string; disabled?: boolean }>;
+  options: readonly View<T>[];
   value: T;
   onPick: (next: T) => void;
   hint: string;
@@ -339,21 +338,7 @@ function Segment<T extends string>({
       <span className="tickets-flabel" title={hint}>
         {label}
       </span>
-      <SegmentedControl<T>
-        size="sm"
-        classNames={{ label: 'tickets-seg', indicator: 'tickets-seg-mark' }}
-        aria-label={label}
-        value={value}
-        data={options.map((option) => ({
-          value: option.value,
-          disabled: option.disabled,
-          label: <span title={option.title}>{option.label}</span>,
-        }))}
-        onChange={(next) => {
-          logControl('ticket.filter');
-          onPick(next);
-        }}
-      />
+      <Segmented label={label} usage="ticket.filter" segments={options} value={value} onPick={onPick} />
     </div>
   );
 }
