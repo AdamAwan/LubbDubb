@@ -64,5 +64,16 @@ test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, (t) =>
       }),
     );
     assert.equal(heading, row, 'a card’s heading and its rows start on one line');
+
+    await page.goto(`${url}/?goal=issue:333`);
+    await page.locator('.cn-ctlbar button', { hasText: 'More' }).click();
+    await page.waitForSelector('.cn-ctlsel > select');
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll('.cn-ctlbar :is(.cn-tgl, .cn-ctlseg, .cn-ctlsel > select)')].map(
+        (el) => el.getBoundingClientRect().height,
+      ),
+    );
+    assert.ok(heights.length > 5, 'the goal’s control bar is open');
+    assert.deepEqual([...new Set(heights)], [28], 'every control in the bar is one height');
   }),
 );

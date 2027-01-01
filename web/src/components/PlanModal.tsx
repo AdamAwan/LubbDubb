@@ -77,7 +77,7 @@ export function PlanModal(props: PlanModalProps) {
         )}
         {/* The one comment the plan keeps on the ticket — where everyone who is
             not looking at this page reads the plan. */}
-        {plan.statusCommentRef !== null && <Tag>{refLink(plan.statusCommentRef, refUrls)}</Tag>}
+        {plan.statusCommentRef !== null && <Tag lower>{refLink(plan.statusCommentRef, refUrls)}</Tag>}
       </HeadRow>
       <PlanRail
         {...props}

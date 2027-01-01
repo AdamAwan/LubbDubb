@@ -33,7 +33,6 @@ export function SnoozeControl({
   return (
     <ControlSelect icon="pause">
       <select
-        className="cn-snooze"
         value=""
         aria-label="Snooze this goal"
         title="Set this goal aside: nothing is picked up for it, its asks leave Needs you and their wait is not counted against you"
