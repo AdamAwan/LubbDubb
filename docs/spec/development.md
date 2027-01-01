@@ -917,9 +917,9 @@ beyond what `npm run demo` already answers.
   supervisor's empty feed. The showcase turns `discussions` on, so the Inbox tab and a goal's
   Discussion tab are drawn, and offers #411 for a reviewer, so Needs you has an assign ask.
   `test/demoWorld.test.ts` asserts each page's read answers.
-- `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
+- `.github/workflows/pages.yml` builds and deploys it on every push to `main`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
-  allow `v2` to deploy.
+  allow `main` to deploy.
 
 ## The demo video
 
