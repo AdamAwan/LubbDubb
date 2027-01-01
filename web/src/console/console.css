@@ -2183,7 +2183,7 @@ a.cn-tgl {
 /* The console's own field. The shared sheet's
    element base draws every control in the *page's* family, which is a step lighter
    and a different edge from a console card — so a control the console draws itself
-   wears this instead, the way `.cfg-in` and `.th-search` already do.
+   wears this instead.
 
    A class and **not** `.cn input`, and that is the layering rule rather than a
    taste: the console *embeds* shared components — the escalation card, the launch
@@ -3450,170 +3450,16 @@ td.cn-refs {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- setup ----------
-   The confirm sheet that points the fleet at a project. Every colour here is a
-   `--cn-*` token: a literal at a use site is a surface no theme can reach, and the
-   failure only ever shows up on a theme nobody tested. The outstanding checks
-   themselves are rows on the rail now (`.cn-qfoot` above), not a reading of their
-   own. */
-.cn-setup {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-/* The body scrolls, not the panel: the head carries an exit and the foot carries
-   the only control that writes anything, and neither may scroll out of reach. */
-.cn-setup-body {
-  overflow: auto;
-  padding: 14px 16px;
-  display: grid;
-  gap: 16px;
-  min-height: 0;
-}
-.cn-setup-sub {
-  margin: 0;
-  padding: 9px 16px;
-  border-bottom: 1px solid var(--cn-line);
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-.cn-setup-sub b {
-  color: var(--cn-fg-dim);
-  font-weight: 600;
-}
-.cn-setup-note {
-  margin: 0;
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  background: var(--cn-panel-2);
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--cn-fg-faint);
-}
-.cn-setup-note code,
-.cn-setup-why code {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-.cn-setup-field {
-  display: grid;
-  gap: 7px;
-}
-.cn-setup-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.cn-setup-in {
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  color: var(--cn-fg);
-  font: 12px var(--cn-mono);
-  padding: 7px 9px;
-  width: 100%;
-}
-.cn-setup-in:focus {
-  outline: none;
-  border-color: var(--cn-blue-line-hi);
-}
-.cn-setup-why {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--cn-fg-faint);
-}
-.cn-setup-tbl {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-}
-.cn-setup-tbl th {
-  text-align: left;
-  font-family: var(--cn-mono);
-  color: var(--cn-fg-faint);
-  padding: 7px 12px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cn-setup-tbl td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  color: var(--cn-fg-dim);
-  vertical-align: top;
-  line-height: 1.5;
-}
-.cn-setup-tbl tr:last-child td {
-  border-bottom: 0;
-}
-.cn-setup-val {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg);
-}
-/* A value the reading could not resolve. Its own colour rather than an absence,
-   because "unresolved" and "empty" read identically in a table otherwise. */
-.cn-setup-val.cn-bad {
-  color: var(--cn-red-ink);
-}
-.cn-setup-from {
-  color: var(--cn-fg-faint);
-}
+/* ---------- setup ---------- */
 .cn-setup-ins {
   display: grid;
-  gap: 12px;
+  gap: 12px 16px;
+  padding: 0 var(--cn-inset) 14px;
 }
 @media (min-width: 620px) {
   .cn-setup-ins {
     grid-template-columns: 1fr 1fr;
   }
-}
-/* Said in amber rather than refused: pointing the fleet at LubbDubb's own checkout
-   is how LubbDubb is developed. What it is not is a thing to do by accident, and
-   `repoRoot` defaulting to the working directory means it is exactly what a default
-   start proposes. */
-.cn-setup-warnline {
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--cn-amber-line);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-amber-bg);
-  color: var(--cn-amber-ink);
-  font-size: 12px;
-  line-height: 1.55;
-}
-.cn-setup-pre {
-  margin: 0;
-  padding: 12px 13px;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  font: 12px/1.7 var(--cn-mono);
-  color: var(--cn-fg-dim);
-  overflow: auto;
-  max-height: 320px;
-}
-.cn-setup-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--cn-line);
-  background: var(--cn-panel-2);
-  flex: none;
-}
-.cn-setup-hint {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-  text-align: right;
-}
-.cn-setup-err {
-  margin: 0;
-  padding: 10px 16px;
-  border-top: 1px solid var(--cn-red-line);
-  background: var(--cn-red-fill);
-  color: var(--cn-red-ink);
-  font-size: 12px;
 }
 
 /* ── The row grammar ──────────────────────────────────────────────────────────
@@ -9145,7 +8991,7 @@ span.cn-gl-dot {
 }
 .cn-ins-tab.is-on {
   color: var(--cn-fg);
-  border-bottom-color: var(--cn-accent);
+  border-bottom-color: var(--accent);
 }
 .cn-ins-link {
   color: var(--cn-accent);
@@ -9255,9 +9101,6 @@ span.cn-gl-dot {
   .bp,
   .orc-split {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .cfg-tab {
-    white-space: nowrap;
   }
   .cfg-tabs,
   .orc-seg {

@@ -118,6 +118,10 @@ test('a colourMap field draws a swatch per state over the states the tracker rep
   assert.match(html, /aria-label="Colour for Worthyable"/, 'the swatch says which state it is for');
   assert.match(html, /<option value="Doing">/, 'a state the tracker reports and nobody coloured is offered');
   assert.ok(!html.includes('<option value="Worthyable">'), 'a state already coloured is not offered again');
-  assert.match(html, /color:#7fb3ff/, 'the row previews itself in the chip the value lands on');
+  assert.match(
+    html,
+    /style="--tone:#7fb3ff"[^>]*><[^>]*\btag\b/,
+    'the row previews itself in the tag the value lands on',
+  );
   assert.ok(!html.includes('<textarea'), 'a drawable map is never handed back as JSON');
 });

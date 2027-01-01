@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { BuildReading, UpgradeAction } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { relTime } from './util.js';
-import { HeadRow } from './panel.js';
+import { Card, CardHead } from './kit.js';
 import { upgradeHeadline } from '../view/updateAsks.js';
 
 // → docs/spec/cockpit.md
@@ -24,50 +24,62 @@ export function BuildPanel({
 }) {
   const { standing } = build;
   return (
-    <div className="build-panel">
-      <header className="build-head">
-        <div>
-          <h3>{upgradeHeadline(build)}</h3>
-          <p className="build-meta">
-            {standing.head ? (
-              <>
-                running <code>{standing.head.slice(0, 7)}</code>
-                {standing.branch ? ` on ${standing.branch}` : ' (detached)'} ·{' '}
-              </>
-            ) : null}
-            checked {relTime(standing.checkedAt, now)}
-          </p>
-        </div>
-        <AsyncButton ghost usage="upgrade.refresh" onClick={() => onCheck()}>
-          Check now
-        </AsyncButton>
-      </header>
+    <>
+      <Card>
+        <CardHead
+          title={upgradeHeadline(build)}
+          note={
+            <>
+              {standing.head ? (
+                <>
+                  running <code>{standing.head.slice(0, 7)}</code>
+                  {standing.branch ? ` on ${standing.branch}` : ' (detached)'} ·{' '}
+                </>
+              ) : null}
+              checked {relTime(standing.checkedAt, now)}
+            </>
+          }
+        >
+          <AsyncButton ghost size="small" usage="upgrade.refresh" onClick={() => onCheck()}>
+            Check now
+          </AsyncButton>
+        </CardHead>
 
-      {/* The reason, whenever there is one. It covers both "nothing to take" and
+        {/* The reason, whenever there is one. It covers both "nothing to take" and
           every refusal, so an operator never reads a screen with no controls and no
           account of why. */}
-      {build.blocked && <p className="build-blocked">{build.blocked}</p>}
+        {build.blocked && <p className="pn-note">{build.blocked}</p>}
 
-      {standing.commits.length > 0 && (
-        <ol className="build-commits">
-          {standing.commits.map((c) => (
-            <li key={c.sha}>
-              <code>{c.sha}</code>
-              <span>{c.subject}</span>
-            </li>
-          ))}
-          {/* The list is capped, and a cap that does not say so reads as the whole
-              history — which would make a long-neglected deployment look current. */}
-          {standing.behind > standing.commits.length && (
-            <li className="build-more">…and {standing.behind - standing.commits.length} more</li>
-          )}
-        </ol>
-      )}
+        <Commits commits={standing.commits} behind={standing.behind} />
 
-      {build.upgradable && <Controls build={build} onUpgrade={onUpgrade} />}
+        {build.upgradable && <Controls build={build} onUpgrade={onUpgrade} />}
+      </Card>
 
       <Project build={build} name={project} now={now} onPull={onPull} />
-    </div>
+    </>
+  );
+}
+
+function Commits({
+  commits,
+  behind,
+}: {
+  commits: BuildReading['standing']['commits'];
+  behind: number;
+}): JSX.Element | null {
+  if (commits.length === 0) return null;
+  return (
+    <ol className="pn-list build-commits">
+      {commits.map((c) => (
+        <li key={c.sha} className="pn-row">
+          <code>{c.sha}</code>
+          <span>{c.subject}</span>
+        </li>
+      ))}
+      {/* The list is capped, and a cap that does not say so reads as the whole
+          history — which would make a long-neglected deployment look current. */}
+      {behind > commits.length && <li className="pn-row">…and {behind - commits.length} more</li>}
+    </ol>
   );
 }
 
@@ -85,21 +97,27 @@ function Project({
   const standing = build.project;
   const canPull = !build.projectAutoPull && build.projectPull.can;
   return (
-    <section className="build-project">
-      <header className="build-head">
-        <div>
-          <h3>{name}</h3>
-          <p className="build-meta">
+    <Card>
+      <CardHead
+        title={name}
+        note={
+          <>
             {projectLine(standing, name)}
             {standing !== null && ` · checked ${relTime(standing.checkedAt, now)}`}
-          </p>
-        </div>
+          </>
+        }
+      >
         {canPull && (
-          <AsyncButton tone="primary" usage="project.accept" onClick={() => onPull()}>
+          <AsyncButton
+            tone={build.upgradable ? undefined : 'primary'}
+            size="small"
+            usage="project.accept"
+            onClick={() => onPull()}
+          >
             Pull
           </AsyncButton>
         )}
-      </header>
+      </CardHead>
 
       {/* Why there is no Pull, whenever there is something to take and it cannot be
           taken. The server's own sentence, quoted: it words all four refusals — a
@@ -107,23 +125,11 @@ function Project({
           it could not read — and a second wording here would be a fifth to keep in
           step. */}
       {!canPull && standing !== null && standing.behind > 0 && build.projectPull.blocked !== null && (
-        <p className="build-blocked">{build.projectPull.blocked}</p>
+        <p className="pn-note">{build.projectPull.blocked}</p>
       )}
 
-      {standing !== null && standing.commits.length > 0 && (
-        <ol className="build-commits">
-          {standing.commits.map((c) => (
-            <li key={c.sha}>
-              <code>{c.sha}</code>
-              <span>{c.subject}</span>
-            </li>
-          ))}
-          {standing.behind > standing.commits.length && (
-            <li className="build-more">…and {standing.behind - standing.commits.length} more</li>
-          )}
-        </ol>
-      )}
-    </section>
+      {standing !== null && <Commits commits={standing.commits} behind={standing.behind} />}
+    </Card>
   );
 }
 
@@ -152,20 +158,20 @@ function Controls({
 
   if (!supervised)
     return (
-      <div className="build-manual">
-        <p>
+      <>
+        <p className="pn-note">
           This server was started without a supervisor, so it cannot restart itself. Stop it and run these, or start it
           with <code>npm run serve</code> next time to upgrade from here.
         </p>
-        <pre>git pull &amp;&amp; npm ci</pre>
-      </div>
+        <pre className="pn-pre">git pull &amp;&amp; npm ci</pre>
+      </>
     );
 
   if (intent.state === 'applying') return null;
 
   if (intent.state === 'draining' || intent.state === 'ready')
     return (
-      <HeadRow className="build-controls">
+      <div className="pn-foot">
         {intent.state === 'ready' ? (
           <AsyncButton tone="primary" usage={{ counted: 'upgrade.accept' }} onClick={() => onUpgrade('apply')}>
             Upgrade now
@@ -178,17 +184,17 @@ function Controls({
         <AsyncButton ghost usage="upgrade.reject" onClick={() => onUpgrade('cancel')}>
           Cancel
         </AsyncButton>
-        <p className="build-note">
+        <p>
           {intent.state === 'ready'
             ? 'Dispatch is paused. The server exits, the supervisor pulls and reinstalls, and it comes back.'
             : 'Dispatch is paused; running agents are being left to finish. Interrupting them instead is safe — they ' +
               'are resumed automatically on the way back up.'}
         </p>
-      </HeadRow>
+      </div>
     );
 
   return (
-    <HeadRow className="build-controls">
+    <div className="pn-foot">
       <AsyncButton tone="primary" usage={{ counted: 'upgrade.accept' }} onClick={() => onUpgrade('drain')}>
         {live > 0 ? `Drain and upgrade (${live} running)` : 'Upgrade'}
       </AsyncButton>
@@ -197,12 +203,12 @@ function Controls({
           Upgrade now
         </AsyncButton>
       )}
-      <p className="build-note">
+      <p>
         {live > 0
           ? 'Draining pauses dispatch and waits for the fleet to finish; nothing is interrupted. Upgrading now stops ' +
             'the running agents and restores them on the way back up.'
           : 'Nothing is running, so this pauses dispatch, exits, takes the update and comes back.'}
       </p>
-    </HeadRow>
+    </div>
   );
 }

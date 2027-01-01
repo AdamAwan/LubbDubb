@@ -860,7 +860,7 @@ test('a key the staged config requires is marked, offered a value, and blocks th
       onReloaded: () => undefined,
     }),
   );
-  assert.ok(html.includes('cfg-need'), 'the row is marked as needed');
+  assert.match(html, /class="[^"]*\bt-red\b[^"]*"[^>]*>(?:<span[^>]*>)*Needed</, 'the row is marked as needed');
   assert.ok(html.includes('cfg-suggest'), 'the suggestion is offered as a control');
   assert.ok(html.includes('adam@lubbdubb'), 'and it is userId@pool.project');
   assert.match(
@@ -928,7 +928,7 @@ test('a required key that is filled in does not block the write', () => {
       onReloaded: () => undefined,
     }),
   );
-  assert.ok(!html.includes('cfg-need'), 'nothing is marked as needed');
+  assert.doesNotMatch(html, />Needed</, 'nothing is marked as needed');
   assert.ok(!html.includes('cfg-suggest'), 'and the offer is gone');
 });
 
@@ -946,7 +946,7 @@ test('a refused colour is marked and still shown', () => {
   const html = renderToStaticMarkup(
     createElement(ColourField, { value: '#no', label: 'Border', valid: false, onChange: () => undefined }),
   );
-  assert.match(html, /class="cf-hex bad"/, 'the field is marked');
+  assert.match(html, /<input[^>]*aria-invalid="true"/, 'the field is marked');
   assert.ok(html.includes('value="#no"'), 'and what was typed is left on screen rather than swallowed');
 });
 

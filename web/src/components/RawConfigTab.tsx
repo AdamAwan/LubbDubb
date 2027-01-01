@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import type { RunningConfigPayload } from '../types.js';
-import { Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
+import { Notice } from './notice.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 
@@ -49,7 +50,7 @@ export function RawConfigTab({
   };
 
   return (
-    <div className="cfg-main">
+    <>
       {moved && (
         <MovedBanner
           onKeep={() => {
@@ -74,24 +75,27 @@ export function RawConfigTab({
       />
 
       <LoaderVerdict dirty={dirty} verdict={verdict} />
-    </div>
+    </>
   );
 }
 
 function MovedBanner({ onKeep, onReload }: { onKeep: () => void; onReload: () => void }): React.JSX.Element {
   return (
-    <div className="cfg-banner">
-      <b>The file changed on disk</b>
-      <span>by something other than this page. Your edits here are unsaved.</span>
-      <div className="cfg-bacts">
-        <Button usage="config.reject" ghost size="small" onClick={onKeep}>
-          Keep mine
-        </Button>
-        <Button usage="config.accept" size="small" onClick={onReload}>
-          Reload
-        </Button>
-      </div>
-    </div>
+    <Notice
+      tone="amber"
+      actions={
+        <>
+          <Button usage="config.reject" ghost size="small" onClick={onKeep}>
+            Keep mine
+          </Button>
+          <Button usage="config.accept" size="small" onClick={onReload}>
+            Reload
+          </Button>
+        </>
+      }
+    >
+      <b>The file changed on disk</b> by something other than this page. Your edits here are unsaved.
+    </Notice>
   );
 }
 
@@ -115,37 +119,35 @@ function RawEditor({
   onWrite: () => void;
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <div className="cfg-rawhead">
-        <code>{file}</code>
-        <span className="cfg-rawacts">
-          {verdict && (
-            <Tag tone={verdict.ok ? 'green' : 'red'} fill>
-              {verdict.ok ? 'valid' : 'refused'}
-            </Tag>
-          )}
-          <Button usage="config.abandon" ghost size="small" disabled={!dirty} onClick={onDiscard}>
-            Discard edits
-          </Button>
-          <Button
-            usage="config.edit"
-            tone="primary"
-            size="small"
-            disabled={!dirty || busy || verdict?.ok === false}
-            onClick={onWrite}
-          >
-            {busy ? 'Writing…' : 'Write'}
-          </Button>
-        </span>
-      </div>
+    <Card className="cfg-rawcard">
+      <CardHead title={<code className="cfg-key">{file}</code>}>
+        {verdict && (
+          <Tag tone={verdict.ok ? 'green' : 'red'} fill>
+            {verdict.ok ? 'Valid' : 'Refused'}
+          </Tag>
+        )}
+        <Button usage="config.abandon" ghost size="small" disabled={!dirty} onClick={onDiscard}>
+          Discard edits
+        </Button>
+        <Button
+          usage="config.edit"
+          tone="primary"
+          size="small"
+          disabled={!dirty || busy || verdict?.ok === false}
+          onClick={onWrite}
+        >
+          {busy ? 'Writing…' : 'Write'}
+        </Button>
+      </CardHead>
       <textarea
         className="cfg-raw"
+        aria-label={file}
         value={text}
         spellCheck={false}
         onChange={(e) => setText(e.target.value)}
         rows={24}
       />
-    </Panel>
+    </Card>
   );
 }
 
@@ -157,26 +159,15 @@ function LoaderVerdict({
   verdict: { ok: boolean; message: string } | null;
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <h3>
-        What the loader says
-        <span className="cfg-more">checked against src/config.ts, not by this page</span>
-      </h3>
-      {!dirty && (
-        <p className="cfg-hint">
-          This is the file the harness booted on. Edit it and the loader is asked, before anything is written, whether
-          the harness could boot on what you have typed.
-        </p>
-      )}
-      {dirty && !verdict && <p className="cfg-hint">Checking…</p>}
-      {verdict && (
-        <div className="cfg-mark">
-          <Tag tone={verdict.ok ? 'green' : 'red'} fill>
-            {verdict.ok ? 'valid' : 'refused'}
-          </Tag>
-          <span className="cfg-markwhat">{verdict.message}</span>
-        </div>
-      )}
-    </Panel>
+    <Card>
+      <CardHead title="What the loader says" note="checked against src/config.ts, not by this page" />
+      <p className={verdict?.ok === false ? 'pn-note pn-bad' : 'pn-note'}>
+        {verdict !== null
+          ? verdict.message
+          : dirty
+            ? 'Checking…'
+            : 'This is the file the harness booted on. Edit it and the loader is asked, before anything is written, whether the harness could boot on what you have typed.'}
+      </p>
+    </Card>
   );
 }

@@ -1,23 +1,17 @@
 import { useState } from 'react';
+import { Text, Textarea, TextInput } from '@mantine/core';
 import { api } from '../api.js';
 import type { JobSchedule } from '../types.js';
 import { AsyncButton, SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { ConfirmButton } from './ConfirmButton.js';
 import { relTime } from './util.js';
 import { Button } from './button.js';
-import { Tag } from './tag.js';
+import { HeadRow } from './panel.js';
+import { Card, CardHead } from './kit.js';
+import { KindSelect } from './LaunchPanel.js';
 import { useNow } from '../hooks.js';
 
 // → docs/spec/cockpit.md
-
-function ClockMark() {
-  return (
-    <svg className="launch-mark" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 const EXAMPLES = [
   { cron: '0 9 * * 1-5', label: 'weekdays at 09:00' },
@@ -43,17 +37,18 @@ function CronField({ cron, onCron }: { cron: string; onCron: (cron: string) => v
   return (
     <>
       <div className="sched-cron">
-        <input
+        <TextInput
           className="sched-cron-input"
+          styles={{ input: { fontFamily: 'var(--cn-mono)' } }}
           value={cron}
           spellCheck={false}
           aria-label="cron expression"
           placeholder="minute hour day-of-month month day-of-week"
           onChange={(e) => onCron(e.target.value)}
         />
-        <span className="muted sched-tz" title="Cron fields are read in the timezone the harness process runs in">
+        <Text span fz="sm" c="dimmed" title="Cron fields are read in the timezone the harness process runs in">
           local time
-        </span>
+        </Text>
       </div>
       <ul className="sched-examples">
         {EXAMPLES.map((example) => (
@@ -70,49 +65,54 @@ function CronField({ cron, onCron }: { cron: string; onCron: (cron: string) => v
 
 function ScheduleList({ schedules, onChanged }: { schedules: JobSchedule[]; onChanged: () => void }) {
   return (
-    <ul className="launch-queue">
+    <ul className="pn-list">
       {schedules.map((schedule) => (
-        <li key={schedule.id} className={`launch-queue-item${schedule.enabled ? '' : ' sched-off'}`}>
-          <code className="sched-expr" title="Read in the harness's own timezone">
-            {schedule.cron}
-          </code>
-          <span className="launch-title" title={schedule.prompt}>
-            {schedule.title}
+        <li key={schedule.id} className={schedule.enabled ? 'pn-row' : 'pn-row sched-off'}>
+          <span className="pn-body">
+            <Text span fz="md" fw={600} title={schedule.prompt}>
+              {schedule.title}
+            </Text>
+            <Text span fz="sm" c="dimmed">
+              <code title="Read in the harness's own timezone">{schedule.cron}</code> · {schedule.kind} agent ·{' '}
+              {/* The two things a standing intention is judged on. A disabled one
+                  says so instead of showing a next run it does not have. */}
+              <span title={schedule.nextRunAt ?? 'not scheduled'}>
+                {!schedule.enabled ? 'paused' : schedule.nextRunAt ? <NextRun at={schedule.nextRunAt} /> : 'never'}
+              </span>{' '}
+              ·{' '}
+              <span title="When it last queued a job">
+                {schedule.lastFiredAt ? `ran ${relTime(schedule.lastFiredAt)}` : 'never run'}
+              </span>
+            </Text>
           </span>
-          <Tag>{schedule.kind}</Tag>
-          {/* The two things a standing intention is judged on. A disabled one
-              says so instead of showing a next run it does not have. */}
-          <span className="muted launch-age" title={schedule.nextRunAt ?? 'not scheduled'}>
-            {!schedule.enabled ? 'paused' : schedule.nextRunAt ? <NextRun at={schedule.nextRunAt} /> : 'never'}
+          <span className="pn-acts">
+            <AsyncButton
+              size="small"
+              usage={{ counted: 'job.create' }}
+              onClick={() => api.runSchedule(schedule.id).then(onChanged)}
+              title="Queue this schedule's job now, without moving its next run"
+            >
+              Run now
+            </AsyncButton>
+            <AsyncButton
+              ghost
+              size="small"
+              usage={schedule.enabled ? 'schedule.stop' : 'schedule.undo'}
+              onClick={() => api.updateSchedule(schedule.id, { enabled: !schedule.enabled }).then(onChanged)}
+              title={schedule.enabled ? 'Stop firing, keep the recurrence' : 'Start firing again from now'}
+            >
+              {schedule.enabled ? 'Pause' : 'Resume'}
+            </AsyncButton>
+            <ConfirmButton
+              ghost
+              size="small"
+              usage="schedule.abandon"
+              label="Delete"
+              confirmLabel="Delete?"
+              title="Forget this recurrence — the jobs it already queued are untouched"
+              onConfirm={() => api.deleteSchedule(schedule.id).then(onChanged)}
+            />
           </span>
-          <span className="muted launch-age" title="When it last queued a job">
-            {schedule.lastFiredAt ? `ran ${relTime(schedule.lastFiredAt)}` : 'never run'}
-          </span>
-          <AsyncButton
-            ghost
-            usage={{ counted: 'job.create' }}
-            onClick={() => api.runSchedule(schedule.id).then(onChanged)}
-            title="Queue this schedule's job now, without moving its next run"
-          >
-            run now
-          </AsyncButton>
-          <AsyncButton
-            ghost
-            usage={schedule.enabled ? 'schedule.stop' : 'schedule.undo'}
-            onClick={() => api.updateSchedule(schedule.id, { enabled: !schedule.enabled }).then(onChanged)}
-            title={schedule.enabled ? 'Stop firing, keep the recurrence' : 'Start firing again from now'}
-          >
-            {schedule.enabled ? 'pause' : 'resume'}
-          </AsyncButton>
-          <ConfirmButton
-            ghost
-            size="small"
-            usage="schedule.abandon"
-            label="delete"
-            confirmLabel="delete?"
-            title="Forget this recurrence — the jobs it already queued are untouched"
-            onConfirm={() => api.deleteSchedule(schedule.id).then(onChanged)}
-          />
         </li>
       ))}
     </ul>
@@ -142,18 +142,24 @@ export function SchedulePanel({ schedules, onChanged }: { schedules: JobSchedule
   };
 
   return (
-    <div className="launch sched">
-      <div className="launch-head">
-        <Button ghost usage={open ? 'schedule.close' : 'schedule.expand'} onClick={() => setOpen((o) => !o)}>
-          <ClockMark />
-          {open ? '× New schedule' : '+ New schedule'}
+    <Card>
+      <CardHead
+        title="Schedules"
+        note={
+          schedules.length > 0
+            ? `${schedules.filter((s) => s.enabled).length} running, each queues a brief on a clock`
+            : undefined
+        }
+      >
+        <Button
+          size="small"
+          ghost={open}
+          usage={open ? 'schedule.close' : 'schedule.expand'}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Close' : 'New schedule'}
         </Button>
-        {schedules.length > 0 && (
-          <Tag title="Recurrences that queue a brief on a clock">
-            {schedules.filter((s) => s.enabled).length} running
-          </Tag>
-        )}
-      </div>
+      </CardHead>
 
       {open && (
         <form
@@ -164,8 +170,8 @@ export function SchedulePanel({ schedules, onChanged }: { schedules: JobSchedule
           }}
         >
           <CronField cron={cron} onCron={setCron} />
-          <textarea
-            className="launch-prompt"
+          <Textarea
+            aria-label="What should run"
             placeholder="Describe what should run — e.g. “Review the open PRs for anything stale and comment on each.”"
             value={prompt}
             rows={3}
@@ -182,21 +188,16 @@ export function SchedulePanel({ schedules, onChanged }: { schedules: JobSchedule
               {error}
             </p>
           )}
-          <div className="launch-controls">
-            <label className="launch-kind" title="A code job runs in a git worktree; a desk job in a scratch dir">
-              <select value={kind} onChange={(e) => setKind(e.target.value as 'code' | 'desk')}>
-                <option value="code">code agent</option>
-                <option value="desk">desk agent</option>
-              </select>
-            </label>
+          <HeadRow>
+            <KindSelect kind={kind} onKind={setKind} />
             <SubmitButton phase={submit.phase} tone="primary" usage="schedule.create">
               Save schedule
             </SubmitButton>
-          </div>
+          </HeadRow>
         </form>
       )}
 
       {schedules.length > 0 && <ScheduleList schedules={schedules} onChanged={onChanged} />}
-    </div>
+    </Card>
   );
 }

@@ -3,6 +3,8 @@ import type { TenantCommandOutput, TenantCommandView, TenantPreparation } from '
 import { TranscriptPane } from './TranscriptPane.js';
 import { elapsed, relTime } from './util.js';
 import { Collapsible } from './collapsible.js';
+import { Card, CardHead } from './kit.js';
+import { Tag, type TagTone } from './tag.js';
 import { useNow } from '../hooks.js';
 
 // → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
@@ -21,15 +23,15 @@ export function TenantCommandsPanel({
 }): JSX.Element {
   if (commands.length === 0) return <p className="cn-empty">No environment declares a tenant command.</p>;
   return (
-    <div className="lrun">
+    <>
       {commands.map((view) => (
         <TenantCommands key={view.environment} view={view} fetchOutput={fetchOutput} />
       ))}
-      <p className="lrun-note">
+      <p className="cfg-lead">
         A command is started from a goal’s validation sheet. It keeps running if this page is closed or the harness
         restarts.
       </p>
-    </div>
+    </>
   );
 }
 
@@ -61,24 +63,18 @@ function TenantCommands({
   const quiet = quietFor >= QUIET_MS;
 
   return (
-    <section className="lrun-env" aria-label={`Tenant commands on ${view.environment}`}>
-      <header className="lrun-head">
-        <div className="lrun-status">
-          <span className={`lrun-dot ${tone(prep)}`} aria-hidden />
-          <h3>
-            {view.environment}
-            {' · '}
-            <Status prep={prep} now={now} />
-          </h3>
-        </div>
-      </header>
+    <Card>
+      <CardHead
+        title={view.environment}
+        note={prep === null ? 'never run from here' : <Tag tone={tone(prep)}>{status(prep, now)}</Tag>}
+      />
       <Declared view={view} />
       {quiet && (
-        <p className="lrun-note lrun-warn">
+        <p className="pn-note pn-warn">
           Nothing printed for {elapsed(output.lastOutputAt ?? '', null, now)} — it may be waiting on something.
         </p>
       )}
-      {prep?.detail != null && <p className="lrun-note">{prep.detail}</p>}
+      {prep?.detail != null && <p className="pn-note">{prep.detail}</p>}
       {prep?.launchedAt != null && (
         <OutputFold
           environment={view.environment}
@@ -88,7 +84,7 @@ function TenantCommands({
           onToggle={setOpen}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -96,12 +92,12 @@ function Declared({ view }: { view: TenantCommandView }): JSX.Element {
   return (
     <>
       {view.ensureTenant !== null && (
-        <p className="lrun-meta lrun-where">
+        <p className="pn-note">
           ensureTenant <code>{view.ensureTenant}</code>
         </p>
       )}
       {view.reseed !== null && (
-        <p className="lrun-meta lrun-where">
+        <p className="pn-note">
           reseed <code>{view.reseed}</code>
         </p>
       )}
@@ -125,11 +121,11 @@ function OutputFold({
   return (
     <Collapsible
       subject="environment"
-      className="lrun-fold lrun-out"
+      className="tenant-out"
       open={open}
       onToggle={onToggle}
       title="Output"
-      aside={lines.length > 0 ? <span className="lrun-fold-hint">{lines[lines.length - 1]}</span> : undefined}
+      aside={lines.length > 0 ? <code className="tenant-last">{lines[lines.length - 1]}</code> : undefined}
     >
       {lines.length > 0 ? (
         <TranscriptPane
@@ -140,24 +136,21 @@ function OutputFold({
           usage="environment.expand"
         />
       ) : (
-        <p className="lrun-note">Nothing printed yet.</p>
+        <p>Nothing printed yet.</p>
       )}
     </Collapsible>
   );
 }
 
-function Status({ prep, now }: { prep: TenantPreparation | null; now: number }): JSX.Element {
-  if (prep === null) return <>never run from here</>;
+function status(prep: TenantPreparation, now: number): string {
   const what = prep.call === null ? 'Preparing' : CALL_LABEL[prep.call];
-  if (prep.finishedAt === null) return <>{`${what} · ${elapsed(prep.startedAt, null, now)}`}</>;
+  if (prep.finishedAt === null) return `${what} · ${elapsed(prep.startedAt, null, now)}`;
   const how = prep.ok === true ? 'finished' : prep.ok === false ? 'failed' : 'ended, outcome unknown';
-  return <>{`last run ${how} ${relTime(prep.finishedAt, now)}`}</>;
+  return `Last run ${how} ${relTime(prep.finishedAt, now)}`;
 }
 
-function tone(prep: TenantPreparation | null): string {
-  if (prep === null) return 'off';
-  if (prep.finishedAt === null) return 'busy';
-  if (prep.ok === true) return 'up';
-  if (prep.ok === false) return 'bad';
-  return 'off';
+function tone(prep: TenantPreparation): TagTone | undefined {
+  if (prep.finishedAt === null) return 'amber';
+  if (prep.ok === true) return 'green';
+  return prep.ok === false ? 'red' : undefined;
 }

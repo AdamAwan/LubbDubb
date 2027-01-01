@@ -1,38 +1,15 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type JSX } from 'react';
+import { NativeSelect, Text, Textarea } from '@mantine/core';
 import { api } from '../api.js';
 import type { AppState, Job } from '../types.js';
 import { AttachmentStrip } from './AttachmentStrip.js';
 import { SubmitButton, AsyncButton, useAsyncAction } from './AsyncButton.js';
 import { relTime } from './util.js';
 import { Button } from './button.js';
-import { Tag } from './tag.js';
+import { HeadRow } from './panel.js';
+import { Card, CardHead } from './kit.js';
 
 // → docs/spec/cockpit.md
-
-function BriefMark() {
-  return (
-    <svg className="launch-mark" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-      <rect
-        x="2.5"
-        y="1.5"
-        width="11"
-        height="13"
-        rx="1"
-        fill="var(--blue-fill)"
-        stroke="var(--blue)"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M5 5h6M5 8h6M5 11h3.5"
-        fill="none"
-        stroke="var(--blue)"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-        opacity=".75"
-      />
-    </svg>
-  );
-}
 
 interface Attached {
   id: string;
@@ -112,7 +89,7 @@ export function LaunchPanel({
   };
 
   return (
-    <div className="launch">
+    <Card>
       <LaunchHead open={open} onToggle={() => setOpen((o) => !o)} queued={queued.length} />
 
       {open && (
@@ -150,19 +127,17 @@ export function LaunchPanel({
       )}
 
       <LaunchQueue queued={queued} attachments={attachments} attachmentUrls={attachmentUrls} onChanged={onChanged} />
-    </div>
+    </Card>
   );
 }
 
-function LaunchHead({ open, onToggle, queued }: { open: boolean; onToggle: () => void; queued: number }) {
+function LaunchHead({ open, onToggle, queued }: { open: boolean; onToggle: () => void; queued: number }): JSX.Element {
   return (
-    <div className="launch-head">
-      <Button ghost usage={open ? 'job.close' : 'job.expand'} onClick={onToggle}>
-        <BriefMark />
-        {open ? '× New brief' : '+ New brief'}
+    <CardHead title="Briefs" note={queued > 0 ? `${queued} queued, waiting for a free slot` : undefined}>
+      <Button size="small" ghost={open} usage={open ? 'job.close' : 'job.expand'} onClick={onToggle}>
+        {open ? 'Close' : 'New brief'}
       </Button>
-      {queued > 0 && <Tag title="Briefs waiting for a free slot">{queued} queued</Tag>}
-    </div>
+    </CardHead>
   );
 }
 
@@ -178,8 +153,8 @@ function PromptField({
   onSubmit: () => void;
 }) {
   return (
-    <textarea
-      className="launch-prompt"
+    <Textarea
+      aria-label="The job"
       placeholder="Describe the job — e.g. “Add rate-limiting to the /api/login route and open a PR.” Paste a screenshot to attach it."
       value={prompt}
       rows={3}
@@ -226,6 +201,28 @@ function AttachedList({ attached, onRemove }: { attached: Attached[]; onRemove: 
   );
 }
 
+export function KindSelect({
+  kind,
+  onKind,
+}: {
+  kind: 'code' | 'desk';
+  onKind: (kind: 'code' | 'desk') => void;
+}): JSX.Element {
+  return (
+    <NativeSelect
+      className="launch-kind"
+      aria-label="Kind of agent"
+      title="A code job runs in a git worktree; a desk job in a scratch dir"
+      value={kind}
+      data={[
+        { value: 'code', label: 'Code agent' },
+        { value: 'desk', label: 'Desk agent' },
+      ]}
+      onChange={(e) => onKind(e.target.value as 'code' | 'desk')}
+    />
+  );
+}
+
 function LaunchControls({
   kind,
   onKind,
@@ -239,13 +236,8 @@ function LaunchControls({
 }) {
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <div className="launch-controls">
-      <label className="launch-kind" title="A code job runs in a git worktree; a desk job in a scratch dir">
-        <select value={kind} onChange={(e) => onKind(e.target.value as 'code' | 'desk')}>
-          <option value="code">code agent</option>
-          <option value="desk">desk agent</option>
-        </select>
-      </label>
+    <HeadRow>
+      <KindSelect kind={kind} onKind={onKind} />
       {/* The explicit arm of the same act: paste covers a screenshot, this
           covers a file that is already on disk. Hidden input, visible button,
           so it wears the cockpit's own chrome rather than the browser's. */}
@@ -271,7 +263,7 @@ function LaunchControls({
       <SubmitButton phase={phase} tone="primary" usage={{ counted: 'job.create' }}>
         Launch
       </SubmitButton>
-    </div>
+    </HeadRow>
   );
 }
 
@@ -288,30 +280,34 @@ function LaunchQueue({
 }) {
   if (queued.length === 0) return null;
   return (
-    <ul className="launch-queue">
+    <ul className="pn-list">
       {queued.map((job, i) => (
-        <li key={job.id} className="launch-queue-item">
-          <span className="launch-pos" title="Position in the queue">
+        <li key={job.id} className="pn-row">
+          <Text span fz="sm" c="dimmed" title="Position in the queue">
             {i + 1}
+          </Text>
+          <span className="pn-body">
+            <Text span fz="md" fw={600} title={job.prompt}>
+              {job.title}
+            </Text>
+            <Text span fz="sm" c="dimmed">
+              {job.kind} agent · queued {relTime(job.createdAt)}
+            </Text>
+            {/* What the operator attached, still keyed to this brief. When a
+                code brief is filed as a ticket instead of dispatched, the
+                images change hands and reappear under the issue — the same strip,
+                one row down the funnel. */}
+            <AttachmentStrip targetRef={`job:${job.id}`} attachments={attachments} attachmentUrls={attachmentUrls} />
           </span>
-          <span className="launch-title" title={job.prompt}>
-            {job.title}
-          </span>
-          <Tag>{job.kind}</Tag>
-          <span className="muted launch-age">{relTime(job.createdAt)}</span>
           <AsyncButton
             ghost
+            size="small"
             usage={{ counted: 'job.stop' }}
             onClick={() => api.cancelJob(job.id).then(onChanged)}
             title="Remove this brief from the queue"
           >
-            cancel
+            Cancel
           </AsyncButton>
-          {/* What the operator attached, still keyed to this brief. When a
-                code brief is filed as a ticket instead of dispatched, the
-                images change hands and reappear under the issue — the same strip,
-                one row down the funnel. */}
-          <AttachmentStrip targetRef={`job:${job.id}`} attachments={attachments} attachmentUrls={attachmentUrls} />
         </li>
       ))}
     </ul>

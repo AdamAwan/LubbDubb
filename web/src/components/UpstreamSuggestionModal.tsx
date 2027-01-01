@@ -90,7 +90,7 @@ function SendButtons({ suggestion }: { suggestion: Suggestion }): JSX.Element {
     <>
       <ButtonRow>
         {suggestion.url !== null && (
-          <ExtLink href={suggestion.url} look={{ size: 'small' }} usage="upstream.open">
+          <ExtLink href={suggestion.url} look={{ size: 'small', tone: 'primary' }} usage="upstream.open">
             {comment === null ? 'Open as a GitHub issue' : `Open #${comment} on GitHub`}
           </ExtLink>
         )}

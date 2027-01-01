@@ -310,8 +310,6 @@ body {
 .tickets-flabel,
 .tickets-thead,
 .tickets-rows .tickets-why h4,
-.cfg-railhead,
-.cfg-card > h3,
 .cn-fb-sum-block h4,
 .cn-fb-brief-list h4,
 .rp-kicker,
@@ -322,7 +320,6 @@ body {
 .rp-scenarios-head,
 .species-odd dt,
 .species-table thead th,
-.cfg-effect,
 .species-band-head h4,
 .species-age b,
 .species-stat span,
@@ -334,7 +331,6 @@ body {
 .cn-sig-field > span,
 .cn-grpname,
 .cn-card > :where(h3),
-.cn-setup-tbl th,
 .cn-fact-k,
 .cn-group {
   font-size: var(--label-size);
@@ -351,12 +347,10 @@ body {
 .pm-stat span,
 .tickets-flabel,
 .tickets-thead,
-.cfg-railhead,
 .rp-code-cap,
 .rp-scenarios-head,
 .species-odd dt,
 .species-table thead th,
-.cfg-effect,
 .species-band-head h4,
 .species-age b,
 .species-stat span,
@@ -364,7 +358,6 @@ body {
 .cn-ctlcap,
 .cn-tkk,
 .cn-sig-field > span,
-.cn-setup-tbl th,
 .cn-fact-k,
 .cn-group {
   font-size: var(--label-size-sm);
@@ -673,38 +666,16 @@ select:disabled {
   flex: 1;
 }
 
-/* Launch-a-job panel, opened from the brief desk. */
-.launch {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 20px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
-}
-.launch-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-/* The plate sits on the text baseline of the button it labels, so the two read as
-   one mark rather than as an icon with a caption. */
-.launch-head .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.launch-mark {
-  flex: none;
-}
+/* Launch-a-job panel. */
 .launch-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 720px;
+  gap: 12px;
+  padding: 0 var(--cn-inset) 14px;
 }
-.launch-prompt {
-  width: 100%;
+.launch-kind {
+  flex: none;
+  min-width: 124px;
 }
 /* Attached images (issue #249): a strip of thumbnails between the prompt and the
    controls, so what is going with the brief is visible without leaving the
@@ -783,59 +754,6 @@ select:disabled {
 .launch-file-input {
   display: none;
 }
-.launch-controls {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.launch-queue {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 720px;
-}
-.launch-queue-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-}
-.launch-pos {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--border);
-  color: var(--text);
-  font-size: 11px;
-}
-.launch-title {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.launch-age {
-  font-size: 11px;
-}
-
-/* Recurrences. The panel reuses the composer's own rules — it is the same act with
-   a `when` attached, and a second set of boxes that looked *almost* like the
-   brief composer would read as a different kind of thing. What is added here is
-   only what a schedule has and a brief does not: an expression, and a way to
-   say the expression is off. */
-.sched {
-  border-bottom: 1px solid var(--border);
-}
 .sched-cron {
   display: flex;
   align-items: center;
@@ -843,12 +761,7 @@ select:disabled {
 }
 .sched-cron-input {
   flex: 1;
-  font-family: var(--font-mono);
-  font-size: 14px;
-}
-.sched-tz {
-  font-size: 11px;
-  flex: none;
+  max-width: 320px;
 }
 /* The examples are buttons, not prose: reading "0 9 * * 1-5" and typing it are two
    different asks, and only one of them is the operator's actual intention. */
@@ -858,17 +771,7 @@ select:disabled {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-.sched-examples code {
-  font-size: 11px;
-}
-.sched-expr {
-  flex: none;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--r-sm);
-  background: var(--border);
+  gap: 8px;
 }
 /* A paused recurrence is dimmed rather than hidden or moved: it is a standing
    intention the operator wrote, and the reason to keep drawing it is that it is
@@ -2565,70 +2468,17 @@ select:disabled {
 }
 
 /* -- Crash recovery ------------------------------------------------------- */
-/* Deliberately loud and full-width: while this is on screen the harness runs no
-   cycles at all, so it has to read as a stop sign rather than as one more panel
-   an operator can scroll past. */
-.recovery-banner {
-  margin: 0 16px 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--amber);
-  border-left-width: 4px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
+/* Full-width and edged in amber: while this is on screen the harness runs no cycles
+   at all, so it has to read as a stop rather than as one more card. */
+.recovery-banner.recovery-banner {
+  margin: 12px var(--cn-gutter);
+  border-color: var(--cn-amber);
 }
-.recovery-banner header h2 {
-  margin: 0;
-  font-size: 16px;
+.crashed-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.recovery-mark {
-  color: var(--amber);
-}
-.recovery-banner header p {
-  margin: 4px 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.card.crashed {
-  border-color: var(--border);
-  margin-bottom: 8px;
-}
-.crashed-title {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.crashed-meta {
-  font-size: 11px;
-  margin-top: 4px;
-}
-.crashed-note,
-.crashed-parked {
-  margin: 6px 0 0;
-  font-size: 12px;
-}
-.crashed-note {
-  color: var(--muted);
-}
-.crashed-parked {
-  color: var(--amber);
-}
-.crashed-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 10px;
-}
-.restore-blocked {
-  font-size: 12px;
-}
-/* The cog that opens the settings modal. */
-.settings-cog {
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 /* ── Work graph ──────────────────────────────────────────────────────────
@@ -2659,30 +2509,6 @@ select:disabled {
    bordered block the last row's bottom rule would double the border it sits on. */
 .work-unrecorded .work-unrecorded-row:last-child {
   border-bottom: 0;
-}
-.work-root {
-  border-bottom: 1px solid var(--border);
-}
-/* A `.btn`, so the UA's own button chrome never shows through: it defaults to a
-   light face, and every token here puts light ink on it — the row went unreadable.
-   `.btn.ghost` supplies the transparent background; the rest
-   below is the row shape, which the base button is not. */
-.work-root-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  justify-content: flex-start;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 0;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  cursor: pointer;
-}
-.work-root-head:hover {
-  background: var(--panel-2);
 }
 /* One row per item, with the actions pinned right and everything before it free
    to wrap — an unrecorded item's title is an operator's job prompt, so it is as
@@ -2722,9 +2548,6 @@ select:disabled {
 .work-caret {
   color: var(--muted);
 }
-.work-tree {
-  padding: 4px 0 8px 18px;
-}
 .work-node {
   display: flex;
   align-items: center;
@@ -2742,9 +2565,6 @@ select:disabled {
 .work-seen {
   font-size: 11px;
 }
-.work-loading {
-  padding: 4px 0 8px 18px;
-}
 
 /* The goal page's record. The card chrome is the console's `.cn-card`, which the
    goal page wraps this in — only the body is styled here, so the console's sheet
@@ -2760,82 +2580,19 @@ select:disabled {
 .work-record .work-node:first-child {
   padding-top: 0;
 }
-
-/* Goal roots in the record panel: collapsed, because each is drawn in full on its
-   own goal page. A row rather than an expander — the destination is the ref's. */
-.work-goals {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 6px;
-  margin-bottom: 6px;
+.rec-ref {
+  min-width: 64px;
 }
-.work-goals-head {
+.rec-tag {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 0;
-  font-size: 12px;
-  color: var(--muted);
-  text-align: left;
+  justify-content: flex-end;
+  min-width: 88px;
 }
-.work-goals-head:hover {
-  color: var(--text);
-}
-.work-goal-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0 3px 18px;
-  font-size: 12px;
+.rec-tree {
+  padding: 0 var(--cn-inset) 14px 44px;
 }
 
-/* --- Prompt book -------------------------------------------------------- */
-/* The rule dispatcher's template book: a list and a modal, drawn as a tab of the
-   settings modal since #244 — so the list needs no chrome of its own, and the
-   surrounding panel rules that used to give it one are gone with the panel. */
-.prompts-note {
-  font-size: 12px;
-  margin: 4px 0 8px;
-}
-.prompt-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-.prompt-list li {
-  border-bottom: 1px solid var(--border);
-}
-/* A `.btn` so the UA's own button face never shows through — same reason as
-   `.work-root-head`; everything below is the row shape a button is not. */
-.prompt-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  justify-content: flex-start;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 0;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-}
-.prompt-row:hover {
-  background: var(--panel-2);
-}
-.prompt-id {
-  color: var(--blue);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.prompt-doc {
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* --- Prompt book --- */
 .prompt-backdrop,
 .search-backdrop {
   position: fixed;
@@ -2856,16 +2613,11 @@ select:disabled {
   max-height: 85vh;
   overflow-y: auto;
 }
-.prompt-modal header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.prompt-close {
-  margin-left: auto;
-  border: 0;
-  color: var(--muted);
+.prompt-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--cn-fg-dim);
 }
 /* pre-wrap for the transcript pane's reason: the template is prose carrying its
    own newlines, so it wraps on word boundaries rather than scrolling sideways. */
@@ -4404,172 +4156,6 @@ select:disabled {
   padding: 5px 7px;
 }
 
-/*
- * Settings modal — the running config, the CI policy and the prompt book. Reuses
- * the plan modal's backdrop and head (`.pm-*`): it is the same kind of object, a
- * document to read rather than a stream to watch.
- */
-.settings-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 28px 16px;
-  overflow-y: auto;
-  z-index: 50;
-}
-.settings-modal {
-  width: min(760px, 96vw);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
-  font-size: 14px;
-  color: var(--text);
-}
-.settings-section {
-  margin-top: 12px;
-}
-/* The tab strip. A row of ghost buttons with the active one underlined rather
-   than boxed: the modal is already a box, and a second border inside it reads as
-   a nested panel instead of a selection. */
-.settings-tabs {
-  display: flex;
-  gap: 4px;
-  margin-top: 10px;
-  border-bottom: 1px solid var(--border);
-}
-.settings-tab {
-  padding: 5px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-}
-.settings-tab:hover {
-  color: var(--text);
-}
-.settings-tab.active {
-  color: var(--text);
-  border-bottom-color: var(--blue);
-  font-weight: 600;
-}
-/* The plain table the CI policy and prompt tabs still read as. The running config
-   grew a form and stopped being one (#401); these two are readings and remain. */
-.settings-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.settings-table td {
-  padding: 3px 6px;
-  border-top: 1px solid var(--border);
-  vertical-align: top;
-}
-/* CI policy tab. Same table as the running config, plus the ordinal that makes
-   "first match wins" readable at a glance. */
-/* `auto`, against the running config's `fixed`: the glob column is short and the
-   routing column carries wrapped guidance prose, so the two want very different
-   shares and letting the content say so beats picking percentages. */
-.ci-rules {
-  table-layout: auto;
-}
-.ci-rules th {
-  padding: 3px 6px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.ci-rules th:first-child {
-  width: 32px;
-}
-.ci-order {
-  text-align: right;
-  color: var(--muted);
-  font-size: 12px;
-}
-.ci-urgent {
-  margin-left: 6px;
-}
-.ci-guidance {
-  margin: 4px 0 0;
-  font-size: 12px;
-}
-.ci-unmatched {
-  margin: 10px 0 0;
-  font-size: 12px;
-}
-.settings-hint {
-  font-size: 12px;
-  margin: 4px 0 8px;
-}
-.settings-filter {
-  margin-left: auto;
-  background: var(--well);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  padding: 4px 7px;
-  width: 160px;
-}
-.settings-live {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.settings-live-row {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-.settings-toggle {
-  display: flex;
-  gap: 7px;
-  align-items: baseline;
-  font-size: 12px;
-  padding: 3px 0;
-  cursor: pointer;
-}
-/* The categories read as belonging to the switch above them, so they are indented
-   under it rather than separated by a heading nobody needs. */
-.settings-toggle-child {
-  margin-left: 18px;
-}
-/* The proof button, set apart from the switches above it: it changes nothing and
-   asks the browser a question, which is a different kind of control from a
-   preference and reads wrong flush against one. */
-.settings-test {
-  margin-top: 8px;
-}
-.settings-group {
-  margin-bottom: 10px;
-}
-.settings-group-title {
-  display: block;
-  font-weight: 600;
-  font-size: 12px;
-  margin-bottom: 3px;
-}
-.settings-key {
-  width: 40%;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-word;
-}
-.settings-value {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-word;
-}
-
 /* Stacks. Tokens only — the shared-component contract in this file's header.
    The rung column carries a
    left rule rather than a per-rung border, so a stack reads as one run of work
@@ -4688,11 +4274,6 @@ select:disabled {
   padding: 14px 16px 16px;
   font-size: 14px;
   color: var(--text);
-}
-/* The trend's tab strip sits inside the reading panel, so it takes the panel's
-   own gutter rather than the settings modal's tighter one. */
-.read-modal .settings-tabs {
-  margin: 10px 0 2px;
 }
 
 /* The age on a court chip whose pull request has been waiting on a reviewer past
@@ -5678,319 +5259,239 @@ select:disabled {
 .lrun-on {
   margin-top: 4px;
 }
-.build-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.build-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.build-head h3 {
+/* ── Rows and notes in a card ──────────────────────────────────────────────
+   The config page and the panels behind the menu are all a `Card` holding a note and
+   rows, so the two are written once. → docs/spec/cockpit.md#settings */
+.pn-note {
   margin: 0;
-  font-size: 16px;
+  padding: 0 var(--cn-inset) 14px;
+  max-width: 120ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--cn-fg-dim);
+  overflow-wrap: anywhere;
+}
+.pn-note b,
+.pn-row b,
+.pn-table b {
   font-weight: 600;
+  color: var(--cn-fg);
 }
-.build-meta {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--muted);
+.pn-note.pn-warn {
+  color: var(--cn-amber-ink);
 }
-.build-blocked {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
+.pn-bad.pn-bad,
+.pn-bad.pn-bad b {
+  color: var(--cn-red-ink);
 }
-/* The waiting history. A list of subjects, not a table: the only column anyone
-   reads is the sentence, and the sha is there to be quoted at git, not compared. */
-.build-commits {
+.pn-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border);
 }
-.build-commits li {
+.pn-note.pn-list {
+  padding: 0 var(--cn-inset) 14px;
+}
+.pn-row {
   display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
+  min-width: 0;
   font-size: 12px;
+  color: var(--cn-fg);
 }
-.build-commits code {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  color: var(--link-ink);
+.pn-row > code {
+  flex: none;
 }
-.build-commits span {
+/* A commit list is read by its sentence, so it packs closer than a row with a control. */
+.build-commits .pn-row {
+  padding-block: 8px;
+}
+.build-commits code,
+.tenant-last,
+.rec-id {
+  color: var(--cn-fg-dim);
+}
+.pn-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.build-more {
-  color: var(--muted);
+.pn-said {
+  white-space: pre-wrap;
 }
-/* The worked checkout, under the harness's own. Ruled off rather than merely
-   spaced: they are two different repositories read on one timer, and a section
-   that only had air above it read as more of the build's own changelog. */
-.build-project {
+.pn-acts {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-/* The consequence, beside the button rather than inside it: what an upgrade does
-   to work in flight is the whole of the decision, and it does not fit on a label. */
-.build-note {
-  flex: 1 0 100%;
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.build-manual p {
-  margin: 0 0 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.build-manual pre {
-  margin: 0;
-  padding: 9px 11px;
-  background: var(--well);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  overflow-x: auto;
-  border-radius: var(--r-sm);
-}
-
-/* ── The config page ──────────────────────────────────────────────────────
-   A console surface, so it wears the console's tokens like the tickets tab
-   does — its classes live here rather than in `console.css` for the same
-   reason that one's do: the component is in `components/`, because it reaches
-   its own routes, and `console.css` styles no shared component's class. */
-.cfg {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}
-.cfg-head {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cfg-title {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.3;
-  font-weight: 600;
-}
-.cfg-where {
-  display: block;
-  margin-top: 3px;
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-.cfg-where b {
-  color: var(--cn-fg-dim);
-  font-weight: 600;
-}
-.cfg-headacts {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-/* The sections. Underlined rather than boxed: the page is already the box. */
-.cfg-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--cn-line);
   flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
-.cfg-tab {
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--cn-fg-faint);
-  font: inherit;
+.pn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
+}
+.pn-foot p {
+  margin: 0;
   font-size: 12px;
-  cursor: pointer;
-}
-.cfg-tab:hover {
   color: var(--cn-fg-dim);
 }
-.cfg-tab.on {
+.pn-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   color: var(--cn-fg);
-  border-bottom-color: var(--cn-accent);
+}
+.pn-pre.pn-pre {
+  margin: 0 var(--cn-inset) 14px;
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--cn-bg);
+  font: 12px/1.6 var(--cn-mono);
+  color: var(--cn-fg);
+}
+.pn-scroll {
+  overflow-x: auto;
+}
+.pn-table.pn-table {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+  border-top: 1px solid var(--cn-line-soft);
+}
+.pn-table :is(th, td) {
+  padding: 12px;
+  vertical-align: top;
+}
+.pn-table th {
+  font-weight: 600;
+}
+.pn-table :is(th, td):first-child {
+  padding-left: var(--cn-inset);
+}
+.pn-table :is(th, td):last-child {
+  padding-right: var(--cn-inset);
+}
+
+.tenant-out.tenant-out {
+  margin: 0;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
+}
+
+/* ── The config page ─────────────────────────────────────────────────────── */
+.cfg-where {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.cfg-tabs.cfg-tabs {
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+}
+.cfg-tabs > button {
+  color: var(--cn-fg-dim);
+}
+.cfg-tabs > button[aria-selected='true'] {
+  color: var(--cn-fg);
   font-weight: 600;
 }
 .cfg-tabn {
   margin-left: 6px;
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-amber);
   font-style: normal;
+  font-weight: 600;
+  color: var(--cn-amber);
 }
-
+.cfg-lead {
+  margin: 0;
+  max-width: 120ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--cn-fg-dim);
+}
 .cfg-body {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 0;
-  flex: 1;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 16px;
 }
-.cfg-rail {
-  border-right: 1px solid var(--cn-line);
-  padding: 12px 10px 12px 0;
+.cfg-rail,
+.cfg-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cfg-main {
+  gap: 16px;
 }
 .cfg-railhead {
-  color: var(--cn-fg-faint);
-  padding: 0 8px 8px;
+  padding: 0 12px 8px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .cfg-railrow {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
   text-align: left;
-  padding: 6px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--cn-r-sm);
-  background: none;
   color: var(--cn-fg-dim);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
+}
+.cfg-railrow:hover {
+  background: var(--cn-hover);
 }
 .cfg-railrow.on {
   background: var(--cn-panel-2);
   color: var(--cn-fg);
-  border-color: var(--cn-line);
+  font-weight: 600;
 }
 .cfg-count {
   margin-left: auto;
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-.cfg-count.set {
-  color: var(--cn-accent);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-fg-dim);
 }
 .cfg-railnote {
-  margin: 14px 8px 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--cn-line);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--cn-fg-faint);
-}
-.cfg-railnote code {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-
-.cfg-main {
-  padding: 14px 0 0 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.cfg-card {
-  display: flex;
-  flex-direction: column;
-}
-.cfg-card > h3 {
-  margin: 0;
-  padding: 10px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  color: var(--cn-fg-dim);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cfg-more {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-  text-transform: none;
-  letter-spacing: 0;
-}
-.cfg-hint {
-  margin: 0;
-  padding: 9px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
+  margin: 12px 12px 0;
   font-size: 12px;
   line-height: 1.55;
-  color: var(--cn-fg-faint);
-}
-.cfg-hint code,
-.cfg-foot code {
-  font: 11px var(--cn-mono);
   color: var(--cn-fg-dim);
+  overflow-wrap: anywhere;
 }
 
-/* One field: what it is called, what it is, where it came from, and the way to
-   put it back. Four columns, because the last two are what a read-only table
-   never had to carry. */
+/* One key: what it is, its value, where the value came from, and the way to put it back. */
 .cfg-row {
   display: grid;
-  grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 132px 74px;
-  align-items: start;
-  gap: 12px;
-  padding: 9px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  min-width: 0;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 148px 64px;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cfg-row:last-child {
-  border-bottom: 0;
-}
-.cfg-row.staged {
-  background: var(--cn-amber-bg);
-}
-/* A key another key requires, with nothing in it. Marked on the row rather than
-   only in the save bar: the bar says one field is missing, and the row is the
-   only thing that says which. */
-.cfg-row.needed {
-  background: var(--cn-red-bg);
-}
-.cfg-need {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--cn-red);
-  border-radius: var(--cn-r-sm);
-  font: 11px var(--cn-ui);
-  color: var(--cn-red);
-}
-/* The value on offer for an empty field. A control, so accepting it is the
-   operator's act and not the form's. */
-.cfg-suggest code {
-  font: 11px var(--cn-mono);
+.cfg-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 .cfg-key {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-dim);
-  word-break: break-word;
-}
-.cfg-row.set .cfg-key {
+  font: 600 12px/1.55 var(--cn-mono);
   color: var(--cn-fg);
-  font-weight: 600;
-}
-.cfg-why {
-  display: block;
-  margin-top: 2px;
-  font: 12px var(--cn-ui);
-  font-weight: 400;
-  color: var(--cn-fg-faint);
+  overflow-wrap: anywhere;
 }
 .cfg-inwrap {
   display: flex;
@@ -6001,202 +5502,75 @@ select:disabled {
 }
 .cfg-in {
   width: 100%;
-  max-width: 260px;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  color: var(--cn-fg);
-  font: 12px var(--cn-mono);
-  padding: 5px 8px;
+  max-width: 280px;
 }
 .cfg-in-tall {
-  max-width: none;
-  resize: vertical;
-  line-height: 1.5;
+  width: 100%;
 }
-.cfg-in.locked {
-  color: var(--cn-fg-faint);
-  border-style: dashed;
-}
-/* The state-colour picker. Each row previews itself in the backlog's own chip, so
-   the swatch beside it is the only thing that has to be read as a control. */
-.cfg-colours {
+.cfg-from {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-}
-.cfg-colour,
-.cfg-colouradd {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-.cfg-colouradd .cfg-in {
-  max-width: 180px;
-}
-.cfg-colour .tag {
-  min-width: 90px;
-  justify-content: center;
-}
-
-.cfg-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  gap: 4px 8px;
   font-size: 12px;
-  cursor: pointer;
-}
-.cfg-unit {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-.cfg-bad {
-  font-size: 12px;
-  color: var(--cn-red);
-}
-/* Where a value came from. The one thing every row has to answer before an
-   operator can trust any of the others. */
-.cfg-src {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 7px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
-  font: 600 11px/1.3 var(--cn-ui);
-  color: var(--cn-fg-faint);
-  white-space: nowrap;
-}
-.cfg-src.file {
-  color: var(--cn-accent);
-  border-color: var(--cn-blue-line-hi);
-  background: var(--cn-blue-bg);
-}
-/* The team's layer: someone chose this, and it was not the operator reading it.
-   Neutral rather than a hue of its own — the row's point is that this value is
-   not theirs to change here, not that it is remarkable. */
-.cfg-src.project {
   color: var(--cn-fg-dim);
-  border-color: var(--cn-line-hi);
-  background: var(--cn-panel-2);
 }
-.cfg-src.env {
-  color: var(--cn-violet);
-  border-color: var(--cn-violet-line);
-  background: var(--cn-violet-fill);
-}
-/* When saving takes effect. Never a claim the page makes — it is drawn from
-   `entry.live`, true only because an arm re-seats the value. */
-.cfg-effect {
-  margin-top: 4px;
-  font-family: var(--cn-mono);
-  color: var(--cn-amber);
-}
-.cfg-effect.now {
-  color: var(--cn-green);
+.cfg-from > span:last-child:first-letter {
+  text-transform: uppercase;
 }
 .cfg-act {
   display: flex;
   justify-content: flex-end;
 }
-.cfg-liverow {
+.cfg-colours {
   display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 7px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  font: 12px var(--cn-mono);
+  flex-direction: column;
+  gap: 8px;
 }
-.cfg-liverow:last-child {
-  border-bottom: 0;
+.cfg-colouradd .cfg-in {
+  max-width: 180px;
 }
-.cfg-liverow .cfg-key {
-  min-width: 190px;
+.cfg-state {
+  min-width: 90px;
 }
-.cfg-value {
-  color: var(--cn-fg-dim);
+.cfg-bad {
+  font-size: 12px;
+  color: var(--cn-red-ink);
 }
-.cfg-value b {
+.cfg-live {
+  width: 190px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--cn-fg);
 }
-
-/* The keys that can leave an operator unable to reach their own cockpit. */
-.cfg-advhead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 13px;
-  font-size: 12px;
-}
-.cfg-advhead .tag {
-  margin-left: auto;
-}
-.cfg-advwarn {
-  margin: 0;
-  padding: 9px 13px;
-  border-top: 1px solid var(--cn-amber-line-hi);
-  background: var(--cn-amber-bg);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--cn-amber-ink);
-}
-.cfg-pending {
+.cfg-pending.cfg-pending {
   border-color: var(--cn-amber-line-hi);
-}
-.cfg-pending > h3 {
-  background: var(--cn-amber-bg);
-  color: var(--cn-amber);
 }
 
 /* Staged edits, counted, with the two ways out. Sticky: the rows above it are
    longer than a screen, and a save bar you have to scroll to find is one an
    operator does not know is there. */
-.cfg-dirty {
+.cfg-dirty,
+.th-bar {
   position: sticky;
   bottom: 0;
-  grid-column: 1 / -1;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 10px 18px;
-  border-top: 1px solid var(--cn-amber-line-hi);
-  background: var(--cn-amber-bg);
-}
-.cfg-dirtyn {
-  font: 600 12px var(--cn-mono);
-  color: var(--cn-amber);
-}
-.cfg-dirtywhat {
+  gap: 8px 12px;
+  padding: 12px var(--cn-inset);
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--cn-r);
+  background: var(--cn-panel);
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
-.cfg-dirtyacts {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-.cfg-saved {
-  margin: 0;
-  font-size: 12px;
-  color: var(--cn-green);
-}
-.cfg-refusal {
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--cn-red-line);
-  background: var(--cn-red-fill);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--cn-red-ink-hi);
-  border-radius: var(--r-sm);
+.cfg-dirty {
+  grid-column: 2;
 }
 
 /* The review step: the bytes, and what they do. */
-.cfg-review {
-  padding-left: 0;
-  overflow: auto;
-}
 .cfg-diff {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6209,7 +5583,9 @@ select:disabled {
   }
 }
 .cfg-code {
-  padding: 10px 0;
+  margin-bottom: 14px;
+  padding: 8px 0;
+  border-block: 1px solid var(--cn-line-soft);
   font: 12px/1.7 var(--cn-mono);
   overflow-x: auto;
 }
@@ -6222,7 +5598,7 @@ select:disabled {
 .cfg-gut {
   width: 30px;
   text-align: right;
-  color: var(--cn-line-hi);
+  color: var(--cn-fg-faint);
   flex: none;
 }
 .cfg-ln.add {
@@ -6234,279 +5610,123 @@ select:disabled {
   color: var(--cn-red-ink-hi);
 }
 .cfg-ln.ctx {
-  color: var(--cn-fg-faint);
-}
-.cfg-eff {
-  display: flex;
-  gap: 12px;
-  padding: 12px var(--cn-inset);
-  border-top: 1px solid var(--cn-line-soft);
-  align-items: flex-start;
-}
-.cfg-effk {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg);
-}
-.cfg-effv {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
   color: var(--cn-fg-dim);
-}
-.cfg-eff > .tag {
-  margin-left: auto;
-}
-.cfg-foot {
-  margin: 0;
-  padding: 12px var(--cn-inset);
-  border-top: 1px solid var(--cn-line-soft);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--cn-fg-dim);
-}
-.cfg-footacts {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
 }
 
-/* The raw file. */
-.cfg-rawhead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-.cfg-rawacts {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.cfg-rawcard {
+  overflow: hidden;
 }
 .cfg-raw {
+  display: block;
   width: 100%;
   border: 0;
+  border-top: 1px solid var(--cn-line-soft);
+  border-radius: 0;
   background: var(--cn-bg);
   color: var(--cn-fg);
   font: 12px/1.7 var(--cn-mono);
-  padding: 10px 13px;
-  resize: vertical;
-}
-.cfg-raw:focus {
-  outline: 1px solid var(--cn-accent);
-  outline-offset: -1px;
-}
-.cfg-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 13px;
-  border: 1px solid var(--cn-violet-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-violet-fill);
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cfg-banner b {
-  color: var(--cn-violet);
-}
-.cfg-bacts {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-.cfg-mark {
-  display: flex;
-  gap: 10px;
-  padding: 9px 13px;
-  align-items: flex-start;
-}
-.cfg-markwhat {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--cn-fg-dim);
+  padding: 12px var(--cn-inset);
 }
 
-/* ---------- colour field ---------- */
-/* The shared colour control (`components/ColourField.tsx`): the platform picker and
-   the hex beside it. Used by the Theme section and by the tracker-state colours on
-   the Values tab, which are two unrelated features that both need one colour picked
-   — so the control is shared and nothing else about them is. */
-.cf {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 6px;
+/* The template list and the channel's tools: a name column, and what it is. */
+.prompt-row {
+  width: 100%;
+  text-align: left;
 }
-.cf-col {
-  width: 30px;
-  height: auto;
-  min-height: 24px;
-  flex: none;
-  padding: 2px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-bg);
-  cursor: pointer;
+.prompt-row:hover {
+  background: var(--cn-hover);
 }
-.cf-hex {
-  width: 15ch;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  color: var(--cn-fg);
-  font-family: var(--cn-mono);
-  font-size: 11px;
-  padding: 3px 6px;
+.prompt-row > code,
+.mcp-tool > code,
+.cfg-pending .pn-row > code {
+  width: 240px;
 }
-/* A value the caller refuses is marked and left on screen, never swallowed: the
-   preview keeps the last good one, so a half-typed hex cannot blank the cockpit,
-   and the operator can still see the typo they made. */
-.cf-hex.bad {
-  border-color: var(--cn-red-line);
-  color: var(--cn-red-ink);
-}
-
-/* ---------- MCP section ---------- */
-/* The MCP tab: three numbered cards and two paste-able lines. Every colour here
-   is a token for the reason the sheet states once — a hex at a use site is a
-   surface that stays dark when somebody switches to Light. */
-.mcp {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 92ch;
-}
-.mcp-down {
-  border-color: var(--cn-amber);
-}
-.plugin-band {
-  margin: 8px 16px 0;
-}
-.plugin-steps {
-  margin: 6px 0 2px;
-  padding-left: 0;
-  list-style: none;
-  font-size: 12px;
-}
-.plugin-step-failed {
-  color: var(--cn-red);
-}
-.mcp-step > h3 {
-  gap: 10px;
-}
-/* The step number, sized off the card heading rather than set in a circle: the
-   cards are already a sequence, and the digit only has to say which. */
-.mcp-n {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--cn-panel-2);
-  border: 1px solid var(--cn-line);
+.prompt-doc {
+  flex: 1;
+  min-width: 0;
   color: var(--cn-fg-dim);
-  font: 600 11px var(--cn-mono);
 }
-/* The command and the copy button on one line. `overflow-wrap: anywhere` rather
-   than a scroller: a Windows bridge path is long, and a line an operator has to
-   scroll sideways to read is one they cannot check before they run it. */
 .mcp-cmd {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0 13px 12px;
-  padding: 9px 11px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel-2);
+  align-items: center;
+  gap: 12px;
+  margin: 0 var(--cn-inset) 14px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--cn-bg);
 }
 .mcp-cmd code {
   flex: 1;
   min-width: 0;
   font: 12px var(--cn-mono);
-  line-height: 1.6;
   color: var(--cn-fg);
   overflow-wrap: anywhere;
   user-select: all;
 }
-.mcp-foot {
-  border-bottom: 0;
-  padding-top: 0;
+
+.plugin-band {
+  margin: 8px 16px 0;
 }
-.mcp-tools {
-  list-style: none;
-  margin: 0;
-  padding: 0 13px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+
+/* ---------- colour field ----------
+   The platform picker and the hex beside it (`components/ColourField.tsx`), shared by
+   the Theme section and the tracker-state colours. */
+.cf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-.mcp-tools li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-  line-height: 1.55;
+.cf-col {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+  cursor: pointer;
 }
-.mcp-tool {
-  font: 600 12px var(--cn-mono);
-  color: var(--cn-accent);
+.cf-hex {
+  width: 15ch;
+}
+.cf-hex input,
+.th-text input {
+  font-family: var(--cn-mono);
 }
 
 /* ---------- theme section ---------- */
-/* The Theme section of the config page. A shared component, so it styles itself
-   only through the tokens — which here is also a demonstration: the surface that
-   edits the palette is drawn from the palette, so a theme that breaks a row is
-   visible on the page that made it.
-
-   The rules that style a `<button>` double their class, as the references do. */
-.th {
-  display: grid;
-  gap: 14px;
-  padding: 14px 0;
-}
 .th-presets {
   display: grid;
   gap: 8px;
+  padding: 0 var(--cn-inset);
 }
 /* A row per ground — the label in a fixed gutter, the tiles wrapping beside it —
    so seventeen presets stay two or three tile-rows tall at any width, and the
    token editor below them stays on the screen. */
 .th-preset-group {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
 }
 .th-preset-groupn {
   padding-top: 8px;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
-/* Equal columns rather than a wrapping row: tiles the width of their own name
-   ragged the picker, and the eye reads a picker as a table. */
 .th-preset-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 .th-preset.th-preset {
   display: grid;
   gap: 4px;
   min-width: 0;
   text-align: left;
-  padding: 6px 8px;
-  background: var(--cn-panel);
+  padding: 8px;
   border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  color: var(--cn-fg);
-  font: inherit;
-  cursor: pointer;
+  border-radius: var(--r-sm);
 }
 .th-preset.th-preset:hover {
   border-color: var(--cn-line-hi);
@@ -6529,140 +5749,131 @@ select:disabled {
   border-radius: var(--r-xs);
 }
 .th-presetn {
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* One caption for the preset that is on, not one per tile. */
 .th-presetb {
-  margin: -6px 0 0 52px;
-  min-height: 1.4em;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
+  margin: 8px var(--cn-inset) 0;
+  padding-left: 52px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .th-tools {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 12px 16px;
   flex-wrap: wrap;
+  padding: 14px var(--cn-inset);
 }
 .th-search {
   flex: 1 1 260px;
-  min-width: 180px;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  color: var(--cn-fg);
-  font: inherit;
-  font-size: 12px;
-  padding: 6px 9px;
-}
-.th-only {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-  cursor: pointer;
-  flex: none;
-}
-.th-group {
-  display: grid;
-  gap: 1px;
-}
-.th-groupn {
-  margin: 10px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.th-groupb {
-  margin: 0 0 5px;
-  font-size: 11px;
 }
 .th-row {
   display: grid;
-  grid-template-columns: 172px 150px 1fr auto 22px;
+  grid-template-columns: 180px minmax(0, 1fr) 180px auto 24px;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--cn-r-sm);
+  gap: 4px 12px;
+  padding: 8px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-.th-row:hover {
-  background: var(--cn-hover);
-}
-/* An overridden row is marked on its leading edge rather than by a badge: the
-   question "what have I changed" is answered by scanning one column. */
 .th-row.set {
-  border-color: var(--cn-blue-line);
   background: var(--cn-blue-bg);
 }
 .th-name {
-  font-family: var(--cn-mono);
-  font-size: 11px;
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-dim);
   overflow-wrap: anywhere;
 }
 .th-label {
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .th-why {
-  font-size: 11px;
-}
-.th-pick {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.th-reset.th-reset {
-  width: 22px;
-  height: 22px;
-  border: 0;
-  background: none;
-  color: var(--cn-fg-faint);
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-}
-.th-reset.th-reset:hover {
-  color: var(--cn-fg);
-}
-.th-empty {
-  font-size: 12px;
-  padding: 8px 0;
-}
-/* The save bar states what saving did, because saving a theme is not a visual
-   event: the colours are already on the screen, so a Save that looks like it did
-   nothing gets pressed twice. */
-.th-bar {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 10px;
-  background: var(--cn-panel);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-}
-.th-barn {
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
-.th-baracts {
+.th-pick {
   display: flex;
-  gap: 6px;
-  flex: none;
+}
+.th-reset.th-reset {
+  width: 24px;
+  height: 24px;
+  color: var(--cn-fg-dim);
+}
+button.th-reset.th-reset:hover {
+  color: var(--cn-fg);
 }
 @media (max-width: 900px) {
   .th-row {
-    grid-template-columns: 1fr auto 22px;
+    grid-template-columns: minmax(0, 1fr) auto 24px;
   }
   .th-why {
     display: none;
+  }
+  .th-name {
+    grid-row: 2;
+  }
+}
+@media (max-width: 720px) {
+  .pn-row {
+    flex-wrap: wrap;
+  }
+  .pn-row > .pn-body {
+    flex-basis: 190px;
+  }
+  .setup-facts thead {
+    display: none;
+  }
+  .setup-facts tr {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    padding-block: 12px;
+  }
+  .setup-facts td {
+    padding-block: 0;
+    overflow-wrap: anywhere;
+  }
+  .setup-facts td:first-child {
+    grid-row: 1 / 3;
+  }
+  .setup-facts td:last-child {
+    grid-column: 2;
+  }
+  .rec-root .pn-body {
+    flex-basis: 100%;
+  }
+  .rec-tag {
+    min-width: 0;
+  }
+  .prompt-row > code,
+  .mcp-tool > code,
+  .cfg-pending .pn-row > code {
+    width: 100%;
+  }
+  .prompt-doc {
+    flex-basis: 100%;
+  }
+  .cfg-rail {
+    flex-flow: row wrap;
+    gap: 4px;
+  }
+  .cfg-railhead {
+    flex-basis: 100%;
+    padding: 0;
+  }
+  .cfg-railnote {
+    flex-basis: 100%;
+    margin: 8px 0 0;
+  }
+  .cfg-dirty {
+    grid-column: 1;
+  }
+  .cfg-row > .pn-body,
+  .cfg-row > .cfg-inwrap {
+    grid-column: 1 / -1;
   }
 }
 

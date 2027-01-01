@@ -192,7 +192,8 @@ pointed at its own checkout — the most common deployment there is — would ha
 Two files means a new way to be silently confused: a value the operator did not write, in a config
 page that only writes one of them. So the running-config view is handed the project's **layer**
 (not a config — once merged, a team value equal to the default is indistinguishable from no value at
-all) and every row says which of the four it came from: `env`, `file`, `project`, `default`.
+all) and every row says which of the four it came from: `env`, `file`, `project`, `default`
+([how a row is drawn](cockpit.md#configuration)).
 
 `isDefault` therefore means _what the operator would have without their own file_ — defaults with the
 project folded in — rather than the built-in default. Those are the same question: the form writes
@@ -229,7 +230,7 @@ order is the semantics (`ci.checks`), or a map whose keys the operator invents
 
 A `colourMap` is the one map that does have a shape to draw — state → `#rrggbb` — and it is a type of
 its own rather than a `json` field because JSON is the wrong instrument for picking a colour. The
-cockpit draws one swatch per state, previewed in the chip the value lands on, over a `datalist` of the
+cockpit draws one swatch per state, previewed in the tag the value lands on, over a `datalist` of the
 state words the tracker is currently reporting; the list is an offer and never a closed set, since a
 state no open item is sitting in is still one worth colouring. `issueStateColours` is the only field of
 this type. Its values are refused leaf by leaf on the way in — a colour reaches a `style` attribute, so

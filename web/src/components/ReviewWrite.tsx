@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import type { ConfigChange, RunningConfigPayload } from '../types.js';
 import type { Staged } from './ConfigValues.js';
 import { Card, CardHead } from './kit.js';
+import { Notice } from './notice.js';
 import { Tag } from './tag.js';
 import { Button } from './button.js';
 
@@ -45,22 +46,23 @@ export function ReviewWrite({
   };
 
   return (
-    <div className="cfg-main cfg-review">
-      <div className="cfg-head" style={{ padding: 0 }}>
-        <div>
-          <h2 className="cfg-title">Review changes</h2>
-          <span className="cfg-where">
-            what will be written to <b>{payload.file}</b> · nothing has been written yet
-          </span>
-        </div>
-        <div className="cfg-headacts">
+    <>
+      <Card>
+        <CardHead
+          title="Review changes"
+          note={
+            <>
+              what will be written to <code>{payload.file}</code> · nothing has been written yet
+            </>
+          }
+        >
           <Button ghost size="small" usage="config.filter" onClick={onCancel}>
             Back to values
           </Button>
-        </div>
-      </div>
+        </CardHead>
+      </Card>
 
-      {refusal && <p className="cfg-refusal">{refusal}</p>}
+      {refusal && <Notice tone="red">{refusal}</Notice>}
 
       {preview && (
         <div className="cfg-diff">
@@ -69,14 +71,17 @@ export function ReviewWrite({
           <EffectsCard changes={preview.changes} busy={busy} onCancel={onCancel} onWrite={() => void write()} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 function DiffCard({ payload, after }: { payload: RunningConfigPayload; after: string }): React.JSX.Element {
   return (
     <Card>
-      <CardHead title={payload.file} note={`${String(countChanged(payload.text, after))} lines changed`} />
+      <CardHead
+        title={<code className="cfg-key">{payload.file}</code>}
+        note={`${countChanged(payload.text, after)} lines changed`}
+      />
       <div className="cfg-code">
         {diffLines(payload.text, after).map((line, i) => (
           <div className={`cfg-ln ${line.kind}`} key={i}>
@@ -85,7 +90,7 @@ function DiffCard({ payload, after }: { payload: RunningConfigPayload; after: st
           </div>
         ))}
       </div>
-      <p className="cfg-foot">
+      <p className="pn-note">
         Rewritten in place: key order and the <code>&quot;//&quot;</code> doc keys the file already carries are kept,
         and no key this page did not touch is re-serialised.
       </p>
@@ -107,44 +112,46 @@ function EffectsCard({
   return (
     <Card>
       <CardHead title="What it does" />
-      {changes.map((change) => (
-        <div className="cfg-eff" key={change.path}>
-          <div>
-            <span className="cfg-effk">
-              {change.path} {render(change.from)} → {render(change.to)}
-            </span>
-            <span className="cfg-effv">
-              {change.applied
-                ? 'An arm re-seats whoever holds this, so it takes effect on save.'
-                : 'The config is read once, at boot — this waits for a restart.'}
-            </span>
-          </div>
-          <Tag tone={change.applied ? 'green' : 'amber'}>{change.applied ? 'Now' : 'At restart'}</Tag>
-        </div>
-      ))}
       {changes.length === 0 && (
-        <p className="cfg-hint">
+        <p className="pn-note">
           Nothing the running harness would notice — the file changes, and every value it resolves to is what it already
           had.
         </p>
       )}
-      <div className="cfg-eff">
-        <div>
-          <Text span fz="sm">
+      {changes.map((change) => (
+        <div className="pn-row" key={change.path}>
+          <div className="pn-body">
+            <code className="cfg-key">
+              {change.path} {render(change.from)} → {render(change.to)}
+            </code>
+            <Text span fz="sm" c="dimmed">
+              {change.applied
+                ? 'An arm re-seats whoever holds this, so it takes effect on save.'
+                : 'The config is read once, at boot — this waits for a restart.'}
+            </Text>
+          </div>
+          <Tag tone={change.applied ? 'green' : 'amber'}>{change.applied ? 'Now' : 'At restart'}</Tag>
+        </div>
+      ))}
+      <div className="pn-row">
+        <div className="pn-body">
+          <Text span fz="md" fw={600}>
             Everything else
           </Text>
-          <span className="cfg-effv">
+          <Text span fz="sm" c="dimmed">
             Untouched. A key this page never edited is never written, so hand-made edits between boots survive.
-          </span>
+          </Text>
         </div>
-        <Tag tone="green">Kept</Tag>
+        <Text span fz="sm" c="dimmed">
+          Kept
+        </Text>
       </div>
-      <div className="cfg-foot cfg-footacts">
-        <Button ghost size="small" usage="config.filter" onClick={onCancel}>
-          Cancel
-        </Button>
+      <div className="pn-foot">
         <Button tone="primary" size="small" usage="config.edit" disabled={busy} onClick={onWrite}>
           {busy ? 'Writing…' : 'Write'}
+        </Button>
+        <Button ghost size="small" usage="config.filter" onClick={onCancel}>
+          Cancel
         </Button>
       </div>
     </Card>
