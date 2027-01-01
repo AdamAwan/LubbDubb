@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
+import { Text } from '@mantine/core';
 import { Crumb } from './Crumb.js';
 import { Page } from '../components/Page.js';
 import type { CockpitView } from '../view/viewModel.js';
@@ -22,7 +23,8 @@ import { SchedulePanel } from '../components/SchedulePanel.js';
 import { ConfirmButton } from '../components/ConfirmButton.js';
 import { Modal } from '../components/Modal.js';
 import { FaultReportModal } from '../components/FaultReportModal.js';
-import { BareButton, Button, ButtonRow } from '../components/button.js';
+import { BareButton, Button } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
 import { panelClose } from '../cockpit/usage.js';
 import { relTime } from '../components/util.js';
 import { Ref } from '../components/refs.js';
@@ -205,41 +207,51 @@ function FaultLog({ view, actions }: { view: CockpitView; actions: CockpitAction
   const [reporting, setReporting] = useState(false);
   return (
     <>
-      <ButtonRow>
-        {errors.length > 0 && (
-          <Button
+      <Card>
+        <CardHead title="Recorded faults" count={errors.length}>
+          {errors.length > 0 && (
+            <Button
+              size="small"
+              usage="fault.expand"
+              title="Scrub these faults down to what is safe to send LubbDubb’s author, then open or copy them"
+              onClick={() => setReporting(true)}
+            >
+              Report to LubbDubb…
+            </Button>
+          )}
+          <ConfirmButton
             ghost
-            usage="fault.expand"
-            title="Scrub these faults down to what is safe to send LubbDubb’s author, then open or copy them"
-            onClick={() => setReporting(true)}
-          >
-            Report to LubbDubb…
-          </Button>
-        )}
-        <ConfirmButton
-          ghost
-          label="Clear"
-          usage="fault.waive"
-          confirmLabel="Delete every recorded fault?"
-          title={`Delete all ${errors.length} recorded faults — this cannot be undone, for any cockpit`}
-          onConfirm={() => actions.clearErrors()}
-        />
-      </ButtonRow>
-      <div className="cn-rows">
-        {errors.length === 0 && <p className="cn-empty">No fault has been recorded.</p>}
+            size="small"
+            label="Clear"
+            usage="fault.waive"
+            confirmLabel="Delete every recorded fault?"
+            title={`Delete all ${errors.length} recorded faults — this cannot be undone, for any cockpit`}
+            onConfirm={() => actions.clearErrors()}
+          />
+        </CardHead>
+        {errors.length === 0 && <p className="pn-note">No fault has been recorded.</p>}
         {errors.slice(0, FAULT_ROWS).map((err) => (
-          <div className="cn-row" key={err.id}>
-            <i className="cn-lamp cn-wait" />
-            <span className="cn-grow">
-              <b className="cn-name">{err.source}</b>
-              <span className="cn-sub cn-wrap">{err.message}</span>
-              {err.detail !== null && <span className="cn-sub cn-wrap">{err.detail}</span>}
+          <div className="pn-row" key={err.id}>
+            <span className="pn-body">
+              <Text span fz="md" fw={600}>
+                {err.source}
+              </Text>
+              <Text span fz="sm" c="dimmed" className="pn-said">
+                {err.message}
+              </Text>
+              {err.detail !== null && (
+                <Text span fz="sm" c="dimmed" className="pn-said">
+                  {err.detail}
+                </Text>
+              )}
             </span>
-            <span className="cn-num">{relTime(err.createdAt, view.now)}</span>
+            <Text span fz="sm" c="dimmed">
+              {relTime(err.createdAt, view.now)}
+            </Text>
           </div>
         ))}
-        {errors.length > FAULT_ROWS && <p className="cn-empty">…{errors.length - FAULT_ROWS} older</p>}
-      </div>
+        {errors.length > FAULT_ROWS && <p className="pn-row">…{errors.length - FAULT_ROWS} older</p>}
+      </Card>
       {reporting && <FaultReportModal load={actions.loadFaultReports} onClose={() => setReporting(false)} />}
     </>
   );

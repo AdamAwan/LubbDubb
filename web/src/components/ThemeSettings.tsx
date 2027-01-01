@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Checkbox, Input } from '@mantine/core';
 import {
   applyTheme,
   applyToken,
@@ -14,6 +15,7 @@ import {
 import { THEME_TOKENS, TOKEN_GROUPS, type ThemeToken, type TokenGroup } from '../cockpit/tokens.js';
 import { ColourField } from './ColourField.js';
 import { BareButton, Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 
 // → docs/spec/cockpit.md
 
@@ -83,21 +85,22 @@ function TokenRow({
   const set = draft[token.name] !== undefined;
   return (
     <div className={`th-row${set ? ' set' : ''}`}>
-      <code className="th-name">{token.name}</code>
       <span className="th-label">{token.label}</span>
-      <span className="th-why muted">{token.why}</span>
+      <span className="th-why">{token.why}</span>
+      <code className="th-name">{token.name}</code>
       <span className="th-pick">
         {token.kind === 'colour' ? (
           <ColourField
             value={value}
             label={token.label}
-            valid={value === '' || isTokenValue(token.name, value)}
+            valid={!set || isTokenValue(token.name, value)}
             onChange={onSet}
           />
         ) : (
-          <input
-            type="text"
-            className={`cf-hex${value !== '' && !isTokenValue(token.name, value) ? ' bad' : ''}`}
+          <Input
+            size="xs"
+            className="th-text"
+            error={set && !isTokenValue(token.name, value)}
             aria-label={token.label}
             value={value}
             spellCheck={false}
@@ -141,7 +144,7 @@ function SaveBar({
 }) {
   return (
     <div className="th-bar">
-      <span className="th-barn">
+      <span>
         {dirty ? (
           changed === 0 ? (
             <>
@@ -166,11 +169,11 @@ function SaveBar({
           </>
         )}
       </span>
-      <span className="th-baracts">
+      <span className="pn-acts">
         <Button ghost size="small" usage="theme.undo" onClick={onRevert} disabled={!dirty}>
           Revert unsaved
         </Button>
-        <Button size="small" usage="theme.accept" onClick={onSave} disabled={!dirty}>
+        <Button tone="primary" size="small" usage="theme.accept" onClick={onSave} disabled={!dirty}>
           Save
         </Button>
       </span>
@@ -278,6 +281,51 @@ function useVisibleTokens(
   return { visible, groups };
 }
 
+function TokenTools({
+  query,
+  onQuery,
+  onlyChanged,
+  onOnlyChanged,
+  advanced,
+  onAdvanced,
+}: {
+  query: string;
+  onQuery: (query: string) => void;
+  onlyChanged: boolean;
+  onOnlyChanged: (on: boolean) => void;
+  advanced: boolean;
+  onAdvanced: (on: boolean) => void;
+}): React.JSX.Element {
+  return (
+    <div className="th-tools">
+      <Input
+        className="th-search"
+        type="search"
+        value={query}
+        placeholder={SEARCH_HINT}
+        aria-label={SEARCH_HINT}
+        onChange={(e) => onQuery(e.target.value)}
+      />
+      <Checkbox
+        size="xs"
+        color="blue"
+        radius="var(--r-xs)"
+        label="Only what I have changed"
+        checked={onlyChanged}
+        onChange={(e) => onOnlyChanged(e.target.checked)}
+      />
+      <Checkbox
+        size="xs"
+        color="blue"
+        radius="var(--r-xs)"
+        label="Show every token"
+        checked={advanced}
+        onChange={(e) => onAdvanced(e.target.checked)}
+      />
+    </div>
+  );
+}
+
 export function ThemeSettings() {
   const {
     draft,
@@ -304,42 +352,33 @@ export function ThemeSettings() {
   const presetLabel = PRESETS.find((p) => p.id === preset)?.label ?? preset;
 
   return (
-    <div className="th">
-      {/* Tiles carry the swatches and a name only, in a Dark row and a Light row;
-          the blurb is drawn once, beneath, for the preset that is on. Seventeen
-          blurbs is a page, and the question the picker answers is "which one". */}
-      <PresetPicker preset={preset} onChoose={choosePreset} />
-
-      <div className="th-tools">
-        <input
-          className="th-search"
-          type="search"
-          value={query}
-          placeholder={SEARCH_HINT}
-          aria-label={SEARCH_HINT}
-          onChange={(e) => setQuery(e.target.value)}
+    <>
+      <Card>
+        <CardHead title="Theme">
+          {changed > 0 && (
+            <Button ghost size="small" usage="theme.undo" onClick={resetAll}>
+              Reset to {presetLabel}
+            </Button>
+          )}
+        </CardHead>
+        {/* Tiles carry the swatches and a name only, in a Dark row and a Light row;
+            the blurb is drawn once, beneath, for the preset that is on. Seventeen
+            blurbs is a page, and the question the picker answers is "which one". */}
+        <PresetPicker preset={preset} onChoose={choosePreset} />
+        <TokenTools
+          query={query}
+          onQuery={setQuery}
+          onlyChanged={onlyChanged}
+          onOnlyChanged={setOnlyChanged}
+          advanced={advanced}
+          onAdvanced={setAdvanced}
         />
-        <label className="th-only">
-          <input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} />
-          Only what I have changed
-        </label>
-        <label className="th-only">
-          <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
-          Show every token
-        </label>
-        {changed > 0 && (
-          <Button ghost size="small" usage="theme.undo" onClick={resetAll}>
-            Reset to {presetLabel}
-          </Button>
-        )}
-      </div>
-
-      {groups.length === 0 && <p className="muted th-empty">Nothing matches “{query}”.</p>}
+        {groups.length === 0 && <p className="pn-note">Nothing matches “{query}”.</p>}
+      </Card>
 
       {groups.map((g) => (
-        <section className="th-group" key={g}>
-          <h3 className="th-groupn">{TOKEN_GROUPS[g].label}</h3>
-          <p className="muted th-groupb">{TOKEN_GROUPS[g].blurb}</p>
+        <Card key={g}>
+          <CardHead title={TOKEN_GROUPS[g].label} note={TOKEN_GROUPS[g].blurb} />
           {visible
             .filter((t) => t.group === g)
             .map((token) => (
@@ -352,7 +391,7 @@ export function ThemeSettings() {
                 onReset={() => resetToken(token)}
               />
             ))}
-        </section>
+        </Card>
       ))}
 
       <SaveBar
@@ -363,6 +402,6 @@ export function ThemeSettings() {
         onRevert={revert}
         onSave={save}
       />
-    </div>
+    </>
   );
 }

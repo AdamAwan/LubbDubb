@@ -122,7 +122,7 @@ self-hosted GitLab, an internal mirror and a bare path all say so out loud inste
 The resolution's `writes` is a set of config keys, and a key the **project layer already sets is
 absent from it on purpose**. Copying a team value into an operator's own file freezes it at today's,
 and the next commit that changed it would not reach them — the absence is the feature, and it is the
-same reasoning behind the config page's four source chips.
+same reasoning behind the config page's four source words.
 
 **Every key is a config _leaf_ path** — `integrations.issues`, never `integrations`. This is not a
 style rule: `POST /api/config` validates each key against `CONFIG_FIELDS`, a registry of leaves, so a
@@ -419,7 +419,7 @@ the value and the file, and offers **Undo** and **Dismiss**.
 Undo needs no new machinery: `POST /api/config` takes `clear` as well as `set`, so the previous value
 is put back — or the key is cleared when the operator's own file never set it, read off
 `RunningConfigEntry.isDefault`. Restoring a default by _writing_ it would leave the operator's file
-asserting a value they never chose, which the config page's whole source-chip design exists to keep
+asserting a value they never chose, which the config page's source words exist to keep
 apart.
 
 ## The probes

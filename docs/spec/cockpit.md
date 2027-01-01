@@ -230,7 +230,8 @@ restates a ground, an edge or a radius.
 
 **The console draws its own fields with `.cn-in`**, the counterpart to `.cn-btn`. The base draws in
 the page's family, which is a step lighter and a different edge from a console card, so a control the
-console draws itself wears the `--cn-*` face instead — as `.cfg-in` and `.th-search` do.
+console draws itself wears the `--cn-*` face instead. The config page and the panels draw Mantine's inputs, which carry that
+face already ([look](look.md#the-component-library)).
 It is a class and **not `.cn input`**, and that is the [layering](#tokens) rule rather than a
 preference: the console _embeds_ shared components, so a descendant selector on the element reaches
 inside the escalation card and the launch composer at (0,1,1) and restyles a component that is
@@ -1884,8 +1885,8 @@ whose whole content _is_ that declaration set is a hand-written head row, and a 
 radius or padding is anything but a `var()` naming a `:root` token is a frame no theme can reshape.
 
 **What keeps its own frame.** `.tb-card` carries a status bar in an asymmetric left inset;
-`.lrun-tile` is a reading in a grid at a tighter inset than the frame offers; `.build-panel` and
-`.qn-box` are not frames at all.
+`.lrun-tile` is a reading in a grid at a tighter inset than the frame offers; `.qn-box` is not a frame
+at all.
 
 ### The eyebrow
 
@@ -1909,7 +1910,7 @@ for the same reason: a ramp is furniture, and furniture is drawn once for everyt
 **A label that is markup comes through `Label`; a label that is structure wears the class.** A `<th>`
 in a stats table, a `<dt>` in a detail list, an `<h4>` over a briefing — those are elements a surface
 already renders, and the class is what reaches them. The surface-named classes that draw a caption
-(`.pm-section-label`, `.tickets-thead`, `.cfg-railhead` and the rest) join the ramp's rule rather than
+(`.pm-section-label`, `.tickets-thead` and the rest) join the ramp's rule rather than
 being renamed; each keeps its own layout, family and colour.
 
 `test/cockpitTheme.test.ts` holds two shapes over both sheets, with no allow-list: nothing is set in capitals,
@@ -3122,6 +3123,10 @@ would make their record unreachable rather than relocated. They stay, drawn as r
 component picks the destination. What is left at full weight is what has nowhere else to be: operator
 jobs, and the work items filed for them.
 
+**It is two cards.** The first is the fold, headed by how many goals it holds; the second is _Work with
+no goal_, a row each with its title, its id and its state as a tag at the right edge. A row folds open to
+its subtree underneath.
+
 It is a **lens**: nothing here, and nothing in the dispatcher, decides anything from what it draws.
 → [http-api](http-api.md#get-apiwork)
 
@@ -3895,10 +3900,16 @@ The panels open from the bar, and the ask panel opens from an ask row ([the ask 
   in flight, so it sits behind the recommended path and says what it will do. A deployment started
   without a supervisor gets the commands instead of the buttons, and a line saying what to run to get
   the button; the commit list says when it has been capped, since a truncated history with no note
-  reads as the whole of it.
+  reads as the whole of it. It is a card for where the build stands and a card for the commits waiting,
+  and **Pull** is the filled button only where the build cannot be taken from here.
 
 - **Record** — the durable work graph, `RecordPanel`. It is the one surface here that carries no count and no
   verdict: an archive, consulted when a question sends you to it. → [the record panel](#the-record-panel)
+
+**Every one of these is cards of rows.** A panel's page is a stack of `Card`s, each under a `CardHead`,
+and what is in a card is a row: the thing's name, its facts in small grey under it, and its actions at the
+right edge. On a phone the actions drop under the words rather than squeezing them. A refusal or a result
+is one tinted line, `Notice` (`web/src/components/notice.tsx`), drawn the same here and on the config page.
 
 ### Launching work
 
@@ -4643,8 +4654,11 @@ Everything an operator configures is one page, `?tab=config`, with seven tabs
 The **prompt book's own modal nests inside the page**: `PromptModal` registers its own Escape, so
 Escape and a backdrop click close the template being read and nothing behind it.
 
-The prompt book lists the prompt ids (each with the opening sentence of its doc and an `overridden`
-badge), and a row opens a modal carrying the doc in full, the placeholders an override may use, the
+The tabs are Mantine's, one line that scrolls sideways where it does not fit, and what each opens is a
+stack of cards.
+
+The prompt book is one card listing the prompt ids (each with the opening sentence of its doc and an
+_Overridden_ tag), and a row opens a modal carrying the doc in full, the placeholders an override may use, the
 path of the override file, and the effective template text. It is read-only: the path is what makes it
 actionable, since overriding is a file drop ([http-api](http-api.md#get-apiprompts)).
 
@@ -4683,6 +4697,14 @@ second copy free to drift:
 | not editable                | `entry.env` (the environment beats the file), or `access: 'fileOnly'`       |
 | where the value came from   | `entry.env`, `entry.isDefault` and `entry.fromProject` — one of four words  |
 | what else requires it       | `entry.requiredWhen` — the declaration, judged here against the staged edit |
+
+**A row is the key and its one-line reason, the value, and where the value came from.** That last is small
+grey words — _Default · at restart_ — and it is a tag only where somebody did something: _File_ for a key
+the operator's file sets, _Staged_ for an edit not yet written, the variable's name where the environment
+holds it, and _Needed_ for a value that blocks the write. Two boxes on every row would make the handful
+that were changed impossible to find, and finding them is what the page is opened for. A yes-or-no value
+is a switch with _On_ or _Off_ beside it, a closed set of values is a list, and a locked value is drawn
+as text. The groups are a rail beside the card, and a strip above it on a phone.
 
 **Four words, because there are four layers.** `env`, `file`, `project` and `default`: a harness
 pointed at a repository carrying a `lubbdubb.project.json` is running a config assembled from two
@@ -5020,6 +5042,10 @@ Three things about the drawing that are decisions rather than details:
   the screen has made the page about choosing rather than tuning. The blurb is drawn once, beneath the
   rows, for the preset that is on — and stays on every tile as its `title` — because the question the
   picker answers is "which one", and the blurb is the answer to "what is it" about the one you chose.
+- **The tokens are a card per group**, a row each: the label, what moving it changes, the property's name,
+  the value and the reset. A moved row is tinted. A value is marked as refused only where the operator
+  typed it: a preset's own value may be a `color-mix(…)`, which the picker cannot express and which is
+  not a mistake.
 - **A preview card cannot lie about its preset.** Each preset block in `theme.css` carries a second
   selector, `[data-theme-swatch='x']`, and a card is a `<span>` with that attribute whose swatches read
   `var(--bg)` and friends — so a card's colours arrive through the same declaration block as the theme.
@@ -5043,7 +5069,8 @@ right. There are no WCAG assertions in the suite and no screenshot diffing, and 
 
 The ordered `ci.checks` rules as the running server has them: the glob, the **effective** `states`, the
 **effective** `onFailure`, its `guidance` and `urgent` flag, numbered so "first match wins" is
-readable. A rule that omitted `onFailure` is drawn as `ignore` and said to have **inherited** it — an
+readable. It is a table: states are words, and the routing is the one tag on the row. A rule that
+omitted `onFailure` is drawn as `ignore` and said to have **inherited** it — an
 operator reading the config file sees an absent field and has no way to know the omission means "leave
 it alone" rather than "fall through to the default". `states` is marked the same way, and a rule that
 watches `pending` without `failing` says so explicitly: a failure of that check falls through to a

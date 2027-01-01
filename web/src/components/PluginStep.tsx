@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import { api } from '../api.js';
 import type { PluginInstallPayload, PluginStatusPayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
-import { Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
 
 // → docs/spec/cockpit.md#the-plugin
 
@@ -42,29 +42,26 @@ export function PluginStep(): JSX.Element {
   };
 
   return (
-    <Panel density="flush" className="cfg-card mcp-step">
-      <h3>
-        <span className="mcp-n">1</span> Install the plugin
-      </h3>
-      <p className="cfg-hint">{status === null ? 'Asking Claude Code what it has installed…' : describe(status)}</p>
-      {status !== null && (status.state === 'missing' || status.state === 'stale') && (
-        <div className="mcp-cmd">
-          <AsyncButton size="small" usage="config.accept" pendingLabel="Installing…" onClick={install}>
+    <Card>
+      <CardHead title="1. Install the plugin">
+        {status !== null && (status.state === 'missing' || status.state === 'stale') && (
+          <AsyncButton tone="primary" size="small" usage="config.accept" pendingLabel="Installing…" onClick={install}>
             {status.state === 'stale' ? 'Update' : 'Install'}
           </AsyncButton>
-        </div>
-      )}
+        )}
+      </CardHead>
+      <p className="pn-note">{status === null ? 'Asking Claude Code what it has installed…' : describe(status)}</p>
       {result !== null && (
-        <ul className="plugin-steps">
+        <ul className="pn-list pn-note">
           {result.steps.map((step) => (
-            <li key={step.label} className={step.ok ? 'plugin-step-ok' : 'plugin-step-failed'}>
+            <li key={step.label} className={step.ok ? undefined : 'pn-bad'}>
               {step.ok ? '✓' : '✗'} {step.label}
-              {step.detail !== null && <span className="muted"> — {step.detail}</span>}
+              {step.detail !== null && ` — ${step.detail}`}
             </li>
           ))}
         </ul>
       )}
-      <p className="cfg-hint mcp-foot">
+      <p className="pn-note">
         The click runs <code>claude plugin marketplace add</code> and <code>claude plugin install</code> at user scope,
         then removes the hand-registered <code>lubbdubb</code> MCP server and the old <code>/lubbdubb</code> skill if
         either is still there. Sessions already open pick the plugin up when they restart.
@@ -75,7 +72,7 @@ export function PluginStep(): JSX.Element {
           </>
         )}
       </p>
-    </Panel>
+    </Card>
   );
 }
 
