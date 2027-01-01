@@ -98,7 +98,7 @@ export function PartDescriptionTag({ slug, prNumber }: { slug: string; prNumber:
           : 'Nobody has said what this pull request does — open the pull request to write it'
       }
     >
-      <Tag tone={written ? undefined : 'amber'}>{written ? 'described' : 'describe it \u2192'}</Tag>
+      <Tag tone={written ? undefined : 'amber'}>{written ? 'Described' : 'Describe it \u2192'}</Tag>
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
+import { Textarea } from '@mantine/core';
 import { api } from '../api.js';
 import type {
   DescriptionFindingKind,
@@ -10,6 +11,8 @@ import { descriptionPrompt } from '../cockpit/desktopLink.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
+import { Card, CardHead } from './kit.js';
+import { HeadRow } from './panel.js';
 import { relTime } from './util.js';
 import { Tag } from './tag.js';
 
@@ -40,14 +43,14 @@ const ASK: Readonly<Record<DescriptionQuestion, string>> = Object.fromEntries(
  * is not the same defect as having left something out.
  */
 const KINDS: Readonly<Record<DescriptionFindingKind, { label: string; tone: 'red' | 'amber' }>> = {
-  contradicted: { label: 'the diff contradicts this', tone: 'red' },
-  gap: { label: 'the diff raises this and you did not', tone: 'amber' },
+  contradicted: { label: 'The diff contradicts this', tone: 'red' },
+  gap: { label: 'The diff raises this and you did not', tone: 'amber' },
 };
 
 const STOOD: Readonly<Record<'clean' | 'gaps' | 'contradicted', { label: string; tone: 'green' | 'amber' | 'red' }>> = {
-  clean: { label: 'checked, and it stood up', tone: 'green' },
-  gaps: { label: 'checked — gaps', tone: 'amber' },
-  contradicted: { label: 'checked — contradicted', tone: 'red' },
+  clean: { label: 'Checked, and it stood up', tone: 'green' },
+  gaps: { label: 'Checked — gaps', tone: 'amber' },
+  contradicted: { label: 'Checked — contradicted', tone: 'red' },
 };
 
 /**
@@ -75,37 +78,35 @@ function Checked({
       : 'clean';
   return (
     <div className="cn-desc-check">
-      <div className="cn-desc-check-hdr">
+      <HeadRow className="cn-desc-check-hdr">
         <Tag tone={STOOD[stood].tone}>{STOOD[stood].label}</Tag>
         <span className="cn-desc-when">{relTime(version.checkedAt, now)}</span>
         {version.dismissedAt !== null && (
           <span className="cn-desc-when">· you left it as is {relTime(version.dismissedAt, now)}</span>
         )}
-      </div>
+        {/* → docs/spec/pull-request-descriptions.md#leaving-it-as-is */}
+        {version.findings.length > 0 && version.dismissedAt === null && (
+          <AsyncButton size="small" usage="pr-description.waive" ghost onClick={onDismiss}>
+            Leave it as is
+          </AsyncButton>
+        )}
+      </HeadRow>
       {version.findings.length === 0 && (
-        <p className="cn-desc-clean">Nothing it could hold against the diff. A clean check, not an unchecked one.</p>
+        <p className="cn-desc-note">Nothing it could hold against the diff. A clean check, not an unchecked one.</p>
       )}
       {version.findings.length > 0 && (
         <ul className="cn-desc-findings">
           {version.findings.map((finding, i) => (
             <li key={i}>
-              <div className="cn-desc-finding-hdr">
+              <HeadRow className="cn-desc-finding-hdr">
                 <Tag tone={KINDS[finding.kind].tone}>{KINDS[finding.kind].label}</Tag>
                 {/* Only where the finding happens to be one of the four. Most are not. */}
-                {finding.question !== null && <span className="cn-desc-tagged">{ASK[finding.question]}</span>}
-              </div>
+                {finding.question !== null && <span className="cn-desc-when">{ASK[finding.question]}</span>}
+              </HeadRow>
               <p className="cn-desc-note">{finding.note}</p>
             </li>
           ))}
         </ul>
-      )}
-      {/* → docs/spec/pull-request-descriptions.md#leaving-it-as-is */}
-      {version.findings.length > 0 && version.dismissedAt === null && (
-        <div className="cn-desc-presses">
-          <AsyncButton usage="pr-description.waive" ghost onClick={onDismiss}>
-            Leave it as is
-          </AsyncButton>
-        </div>
       )}
     </div>
   );
@@ -173,7 +174,7 @@ function Unwritten(): JSX.Element {
 
 function HandedOver({ handedOver, now }: { handedOver: PrDescriptionDraft; now: number }): JSX.Element {
   if (handedOver.text === null) {
-    return <p className="cn-empty">Handed to an agent. It is reading the diff and writing the description.</p>;
+    return <p className="cn-desc-why">Handed to an agent. It is reading the diff and writing the description.</p>;
   }
   return (
     <div className="cn-desc-current">
@@ -204,7 +205,7 @@ function CurrentVersion({
       {/* Checked without asking: rule pr-description-check reads every version against the diff.
           → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking */}
       {current.checkedAt === null && (
-        <p className="cn-desc-pending">An agent is reading this against the diff. It will only flag what matters.</p>
+        <p className="cn-desc-when">An agent is reading this against the diff. It will only flag what matters.</p>
       )}
       <Checked version={current} now={now} onDismiss={onDismiss} />
     </div>
@@ -272,38 +273,37 @@ function DescriptionForm({
   return (
     <div className="cn-desc-form">
       <div className="cn-desc-cols">
-        <label>
-          <span>Say what this pull request does, in your own words</span>
-          <textarea
-            className="cn-desc-write"
-            rows={8}
-            value={text}
-            placeholder="Why it is needed, and what it changes"
-            onChange={(e) => setText(e.target.value)}
-          />
-        </label>
+        <Textarea
+          label="Say what this pull request does, in your own words"
+          size="sm"
+          rows={8}
+          resize="vertical"
+          value={text}
+          placeholder="Why it is needed, and what it changes"
+          onChange={(e) => setText(e.target.value)}
+        />
         <div className="cn-desc-hints">
-          <div className="cn-desc-hints-hdr">A reviewer has to be able to answer these</div>
+          <p>A reviewer has to be able to answer these</p>
           <ul>
             {PROMPTS.map(({ key, ask }) => (
               <li key={key}>{ask}</li>
             ))}
           </ul>
-          <p className="cn-desc-hints-foot">
+          <p>
             Hints, not boxes. Nothing is required — but a question you cannot answer is worth noticing before a reviewer
             meets it.
           </p>
         </div>
       </div>
       {refusal !== null && <p className="cn-desc-refusal">{refusal}</p>}
-      <div className="cn-desc-presses">
-        <Button usage="pr-description.close" ghost onClick={onCancel}>
+      <HeadRow className="cn-desc-presses">
+        <Button size="small" usage="pr-description.close" ghost onClick={onCancel}>
           Cancel
         </Button>
-        <AsyncButton usage={{ counted: 'pr-description.create' }} tone="primary" onClick={onSubmit}>
+        <AsyncButton size="small" usage={{ counted: 'pr-description.create' }} tone="primary" onClick={onSubmit}>
           Save it
         </AsyncButton>
-      </div>
+      </HeadRow>
     </div>
   );
 }
@@ -335,11 +335,12 @@ function DescriptionPresses({
   checkPrompt: string | null;
 }): JSX.Element {
   return (
-    <div className="cn-desc-presses">
+    <HeadRow className="cn-desc-presses">
       {/* Primary only where nobody has written one. A rewrite is one way on from
           a page that already carries a description, and drawn as the act the
           page is asking for it reads as work owed on every pull request. */}
       <Button
+        size="small"
         usage="pr-description.expand"
         tone={current === null && handedOver === null ? 'primary' : undefined}
         onClick={onWrite}
@@ -349,6 +350,7 @@ function DescriptionPresses({
       {/* The agent's body, on this one pull request and only on a press. */}
       {hiddenDraft !== null && (
         <Button
+          size="small"
           usage={revealed ? 'pr-description.close' : 'pr-description.expand'}
           ghost
           onClick={() => setRevealed(!revealed)}
@@ -357,13 +359,13 @@ function DescriptionPresses({
         </Button>
       )}
       {hiddenDraft !== null && (
-        <AsyncButton usage="pr-description.accept" onClick={handOff}>
+        <AsyncButton size="small" usage="pr-description.accept" onClick={handOff}>
           Use the agent&rsquo;s
         </AsyncButton>
       )}
       {/* No draft to use: the agent sent no body, so one is dispatched to write it. */}
       {current === null && handedOver === null && hiddenDraft === null && (
-        <AsyncButton usage="pr-description.accept" onClick={handOff}>
+        <AsyncButton size="small" usage="pr-description.accept" onClick={handOff}>
           Hand it to the agent
         </AsyncButton>
       )}
@@ -374,13 +376,14 @@ function DescriptionPresses({
       {current !== null && desktopFolder !== null && checkPrompt !== null && (
         <DesktopLink
           usage="pr-description.open"
+          className="cn-ny-claude"
           folder={desktopFolder}
           prompt={checkPrompt}
           label="Check my description"
           explain="which reads what you wrote against the diff and says where they disagree. It will not write one for you."
         />
       )}
-    </div>
+    </HeadRow>
   );
 }
 
@@ -442,11 +445,11 @@ export function PrDescription({
   const { handedOver, hiddenDraft } = draftShown(current, draft);
 
   return (
-    <section className="cn-card cn-desc">
-      <h3>
-        What this pull request says it does
-        {current !== null && rewrites > 1 && <i className="cn-n">v{rewrites}</i>}
-      </h3>
+    <Card className="cn-desc">
+      <CardHead
+        title="What this pull request says it does"
+        note={current !== null && rewrites > 1 ? `v${rewrites}` : undefined}
+      />
 
       {text === null && (
         <DescriptionReading
@@ -482,6 +485,6 @@ export function PrDescription({
           checkPrompt={checkPrompt}
         />
       )}
-    </section>
+    </Card>
   );
 }

@@ -3,8 +3,17 @@ import type { CiCheck, PullRequest } from '../types.js';
 import { PrMark } from './prMark.js';
 import { Icon } from './icons.js';
 import { Tip, useTip } from './tip.js';
+import type { TagTone } from './tag.js';
 
 // → docs/spec/cockpit.md
+
+/** The provider's aggregate as a tag's tone, the hue this mark takes for it. */
+export const CI_TONE: Record<PullRequest['ciStatus'], TagTone> = {
+  passing: 'green',
+  failing: 'red',
+  pending: 'blue',
+  unknown: 'grey',
+};
 
 type CiTone = 't-green' | 't-red' | 't-amber' | 't-blue' | 't-grey';
 

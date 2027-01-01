@@ -4568,182 +4568,133 @@ td.cn-refs {
   }
 }
 
-/* ---------- the pull request's page ----------
-   It reuses the goal page's own vocabulary — `cn-goal` for the page gap, `cn-card`
-   for every zone, `cn-gcols` for the split — so the two pages are the same page
-   with different contents, which is what makes the crumb between them read as one
-   move rather than two surfaces. What is below is only what a pull request has and
-   a goal does not: a masthead of provider readings, and a threaded conversation. */
-.cn-prhead {
-  padding: 13px 15px;
-  gap: 9px;
+/* ---------- the pull request's page → docs/spec/cockpit.md#the-pull-request-page ---------- */
+.cn-prpage,
+.cn-prcols,
+.cn-prcol {
+  gap: 16px;
 }
-.cn-prtitle {
+.cn-prcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .cn-prcols {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+.cn-prcol {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  min-width: 0;
+}
+.cn-prhead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px var(--cn-inset);
 }
 .cn-prnum {
-  font: 600 16px/1.2 var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font: 22px/1.25 var(--cn-mono);
+  color: var(--cn-fg-dim);
 }
 .cn-prtitle h2 {
+  flex: 1 1 240px;
   margin: 0;
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
   text-wrap: balance;
   min-width: 0;
 }
 .cn-prbranch {
   font: 12px/1.5 var(--cn-mono);
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
   overflow-wrap: anywhere;
 }
-.cn-prchips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.cn-prtext {
+  padding: 0 var(--cn-inset) 16px;
 }
-/* The refs sit at the far end of the chip row: they leave the cockpit, and every
-   other thing on the line is a reading taken inside it. */
-.cn-prchips .cn-refs {
-  margin-left: auto;
-}
-.cn-prmast-links {
+.cn-prrow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-/* A pull request's name, drawn as the way onto its page. Styled as the name it is
-   rather than as a button: the row already carries chips and a reference, and a
-   second thing shaped like a control would make the name compete with them. */
-.cn-prlink {
-  display: block;
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--cn-fg);
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-.cn-prlink:hover {
-  color: var(--cn-blue-ink);
+.cn-prrow-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* ---------- review threads ----------
-   A thread is a conversation with a state, so it is drawn as a card rather than as
-   a row in a list: the run of hairlines it used to be put one thread's reply hard
-   against the next thread's question, and the amber wash on the two states that
-   are still work covered the whole card rather than marking it. State is the left
-   edge now — one glance down the edges says what is still owed — and the ground
-   stays tinted only where the answer is on us. */
-.cn-threads {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 2px 13px 13px;
-}
+/* ---------- review threads → docs/spec/cockpit.md#the-threads-and-the-one-control ---------- */
 .cn-thread {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  border: 1px solid var(--cn-line-soft);
-  border-left: 3px solid var(--cn-inert);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel-2);
-  padding: 9px 11px 10px;
+  gap: 8px;
+  padding: 12px var(--cn-inset) 16px;
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cn-thread.cn-th-open,
-.cn-thread.cn-th-reopened {
-  border-left-color: var(--cn-amber);
-  background: var(--cn-amber-fill);
+.cn-throw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
 }
-.cn-thread.cn-th-answered {
-  border-left-color: var(--cn-accent);
+.cn-throw > .btn {
+  margin-left: auto;
 }
-/* Drawn back rather than hidden — a resolved thread is the record of what was
-   asked, and the ask is what the page is for. */
-.cn-thread.cn-th-resolved {
-  border-left-color: var(--cn-green);
-}
-.cn-thread.cn-th-resolved .cn-thtext,
-.cn-thread.cn-th-resolved .cn-thwho {
-  color: var(--cn-fg-faint);
-}
-/* Where the thread hangs. A path is the one thing here that can be longer than the
-   column, so it scrolls inside itself rather than pushing the controls off the row. */
+/* A path can be longer than the column, so it is cut before it pushes the control off the row. */
 .cn-thwhere {
-  font: 11px/1.35 var(--cn-mono);
+  font: 12px/1.35 var(--cn-mono);
   color: var(--cn-fg-dim);
-  background: var(--cn-track);
-  border-radius: var(--r-sm);
-  padding: 3px 6px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The thread's one control: on a card whose every other line is words it needs an edge to read as a press. */
-.cn-throw .cn-tgl {
-  margin-left: auto;
-  border: 1px solid var(--cn-line);
+.cn-thwhen {
+  flex: none;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
-.cn-throw .cn-tgl:hover {
-  border-color: var(--cn-line-hi);
-}
-/* One message, as a card on the thread's ground. The bubble is what makes a
-   conversation read as one: the rail it replaced said where a message started and
-   nothing about where the one before it ended, so two replies ran together. */
 .cn-thmsg {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  border: 1px solid var(--cn-line-soft);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel);
-  padding: 7px 10px 8px;
+  gap: 4px;
   min-width: 0;
 }
-/* The harness speaking, in the violet it speaks in everywhere else. On a
-   single-operator deployment the fleet posts under the operator's own credential,
-   so the tint and the mark are the only things that say who is talking. */
-.cn-thmsg.cn-thours {
-  background: var(--cn-violet-fill);
-  border-color: var(--cn-violet-line);
-}
-/* The replies, indented under the comment they answer and strung on one line, so a
-   thread's shape says how far the conversation got before anything is read. */
 .cn-threplies {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-left: 9px;
-  padding-left: 11px;
+  gap: 12px;
+  margin-top: 4px;
+  padding-left: 16px;
   border-left: 1px solid var(--cn-line);
 }
 .cn-thwho {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
-  font-weight: 600;
   color: var(--cn-fg-dim);
 }
 .cn-thtext {
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.cn-th-resolved .cn-thtext {
+  color: var(--cn-fg-dim);
+}
 .cn-thtext p {
-  margin: 3px 0;
+  margin: 4px 0;
 }
 .cn-thtext p:first-child {
   margin-top: 0;
@@ -4756,20 +4707,11 @@ td.cn-refs {
 }
 
 /* The Bot PRs tab. → docs/spec/bot-prs.md */
-.bp.sf {
-  display: grid;
-  gap: 14px;
-  max-width: 1040px;
-}
-.bp-blurb,
-.bp-note {
+.bp-blurb {
   margin: 4px 0 0;
   font-size: 12px;
   color: var(--cn-fg-dim);
   max-width: 80ch;
-}
-.bp-note {
-  margin: 2px 0 8px;
 }
 .bp-error {
   margin: 0;
@@ -4791,88 +4733,71 @@ td.cn-refs {
   background: var(--cn-panel);
   font-size: 12px;
 }
-.bp-oldest {
-  margin-left: auto;
-  color: var(--cn-fg-dim);
-}
-.bp-group > h3 {
-  margin: 0;
-  font-size: 14px;
-}
-.bp-n {
+.bp-said,
+.bp-sum {
   font-size: 12px;
-  font-weight: 400;
   color: var(--cn-fg-dim);
 }
 .bp-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel);
+  gap: 8px 12px;
   padding: 12px var(--cn-inset);
-  margin-bottom: 8px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.bp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .bp-title {
-  font: 500 14px/1.4 var(--cn-ui);
   overflow-wrap: anywhere;
 }
-.bp-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
+.cn .bp-title > a {
+  color: var(--cn-fg);
 }
-.bp-ver {
-  font-family: var(--cn-mono);
-}
-.bp-who {
-  display: flex;
-  flex-wrap: wrap;
+.bp-acts {
+  display: grid;
+  grid-template-columns: 96px 96px;
   align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  font-size: 12px;
-}
-.bp-who-l,
-.bp-nobody {
-  color: var(--cn-fg-faint);
+  align-self: start;
+  justify-items: end;
+  gap: 8px;
+  min-height: 28px;
 }
 .bp-refusal {
+  font-size: 12px;
   color: var(--cn-red-ink);
 }
-.bp-risk {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 5px;
+/* What an agent read: its word in a column of its own, so the sentences start on one line. */
+.bp-read {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 136px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
   font-size: 12px;
-}
-.bp-risk-why {
+  line-height: 20px;
   color: var(--cn-fg-dim);
 }
-.bp-outcome {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 5px;
-  font-size: 12px;
+.bp-read > .bp-refusal {
+  grid-column: 2;
 }
-.bp-outcome-why {
-  color: var(--cn-fg-dim);
-}
-.bp-summarise {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
+@media (max-width: 720px) {
+  .bp-row,
+  .bp-read {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bp-acts {
+    display: flex;
+  }
+  .bp-read > * {
+    justify-self: start;
+  }
+  .bp-read > .bp-refusal {
+    grid-column: 1;
+  }
 }
 
 /* The Errors tab. → docs/spec/app-errors.md#in-the-cockpit */
@@ -5451,180 +5376,90 @@ td.cn-refs {
 
 /* The description an operator writes for one part's pull request.
    → docs/spec/cockpit.md#the-description-a-reviewer-reads */
-.cn-desc > h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.cn-desc-why {
+.cn-desc-why,
+.cn-desc-current,
+.cn-desc-form,
+.cn-desc-presses {
   margin: 0;
-  padding: 0 13px 11px;
+  padding: 0 var(--cn-inset) 16px;
+}
+.cn-desc-why,
+.cn-desc-by,
+.cn-desc-when,
+.cn-desc-hints {
   font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
 }
-.cn-desc > .cn-empty {
-  padding: 0 13px 11px;
-}
-.cn-desc-current {
-  padding: 0 13px 11px;
-}
-/* The words the operator typed, with no rule down their left. The quote bar was a
-   second left edge a few pixels in from the card's own, which reads as the panel
-   being indented rather than as the text being quoted — and nothing else on this
-   card is inset, so there was nothing for it to be quoted *against*. */
 .cn-desc-text {
   margin: 0;
-  padding: 0;
   font-size: 14px;
-  line-height: 1.55;
-  /* The operator typed paragraphs into a plain field, and the body ships what they
-     typed — so the blank line between two of them is theirs and is kept. */
+  line-height: 1.5;
+  /* The body ships what the operator typed, blank lines included. */
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .cn-desc-by {
-  margin-top: 7px;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
+  margin-top: 8px;
 }
-/* The check's own block, drawn under the text it was taken of rather than beside
-   it: the marks are a reading of those words and read as a verdict on the panel
-   when they sit in the header. */
-.cn-desc-check {
-  margin-top: 11px;
-  padding: 10px 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel-2);
-}
-.cn-desc-check-hdr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 9px;
-}
-.cn-desc-when {
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cn-desc-clean,
-.cn-desc-pending {
-  margin: 0;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-/* A list of findings rather than a row per question: a check is not four answers,
-   and most of what it has to say names none of the four. */
-.cn-desc-findings {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 11px;
-}
-.cn-desc-finding-hdr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
-}
-/* The question a finding happens to name, drawn after the kind rather than instead
-   of it — the tag is an aside, and led with it would read as the schema it is not. */
-.cn-desc-tagged {
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
+.cn-desc-when,
 .cn-desc-note {
   margin: 0;
+}
+.cn-desc-check {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-desc-check-hdr,
+.cn-desc-finding-hdr {
+  margin-bottom: 8px;
+}
+.cn-desc-check-hdr > .btn {
+  margin-left: auto;
+}
+.cn-desc-findings {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cn-desc-note {
   font-size: 12px;
-  line-height: 1.55;
-  color: var(--cn-fg);
+  line-height: 1.5;
 }
 .cn-desc-form {
-  padding: 0 13px 11px;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
-/* The hints sit beside the field and never under it as four inputs: four boxes make
-   the form the task, and a question with nothing to say under it gets an answer
-   anyway. */
 .cn-desc-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 16px;
 }
 @media (max-width: 720px) {
   .cn-desc-cols {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.cn-desc-cols > label {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
+.cn-desc-cols label {
+  margin-bottom: 4px;
 }
-.cn-desc-cols > label > span {
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cn-desc-write {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  font: 12px/1.6 var(--cn-ui);
-  color: var(--cn-fg);
-  background: var(--cn-panel-2);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  padding: 10px 11px;
-}
-.cn-desc-hints {
-  border: 1px solid var(--cn-violet-line);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-violet-fill);
-  padding: 11px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.cn-desc-hints-hdr {
-  font-size: 12px;
-  color: var(--cn-fg-dim);
+.cn-desc-hints > * {
+  margin: 0 0 8px;
 }
 .cn-desc-hints ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.cn-desc-hints li {
-  font-size: 12px;
+  padding-left: 16px;
   color: var(--cn-fg);
 }
-.cn-desc-hints-foot {
-  margin: auto 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--cn-fg-dim);
+.cn-desc-form .cn-desc-presses {
+  padding: 0;
 }
 .cn-desc-refusal {
   margin: 0;
   font-size: 12px;
   color: var(--cn-red-ink);
-}
-.cn-desc-presses {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
-  padding: 0 13px 13px;
-}
-.cn-desc-form .cn-desc-presses {
-  padding: 0;
 }
 
 /* An ask after the first in a stack: one row, the whole of it a press that opens
@@ -6205,9 +6040,6 @@ td.cn-refs {
 .cn-handled-mark {
   color: var(--cn-green);
 }
-.hf-all {
-  margin-left: auto;
-}
 .hf-group {
   overflow: hidden;
   border: 1px solid var(--cn-line);
@@ -6227,10 +6059,6 @@ td.cn-refs {
 .hf-ghead > :last-child {
   margin-left: auto;
 }
-.hf-checked {
-  font-size: 12px;
-  color: var(--cn-green);
-}
 .hf-rows {
   list-style: none;
   margin: 0;
@@ -6240,27 +6068,24 @@ td.cn-refs {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px var(--cn-inset);
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
 }
 .hf-row > .cn-refs {
   min-width: 72px;
 }
 .hf-what {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  font-size: 12px;
-}
-.hf-change {
-  font-family: var(--cn-mono);
-}
-.hf-why {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
+  overflow-wrap: anywhere;
 }
 .hf-undone .hf-what {
   opacity: 0.55;
+}
+.hf-undone .hf-change {
   text-decoration: line-through;
 }
 
@@ -6527,7 +6352,7 @@ td.cn-refs {
   text-align: center;
 }
 .cn-prs-next {
-  margin-left: auto;
+  margin-left: 12px;
   overflow: hidden;
   max-width: 40ch;
   padding-right: 8px;
@@ -6574,22 +6399,23 @@ td.cn-refs {
 }
 /* The modal a row opens. → docs/spec/pull-requests.md#the-pull-request-modal */
 .cn-prstop {
+  margin-top: 12px;
   display: flex;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
 }
 .cn-prstop-main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .cn-prstop-top {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
@@ -6612,11 +6438,10 @@ td.cn-refs {
   line-height: 1.5;
   color: var(--cn-fg-dim);
 }
-.cn-prstop-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
+.cn-prstop .cn-ny-sent {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .cn-prstop-rail {
   display: flex;
@@ -6629,14 +6454,15 @@ td.cn-refs {
 }
 .cn-prstop-rail h4 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 500;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--cn-fg-dim);
 }
 .cn-prstop-rail ol {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -6645,12 +6471,10 @@ td.cn-refs {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 7px 8px;
-  border: 1px solid transparent;
+  padding: 8px;
   border-radius: var(--cn-r-sm);
 }
 .cn-prstop-here {
-  border-color: var(--cn-accent);
   background: var(--cn-hover);
 }
 .cn-prstop-merged {
@@ -6659,7 +6483,7 @@ td.cn-refs {
 .cn-prstop-rung-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .cn .cn-prstop-rung-title {
@@ -6671,12 +6495,16 @@ td.cn-refs {
   white-space: nowrap;
 }
 .cn-prstop-rung-what {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .cn-prstop-land {
   margin: 0;
+  padding: 0 8px;
   font-size: 12px;
+}
+.cn-prstop-land.cn-alarm {
+  color: var(--cn-red-ink);
 }
 @media (max-width: 760px) {
   .cn-prs-row {
@@ -6685,6 +6513,9 @@ td.cn-refs {
   .cn-prs-row-body {
     flex-basis: 100%;
     order: -1;
+  }
+  .cn-prs-next {
+    display: none;
   }
   .cn-prstop {
     flex-direction: column;
@@ -7535,8 +7366,8 @@ td.cn-refs {
   overflow: auto;
   padding: 18px 24px 22px;
 }
-.cn-gl-callout-frame {
-  margin-left: 6px;
+.cn-ny-step.cn-gl-callout-frame {
+  margin-left: 8px;
 }
 .cn-gl-callout-tip {
   position: absolute;
@@ -11479,6 +11310,7 @@ span.cn-gl-dot {
   font-size: 12px;
 }
 .cn-ny-modal-count {
+  flex: none;
   margin-left: 8px;
   font-size: 14px;
   font-weight: 400;

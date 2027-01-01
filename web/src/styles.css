@@ -321,7 +321,6 @@ body {
 .rp-covered-head,
 .rp-code-cap,
 .rp-scenarios-head,
-.rv-detail dt,
 .species-odd dt,
 .species-table thead th,
 .flag-chip-kind,
@@ -360,7 +359,6 @@ body {
 .cfg-railhead,
 .rp-code-cap,
 .rp-scenarios-head,
-.rv-detail dt,
 .species-odd dt,
 .species-table thead th,
 .cfg-effect,
@@ -6416,17 +6414,6 @@ select:disabled {
   border-color: var(--cn-violet-line);
   background: var(--cn-violet-fill);
 }
-.cfg-src.now,
-.cfg-src.ok {
-  color: var(--cn-green);
-  border-color: var(--cn-green-line);
-  background: var(--cn-green-bg);
-}
-.cfg-src.restart {
-  color: var(--cn-amber);
-  border-color: var(--cn-amber-line-hi);
-  background: var(--cn-amber-bg);
-}
 /* When saving takes effect. Never a claim the page makes — it is drawn from
    `entry.live`, true only because an arm re-seats the value. */
 .cfg-effect {
@@ -6542,7 +6529,7 @@ select:disabled {
 .cfg-diff {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 16px;
   align-items: start;
 }
 @media (min-width: 1400px) {
@@ -6558,7 +6545,7 @@ select:disabled {
 .cfg-ln {
   display: flex;
   gap: 12px;
-  padding: 0 13px;
+  padding: 0 var(--cn-inset);
   white-space: pre;
 }
 .cfg-gut {
@@ -6580,9 +6567,9 @@ select:disabled {
 }
 .cfg-eff {
   display: flex;
-  gap: 10px;
-  padding: 9px 13px;
-  border-bottom: 1px solid var(--cn-line-soft);
+  gap: 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   align-items: flex-start;
 }
 .cfg-effk {
@@ -6591,21 +6578,20 @@ select:disabled {
 }
 .cfg-effv {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
-.cfg-eff .cfg-src {
+.cfg-eff > .tag {
   margin-left: auto;
-  flex: none;
 }
 .cfg-foot {
   margin: 0;
-  padding: 10px 13px;
-  border-top: 1px solid var(--cn-line);
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   font-size: 12px;
-  line-height: 1.55;
-  color: var(--cn-fg-faint);
+  line-height: 1.5;
+  color: var(--cn-fg-dim);
 }
 .cfg-footacts {
   display: flex;
@@ -8972,81 +8958,52 @@ button.rv.rv {
    findings and foot — sat flush against three borders. 13px matches the heading
    above it, so the two columns line up. */
 .rv-detail {
-  padding: 12px 13px 13px;
+  padding: 0 var(--cn-inset) 16px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .rv-detail dl {
   margin: 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 5px 12px;
+  gap: 8px 16px;
 }
 
 .rv-detail dt {
-  font-family: var(--font-mono);
-  color: var(--grey);
-  line-height: 1.7;
+  color: var(--cn-fg-dim);
 }
 
 .rv-detail dd {
   margin: 0;
-  font-size: 14px;
-  color: var(--text);
 }
 
-.rv-quiet {
-  color: var(--muted);
-}
-
-.rv-word {
-  font-size: 12px;
-}
-
-/* The same four arms as prose: the tone's hue, and none of the box. */
-.rv-word.rv-clear,
-.rv-word.rv-findings,
-.rv-word.rv-routed,
-.rv-word.rv-deciding {
-  color: var(--tone);
-  background: none;
+/* The verdict as prose: the mark's hue, and none of its box. */
+.rv-word.rv-word {
   border: 0;
-}
-
-.rv-word.rv-skipped,
-.rv-word.rv-elsewhere {
-  color: var(--muted);
   background: none;
-  border: 0;
+  font-weight: 600;
+  color: var(--tone, var(--cn-fg-dim));
 }
 
 .rv-found {
-  margin: 11px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 16px;
 }
 
-.rv-found li {
-  padding: 7px 9px;
-  background: var(--well);
-  border-left: 2px solid var(--red-line);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text);
-}
-
-.rv-found-done li {
-  border-left-color: var(--green-line);
+.rv-found li::marker {
+  color: var(--tone);
 }
 
 .rv-detail-foot {
-  margin: 11px 0 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--grey);
+  margin: 12px 0 0;
+  color: var(--cn-fg-dim);
+}
+
+.rv-detail-foot code {
+  font-family: var(--cn-mono);
 }
 
 /* The mark's slot with nothing in it, on a list where other rows have one. */

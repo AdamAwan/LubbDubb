@@ -1,4 +1,5 @@
 import { useState, type JSX, type ReactNode } from 'react';
+import { Text } from '@mantine/core';
 import type {
   AssessedBotPr,
   BotPrOutcome,
@@ -11,6 +12,9 @@ import type {
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
+import { CI_TONE } from './CiMark.js';
+import { Card, CardHead } from './kit.js';
+import { HeadRow } from './panel.js';
 import { ExtLink, relTime } from './util.js';
 import { TimeLeft } from './Elapsed.js';
 import { Tag, type TagTone } from './tag.js';
@@ -27,22 +31,13 @@ const GROUPS: readonly { kind: UpdateKind; label: string; note: string }[] = [
   { kind: 'unknown', label: 'Unclassified', note: 'Neither the title nor the body named a version to compare.' },
 ];
 
-const KIND_TONE: Record<UpdateKind, TagTone> = { major: 'red', minor: 'amber', patch: 'green', unknown: 'grey' };
-
 const RISK_TONE: Record<BotPrRiskLevel, TagTone> = { low: 'green', medium: 'amber', high: 'red' };
 
 const OUTCOME: Record<BotPrOutcomeKind, { label: string; tone: TagTone }> = {
-  adapted: { label: 'adapted to it', tone: 'green' },
-  'upstream-bug': { label: 'upstream bug', tone: 'red' },
-  'intended-break': { label: 'needs a migration', tone: 'amber' },
-  unclear: { label: 'unclear', tone: 'grey' },
-};
-
-const CI_TONE: Record<AssessedBotPr['ciStatus'], TagTone> = {
-  passing: 'green',
-  failing: 'red',
-  pending: 'amber',
-  unknown: 'grey',
+  adapted: { label: 'Adapted to it', tone: 'green' },
+  'upstream-bug': { label: 'Upstream bug', tone: 'red' },
+  'intended-break': { label: 'Needs a migration', tone: 'amber' },
+  unclear: { label: 'Unclear', tone: 'grey' },
 };
 
 export function BotPrsPage({ now }: { now: number }): JSX.Element {
@@ -75,8 +70,10 @@ export function BotPrsPage({ now }: { now: number }): JSX.Element {
 
   const prs = reading.pullRequests;
   return (
-    <BotPage>
-      <Summarise standing={reading.risk} now={now} reload={reload} />
+    <BotPage
+      count={`${String(prs.length)} open`}
+      actions={<Summarise standing={reading.risk} now={now} reload={reload} />}
+    >
       {reading.error !== null && (
         <p className="bp-error">
           The last read failed: {reading.error}.{' '}
@@ -93,18 +90,12 @@ export function BotPrsPage({ now }: { now: number }): JSX.Element {
           const rows = prs.filter((pr) => pr.update.kind === group.kind);
           if (rows.length === 0) return null;
           return (
-            <section key={group.kind} className="bp-group">
-              <h3>
-                <Tag tone={KIND_TONE[group.kind]} lower>
-                  {group.label}
-                </Tag>{' '}
-                <span className="bp-n">{rows.length}</span>
-              </h3>
-              <p className="bp-note">{group.note}</p>
+            <Card key={group.kind}>
+              <CardHead title={group.label} count={rows.length} note={group.note} />
               {rows.map((pr) => (
                 <Row key={pr.number} pr={pr} now={now} reload={reload} />
               ))}
-            </section>
+            </Card>
           );
         })
       )}
@@ -112,12 +103,21 @@ export function BotPrsPage({ now }: { now: number }): JSX.Element {
   );
 }
 
-function BotPage({ children }: { children: ReactNode }): JSX.Element {
+function BotPage({
+  count,
+  actions,
+  children,
+}: {
+  count?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}): JSX.Element {
   return (
     <Page
       title="Bot PRs"
       width="reading"
-      className="bp"
+      count={count}
+      actions={actions}
       blurb={
         <>
           Open pull requests raised by the bots <code>botPrs.authors</code> names, grouped by how big a jump each one
@@ -144,7 +144,21 @@ function Summarise({
   const { run } = standing;
   const out = run !== null && run.status !== 'done';
   return (
-    <div className="bp-summarise">
+    <>
+      {out ? (
+        <span className="bp-said">
+          Reading {run.prs} now, {run.trigger === 'operator' ? 'as asked' : 'on schedule'} {relTime(run.createdAt, now)}
+          .
+        </span>
+      ) : standing.nextRunAt !== null ? (
+        <span className="bp-said">
+          Next scheduled read <TimeLeft at={standing.nextRunAt} />.
+        </span>
+      ) : (
+        <span className="bp-said">
+          No schedule is set: <code>botPrs.riskSchedule</code> takes a cron expression.
+        </span>
+      )}
       <AsyncButton
         size="small"
         usage="bot-pr.create"
@@ -161,22 +175,8 @@ function Summarise({
       >
         Summarise risk
       </AsyncButton>
-      {out ? (
-        <span>
-          Reading {run.prs} now, {run.trigger === 'operator' ? 'as asked' : 'on schedule'} {relTime(run.createdAt, now)}
-          .
-        </span>
-      ) : standing.nextRunAt !== null ? (
-        <span>
-          Next scheduled read <TimeLeft at={standing.nextRunAt} />.
-        </span>
-      ) : (
-        <span>
-          No schedule is set: <code>botPrs.riskSchedule</code> takes a cron expression.
-        </span>
-      )}
-      {said !== null && <span>{said}</span>}
-    </div>
+      {said !== null && <span className="bp-said">{said}</span>}
+    </>
   );
 }
 
@@ -190,19 +190,19 @@ function Strip({ prs, now }: { prs: AssessedBotPr[]; now: number }): JSX.Element
     .map((pr) => pr.createdAt)
     .filter((at): at is string => at !== null)
     .sort()[0];
+  const facts = [
+    ...(majors > 0 ? [`${String(majors)} major`] : []),
+    ...(unclaimed > 0 ? [`${String(unclaimed)} nobody has taken`] : []),
+    ...(mine > 0 ? [`${String(mine)} yours`] : []),
+    ...(oldest !== undefined ? [`oldest opened ${relTime(oldest, now)}`] : []),
+  ];
   return (
-    <div className="bp-strip">
-      <span>
-        <b>{prs.length}</b> open
-      </span>
+    <HeadRow className="bp-sum">
       {failing > 0 && <Tag tone="red">{failing} failing CI</Tag>}
-      {majors > 0 && <Tag tone="amber">{majors} major</Tag>}
       {decide > 0 && <Tag tone="red">{decide} to close or take on</Tag>}
-      {unclaimed > 0 && <Tag tone="grey">{unclaimed} nobody has taken</Tag>}
-      {mine > 0 && <Tag tone="accent">{mine} yours</Tag>}
-      {failing === 0 && majors === 0 && prs.length > 0 && <Tag tone="green">nothing needs you</Tag>}
-      {oldest !== undefined && <span className="bp-oldest">oldest opened {relTime(oldest, now)}</span>}
-    </div>
+      {failing === 0 && majors === 0 && prs.length > 0 && <Tag tone="green">Nothing needs you</Tag>}
+      <span>{facts.join(' · ')}</span>
+    </HeadRow>
   );
 }
 
@@ -212,58 +212,52 @@ function Row({ pr, now, reload }: { pr: AssessedBotPr; now: number; reload: () =
   return (
     <div className="bp-row">
       <div className="bp-main">
-        <div className="bp-title">{pr.url === null ? pr.title : <ExtLink href={pr.url}>{pr.title}</ExtLink>}</div>
-        <div className="bp-meta">
-          <span>PR {pr.number}</span>
-          <span>{pr.author}</span>
-          {to !== null && <span className="bp-ver">{from === null ? `→ ${to}` : `${from} → ${to}`}</span>}
-          {pr.createdAt !== null && <span>opened {relTime(pr.createdAt, now)}</span>}
-        </div>
-        <div className="bp-who">
-          <span className="bp-who-l">Optional reviewers</span>
-          {pr.reviewers.length === 0 ? (
-            <span className="bp-nobody">nobody yet</span>
-          ) : (
-            pr.reviewers.map((person) => (
-              <Tag key={person.id} tone="grey">
-                {person.name}
-              </Tag>
-            ))
-          )}
-          {pr.viewerReviewing ? (
-            <Tag tone="accent">you’re on it</Tag>
-          ) : (
-            <AsyncButton
-              size="small"
-              ghost
-              usage="pr.edit"
-              title="Add yourself as an optional reviewer, so the others can see it is taken"
-              pendingLabel="Adding…"
-              onRefused={setRefusal}
-              onClick={async () => {
-                setRefusal(null);
-                await api.claimBotPr(pr.number);
-                reload();
-              }}
-            >
-              Add me
-            </AsyncButton>
-          )}
-          {refusal !== null && <span className="bp-refusal">{refusal}</span>}
-        </div>
-        {pr.risk !== null && (
-          <div className="bp-risk">
-            <Tag tone={RISK_TONE[pr.risk.risk]} lower title="An agent's reading of this head: advice, not approval">
-              {pr.risk.risk} risk
-            </Tag>
-            <span className="bp-risk-why">{pr.risk.summary}</span>
-          </div>
-        )}
-        {pr.outcome !== null && <Outcome pr={pr} outcome={pr.outcome} reload={reload} />}
+        <Text span fz="md" fw={600} className="bp-title">
+          {pr.url === null ? pr.title : <ExtLink href={pr.url}>{pr.title}</ExtLink>}
+        </Text>
+        <Text span fz="sm" c="dimmed">
+          PR {pr.number} · {pr.author}
+          {to !== null && ` · ${from === null ? `→ ${to}` : `${from} → ${to}`}`}
+          {pr.createdAt !== null && ` · opened ${relTime(pr.createdAt, now)}`}
+        </Text>
+        <Text span fz="sm" c="dimmed">
+          Optional reviewers:{' '}
+          {pr.reviewers.length === 0 ? 'nobody yet' : pr.reviewers.map((person) => person.name).join(', ')}
+        </Text>
+        {refusal !== null && <span className="bp-refusal">{refusal}</span>}
       </div>
-      <Tag tone={CI_TONE[pr.ciStatus]} lower title="CI on the pull request's head">
-        CI {pr.ciStatus}
-      </Tag>
+      <span className="bp-acts">
+        <Tag tone={CI_TONE[pr.ciStatus]} title="CI on the pull request's head">
+          CI {pr.ciStatus}
+        </Tag>
+        {pr.viewerReviewing ? (
+          <Tag tone="blue">You’re on it</Tag>
+        ) : (
+          <AsyncButton
+            size="small"
+            usage="pr.edit"
+            title="Add yourself as an optional reviewer, so the others can see it is taken"
+            pendingLabel="Adding…"
+            onRefused={setRefusal}
+            onClick={async () => {
+              setRefusal(null);
+              await api.claimBotPr(pr.number);
+              reload();
+            }}
+          >
+            Add me
+          </AsyncButton>
+        )}
+      </span>
+      {pr.risk !== null && (
+        <div className="bp-read">
+          <Tag tone={RISK_TONE[pr.risk.risk]} title="An agent's reading of this head: advice, not approval">
+            {pr.risk.risk} risk
+          </Tag>
+          <span>{pr.risk.summary}</span>
+        </div>
+      )}
+      {pr.outcome !== null && <Outcome pr={pr} outcome={pr.outcome} reload={reload} />}
     </div>
   );
 }
@@ -285,20 +279,24 @@ function Outcome({
   const { label, tone } = OUTCOME[outcome.outcome];
   const current = outcome.headSha === pr.headSha;
   return (
-    <div className="bp-outcome">
-      <Tag tone={current ? tone : 'grey'} lower title="What the agent fixing CI on this pull request found">
+    <div className="bp-read">
+      <Tag tone={current ? tone : 'grey'} title="What the agent fixing CI on this pull request found">
         {label}
       </Tag>
-      <span className="bp-outcome-why">
+      <span>
         {outcome.summary}
         {outcome.fixedIn !== null && ` Fixed in ${outcome.fixedIn}.`}
         {!current && ' (on an earlier head)'}
+        {outcome.upstreamUrl !== null && (
+          <>
+            {' '}
+            <ExtLink href={outcome.upstreamUrl}>Upstream</ExtLink>
+          </>
+        )}
       </span>
-      {outcome.upstreamUrl !== null && <ExtLink href={outcome.upstreamUrl}>upstream</ExtLink>}
       {awaitsDecision(pr) && (
         <AsyncButton
           size="small"
-          ghost
           usage="pr.edit"
           title="Close this pull request (abandon it on Azure DevOps). The bot leaves this version alone and raises the next one"
           pendingLabel="Closing…"

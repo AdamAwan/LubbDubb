@@ -216,7 +216,7 @@ is a control.
   that stops one being made. A first description, or **Write your own instead** over the agent's,
   starts empty.
 - **The plan board keeps the standing, and only the standing.** Each part with an open pull request
-  carries `describe it →` in amber or `described`, because the board is where an operator reads which
+  carries `Describe it →` in amber or `Described`, because the board is where an operator reads which
   of five parts wants a sentence without opening five pages. The card is the way to the page; the
   badge is a reading on it. → [cockpit](cockpit.md#it-is-written-where-the-change-is-read)
 

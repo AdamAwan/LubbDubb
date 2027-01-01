@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Text } from '@mantine/core';
 import { api } from '../api.js';
 import type { ConfigChange, RunningConfigPayload } from '../types.js';
 import type { Staged } from './ConfigValues.js';
-import { Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
+import { Tag } from './tag.js';
 import { Button } from './button.js';
 
 // → docs/spec/cockpit.md
@@ -73,11 +75,8 @@ export function ReviewWrite({
 
 function DiffCard({ payload, after }: { payload: RunningConfigPayload; after: string }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <h3>
-        {payload.file}
-        <span className="cfg-more">{countChanged(payload.text, after)} lines changed</span>
-      </h3>
+    <Card>
+      <CardHead title={payload.file} note={`${String(countChanged(payload.text, after))} lines changed`} />
       <div className="cfg-code">
         {diffLines(payload.text, after).map((line, i) => (
           <div className={`cfg-ln ${line.kind}`} key={i}>
@@ -90,7 +89,7 @@ function DiffCard({ payload, after }: { payload: RunningConfigPayload; after: st
         Rewritten in place: key order and the <code>&quot;//&quot;</code> doc keys the file already carries are kept,
         and no key this page did not touch is re-serialised.
       </p>
-    </Panel>
+    </Card>
   );
 }
 
@@ -106,8 +105,8 @@ function EffectsCard({
   onWrite: () => void;
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <h3>What it does</h3>
+    <Card>
+      <CardHead title="What it does" />
       {changes.map((change) => (
         <div className="cfg-eff" key={change.path}>
           <div>
@@ -120,9 +119,7 @@ function EffectsCard({
                 : 'The config is read once, at boot — this waits for a restart.'}
             </span>
           </div>
-          <span className={`cfg-src ${change.applied ? 'now' : 'restart'}`}>
-            {change.applied ? 'now' : 'at restart'}
-          </span>
+          <Tag tone={change.applied ? 'green' : 'amber'}>{change.applied ? 'Now' : 'At restart'}</Tag>
         </div>
       ))}
       {changes.length === 0 && (
@@ -133,12 +130,14 @@ function EffectsCard({
       )}
       <div className="cfg-eff">
         <div>
-          <span className="cfg-effk">Everything else</span>
+          <Text span fz="sm">
+            Everything else
+          </Text>
           <span className="cfg-effv">
             Untouched. A key this page never edited is never written, so hand-made edits between boots survive.
           </span>
         </div>
-        <span className="cfg-src ok">kept</span>
+        <Tag tone="green">Kept</Tag>
       </div>
       <div className="cfg-foot cfg-footacts">
         <Button ghost size="small" usage="config.filter" onClick={onCancel}>
@@ -148,7 +147,7 @@ function EffectsCard({
           {busy ? 'Writing…' : 'Write'}
         </Button>
       </div>
-    </Panel>
+    </Card>
   );
 }
 
