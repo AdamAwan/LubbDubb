@@ -580,9 +580,9 @@ body {
 input:where(:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'])),
 textarea,
 select {
-  background: var(--well);
+  background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   color: var(--text);
   font: inherit;
   padding: 6px 9px;
@@ -5397,17 +5397,6 @@ select:disabled {
 .cfg-where {
   font-size: 12px;
   overflow-wrap: anywhere;
-}
-.cfg-tabs.cfg-tabs {
-  flex-wrap: nowrap;
-  overflow: auto hidden;
-}
-.cfg-tabs > button {
-  color: var(--cn-fg-dim);
-}
-.cfg-tabs > button[aria-selected='true'] {
-  color: var(--cn-fg);
-  font-weight: 600;
 }
 .cfg-tabn {
   margin-left: 6px;

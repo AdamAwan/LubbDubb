@@ -5514,6 +5514,15 @@ td.cn-refs {
 .cn-prs-sec {
   overflow: hidden;
 }
+.kit-tabs > [role='tab'] {
+  font-size: 14px;
+  padding: 8px 12px;
+  color: var(--cn-fg-dim);
+}
+.kit-tabs > [role='tab'][aria-selected='true'] {
+  color: var(--cn-fg);
+  font-weight: 600;
+}
 .kit-head {
   display: flex;
   flex-wrap: wrap;
@@ -8991,6 +9000,7 @@ span.cn-gl-dot {
 }
 .cn-ins-tab.is-on {
   color: var(--cn-fg);
+  font-weight: 600;
   border-bottom-color: var(--accent);
 }
 .cn-ins-link {
@@ -9102,7 +9112,7 @@ span.cn-gl-dot {
   .orc-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cfg-tabs,
+  .kit-tabs,
   .orc-seg {
     max-width: 100%;
     min-width: 0;

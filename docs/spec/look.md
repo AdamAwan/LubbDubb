@@ -75,6 +75,8 @@ The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own co
 
 - A dialog, whatever its `face`, has the card's corner and inset, its title at 14px, and a ghost Close at the
   top right. Its foot holds a ghost Cancel and the filled act, on the right.
+- A row of tabs is words over one line, the open one underlined in the accent.
+- A field is the raised ground with one line round it, whether the library draws it or the page does.
 - A set of exclusive choices is one track with the chosen one raised, in every bar. Blue means a switch is on,
   not that a choice is made.
 

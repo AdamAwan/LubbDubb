@@ -154,7 +154,6 @@ function ConfigTabs({
   return (
     <Tabs
       value={tab}
-      color="blue"
       onChange={(id) => {
         const entry = TABS.find((t) => t.id === id);
         if (entry === undefined || entry.id === tab) return;
@@ -162,7 +161,7 @@ function ConfigTabs({
         onGo(entry.id);
       }}
     >
-      <Tabs.List className="cfg-tabs">
+      <Tabs.List className="kit-tabs">
         {TABS.map((entry) => (
           <Tabs.Tab key={entry.id} value={entry.id}>
             {entry.label}

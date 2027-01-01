@@ -181,7 +181,7 @@ function BandTabs({
           actions.openErrors({ errorsBand: band });
         }}
       >
-        <Tabs.List aria-label="Environments">
+        <Tabs.List className="kit-tabs" aria-label="Environments">
           {payload.bands.map((b) => {
             const moved = b.groups.filter((g) => isMoved(g.state)).length;
             return (
