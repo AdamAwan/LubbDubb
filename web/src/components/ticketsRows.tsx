@@ -1,21 +1,15 @@
 import { useState, type JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
-import {
-  cascadeNote,
-  featureBlocks,
-  issueTypeTone,
-  watchOff,
-  watchReading,
-  type TicketFeatureBlock,
-} from '../issueGroups.js';
+import { cascadeNote, featureBlocks, watchOff, watchReading, type TicketFeatureBlock } from '../issueGroups.js';
 import type { Issue, TicketOrder, TicketRow } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
-import { stateColour } from '../stateColour.js';
 import { AsyncButton } from './AsyncButton.js';
 import { BareButton } from './button.js';
+import { classes } from './classes.js';
 import { Ref, RefLinksExtended } from './refs.js';
 import { absDate, fmtUsd, relAge } from './util.js';
-import { Panel } from './panel.js';
+import { Card } from './kit.js';
+import { StateTag } from './StateTag.js';
 import { Tag } from './tag.js';
 import type { TicketFeed } from './ticketsFeed.js';
 import type { TicketQueryPlace } from './ticketsFilters.js';
@@ -44,7 +38,7 @@ export function TicketsTable({
      would render correct-looking references that go nowhere. */
   return (
     <RefLinksExtended refUrls={feed.refUrls}>
-      <Panel density="flush" className="tickets-card">
+      <Card className="tickets-card">
         <div className={`tickets-rows by-${query.order} ${query.group === 'feature' ? 'grouped' : ''}`}>
           <div className="tickets-thead">
             <span>#</span>
@@ -54,7 +48,6 @@ export function TicketsTable({
             <span>State</span>
             <SortHead label="Cost" order="cost" active={query.order} onPick={onQuery} />
             <SortHead label="Changed" order="changed" active={query.order} onPick={onQuery} />
-            <span />
           </div>
 
           {query.group === 'flat'
@@ -78,7 +71,7 @@ export function TicketsTable({
             {footWords({ loading, backfilling, done, empty: rows.length === 0, anchorAt })}
           </div>
         </div>
-      </Panel>
+      </Card>
     </RefLinksExtended>
   );
 }
@@ -106,7 +99,6 @@ function FeatureBlockView({
       view={view}
       actions={actions}
       now={now}
-      nested={feature !== null}
     />
   ));
 
@@ -114,12 +106,12 @@ function FeatureBlockView({
   if (feature === null) {
     return (
       <>
-        <div className="tickets-fhead plain">
+        <div className="tickets-fhead">
           <span />
           <span className="tickets-fname">
             <b>No feature</b>
             <i className="tickets-fcount">
-              · {block.rows.length} item{block.rows.length === 1 ? '' : 's'} the tracker says hang off nothing
+              {block.rows.length} item{block.rows.length === 1 ? '' : 's'} the tracker says hang off nothing
             </i>
           </span>
         </div>
@@ -160,16 +152,18 @@ function FeatureHead({
 }): JSX.Element {
   return (
     <div className="tickets-fhead">
-      <FoldToggle
-        subject="feature"
-        className="tickets-fold"
-        open={!collapsed}
-        onToggle={(open) => actions.collapseFeature(feature.number, !open)}
-        title={collapsed ? 'Show the work under this feature' : 'Fold this feature away'}
-        label={null}
-        hint={false}
-      />
-      <i className={`tickets-stripe f${feature.slot ?? 0}`} />
+      <span className="tickets-fmark">
+        <FoldToggle
+          subject="feature"
+          className="tickets-fold"
+          open={!collapsed}
+          onToggle={(open) => actions.collapseFeature(feature.number, !open)}
+          title={collapsed ? 'Show the work under this feature' : 'Fold this feature away'}
+          label={null}
+          hint={false}
+        />
+        <i className={`tickets-sw f${feature.slot ?? 0}`} />
+      </span>
       <span className="tickets-fname">
         {featureIssue === null ? (
           <b>{feature.title}</b>
@@ -183,16 +177,19 @@ function FeatureHead({
             <b>{feature.title}</b>
           </BareButton>
         )}
-        <i className="tickets-fnum">#{feature.number}</i>
+        <span className="cn-refs">
+          <Ref to={`issue:${feature.number}`} />
+        </span>
         <i className="tickets-fcount">
-          · {shown} shown
+          {shown} shown
           {featureIssue === null ? ' · not in the filtered item list' : ''}
         </i>
       </span>
-      {featureIssue !== null && <WatchSwitch issue={featureIssue} row={null} view={view} actions={actions} />}
-      <span className="cn-refs">
-        <Ref to={`issue:${feature.number}`} />
-      </span>
+      {featureIssue !== null && (
+        <span className="tickets-c-watch">
+          <WatchSwitch issue={featureIssue} row={null} view={view} actions={actions} />
+        </span>
+      )}
     </div>
   );
 }
@@ -203,7 +200,6 @@ function TicketRowView({
   view,
   actions,
   now,
-  nested = false,
   showFeature = false,
 }: {
   row: TicketRow;
@@ -211,7 +207,6 @@ function TicketRowView({
   view: CockpitView;
   actions: CockpitActions;
   now: number;
-  nested?: boolean;
   showFeature?: boolean;
 }): JSX.Element {
   const [why, setWhy] = useState(false);
@@ -221,8 +216,12 @@ function TicketRowView({
 
   return (
     <>
-      <div className={`tickets-row ${frozen ? 'frozen' : ''} ${nested ? 'nested' : ''} ${intake ? 'held' : ''}`}>
-        <span className="tickets-id">#{row.number}</span>
+      <div className={classes('tickets-row', frozen && 'frozen', intake && 'held')}>
+        {/* The row names the ticket and this is the way to it — a reference is drawn
+            with `<Ref>`, never as text, and never inside a button. */}
+        <span className="cn-refs">
+          <Ref to={`issue:${row.number}`} />
+        </span>
         <TicketWhat
           row={row}
           issue={issue}
@@ -243,7 +242,12 @@ function TicketRowView({
           <WatchSwitch issue={issue} row={row} view={view} actions={actions} />
         </span>
         <span className="tickets-c-state">
-          <StateChip row={row} colours={view.state.config.stateColours} />
+          <StateTag
+            state={row.workItemState ?? row.state}
+            colours={view.state.config.stateColours}
+            dashed={frozen}
+            title={`${row.workItemState ?? row.state} · ${row.tracking} in the harness's reading`}
+          />
         </span>
         {/* An em dash, not `$0.00`: never worked and worked for free are different
             facts, and a zero would state the wrong one. */}
@@ -252,11 +256,6 @@ function TicketRowView({
         </span>
         <span className="tickets-added" title={`added ${row.addedAt}`}>
           {relAge(row.changedAt, now)}
-        </span>
-        {/* The row names the ticket and this is the way to it — a reference is drawn
-            with `<Ref>`, never as text, and never inside a button. */}
-        <span className="cn-refs">
-          <Ref to={`issue:${row.number}`} />
         </span>
       </div>
       {/* Expanded rather than hover-only: a tooltip nobody can select text out of is
@@ -313,9 +312,9 @@ function TicketWhat({
               {row.outcome}
             </Tag>
           )}
-          {row.issueType !== null && <Tag tone={issueTypeTone(row.issueType)}>{row.issueType}</Tag>}
+          {row.issueType !== null && <span>{row.issueType}</span>}
           {frozen && <span>frozen{row.changedAt ? ` · last change ${relAge(row.changedAt, now)}` : ''}</span>}
-          {reasons[0] !== undefined && <span className="tickets-reason">{reasons[0]}</span>}
+          {reasons[0] !== undefined && <span>{reasons[0]}</span>}
         </span>
       </BareButton>
       {reasons.length > 0 && (
@@ -338,7 +337,6 @@ function FeatureCell({ row }: { row: TicketRow }): JSX.Element {
     return (
       <span className="tickets-feat" title={`Feature #${row.parent.number}`}>
         <i className={`tickets-sw f${row.featureSlot ?? 0}`} />
-        <i className="tickets-fnum">{row.parent.number}</i>
         <i className="tickets-ft">{row.parent.title}</i>
       </span>
     );
@@ -346,28 +344,12 @@ function FeatureCell({ row }: { row: TicketRow }): JSX.Element {
   return row.parent === null ? (
     <span className="tickets-feat orphan" title="The tracker says this hangs off no feature">
       <i className="tickets-sw" />
-      <i className="tickets-ft">no feature</i>
+      <i className="tickets-ft">No feature</i>
     </span>
   ) : (
     <span className="tickets-feat unknown" title="This tracker reports no hierarchy, or the link could not be read">
       <i className="tickets-ft">—</i>
     </span>
-  );
-}
-
-function StateChip({ row, colours }: { row: TicketRow; colours: Readonly<Record<string, string>> }): JSX.Element {
-  const label = row.workItemState ?? row.state;
-  const tone =
-    row.tracking === 'frozen' ? 'frozen' : (row.workItemState ?? row.state).toLowerCase().replace(/\s+/g, '');
-  const colour = stateColour(colours, label);
-  return (
-    <i
-      className={tone === 'frozen' ? 'tag tag-dashed' : 'tag'}
-      style={colour === null ? undefined : { color: colour, borderColor: colour }}
-      title={`${label} · ${row.tracking} in the harness's reading`}
-    >
-      {label}
-    </i>
   );
 }
 
@@ -388,26 +370,26 @@ function WatchSwitch({
   const bucket = watchReading(issue, row, watchLabel);
   const number = issue?.number ?? row?.number;
 
+  const watched = bucket === 'watched';
   return (
-    <span className={`tickets-switch ${off !== null ? 'off' : ''}`}>
-      <AsyncButton
-        usage="ticket.accept"
-        className={bucket === 'watched' ? 'on w' : ''}
-        disabled={off !== null || bucket === 'watched'}
-        onClick={() => actions.setIssueWatched(number ?? 0, true)}
-        title={off ?? `Tag #${number}${also} "${watchLabel}" so the harness picks it up`}
-      >
-        Watch
-      </AsyncButton>
-      <AsyncButton
-        usage="ticket.reject"
-        className={bucket === 'unwatched' ? 'on u' : ''}
-        disabled={off !== null || bucket === 'unwatched'}
-        onClick={() => actions.setIssueWatched(number ?? 0, false)}
-        title={off ?? `Take "${watchLabel}" off #${number}${also}, so the harness leaves it alone`}
-      >
-        Unwatch
-      </AsyncButton>
+    <span className="tickets-watch">
+      <span title={off ?? undefined}>{watched ? 'Watched' : 'Unwatched'}</span>
+      {off === null && (
+        <AsyncButton
+          usage={watched ? 'ticket.reject' : 'ticket.accept'}
+          size="small"
+          ghost={watched}
+          className={watched ? 'tickets-unwatch' : undefined}
+          onClick={() => actions.setIssueWatched(number ?? 0, !watched)}
+          title={
+            watched
+              ? `Take "${watchLabel}" off #${number}${also}, so the harness leaves it alone`
+              : `Tag #${number}${also} "${watchLabel}" so the harness picks it up`
+          }
+        >
+          {watched ? 'Unwatch' : 'Watch'}
+        </AsyncButton>
+      )}
     </span>
   );
 }

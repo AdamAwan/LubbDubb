@@ -1101,7 +1101,7 @@ test('the local run panel names the parts a branch leaves out, and calls no othe
   const localRunTargets = v.state.localRunTargets.map((t) => ({ ...t, target: { ...t.target, leftOut } }));
   const html = decode(render({ ...v, state: { ...v.state, localRunTargets } })).replaceAll('<!-- -->', '');
   assert.ok(html.includes('Not on this branch: part 2 · Second lane, part 4 · Docs (not started)'));
-  assert.ok(html.includes('run another part ('));
+  assert.ok(html.includes('Run another part ('));
   assert.ok(!html.includes('run an earlier part'));
 });
 
@@ -1126,12 +1126,12 @@ test('the local run panel offers its filter when the filter is what is hiding th
   });
 
   const held = decode(render(withState(base.state.localRunTargets.map((t) => ({ ...t, runnable: false })))));
-  assert.ok(held.includes('show every goal'), 'the control that would reveal them must be on screen');
+  assert.ok(held.includes('Show every goal'), 'the control that would reveal them must be on screen');
   assert.ok(held.includes('would run the integration branch'), 'and the message must say what ticking it does');
 
   const nothing = decode(render(withState([])));
   assert.ok(nothing.includes('nowhere to run yet') || nothing.includes('anywhere to run yet'));
-  assert.ok(!nothing.includes('show every goal'), 'a filter that can reveal nothing must not be drawn');
+  assert.ok(!nothing.includes('Show every goal'), 'a filter that can reveal nothing must not be drawn');
 });
 
 test('the local run panel draws the readings and offers Refresh only while behind the tip', () => {
@@ -1164,7 +1164,7 @@ test('the local run panel offers the message box only while something holds an i
   assert.ok(!withRun({ ...run, holdsSession: false }).includes('Tell the session something'));
   const busy = withRun({ ...run, turn: 'message' });
   assert.ok(!busy.includes('Tell the session something'), 'one turn at a time');
-  assert.ok(busy.includes('replying'), 'and the stage line says which turn is in flight');
+  assert.ok(busy.includes('Replying'), 'and the stage line says which turn is in flight');
 });
 
 function orphanAsk(): { v: CockpitView; row: CockpitView['needsYou'][number] } {

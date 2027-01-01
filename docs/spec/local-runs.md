@@ -571,26 +571,26 @@ flight draws its stage in the same line the run's own turns use.
 
 The panel (`web/src/components/LocalRunPanel.tsx`) is `'localRun'` on `ConsolePanel`, so it is a
 **place**: it survives a reload and the back button steps out of it
-([cockpit](cockpit.md#the-address-bar)). It is a **card and two folds**, never a table of runs — a
+([cockpit](cockpit.md#the-address-bar)). It is a **card, and two folds in cards of their own**, never a table of runs — a
 list would imply two could be up.
 
 The card is the environment, and the only thing that moves while somebody is watching: a status dot
 and word with a mono clock (green up, amber a turn in flight, red a start that failed, muted otherwise),
 the goal and its title, the ref and the short commit, the branch's own reading (below), the stage line
-for as long as a turn is in flight — captioned `starting`, `stopping`, `refreshing` or `replying` — the
-note, then the readings as **tiles**: the URL with whether its port answered, the ports the session's
+for as long as a turn is in flight — captioned `Starting`, `Stopping`, `Refreshing` or `Replying` — the
+note, then the readings side by side, each under its label and with no box: the URL with whether its port answered, the ports the session's
 own processes hold, how far the checkout is behind its tip and its base (amber when behind, with the
-Refresh above answering it), and what the run has cost. Each tile words its nulls — "not checked",
-"could not read", "could not compare" — and never draws a zero for one. Under the tiles, the reply box,
+Refresh above answering it), and what the run has cost. Each words its nulls — "not checked",
+"could not read", "could not compare" — and never draws a zero for one. Under them, the reply box,
 offered only while an idle session is held.
 
 **Controls say what they are.** Stop is `ConfirmButton`, the danger button with the two-click arm,
 because a mis-click costs a warm environment and several minutes; it is not drawn while stopping, since
-the status line already says so. Refresh is primary and drawn only while there is something to pick up.
+the status line already says so. Refresh is primary and drawn only while there is something to pick up; Validate is primary when it is not.
 Start appears once a row is picked, primary, with the ref beside it. Nothing on the panel is ever
 disabled: a control that would be is absent, and the stage line says why.
 
-The output and the picker are inline folds under the card ([cockpit](cockpit.md#the-fold)). The
+The output and the picker are folds under the card ([cockpit](cockpit.md#the-fold)). The
 output is open while a turn is in flight or the run has settled — the cases with something to read —
 and folded under a steady environment, its header carrying the last line; the picker is open when
 nothing is running and folded under "Run a different goal", with "stops what is running now" beside it,
@@ -622,7 +622,7 @@ one thing allowed to draw `ciVerdict`, and a second classification written for t
 second chance to disagree with the policy. So the server ships the classification it has already made
 and the row draws it in words.
 
-Rows with more than one option get an expander, "run another part", and each row names the parts
+Rows with more than one option get an expander, "Run another part", and each row names the parts
 [its branch leaves out](#which-ref-and-what-else-is-on-offer). **Freshness is agent activity, never a
 commit date**: the snapshot is synchronous and git is not on that path, so the row says "last agent
 activity" and means it.
@@ -636,7 +636,7 @@ Two more rules the layout obeys:
   alone does not say which branch.
 
 By default the list shows only goals with a branch of their own. Everything else resolves to the
-integration branch, which is one choice however many goals offer it; `show every goal` reveals them.
+integration branch, which is one choice however many goals offer it; `Show every goal` reveals them.
 
 **The filter and the empty state are counted off one population**, `holdingBack`, the difference
 between the candidates and the rows, so the arm that says "tick it" is only ever drawn when there is

@@ -90,7 +90,7 @@ export function HatchModal({
           </>
         )}
       </div>
-      <Button usage="pet.close" onClick={onClose}>
+      <Button usage="pet.close" tone={out ? 'primary' : undefined} onClick={onClose}>
         {out ? 'Done' : 'Skip'}
       </Button>
     </Modal>

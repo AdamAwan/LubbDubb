@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import { Progress, TextInput } from '@mantine/core';
 import type { PetState, PetView } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
+import { capitalise } from '../view/capitalise.js';
 import { petLabel, speciesKnown } from '../pets/reveal.js';
 import { PetSprite } from './PetSprite.js';
 import { relTime } from './util.js';
-import { Panel } from './panel.js';
-import { BareButton } from './button.js';
+import { Card, CardHead } from './kit.js';
+import { Button } from './button.js';
+import { RarityTag } from './RarityTag.js';
 
 // → docs/spec/cockpit.md
 
@@ -42,18 +45,24 @@ export function PetsCollection({
   const shown = blended ? pets.pets : pets.pets.filter((pet) => pet.dissolvedAt === null);
   return (
     <div className="pets">
-      <div className="pets-wallet">
-        <div>
-          <b>{wallet.balance.toLocaleString()}</b> <span className="muted">beats to spend</span>
-        </div>
-        <p className="muted small">
+      <Card>
+        <CardHead
+          title="Your pets"
+          count={pets.pets.length - gone}
+          note={
+            <>
+              <b>{wallet.balance.toLocaleString()}</b> beats to spend
+            </>
+          }
+        >
+          {gone === 0 ? undefined : <BlendedToggle gone={gone} blended={blended} onShowBlended={onShowBlended} />}
+        </CardHead>
+        <p className="pets-text">
           Earned {wallet.earned.toLocaleString()} from what the fleet has spent, {wallet.spent.toLocaleString()} of it
           fed to something. Beats are a rebate on money already gone — spending more to raise a pet faster is a worse
           trade than not raising it.
         </p>
-      </div>
-
-      {gone === 0 ? null : <BlendedToggle gone={gone} blended={blended} onShowBlended={onShowBlended} />}
+      </Card>
 
       {pets.pets.length === 0 ? (
         <p className="muted">
@@ -98,17 +107,12 @@ function BlendedToggle({
   onShowBlended: (show: boolean) => void;
 }) {
   return (
-    <div className="pets-gone">
-      <BareButton
-        usage="pet.filter"
-        className="ghost small"
-        aria-pressed={blended}
-        onClick={() => onShowBlended(!blended)}
-      >
+    <span className="pets-gone">
+      <span className="kit-note">{gone} blended back into beats. Their record stays either way.</span>
+      <Button usage="pet.filter" ghost size="small" aria-pressed={blended} onClick={() => onShowBlended(!blended)}>
         {blended ? 'Hide' : 'Show'} blended
-      </BareButton>
-      <span className="muted small">{gone} blended back into beats. Their record stays either way.</span>
-    </div>
+      </Button>
+    </span>
   );
 }
 
@@ -136,7 +140,7 @@ function PetCard(props: PetCardProps) {
   const dissolved = pet.dissolvedAt !== null;
   const flawed = pet.flaw !== null;
   return (
-    <Panel density="padded" className={`pet-card${dissolved ? ' is-dissolved' : ''}${flawed ? ' is-flawed' : ''}`}>
+    <Card className={`pet-card${dissolved ? ' is-dissolved' : ''}${flawed ? ' is-flawed' : ''}`}>
       <div className="pet-frame">
         <PetSprite pet={pet} size={84} beatMs={2400} />
       </div>
@@ -145,7 +149,8 @@ function PetCard(props: PetCardProps) {
             answer to a question the sprite below is still asking, and printing it
             in the box above would hand it over at the shell *and* at the
             hatchling. It comes back when the juvenile says it itself. */}
-        <input
+        <TextInput
+          size="xs"
           value={name}
           placeholder={petLabel(pet)}
           aria-label="Name"
@@ -154,16 +159,14 @@ function PetCard(props: PetCardProps) {
             if (name.trim() !== (pet.name ?? '')) void onRename(pet.id, name.trim());
           }}
         />
-        <span className={`pet-rarity is-${pet.rarity}`}>{pet.rarity}</span>
+        <RarityTag rarity={pet.rarity} />
       </div>
       <PetOrigin pet={pet} now={now} />
       {dissolved ? (
-        <p className="pet-blended muted small">
-          Blended {relTime(pet.dissolvedAt ?? pet.hatchedAt, now)} — its record stays.
-        </p>
+        <p className="pet-blended">Blended {relTime(pet.dissolvedAt ?? pet.hatchedAt, now)} — its record stays.</p>
       ) : null}
       {pet.flaw === null ? null : (
-        <p className="pet-flaw small">
+        <p className="pet-flaw">
           <b>Does not check out</b> — {pet.flaw.note}. It stays on the shelf: nothing here is ever deleted, but it
           cannot be fed, put out or blended.
         </p>
@@ -183,16 +186,16 @@ function PetCard(props: PetCardProps) {
             in the corner of the rail is the whole point of one. */}
         {egg ? (
           <>
-            <BareButton usage="pet.expand" className="ghost small" onClick={() => props.onHatch(pet.id)}>
+            <Button usage="pet.expand" tone="primary" size="small" onClick={() => props.onHatch(pet.id)}>
               Open it
-            </BareButton>
+            </Button>
             <PlaceButton {...props} />
           </>
         ) : dissolved || flawed ? null : (
           <LiveActs {...props} />
         )}
       </div>
-    </Panel>
+    </Card>
   );
 }
 
@@ -226,13 +229,11 @@ function PetOrigin({ pet, now }: { pet: PetView; now: number }) {
 function PetGrowth({ pet }: { pet: PetView }) {
   return (
     <>
-      <div className="pet-meter" title={`${pet.fed.toLocaleString()} beats fed`}>
-        <i style={{ width: `${stageFill(pet)}%` }} />
-      </div>
+      <Progress size="xs" value={stageFill(pet)} title={`${pet.fed.toLocaleString()} beats fed`} />
       <div className="pet-stage">
-        <span>{pet.stage}</span>
+        <span>{capitalise(pet.stage)}</span>
         <span className="muted">
-          {pet.beatsToNextStage === null ? 'fully grown' : `${pet.beatsToNextStage.toLocaleString()} to go`}
+          {pet.beatsToNextStage === null ? 'Fully grown' : `${pet.beatsToNextStage.toLocaleString()} to go`}
         </span>
       </div>
     </>
@@ -266,10 +267,10 @@ function LiveActs(props: PetCardProps) {
   const toNext = pet.beatsToNextStage === null ? 0 : Math.min(pet.beatsToNextStage, balance);
   return (
     <>
-      <AsyncButton usage="pet.spend" ghost size="small" disabled={balance < 100} onClick={() => onFeed(pet.id, 100)}>
+      <AsyncButton usage="pet.spend" size="small" disabled={balance < 100} onClick={() => onFeed(pet.id, 100)}>
         Feed 100
       </AsyncButton>
-      <AsyncButton usage="pet.spend" ghost size="small" disabled={toNext <= 0} onClick={() => onFeed(pet.id, toNext)}>
+      <AsyncButton usage="pet.spend" size="small" disabled={toNext <= 0} onClick={() => onFeed(pet.id, toNext)}>
         {pet.beatsToNextStage === null ? 'Grown' : `Feed ${toNext.toLocaleString()}`}
       </AsyncButton>
       <PlaceButton {...props} />

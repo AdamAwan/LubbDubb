@@ -4,7 +4,8 @@ import { LIVE_WORK, widenedFor } from '../cockpit/place.js';
 import type { TicketStateFacet } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { UnrecordedWork } from './UnrecordedWork.js';
-import { BareButton } from './button.js';
+import { Button } from './button.js';
+import { Card } from './kit.js';
 import { TicketsBoard } from './TicketsBoard.js';
 import { absDate } from './util.js';
 import { useTicketFeed } from './ticketsFeed.js';
@@ -35,16 +36,8 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
       title="Tickets"
       width="full"
       className="tickets"
-      count={
-        <>
-          <i className="tickets-live">{feed.live.toLocaleString()} live</i>{' '}
-          <i className="tickets-n">{feed.kept.toLocaleString()} kept</i>{' '}
-          <span className="tickets-hint">
-            {anchorAt === '' ? 'no history has been read yet' : `history from ${absDate(anchorAt)}`} · everything seen
-            since is kept
-          </span>
-        </>
-      }
+      count={`${feed.live.toLocaleString()} live · ${feed.kept.toLocaleString()} kept`}
+      blurb={`${anchorAt === '' ? 'No history has been read yet' : `History from ${absDate(anchorAt)}`} · everything seen since is kept`}
     >
       {/* Work nothing in the tracker accounts for, above the list of things it
           does. It is here because `File a work item` / `Ignore` is a triage
@@ -53,15 +46,24 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
           → docs/spec/cockpit.md#unrecorded-work */}
       <UnrecordedWork now={now} canFileTickets={view.state.config.canFileTickets} />
 
-      <TicketsFilterBar
-        query={query}
-        onQuery={onQuery}
-        states={states}
-        loaded={feed.rows.length}
-        total={feed.total}
-        totalCostUsd={feed.totalCostUsd}
-        onClearedState={setClearedState}
-      />
+      <Card className="tickets-filters">
+        <TicketsFilterBar
+          query={query}
+          onQuery={onQuery}
+          states={states}
+          loaded={feed.rows.length}
+          total={feed.total}
+          totalCostUsd={feed.totalCostUsd}
+          onClearedState={setClearedState}
+        />
+        <TicketsFacets
+          query={query}
+          onQuery={onQuery}
+          states={states}
+          features={feed.features}
+          orphanCount={feed.orphanCount}
+        />
+      </Card>
 
       <NarrowingNotes
         query={query}
@@ -69,14 +71,6 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
         clearedState={clearedState}
         onQuery={onQuery}
         onRestored={() => setClearedState('')}
-      />
-
-      <TicketsFacets
-        query={query}
-        onQuery={onQuery}
-        states={states}
-        features={feed.features}
-        orphanCount={feed.orphanCount}
       />
 
       {query.view === 'card' ? (
@@ -127,13 +121,14 @@ function NarrowingNotes({
             Showing the whole history, live and frozen: nothing under <b>{widened.state}</b> is still in the tracker’s
             open set, so picking it widened <b>Tracking</b> to <b>Any</b>.
           </span>
-          <BareButton
+          <Button
+            size="small"
             usage="ticket.filter"
             onClick={() => onQuery(LIVE_WORK)}
             title="Back to what the tab opens on: every state, and only the items still in the tracker’s open set"
           >
             Back to live work
-          </BareButton>
+          </Button>
         </div>
       )}
 
@@ -144,7 +139,8 @@ function NarrowingNotes({
           <span>
             Cards draw every state as a column, so the <b>State</b> narrowing to <b>{clearedState}</b> was cleared.
           </span>
-          <BareButton
+          <Button
+            size="small"
             usage="ticket.filter"
             onClick={() => {
               onQuery({ view: 'table', state: clearedState });
@@ -153,7 +149,7 @@ function NarrowingNotes({
             title="Back to the table, narrowed to that state again"
           >
             Back to the table
-          </BareButton>
+          </Button>
         </div>
       )}
     </>

@@ -3,7 +3,6 @@ import { AgentOnIt } from '../components/AgentOnIt.js';
 import { ConfirmButton } from '../components/ConfirmButton.js';
 import { RecordingMissing } from '../components/RecordingMissing.js';
 import { BareButton } from '../components/button.js';
-import { CONTROL_CLASS } from '../components/controls.js';
 import { renderMarkdown } from '../components/markdown.js';
 import { Tag, type TagTone } from '../components/tag.js';
 import { ExtLink, relTime } from '../components/util.js';
@@ -185,7 +184,7 @@ function ReportHeader({
       </span>
       {running && (
         <ConfirmButton
-          className={CONTROL_CLASS}
+          size="small"
           label="Call it off"
           usage="validation.stop"
           confirmLabel="Call it off — really"
@@ -211,7 +210,7 @@ function Findings({ validation }: { validation: LocalValidationView }): JSX.Elem
           </span>
           {finding.url !== null && (
             <ExtLink href={finding.url} title={finding.url}>
-              the page
+              The page
             </ExtLink>
           )}
           {shotFor(validation, finding)}

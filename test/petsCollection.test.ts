@@ -100,12 +100,16 @@ test('a blended pet is off the shelf until it is asked for', () => {
   const hidden = draw(pets);
   assert.equal((hidden.match(/class="[^"]*pet-card/g) ?? []).length, 1, 'the blended pet is drawn by default');
   assert.ok(!hidden.includes('is-dissolved'), 'a blended card is on the shelf unasked');
-  assert.match(hidden, /aria-pressed="false"[^>]*>Show blended/, 'nothing says the record is still there');
+  assert.match(
+    hidden,
+    /aria-pressed="false"[^>]*>(<span[^>]*>)*Show blended/,
+    'nothing says the record is still there',
+  );
 
   const shown = draw(pets, true);
   assert.equal((shown.match(/class="[^"]*pet-card/g) ?? []).length, 2, 'asking for them drew no more cards');
   assert.ok(shown.includes('is-dissolved'), 'the blended card is missing from the fuller shelf');
-  assert.match(shown, /aria-pressed="true"[^>]*>Hide blended/);
+  assert.match(shown, /aria-pressed="true"[^>]*>(<span[^>]*>)*Hide blended/);
 });
 
 test('a collection with nothing blended in it offers no control', () => {

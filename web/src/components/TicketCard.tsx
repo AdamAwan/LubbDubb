@@ -1,14 +1,13 @@
 import type { JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { cardReason } from '../ticketBoard.js';
-import { cascadeNote, issueTypeTone, watchOff, watchReading } from '../issueGroups.js';
+import { cascadeNote, watchOff, watchReading } from '../issueGroups.js';
 import type { Issue, TicketRow } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { AsyncButton } from './AsyncButton.js';
 import { BareButton } from './button.js';
 import { Ref } from './refs.js';
 import { fmtUsd, relAge } from './util.js';
-import { Tag } from './tag.js';
 
 // → docs/spec/cockpit.md
 
@@ -51,10 +50,14 @@ export function TicketCard({
       onDragEnd={onDragEnd}
       data-number={row.number}
     >
-      <i className={`tb-stripe f${row.featureSlot ?? 0}`} />
       <div className="tb-top">
-        <span className="tb-id">#{row.number}</span>
-        {row.issueType !== null && <Tag tone={issueTypeTone(row.issueType)}>{row.issueType}</Tag>}
+        {/* The card names the ticket and this is the way to it — drawn with `<Ref>`,
+            never as text, and never inside the button below. */}
+        <span className="cn-refs">
+          <Ref to={`issue:${row.number}`} />
+        </span>
+        {row.issueType !== null && <span>{row.issueType}</span>}
+        <span className="tb-gap" />
         {reason.tone === 'held' && <i className="tickets-lamp" />}
         <WatchDot
           number={row.number}
@@ -64,12 +67,6 @@ export function TicketCard({
           also={also}
           onToggle={() => actions.setIssueWatched(row.number, !watched)}
         />
-        <span className="tb-gap" />
-        {/* The card names the ticket and this is the way to it — drawn with `<Ref>`,
-            never as text, and never inside the button above. */}
-        <span className="cn-refs">
-          <Ref to={`issue:${row.number}`} />
-        </span>
       </div>
       <BareButton
         usage={{ counted: 'goal.view' }}
@@ -136,9 +133,7 @@ function TicketMeta({ row, age }: { row: TicketRow; age: string }): JSX.Element 
     <div className="tb-meta">
       {/* An em dash, not `$0.00`: never worked and worked for free are different
           facts, and a zero would state the wrong one. */}
-      <span className={row.costUsd === null ? 'none' : 'money'}>
-        {row.costUsd === null ? '—' : fmtUsd(row.costUsd)}
-      </span>
+      <span>{row.costUsd === null ? '—' : fmtUsd(row.costUsd)}</span>
       {age !== '' && <span>{age}</span>}
       {row.parent && (
         <span className="tb-feat" title={`Feature #${row.parent.number}`}>
