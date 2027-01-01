@@ -30,6 +30,7 @@ export function Segmented<T extends string>({
         <BareButton
           key={s.value}
           usage={usage}
+          logs={s.value !== value}
           className={s.value === value ? 'cn-on' : undefined}
           aria-pressed={s.value === value}
           title={s.title}

@@ -2355,18 +2355,16 @@
 }
 /* → docs/spec/look.md#the-goal-page */
 .cn .cn-tgl {
-  /* Inline-flex on the class itself, not only on the anchors: every one of these
-     now carries a glyph beside its label, and an inline box would set them on the
-     text baseline with nothing between them. */
   display: inline-flex;
   align-items: center;
   gap: 5px;
   border: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
-  border-radius: var(--cn-r-sm);
-  padding: 3px 11px;
+  border-radius: var(--r-md);
+  padding: 0 12px;
   font-size: 12px;
-  color: var(--cn-fg-dim);
+  font-weight: 600;
+  color: var(--cn-fg);
   white-space: nowrap;
 }
 .cn-tgl:hover {
@@ -3161,7 +3159,7 @@ td.cn-refs {
 }
 
 .cn-empty {
-  padding: 16px 13px;
+  padding: 16px var(--cn-inset);
   color: var(--cn-fg-faint);
   font-size: 12px;
 }
@@ -6908,7 +6906,7 @@ td.cn-refs {
   overflow: auto;
   padding: 16px 24px 24px;
 }
-.cn-ny-step + .cn-gl-callout-frame {
+.cn-ny-step.cn-gl-callout-frame {
   margin-left: 8px;
 }
 .cn-gl-callout-head {
