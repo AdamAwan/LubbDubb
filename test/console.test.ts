@@ -402,7 +402,7 @@ test('a thread is drawn with its state, its conversation and where it hangs', ()
   assert.ok(html.includes('the ids alone lose which field matched'), 'a reply is part of the thread');
   assert.match(
     html,
-    /class="[^"]*tag t-violet[^"]*"[^>]*>(?:<span[^>]*>)?fleet</,
+    /class="[^"]*tag t-violet[^"]*"[^>]*>(?:<span[^>]*>)?Fleet</,
     'and a reply the fleet wrote says so',
   );
   assert.ok(html.includes('src/search/rank.ts'), 'a thread names the place it hangs');

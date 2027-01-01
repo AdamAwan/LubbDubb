@@ -256,18 +256,19 @@ three has a desktop tool.
 `CockpitConfig.botPrs` says whether `botPrs.authors` is non-empty. With it empty the tab explains the key
 it is missing.
 
-It draws, top to bottom: a strip saying how many are open, how many are failing CI, how many are
-majors, and when the oldest was opened — or that nothing needs you — and then the rows grouped major,
-minor, patch, unclassified, each with its package versions, age and CI state, its optional reviewers
-— or _nobody yet_ — and **Add me**, which is the claim above; a row you are on says so instead. The
-strip also counts the rows nobody has taken and the ones that are yours. Each row links to the pull
+It draws, top to bottom: how many are open, beside the title; a line under the heading saying how many
+are failing CI and how many wait on a decision, as tags, then how many are majors, how many nobody has
+taken, how many are yours and when the oldest was opened, as plain text — or that nothing needs you; and
+then one card each for major, minor, patch and unclassified. A row holds its package versions and age,
+its optional reviewers — or _nobody yet_ — and, in two columns at the right, its CI state and **Add me**,
+which is the claim above; a row you are on says so instead. Each row links to the pull
 request on the provider. Links go **out**, not through `<Ref>`: a bot pull request is in no world
 snapshot, so a harness page for one would open on nothing. It re-reads once a minute.
 
 A row with an [outcome](#when-ci-fails-on-one) draws it under the risk: what the agent found, the
 version the fix ships in, and a link upstream. One on an earlier head is drawn greyed and says so. One
 other than `adapted`, on the current head, also draws **Close and wait for the next**, which is
-[the close](#closing-one), and is counted in the strip as _to close or take on_.
+[the close](#closing-one), and is counted in that line as _to close or take on_.
 
 ## The risk summary
 
@@ -361,6 +362,6 @@ checks. A pull request the agent never answered for simply has no verdict and go
 
 ### On the tab
 
-A row with a verdict on its current head draws the risk as a tag and the summary beside it. Above the
-groups, the **Summarise risk** button, and a line saying either that a run is out, when the schedule
+A row with a verdict on its current head draws the risk as a tag and the summary beside it; the outcome's
+tag and sentence sit in the same two columns. In the page's heading, the **Summarise risk** button, and a line saying either that a run is out, when the schedule
 next fires, or that there is no schedule and which key sets one.

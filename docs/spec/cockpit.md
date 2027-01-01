@@ -392,7 +392,7 @@ So there is no pick to make and no panel to point anywhere:
   operator is writing, and a field below the threads is one they reach after answering everything
   else.
 - **The plan board still says which parts want describing.** Each part with an open pull request
-  carries its standing on its own card — **`describe it →`** in amber, or **`described`** — because
+  carries its standing on its own card — **`Describe it →`** in amber, or **`Described`** — because
   the board is where the parts are told apart, and an operator reading a plan should not have to open
   five pages to find the one that wants a sentence. It is a reading, not a button: the card around it
   is the press, and a control inside a control is two presses one pixel apart.
@@ -3039,8 +3039,8 @@ What it draws:
 - **The masthead** — number, title, branch → base, head, author; then the state chips: open/merged/
   closed, the [checks mark](#the-checks-mark), approval, `mergeableState`, how many threads are on the
   fleet, and whose
-  court it is. The goal's reference sits at the far end of that line, and only the goal's: a ref onto
-  this pull request opens this very page, so the provider's own is a control of its own —
+  court it is. The goal's reference closes that line, and only the goal's: a ref onto
+  this pull request opens this very page, so the provider's own is a control at the right of the title —
   `Open pull request ↗`, the shape the goal page's `Open ticket ↗` already has.
 - **The review threads**, which is what the page is for — see below.
 - **The checks**, in the CI policy's own three categories: what the harness will fix, what it will
@@ -3055,18 +3055,16 @@ What it draws:
 
 ### The threads, and the one control
 
-Each thread is a **card**, and the conversation inside it is drawn as one: the root comment, then the
-replies indented under it on a single line, each message on its own ground and any reply the harness
-wrote tinted and marked. That mark matters more than it looks — on a single-operator deployment the
+Every thread is a row of one card, parted from the next by a hairline, with no box of its own and none
+around a message: a line of state, path and control, then the root comment, then the replies indented
+under it along one thin rule. A reply the harness wrote is marked **Fleet**. That mark matters more than it looks — on a single-operator deployment the
 fleet posts under the operator's own credential, so the name alone cannot say "the fleet has already
-answered this", which is the fact a reader needs before doing anything about it. A card rather than a
-row in a ruled list, because a thread is a conversation with a state: hairlines alone put one thread's
-reply hard against the next thread's question, and a flat run of messages makes a thread of three read
-as three threads.
+answered this", which is the fact a reader needs before doing anything about it. The indent is what
+makes a thread of three read as one thread rather than three.
 
-The state is a chip whose title says what the state _means_, and it is the card's **left edge** as
-well, so one glance down the edges says what is still owed. The two states that are still work tint
-the card's ground too, since "what is still on us" is what the page is for.
+The state is a tag at the head of the row, whose title says what the state _means_, and it is said
+once: the tags line up down the card, so one glance down them says what is still owed. The card's
+heading counts the threads and how many stand in each state.
 Threads are ordered by what is owed — reopened, open, answered, resolved — and within a state the
 provider's own order stands, which is the order the review was written in. A resolved thread is drawn
 back rather than hidden: it is the record of what was asked.

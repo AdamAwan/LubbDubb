@@ -11,6 +11,7 @@ import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
 import { CONTROL_CLASS } from '../components/controls.js';
 import { PrDescription } from '../components/PrDescription.js';
+import { HeadRow } from '../components/panel.js';
 import { PrLink, Ref, refLabel } from '../components/refs.js';
 import { waitedFor } from '../components/util.js';
 import { AskCard } from './askCard.js';
@@ -75,12 +76,12 @@ export function PrStop({
         {row.reasons.includes('comments') && <Threads page={detail} view={view} actions={actions} />}
         <Review page={detail} view={view} />
         <Merge page={detail} />
-        <div className="cn-prstop-acts">
+        <HeadRow>
           {ask === undefined && <ClaudeButton item={item} view={view} actions={actions} />}
           <PrLink number={pr.number} className={CONTROL_CLASS}>
             Open pull request ↗
           </PrLink>
-        </div>
+        </HeadRow>
         <SentLine item={item} view={view} />
       </div>
     </div>
@@ -203,7 +204,7 @@ function Landing({
       <>
         {stopped}
         <AsyncButton
-          className={CONTROL_CLASS}
+          size="small"
           usage={{ counted: 'pr.accept' }}
           onClick={() => actions.setStackLanding(stack.ref, true)}
           title="Merge every rung, bottom first, each once the one beneath has landed — it stops and asks if a rung goes wrong"
