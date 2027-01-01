@@ -275,7 +275,6 @@ export const DERIVED_TOKENS: readonly ThemeToken[] = [
     kind: 'colour',
     why: 'Words on a blue ground — leans cyan, not violet',
   },
-  { name: '--link-line', label: 'Reference border', group: 'refs', kind: 'colour', why: 'The edge of a reference box' },
   {
     name: '--tier-common-fill',
     label: 'Common tier ground',

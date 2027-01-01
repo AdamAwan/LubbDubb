@@ -5981,27 +5981,18 @@ agent rather than the snapshot.
 
 ### How a reference is drawn
 
-**One vocabulary of three marks**, in `web/src/styles.css`:
-
-- a **box** means this is a thing you can go to, not a number in a sentence;
-- a **solid** box means the destination is here, in the cockpit (`.ref-goal` — a goal's page, and a
-  pull request's), a **dashed** one that it leaves (`.ref-out`);
-- an **arrow** means it leaves for the provider (`.ext-ref`, and `.ref-out` where that leaves from a
-  standalone token).
+**Two marks**, in `web/src/styles.css`: the **link colour** means a thing you can go to, and an **arrow** means
+it leaves for the provider (`.ext-ref`, `.ref-out`, and the arm of a pair).
 
 **No reference is boxed or filled.** A tinted ground means _selected_, and it means nothing else anywhere in
 the cockpit; and a row that carries a reference, a tag, marks and a button has shapes enough. So a reference
 is the number in the link colour, standing alone or inside prose, and the arrow is what says one leaves the
 cockpit. The arrow survives the print sheet and an operator who cannot separate hues.
 
-The two values are tokens of their own — `--link-line`, `--link-ink` — each restated once under
-`#print-sheet`, since a dark-theme token on white loses its edge and drops its lettering under AA. They
-are separate from `--blue-line-2` / `--blue-fill`, which mean "border and ground of a blue-filled
-surface" and are set against `--panel`; a reference has to hold at 12px on four different grounds. Both classes take a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
-is a `<button>` reset to look like a token and has no ring of its own. The treatment lives entirely in
-the shared classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
-Controls that already read as controls — `.esc-open`, `.pm-jump`, `.cn-tgl`, the chip anchors — are
-deliberately untouched: the failure this fixes is text that looks like text.
+`--link-ink` is a token of its own, restated under `#print-sheet`, since a dark-theme token on white drops its
+lettering under AA. Every reference takes a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
+is a `<button>` reset to look like text and has no ring of its own. The treatment lives entirely in the shared
+classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
 
 **`cn-refs` is the other half, and the half no token style can do.** Anywhere but a list's rail it is
 the references in a row at their own width, with no rule and no reserved space, so one beside a title
