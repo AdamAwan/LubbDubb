@@ -199,7 +199,7 @@ test('a reference is plain at rest, and shows a ring when it takes focus', () =>
 
   assert.match(
     css,
-    /\.ref-goal\.ref-goal,\s*\.ref-out\.ref-out,\s*\.ref-arm\.ref-arm \{[^}]*border: 0;\s*background: none/,
+    /\.ref-arm\.ref-arm,\s*\.ref-goal\.ref-goal,\s*\.ref-out\.ref-out \{[^}]*border: 0;\s*background: none/,
     'no reference is boxed or filled: a tinted ground means selected, and a reference is never a selection',
   );
 

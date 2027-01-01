@@ -966,9 +966,9 @@ select:disabled {
    carried by the dash and the arrow, which survive a print sheet and an operator
    who cannot separate the hues; the fill was the one mark of the three that also
    meant something else. → docs/spec/cockpit.md#links */
+.ref-arm.ref-arm,
 .ref-goal.ref-goal,
-.ref-out.ref-out,
-.ref-arm.ref-arm {
+.ref-out.ref-out {
   padding: 0;
   border: 0;
   background: none;
