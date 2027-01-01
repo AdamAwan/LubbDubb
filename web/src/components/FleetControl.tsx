@@ -41,7 +41,7 @@ export function FleetControl({ live, cap, paused }: { live: number; cap: number;
         onClick={() => api.setControl({ paused: !paused })}
         title={paused ? 'Resume dispatch' : 'Pause new dispatch (live agents keep running)'}
       >
-        {paused ? '▶ Resume' : '⏸ Pause'}
+        {paused ? 'Resume' : 'Pause'}
       </AsyncButton>
     </div>
   );

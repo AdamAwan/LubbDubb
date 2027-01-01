@@ -526,7 +526,7 @@ body {
   }
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.8;
   cursor: default;
 }
 .btn[aria-busy='true'] {
@@ -968,59 +968,34 @@ select:disabled {
    who cannot separate the hues; the fill was the one mark of the three that also
    meant something else. → docs/spec/cockpit.md#links */
 .ref-goal.ref-goal,
+.ref-out.ref-out,
+.ref-arm.ref-arm {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1.5;
+}
+.ref-goal.ref-goal,
 .ref-out.ref-out {
   display: inline-flex;
   align-items: center;
-  padding: 0 6px;
-  border: 1px solid var(--link-line);
-  border-radius: var(--r-sm);
-  line-height: 1.5;
   cursor: pointer;
 }
 .ref-goal.ref-goal {
   font: inherit;
   color: var(--link-ink);
-  background: none;
-}
-.ref-out.ref-out {
-  border-style: dashed;
-  background: none;
 }
 .ref-goal.ref-goal:hover,
 .ref-out.ref-out:hover {
-  border-color: var(--blue);
   color: var(--text);
 }
-.ref-out.ref-out:hover {
-  border-style: solid;
-}
-/* One reference with both its doors: the number opens the cockpit's page, the arm
-   opens the provider's. Not a fourth mark — the same box, fill and arrow, joined so
-   the pair reads as one token. What it replaces is two separate tokens carrying the
-   *same number*, which is what the pull-request rack drew: `#412` beside `#412`
-   reads as a repeat, and the reader who works out it is not one has still learnt
-   nothing about which door is which.
-
-   The joint is the dashed border-left on the arm, and it is doing the work the
-   dashed box does everywhere else in this vocabulary — beyond this line, you leave.
-   The two halves share one outer edge (the button gives up its right border), so
-   the pair is one shape at rest and two targets under the cursor. */
 .ref-pair.ref-pair {
   display: inline-flex;
   align-items: stretch;
   min-width: 0;
 }
+/* The number shrinks, never the arm, so a narrow group keeps both doors. */
 .ref-pair.ref-pair > .ref-goal.ref-goal {
-  border-right: 0;
-  border-radius: var(--r-sm) 0 0 var(--r-sm);
-  /* The pair gives way from the *number*, never from the arm. Drawn in a group
-     narrower than it wants — a row's refs column, which is a ceiling a narrow
-     card takes back — a pair that cannot shrink is clipped at the group's edge,
-     and the arm being the last thing on the line, what goes is the whole door to
-     the tracker: a token that looks finished and has silently lost half its
-     targets. Shrinking here instead ellipses the number, which still reads as a
-     reference and keeps both doors reachable. `display: block` because
-     `text-overflow` has nothing to act on inside a flex container. */
   display: block;
   min-width: 0;
   overflow: hidden;
@@ -1031,20 +1006,24 @@ select:disabled {
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 0 5px;
-  border: 1px solid var(--link-line);
-  border-left-style: dashed;
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  line-height: 1.5;
+  margin-left: 2px;
   font-size: 0.85em;
   color: var(--muted);
-  background: none;
   text-decoration: none;
   cursor: pointer;
+  opacity: 0;
+}
+.ref-pair:hover .ref-arm.ref-arm,
+.ref-pair:focus-within .ref-arm.ref-arm {
+  opacity: 1;
 }
 .ref-arm.ref-arm:hover {
-  border-color: var(--blue);
   color: var(--link-ink);
+}
+@media (hover: none) {
+  .ref-arm.ref-arm {
+    opacity: 1;
+  }
 }
 /* `.ref-goal` is a `<button>` reset to look like a token, so the UA ring it would
    otherwise draw is gone — tabbing a row landed nowhere visible. Shaped like
@@ -2240,8 +2219,10 @@ select:disabled {
   gap: 12px;
   margin-bottom: 12px;
 }
-.drawer-head .btn {
-  margin-left: 6px;
+.drawer-head > :last-child {
+  display: flex;
+  flex: none;
+  gap: 8px;
 }
 /* Transcript pane: already-legible text rendered as real DOM (not xterm), so it
    wraps on word boundaries and scrolls natively. See AgentDrawer. */
@@ -2348,7 +2329,7 @@ select:disabled {
 /* ── Origin context: what item this agent is working on (issue #17) ──────── */
 .origin-context {
   margin-bottom: 12px;
-  padding: 10px 12px;
+  padding: 12px 16px;
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -2379,13 +2360,9 @@ select:disabled {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 6px 9px;
-  background: var(--amber-fill);
-  border: 1px solid var(--amber-line);
-  border-radius: var(--r-md);
-  color: var(--amber);
+  color: var(--text);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .dispatch-reason > .dispatch-reason-label {
   flex: none;
@@ -2407,7 +2384,7 @@ select:disabled {
   gap: 6px;
 }
 .dispatch-reason-label {
-  opacity: 0.85;
+  color: var(--muted);
 }
 
 .spinner {
@@ -2893,8 +2870,8 @@ select:disabled {
 .prompt-modal {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 16px;
+  border-radius: var(--cn-r);
+  padding: 16px var(--cn-inset);
   width: min(820px, 100%);
   max-height: 85vh;
   overflow-y: auto;
@@ -3528,12 +3505,13 @@ select:disabled {
   width: min(760px, 96vw);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
+  border-radius: var(--cn-r);
+  padding: 16px var(--cn-inset);
   font-size: 14px;
   color: var(--text);
 }
 .pm-title {
+  font-size: 14px;
   font-weight: 600;
   min-width: 0;
 }
@@ -9717,7 +9695,7 @@ button.rv.rv {
   height: 18px;
   border: 1px solid var(--cn-line);
   border-radius: var(--r-sm);
-  font: normal 600 14px/1 var(--cn-mono);
+  font: normal 600 14px/1 var(--cn-ui);
   color: var(--cn-fg-dim);
   transition: transform 120ms ease;
 }
@@ -9729,9 +9707,7 @@ button.rv.rv {
   border-color: var(--cn-fg-faint);
 }
 .fold-hint {
-  font: 500 11px var(--cn-mono);
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
+  font: 400 12px var(--cn-ui);
   color: var(--cn-fg-faint);
 }
 .fold-toggle:hover .fold-hint {
@@ -9835,7 +9811,7 @@ button.rv.rv {
 .search-modal {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--cn-r);
   width: min(820px, 100%);
   max-height: 80vh;
   overflow-y: auto;

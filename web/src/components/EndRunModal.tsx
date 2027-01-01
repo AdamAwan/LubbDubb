@@ -49,7 +49,7 @@ export function EndRunModal({
         <>
           <span className="spacer" />
           <Button ghost usage="goal.close" onClick={onClose}>
-            cancel
+            Cancel
           </Button>
           <AsyncButton
             tone="danger"
@@ -58,7 +58,7 @@ export function EndRunModal({
             onRefused={setRefusal}
             onClick={submit}
           >
-            abandon the run
+            Abandon the run
           </AsyncButton>
         </>
       }

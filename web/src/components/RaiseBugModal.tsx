@@ -93,10 +93,10 @@ function BugFoot({
     <>
       <span className="spacer" />
       <Button usage="ticket.close" ghost onClick={onClose}>
-        cancel
+        Cancel
       </Button>
       <AsyncButton usage={{ counted: 'ticket.create' }} tone="primary" disabled={disabled} onClick={onSubmit}>
-        raise bug
+        Raise bug
       </AsyncButton>
     </>
   );

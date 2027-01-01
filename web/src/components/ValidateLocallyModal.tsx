@@ -91,21 +91,21 @@ export function ValidateLocallyModal({
     <Modal
       face="modal"
       title={mode === 'swap' ? 'Something else is running' : 'The environment is behind'}
-      lead={<span className="chip small">#{issueNumber}</span>}
+      lead={<span className="mono">#{issueNumber}</span>}
       closeUsage="local-run.close"
       onClose={onClose}
       foot={
         <>
           <span className="spacer" />
           <Button ghost usage="local-run.reject" onClick={onClose}>
-            cancel
+            Cancel
           </Button>
           {/* The refresh arm's middle answer is a real choice rather than a soft
               cancel — validating what is up now is often what somebody means — so
               it is a button of its own rather than a second meaning on Cancel. */}
           {mode === 'refresh' && (
             <AsyncButton usage="validation.create" onRefused={setRefusal} onClick={() => submit({})}>
-              validate what is running
+              Validate what is running
             </AsyncButton>
           )}
           <AsyncButton
