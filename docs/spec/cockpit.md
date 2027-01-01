@@ -5981,44 +5981,18 @@ agent rather than the snapshot.
 
 ### How a reference is drawn
 
-**One vocabulary of three marks**, in `web/src/styles.css`:
+**Two marks**, in `web/src/styles.css`: the **link colour** means a thing you can go to, and an **arrow** means
+it leaves for the provider (`.ext-ref`, `.ref-out`, and the arm of a pair).
 
-- a **box** means this is a thing you can go to, not a number in a sentence;
-- a **solid** box means the destination is here, in the cockpit (`.ref-goal` — a goal's page, and a
-  pull request's), a **dashed** one that it leaves (`.ref-out`);
-- an **arrow** means it leaves for the provider (`.ext-ref`, and `.ref-out` where that leaves from a
-  standalone token).
+**No reference is boxed or filled.** A tinted ground means _selected_, and it means nothing else anywhere in
+the cockpit; and a row that carries a reference, a tag, marks and a button has shapes enough. So a reference
+is the number in the link colour, standing alone or inside prose, and the arrow is what says one leaves the
+cockpit. The arrow survives the print sheet and an operator who cannot separate hues.
 
-**No reference is filled, and that is a rule about tint rather than about references.** A tinted ground
-means _selected_, and it means nothing else anywhere in the cockpit. A [feature board](#the-feature-board)
-card's header carries a ref, a state tag, two court counts and a button; with the ref filled that line
-would read as six boxes of which several look pressed, while the sort control above it, the one thing
-on the board that _is_ selected, would be the quietest mark on screen. In and out is carried twice over
-by the dash and the arrow, both of which survive the print sheet and an operator who cannot separate
-hues.
-
-**Where a reference stands decides which of them it wears.** A reference standing on its own — a row's
-`cn-refs` group, a rack entry, a chip — is boxed; a reference _inside prose_ takes the arrow alone,
-because a boxed token per mention turns a sentence lumpy and prose refs all leave anyway, so the arrow
-is the whole distinction there. `<Ref>` always stands alone and so always boxes, through `ExtLink`'s
-`boxed`; `<RefText>`, `linkify` and `refLink` do not pass it. The one exception is a **branch name**,
-which `<Ref>` draws through `refLink` unboxed: `feature/context-budget` is already long, and a box round
-it is a shape rather than a signal.
-
-**Shape carries it, not hue or a line weight.** An underline, on a row that already carries lamps,
-chips and hairline rules, reads as _ruling_ rather than as a way somewhere, and a dotted/solid pair
-draws a distinction nobody is given a legend for. Shape survives the print sheet and an operator who
-cannot separate the colours. Hover keeps its meaning by strengthening: the edge goes to full `--blue`,
-and a dashed one goes solid.
-
-The two values are tokens of their own — `--link-line`, `--link-ink` — each restated once under
-`#print-sheet`, since a dark-theme token on white loses its edge and drops its lettering under AA. They
-are separate from `--blue-line-2` / `--blue-fill`, which mean "border and ground of a blue-filled
-surface" and are set against `--panel`; a reference has to hold at 12px on four different grounds. Both classes take a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
-is a `<button>` reset to look like a token and has no ring of its own. The treatment lives entirely in
-the shared classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
-Controls that already read as controls — `.esc-open`, `.pm-jump`, `.cn-tgl`, the chip anchors — are
-deliberately untouched: the failure this fixes is text that looks like text.
+`--link-ink` is a token of its own, restated under `#print-sheet`, since a dark-theme token on white drops its
+lettering under AA. Every reference takes a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
+is a `<button>` reset to look like text and has no ring of its own. The treatment lives entirely in the shared
+classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
 
 **`cn-refs` is the other half, and the half no token style can do.** Anywhere but a list's rail it is
 the references in a row at their own width, with no rule and no reserved space, so one beside a title
@@ -6082,12 +6056,10 @@ is the provider's. Offering only the first would make the provider somewhere you
 and a row fixing that locally with a **second token with the same number in it** would read `#412`
 `#412` `#212`: two of the three a repeat, and all three the same mark.
 
-So it is **one token with two hit targets**, drawn by `RefDoors`: the number is the filled box that
-stays here, the arm is the arrow that leaves, and the dashed border between them is the joint. No new
-mark — the same three the vocabulary already has, arranged so a pair reads as one thing. The two halves
-share an outer edge (the button gives up its right border), so it is one shape at rest and two targets
-under the cursor, and the arm takes the same `:focus-visible` ring as the token, being the next tab
-stop along.
+So it is **one token with two hit targets**, drawn by `RefDoors`: the number
+stays here, and the arm is the arrow that leaves. The arm shows when the pair is hovered or focused, and
+always where there is no hover, so a list of references is a quiet column of numbers at rest. It holds its
+space either way, and takes the same `:focus-visible` ring as the number, being the next tab stop along.
 
 **The arm is absent, not inert, where the provider resolved nothing.** It stands against a token that
 _did_ resolve, so a dead second target reads as a broken link where a missing one reads as a token with

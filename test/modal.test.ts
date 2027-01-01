@@ -59,7 +59,7 @@ test('the head, the foot and the guard are drawn once, for every caller', () => 
         closeUsage: 'ticket.close',
         lead: createElement('span', { className: 'chip small' }, '#41'),
         chips: createElement('span', { className: 'chip small' }, 'checking'),
-        foot: createElement('button', null, 'raise bug'),
+        foot: createElement('button', null, 'Raise bug'),
         onClose: () => {},
       },
       createElement('p', null, 'body'),

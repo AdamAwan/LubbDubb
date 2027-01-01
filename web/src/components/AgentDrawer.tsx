@@ -9,7 +9,7 @@ import { FlagChips } from './FlagChips.js';
 import { Modal } from './Modal.js';
 import { FilesList } from './FilesList.js';
 import { TranscriptPane } from './TranscriptPane.js';
-import { BareButton, Button } from './button.js';
+import { Button } from './button.js';
 import { Tag } from './tag.js';
 import { ProfilePicker } from './ProfilePicker.js';
 
@@ -79,9 +79,9 @@ export function AgentDrawer({
       />
       {onTrace !== undefined && (
         <p className="muted small">
-          <BareButton usage="orchestrator.open" onClick={onTrace}>
-            Why was this agent started? Trace it
-          </BareButton>
+          <Button usage="orchestrator.open" size="small" onClick={onTrace}>
+            Why was this agent started?
+          </Button>
         </p>
       )}
       {task && hasOriginContext(task) && (
@@ -198,6 +198,7 @@ function DrawerHead({
         {isLive && (
           <AsyncButton
             usage="agent.send"
+            size="small"
             onClick={onInterrupt}
             title="Send Ctrl-C"
             pendingLabel={<span className="spinner" aria-hidden />}
@@ -207,6 +208,7 @@ function DrawerHead({
         )}
         {isLive && (
           <ConfirmButton
+            size="small"
             label="Mark done"
             usage="agent.accept"
             confirmLabel="Confirm done"
@@ -216,6 +218,7 @@ function DrawerHead({
         )}
         {agent.status !== 'done' && (
           <ConfirmButton
+            size="small"
             label="Kill"
             usage={{ counted: 'agent.stop' }}
             confirmLabel="Confirm kill"
@@ -223,7 +226,7 @@ function DrawerHead({
             onConfirm={onKill}
           />
         )}
-        <Button usage="agent.close" onClick={onClose}>
+        <Button ghost size="small" usage="agent.close" onClick={onClose}>
           Close
         </Button>
       </div>
@@ -250,18 +253,10 @@ function OriginContext({
         <div className="origin-title">
           {/* The way back to what this agent was sent at — a goal's page,
               or the pull request when no ticket owns the work. */}
-          {task.originRef && (
-            <Tag>
-              <Ref to={task.originRef} />
-            </Tag>
-          )}
+          {task.originRef && <Ref to={task.originRef} />}
           {/* A job id says nothing about the work, so a requeue also names
               what it stands in for. */}
-          {originStandsFor !== null && originStandsFor !== task.originRef && (
-            <Tag>
-              <Ref to={originStandsFor} />
-            </Tag>
-          )}
+          {originStandsFor !== null && originStandsFor !== task.originRef && <Ref to={originStandsFor} />}
           <span>{task.originTitle}</span>
         </div>
       )}

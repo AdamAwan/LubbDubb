@@ -59,7 +59,7 @@ export function Modal({
             <span className="pm-title">{title}</span>
             {chips}
             <Button ghost size="small" usage={closeUsage} className="pm-close" onClick={onClose}>
-              close
+              Close
             </Button>
           </HeadRow>
         )}

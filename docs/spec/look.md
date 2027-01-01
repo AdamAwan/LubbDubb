@@ -30,7 +30,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 ## Shape
 
 - Corners are rounded everywhere. Cards take `--cn-r` (12px); buttons `--r-md` (10px); chips,
-  inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; tags, counts and
+  inputs `--r-sm` (6–8px); bars and marks `--r-xs`; tags, counts and
   pills `--r-pill`.
 - A literal radius in a sheet is refused by a test, so the whole cockpit rounds as one and a theme
   can change it in one place.
@@ -70,6 +70,13 @@ The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own co
 - Claude's own controls are violet, tinted rather than solid.
 - `main.tsx` imports only the sheets of the components in use, before `styles.css`, so the cockpit's own
   rules win a tie. The library's global and baseline sheets are never imported.
+
+### Frames
+
+- A dialog, whatever its `face`, has the card's corner and inset, its title at 14px, and a ghost Close at the
+  top right. Its foot holds a ghost Cancel and the filled act, on the right.
+- A set of exclusive choices is one track with the chosen one raised, in every bar. Blue means a switch is on,
+  not that a choice is made.
 
 ## Styles that apply
 

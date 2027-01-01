@@ -282,7 +282,7 @@
   background: none;
 }
 .cn-read b {
-  font: 600 12px/1 var(--cn-mono);
+  font: 600 12px/1 var(--cn-ui);
 }
 .cn-read span {
   color: var(--cn-fg-faint);
@@ -367,7 +367,7 @@
 .cn-usage-win em {
   align-self: flex-start;
   margin-left: -1px;
-  font: 500 11px/1.5 var(--cn-mono);
+  font: 500 11px/1.5 var(--cn-ui);
   font-style: normal;
   letter-spacing: 0.2px;
   color: var(--cn-fg-faint);
@@ -376,7 +376,7 @@
    measure. */
 .cn-usage-sep {
   padding-right: 2px;
-  font: 400 11px/1 var(--cn-mono);
+  font: 400 11px/1 var(--cn-ui);
   font-style: normal;
   color: var(--cn-fg-faint);
   opacity: 0.7;
@@ -437,7 +437,9 @@
   --button-fz: 12px;
 }
 .cn-cap .fleet-control {
-  padding: 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .cn-cap .fleet-control .btn.btn {
   border-color: transparent;
@@ -449,8 +451,9 @@
    face of a reading's value (`.cn-read b`) because that is what it is. */
 .cn-cap .cn-countdown {
   padding: 0 0 0 2px;
-  font: 600 12px/1 var(--cn-mono);
+  font: 600 12px/1 var(--cn-ui);
   color: var(--cn-fg-dim);
+  font-variant-numeric: tabular-nums;
 }
 .cn-cap .cn-countdown:hover {
   color: var(--cn-fg);
@@ -642,7 +645,7 @@
   margin-left: 5px;
   padding: 0 5px;
   border-radius: var(--r-pill);
-  font: 600 11px/16px var(--cn-mono);
+  font: 600 11px/16px var(--cn-ui);
   font-style: normal;
   text-align: center;
   color: var(--cn-blue-ink);
@@ -1302,33 +1305,31 @@ a.cn-qbody {
   display: inline-flex;
   align-items: stretch;
   flex: none;
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
 }
 .cn .cn-ctlsegb {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   border: 0;
-  border-right: 1px solid var(--cn-line);
-  background: var(--cn-panel-2);
+  border-radius: var(--r-sm);
+  background: none;
   color: var(--cn-fg-dim);
-  font: inherit;
-  font-size: 12px;
-  padding: 3px 11px;
+  font: 500 12px var(--cn-ui);
+  padding: 0 10px;
   white-space: nowrap;
   cursor: pointer;
-}
-.cn-ctlsegb:last-child {
-  border-right: 0;
 }
 .cn-ctlsegb:hover {
   background: var(--cn-hover);
   color: var(--cn-fg);
 }
 .cn-ctlsegb[aria-pressed='true'] {
-  background: var(--cn-blue-fill);
+  background: var(--cn-hover);
   color: var(--cn-fg);
 }
 .cn-ctlsegb.cn-tglon[aria-pressed='true'] {
@@ -1340,7 +1341,6 @@ a.cn-qbody {
    state it ends does not soften what it does. */
 .cn-ctlsegb.cn-danger {
   color: var(--cn-red-ink);
-  border-left: 1px solid var(--cn-red-line);
 }
 .cn-ctlsegb.cn-danger:hover {
   background: var(--cn-red-fill);
@@ -3617,7 +3617,7 @@ td.cn-refs {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 14px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line);
 }
 .cn-panel-head h2 {
@@ -3633,7 +3633,7 @@ td.cn-refs {
    out reachable only by scrolling back. */
 .cn-pbody {
   overflow: auto;
-  padding: 14px 16px;
+  padding: 16px var(--cn-inset);
 }
 
 /* The ask panel's subject line: what this ask is about, and always a way there.
@@ -7121,26 +7121,6 @@ td.cn-refs {
 /* ---------- Quiet references, and controls that show on hover ----------
    Needs you and the pull-request card draw references as plain links: the boxes are
    what made a card of five things read as twenty. */
-.cn .ref-goal.ref-goal,
-.cn .ref-out.ref-out,
-.cn .ref-arm.ref-arm {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.cn .ref-arm.ref-arm {
-  margin-left: 2px;
-  opacity: 0;
-}
-.cn .ref-pair:hover .ref-arm.ref-arm,
-.cn .ref-pair:focus-within .ref-arm.ref-arm {
-  opacity: 1;
-}
-@media (hover: none) {
-  .cn .ref-arm.ref-arm {
-    opacity: 1;
-  }
-}
 .cn-ny-ask .cn-ny-acts {
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -8093,21 +8073,22 @@ span.cn-gl-dot {
   justify-self: start;
   align-self: center;
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   border: 1px solid var(--cn-line);
   border-radius: var(--r-md);
   background: var(--cn-panel);
 }
 .orc-seg > button {
   flex: none;
-  padding: 5px 12px;
+  min-height: 22px;
+  padding: 0 10px;
   border-radius: var(--r-sm);
   color: var(--cn-fg-dim);
   font-size: 12px;
   font-weight: 500;
 }
 .orc-seg > button.cn-on {
-  background: var(--cn-panel-2);
+  background: var(--cn-hover);
   color: var(--cn-fg);
 }
 .orc-readings {
@@ -10577,8 +10558,7 @@ span.cn-gl-dot {
   padding: 0;
   border: 0;
   background: none;
-  font: 600 11px var(--cn-mono);
-  letter-spacing: 0.02em;
+  font: 600 11px var(--cn-ui);
   white-space: nowrap;
 }
 .cn-listen-dot {
