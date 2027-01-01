@@ -166,9 +166,9 @@ test('the pet on the platform is one out of its shell: put out first, then named
 
 test('the pet is awake only while an ask is waiting, and with no hatched pet there is no platform', () => {
   const awake = render(view());
-  assert.ok(awake.includes('cn-gl-perch-awake') && !awake.includes('cn-gl-zs'));
+  assert.ok(awake.includes('cn-gl-perch-awake') && !awake.includes('cn-gl-perch-zs'));
   const asleep = render(view((state) => void (state.asks = [])));
-  assert.ok(asleep.includes('class="cn-gl-perch"') && asleep.includes('cn-gl-zs'));
+  assert.ok(asleep.includes('class="cn-gl-perch"') && asleep.includes('cn-gl-perch-zs'));
   assert.ok(asleep.includes('asleep: no ask is waiting'));
   const none = render(view((state) => void (state.pets = null)));
   assert.ok(!none.includes('cn-gl-perch'), 'pets off or hidden');

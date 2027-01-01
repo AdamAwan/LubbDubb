@@ -6082,7 +6082,7 @@ td.cn-refs {
   image-rendering: pixelated;
 }
 .cn-gl-perch-awake .cn-gl-perch-pet {
-  animation: cn-gl-hop 2.4s ease-out infinite;
+  animation: cn-gl-perch-hop 2.4s ease-out infinite;
 }
 .cn-gl-planks {
   position: absolute;
@@ -6100,12 +6100,12 @@ td.cn-refs {
   fill: none;
   stroke: var(--cn-fg-dim);
   stroke-width: 1.5;
-  animation: cn-gl-doze 3.2s linear infinite;
+  animation: cn-gl-perch-doze 3.2s linear infinite;
 }
 .cn-gl-perch-zs path + path {
   animation-delay: -1.6s;
 }
-@keyframes cn-gl-hop {
+@keyframes cn-gl-perch-hop {
   0%,
   20%,
   40%,
@@ -6117,7 +6117,7 @@ td.cn-refs {
     transform: translateY(-3px);
   }
 }
-@keyframes cn-gl-doze {
+@keyframes cn-gl-perch-doze {
   0% {
     opacity: 0;
     transform: translateY(2px);
