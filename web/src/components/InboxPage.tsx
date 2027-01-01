@@ -1,16 +1,19 @@
 import { useEffect, useState, type JSX } from 'react';
+import { Textarea, TextInput } from '@mantine/core';
 import { api } from '../api.js';
 import { inboxTicketPrompt } from '../cockpit/desktopLink.js';
 import { usePolled } from '../hooks.js';
 import type { CockpitView } from '../view/viewModel.js';
 import type { InboxDrop, InboxItem, InboxPayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
-import { Button, ButtonRow } from './button.js';
+import { BareButton, Button, ButtonRow } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 import { relTime } from './util.js';
-import { INBOX_KIND, Later, wholeNumber } from './inboxLater.js';
+import { plural } from '../view/plural.js';
+import { INBOX_KIND, Later, NumberField, wholeNumber } from './inboxLater.js';
 
 // → docs/spec/inbox.md#in-the-cockpit
 
@@ -46,55 +49,50 @@ export function InboxPage({ view }: { view: CockpitView }): JSX.Element {
   if (data === null) return <p className="muted">{failed ? 'The inbox could not be read.' : 'Reading the inbox…'}</p>;
   if (!data.enabled) {
     return (
-      <section className="cn-card ib">
-        <h3>Inbox</h3>
-        <p className="muted ib-pad">
+      <Card>
+        <CardHead title="Inbox" />
+        <p className="ib-pad">
           The inbox keeps its drops beside the discussion files, so it is off while <code>discussionsDir</code> is unset
           in <code>lubbdubb.config.json</code>.
         </p>
-      </section>
+      </Card>
     );
   }
   const folder = view.state.config.desktopFolder;
   const toCheck = data.drops.filter((d) => d.items.some((i) => i.state === 'open')).length;
+  const first = data.drops.flatMap((d) => d.items).find((i) => i.state === 'open')?.id;
   return (
-    <div className="ib">
-      <header className="ib-head">
-        <p className="muted">
-          Drop in anything that needs to be known or done later — notes, a chat, a transcript, screenshots. It is stored
-          and sorted. Nothing starts until you say so.
-        </p>
-      </header>
+    <>
+      <p className="src-lede">
+        Drop in anything that needs to be known or done later — notes, a chat, a transcript, screenshots. It is stored
+        and sorted. Nothing starts until you say so.
+      </p>
       <Capture onSaved={reload} />
-      {data.teams !== null && <TeamsLine teams={data.teams} now={view.now} reload={reload} />}
-      {!data.sorter && (
-        <p className="muted ib-note">
-          No sorting turn can run here, so drops wait unsorted. They are kept, and sorted once one can.
-        </p>
-      )}
-      <section className="cn-card">
-        <h3>
-          Drops
-          <i className="cn-n">
-            {data.drops.length === 0 ? 'none yet' : toCheck > 0 ? `${toCheck} to check` : `${data.drops.length}`}
-          </i>
-        </h3>
+      <Card className="src-list">
+        <CardHead title="Drops" count={data.drops.length} note={toCheck > 0 ? `${toCheck} to check` : undefined} />
+        {data.teams !== null && <TeamsLine teams={data.teams} now={view.now} reload={reload} />}
+        {!data.sorter && (
+          <p className="ib-pad">
+            No sorting turn can run here, so drops wait unsorted. They are kept, and sorted once one can.
+          </p>
+        )}
         {data.drops.length === 0 ? (
-          <p className="muted ib-pad">Nothing dropped in yet.</p>
+          <p className="empty">Nothing dropped in yet.</p>
         ) : (
           <ol className="ib-list">
             {data.drops.map((drop) => (
-              <Drop key={drop.id} drop={drop} folder={folder} now={view.now} reload={reload} />
+              <Drop key={drop.id} drop={drop} first={first} folder={folder} now={view.now} reload={reload} />
             ))}
           </ol>
         )}
-      </section>
-      <section className="cn-card">
-        <h3>
-          Later
-          <i className="cn-n">{data.later.length === 0 ? 'nothing parked' : `${data.later.length} parked`}</i>
-        </h3>
-        <p className="muted ib-pad">
+      </Card>
+      <Card className="src-list">
+        <CardHead
+          title="Later"
+          count={data.later.length}
+          note={data.later.length === 0 ? 'nothing parked' : 'parked'}
+        />
+        <p className="ib-pad">
           Parked items with no story yet. Each is offered back on the Discussion tab of a goal it looks related to.
         </p>
         {data.later.length > 0 && (
@@ -104,8 +102,8 @@ export function InboxPage({ view }: { view: CockpitView }): JSX.Element {
             ))}
           </ol>
         )}
-      </section>
-    </div>
+      </Card>
+    </>
   );
 }
 
@@ -118,23 +116,24 @@ function TeamsLine({
   now: number;
   reload: () => void;
 }): JSX.Element {
-  if ('off' in teams) return <p className="muted ib-note">Teams is set up but cannot be read: {teams.off}.</p>;
+  if ('off' in teams) return <p className="ib-pad">Teams is set up but cannot be read: {teams.off}.</p>;
   const last = teams.lastScanAt === null ? 'not read yet' : `last read ${relTime(teams.lastScanAt, now)}`;
   return (
-    <p className="muted ib-note">
-      Teams: {teams.chats.join(', ')} — {teams.scanning ? 'reading now…' : last}, every {teams.everyMinutes} min. Read
-      only; nothing is posted to Teams.
-      {teams.failure !== null && <span> The last read failed: {teams.failure}.</span>}{' '}
+    <div className="ib-pad ib-teams">
+      <span>
+        Teams: {teams.chats.join(', ')} — {teams.scanning ? 'reading now…' : last}, every {teams.everyMinutes} min. Read
+        only; nothing is posted to Teams.
+        {teams.failure !== null && ` The last read failed: ${teams.failure}.`}
+      </span>
       <AsyncButton
         size="small"
-        ghost
         usage="inbox.refresh"
         disabled={teams.scanning}
         onClick={() => api.scanTeams().then(reload)}
       >
         Read Teams now
       </AsyncButton>
-    </p>
+    </div>
   );
 }
 
@@ -165,46 +164,50 @@ function Capture({ onSaved }: { onSaved: () => void }): JSX.Element {
     onSaved();
   };
   return (
-    <section
-      className="cn-card ib-capture"
+    <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         void addFiles(e.dataTransfer.files);
       }}
     >
-      <h3>Drop something in</h3>
-      <div className="ib-pad ib-form">
-        <label htmlFor="ib-text">Notes, a chat, a transcript — paste a screenshot straight in</label>
-        <textarea
-          id="ib-text"
-          rows={7}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            if (e.clipboardData.files.length > 0) void addFiles(e.clipboardData.files);
-          }}
-        />
-        <Pending attached={attached} onRemove={(id) => setAttached((current) => current.filter((a) => a.id !== id))} />
-        <CaptureFields from={from} about={about} onFrom={setFrom} onAbout={setAbout} />
-        {problem !== null && (
-          <p className="ib-problem" role="alert">
-            {problem}
-          </p>
-        )}
-        <ButtonRow>
-          <AsyncButton
-            tone="primary"
-            usage="inbox.create"
-            disabled={text.trim() === '' && attached.length === 0}
-            onClick={save}
-            onRefused={setProblem}
-          >
-            Save to inbox
-          </AsyncButton>
-        </ButtonRow>
-      </div>
-    </section>
+      <Card>
+        <CardHead title="Drop something in" />
+        <div className="ib-form">
+          <Textarea
+            size="xs"
+            label="Notes, a chat, a transcript — paste a screenshot straight in"
+            rows={7}
+            value={text}
+            onChange={(e) => setText(e.currentTarget.value)}
+            onPaste={(e) => {
+              if (e.clipboardData.files.length > 0) void addFiles(e.clipboardData.files);
+            }}
+          />
+          <Pending
+            attached={attached}
+            onRemove={(id) => setAttached((current) => current.filter((a) => a.id !== id))}
+          />
+          <CaptureFields from={from} about={about} onFrom={setFrom} onAbout={setAbout} />
+          {problem !== null && (
+            <p className="ib-problem" role="alert">
+              {problem}
+            </p>
+          )}
+          <ButtonRow>
+            <AsyncButton
+              tone="primary"
+              usage="inbox.create"
+              disabled={text.trim() === '' && attached.length === 0}
+              onClick={save}
+              onRefused={setProblem}
+            >
+              Save to inbox
+            </AsyncButton>
+          </ButtonRow>
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -221,18 +224,20 @@ function CaptureFields({
 }): JSX.Element {
   return (
     <div className="ib-fields">
-      <label>
-        <span>
-          Who it came from <span className="muted">(optional)</span>
-        </span>
-        <input value={from} onChange={(e) => onFrom(e.target.value)} placeholder="e.g. Priya (product)" />
-      </label>
-      <label>
-        <span>
-          About <span className="muted">(optional)</span>
-        </span>
-        <input value={about} onChange={(e) => onAbout(e.target.value)} placeholder="A story or feature, e.g. 412" />
-      </label>
+      <TextInput
+        size="xs"
+        label="Who it came from (optional)"
+        value={from}
+        onChange={(e) => onFrom(e.currentTarget.value)}
+        placeholder="e.g. Priya (product)"
+      />
+      <TextInput
+        size="xs"
+        label="About (optional)"
+        value={about}
+        onChange={(e) => onAbout(e.currentTarget.value)}
+        placeholder="A story or feature, e.g. 412"
+      />
     </div>
   );
 }
@@ -260,12 +265,12 @@ function Pending({ attached, onRemove }: { attached: Attached[]; onRemove: (id: 
 }
 
 function statusTag(drop: InboxDrop): JSX.Element {
-  if (drop.status === 'new') return <Tag tone="grey">waiting to be sorted</Tag>;
-  if (drop.status === 'sorting') return <Tag tone="blue">sorting…</Tag>;
-  if (drop.status === 'failed') return <Tag tone="red">could not sort</Tag>;
+  if (drop.status === 'new') return <Tag tone="grey">Waiting to be sorted</Tag>;
+  if (drop.status === 'sorting') return <Tag tone="blue">Sorting…</Tag>;
+  if (drop.status === 'failed') return <Tag tone="red">Could not sort</Tag>;
   const open = drop.items.filter((i) => i.state === 'open').length;
-  if (drop.items.length === 0) return <Tag tone="grey">nothing found</Tag>;
-  return open > 0 ? <Tag tone="amber">check {open}</Tag> : <Tag tone="green">sorted</Tag>;
+  if (drop.items.length === 0) return <Tag tone="grey">Nothing found</Tag>;
+  return open > 0 ? <Tag tone="amber">Check {open}</Tag> : <Tag tone="green">Sorted</Tag>;
 }
 
 function headline(drop: InboxDrop): string {
@@ -276,11 +281,14 @@ function headline(drop: InboxDrop): string {
 
 function Drop({
   drop,
+  first,
   folder,
   now,
   reload,
 }: {
   drop: InboxDrop;
+  /** The page's first item still to check, whose press is the filled one. */
+  first: string | undefined;
   folder: string;
   now: number;
   reload: () => void;
@@ -290,45 +298,46 @@ function Drop({
   return (
     <li className="ib-drop">
       <div className="ib-drop-head">
-        <div className="ib-drop-line">
-          <Button
-            ghost
+        <i className={open ? 'fold-caret open' : 'fold-caret'} aria-hidden="true">
+          ›
+        </i>
+        <span className="ib-drop-what">
+          <BareButton
+            className="ib-drop-title"
             usage={{ counted: 'inbox.view' }}
             logs={false}
             aria-expanded={open}
             onClick={() => setToggled(!open)}
           >
-            {open ? '▾' : '▸'} {headline(drop)}
-          </Button>
-          {statusTag(drop)}
-          {drop.about !== null && (
-            <span className="cn-refs ib-refs">
-              <Ref to={`issue:${drop.about}`} />
-            </span>
-          )}
-        </div>
-        <div className="ib-drop-meta">
-          {drop.images.length > 0 && (
-            <span className="muted">
-              {drop.images.length} screenshot{drop.images.length === 1 ? '' : 's'}
-            </span>
-          )}
-          {drop.teams && <Tag tone="blue">Teams · {drop.teams.chat}</Tag>}
-          <span className="muted">
-            {drop.from ? `${drop.from} · ` : ''}
-            {relTime(drop.createdAt, now)}
+            {headline(drop)}
+          </BareButton>
+          <span className="src-facts">
+            {[
+              drop.from ? drop.from : null,
+              relTime(drop.createdAt, now),
+              drop.teams ? `Teams · ${drop.teams.chat}` : null,
+              drop.images.length > 0 ? plural(drop.images.length, 'screenshot') : null,
+            ]
+              .filter((fact) => fact !== null)
+              .join(' · ')}
           </span>
-        </div>
+        </span>
+        {drop.about !== null && (
+          <span className="cn-refs">
+            <Ref to={`issue:${drop.about}`} />
+          </span>
+        )}
+        {statusTag(drop)}
       </div>
       {open && (
         <div className="ib-drop-body">
-          {drop.text.trim() !== '' && <pre className="ib-text">{drop.text}</pre>}
+          {drop.text.trim() !== '' && <div className="ib-text">{drop.text}</div>}
           {drop.images.length > 0 && <Shots drop={drop} />}
           {drop.status === 'failed' && <p className="ib-problem">{drop.failure}</p>}
           {drop.items.length > 0 && (
             <ol className="ib-items">
               {drop.items.map((item) => (
-                <Item key={item.id} drop={drop} item={item} folder={folder} reload={reload} />
+                <Item key={item.id} drop={drop} item={item} first={item.id === first} folder={folder} reload={reload} />
               ))}
             </ol>
           )}
@@ -387,7 +396,7 @@ function Shots({ drop }: { drop: InboxDrop }): JSX.Element {
               <img src={urls[image.file]} alt={image.name} />
             </a>
           ) : (
-            <span className="muted">{image.name}</span>
+            <span className="src-facts">{image.name}</span>
           )}
         </li>
       ))}
@@ -400,11 +409,13 @@ type ItemAction = 'accept' | 'park' | 'drop' | 'ticketed' | 'reopen';
 function Item({
   drop,
   item,
+  first,
   folder,
   reload,
 }: {
   drop: InboxDrop;
   item: InboxItem;
+  first: boolean;
   folder: string;
   reload: () => void;
 }): JSX.Element {
@@ -413,16 +424,16 @@ function Item({
   return (
     <li className="ib-item">
       <div className="ib-item-head">
-        <Tag tone={INBOX_KIND[item.kind].tone}>{INBOX_KIND[item.kind].label}</Tag>
         <b>{item.title}</b>
+        <span className="src-facts">{INBOX_KIND[item.kind]}</span>
         {item.home !== null && (
-          <span className="cn-refs ib-refs" title="Where it was suggested, or added">
+          <span className="cn-refs" title="Where it was suggested, or added">
             <Ref to={`issue:${item.home}`} />
           </span>
         )}
       </div>
       {item.quote !== '' && <blockquote className="ib-quote">{item.quote}</blockquote>}
-      <div className="ib-why muted">
+      <div className="src-facts">
         {item.home === null ? 'Suggested: park it' : 'Suggested: add it to the one linked'}
         {item.why !== '' && ` · ${item.why}`}
       </div>
@@ -432,7 +443,7 @@ function Item({
         </p>
       )}
       {item.state === 'open' ? (
-        <OpenItemActions item={item} folder={folder} act={act} onRefused={setProblem} />
+        <OpenItemActions item={item} first={first} folder={folder} act={act} onRefused={setProblem} />
       ) : (
         <ButtonRow>
           <span className="ib-outcome">{item.outcome}</span>
@@ -449,11 +460,13 @@ function Item({
 
 function OpenItemActions({
   item,
+  first,
   folder,
   act,
   onRefused,
 }: {
   item: InboxItem;
+  first: boolean;
   folder: string;
   act: (action: ItemAction, to?: number) => () => Promise<void>;
   onRefused: (message: string) => void;
@@ -463,15 +476,10 @@ function OpenItemActions({
   return (
     <ButtonRow>
       <span className="ib-home">
-        <input
-          aria-label="Story or feature number"
-          value={home}
-          placeholder="#"
-          onChange={(e) => setHome(e.target.value)}
-        />
+        <NumberField value={home} onChange={setHome} />
         <AsyncButton
           size="small"
-          tone="primary"
+          tone={first ? 'primary' : undefined}
           usage="inbox.accept"
           disabled={homeNumber === undefined}
           onClick={act('accept', homeNumber)}

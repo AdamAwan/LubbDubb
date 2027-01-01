@@ -7597,37 +7597,6 @@ select:disabled {
   max-width: 78ch;
 }
 
-/* A row of tabs over a page's sections, drawn as folder tabs on the page's rule.
-   The Environments page uses it (`components/AppErrorsPage.tsx`). */
-.insights-tabs {
-  display: flex;
-  gap: 2px;
-  margin: 14px 0 0;
-  border-bottom: 1px solid var(--border);
-}
-.insights-tabs button {
-  font: inherit;
-  font-size: 14px;
-  padding: 7px 14px;
-  margin-bottom: -1px;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  cursor: pointer;
-}
-.insights-tabs button:hover {
-  color: var(--text);
-  background: var(--panel-2);
-}
-.insights-tabs button.on {
-  color: var(--text);
-  background: var(--panel);
-  border-color: var(--border);
-  border-bottom: 1px solid var(--panel);
-}
-
 /* ---------------------------------------------------------------------------
    The feature board (issue #—) — the fleet's work read one tier up.
 

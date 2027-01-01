@@ -4,7 +4,6 @@ import type { LaterMatch, WorldSnapshot } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { ButtonRow } from './button.js';
 import { INBOX_KIND } from './inboxLater.js';
-import { Tag } from './tag.js';
 
 // → docs/spec/inbox.md#coming-back
 
@@ -33,16 +32,16 @@ export function LaterMatches({ number, world }: { number: number; world: WorldSn
         From Later — {matches.length} parked {matches.length === 1 ? 'item looks' : 'items look'} related
       </h4>
       <ol className="cn-disc-list">
-        {matches.map(({ item, shared, why }) => (
+        {matches.map(({ item, shared, why }, i) => (
           <li key={item.id} className="cn-disc-entry">
             <div className="cn-disc-meta">
-              <Tag tone={INBOX_KIND[item.kind].tone}>{INBOX_KIND[item.kind].label}</Tag>
               <b>{item.title}</b>
+              <span>{INBOX_KIND[item.kind]}</span>
               {item.from !== null && <span>{item.from}</span>}
               {item.date !== null && <span>{item.date}</span>}
             </div>
             {item.body !== '' && <div className="cn-disc-body">{item.body}</div>}
-            <div className="muted ib-why">
+            <div className="src-facts">
               {why !== null
                 ? `Judged related: ${why}`
                 : shared.length > 0
@@ -52,7 +51,7 @@ export function LaterMatches({ number, world }: { number: number; world: WorldSn
             <ButtonRow>
               <AsyncButton
                 size="small"
-                tone="primary"
+                tone={i === 0 ? 'primary' : undefined}
                 usage="inbox.accept"
                 onClick={() => api.settleLaterItem(item.id, 'move', number).then(again)}
               >

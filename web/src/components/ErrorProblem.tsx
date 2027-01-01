@@ -10,9 +10,9 @@ import { Tag } from './tag.js';
 
 // → docs/spec/app-errors.md#on-the-goal, docs/spec/needs-you.md#somethings-wrong
 
-/** How the error came to be put on the goal, said first, because a guess and a stack trace are not the same evidence. */
+/** How the error came to be put on the goal, because a guess and a stack trace are not the same evidence. */
 function problemBasis(p: ErrorProblem): string {
-  if (p.basis === 'guess') return `agent's guess${p.confidence === null ? '' : ` · ${p.confidence}`}`;
+  if (p.basis === 'guess') return `Agent's guess${p.confidence === null ? '' : ` · ${p.confidence}`}`;
   return p.how.map((how) => HOW_SAID[how]).join(' + ');
 }
 
@@ -45,20 +45,24 @@ function problemClass(p: ErrorProblem, compact: boolean): string {
 
 function ProblemWhat({ problem, compact }: { problem: ErrorProblem; compact: boolean }): JSX.Element {
   const guess = problem.basis === 'guess';
+  const handled = problemHandled(problem);
   return (
     <span className="cn-prob-what">
-      <span className="cn-prob-title">{problem.title}</span>
-      <span className="cn-prob-count">
-        {problem.count}× {problem.state}
-        {compact && ` on ${problem.environment}`}
+      <span className="cn-prob-title">
+        {problem.title} {handled ? <Tag>Handled</Tag> : guess && <Tag tone="amber">{problemBasis(problem)}</Tag>}
       </span>
-      {!compact && (
-        <span className="cn-refs cn-prob-goal">
-          {guess ? 'Guessed goal' : 'Goal'} <Ref to={problem.goalRef} />
-        </span>
-      )}
-      {guess && !problemHandled(problem) && problem.reason !== null && (
-        <span className="cn-prob-reason">
+      <span className="cn-prob-facts">
+        {problem.count}× {problem.state} on {problem.environment}
+        {!guess && !handled && ` · ${problemBasis(problem)}`}
+        {!compact && (
+          <>
+            {' '}
+            · {guess ? 'Guessed goal' : 'Goal'} <Ref to={problem.goalRef} />
+          </>
+        )}
+      </span>
+      {guess && !handled && problem.reason !== null && (
+        <span className="cn-prob-facts">
           <b>Is this goal the cause?</b> {problem.reason}
         </span>
       )}
@@ -79,7 +83,6 @@ function ProblemPresses({ problem, onPressed }: { problem: ErrorProblem; onPress
         <AsyncButton
           key={which}
           usage={PRESS[which].usage}
-          tone={which === 'file' || which === 'confirm' ? 'primary' : undefined}
           ghost={which === 'not-it'}
           size="small"
           onClick={async () => {
@@ -110,15 +113,8 @@ export function ErrorProblemItem({
   onPressed: () => void;
   actions: CockpitActions;
 }): JSX.Element {
-  const handled = problemHandled(problem);
   return (
     <div className={problemClass(problem, compact)}>
-      <span className="cn-prob-tags">
-        <Tag tone={handled ? 'grey' : problem.basis === 'guess' ? 'amber' : 'red'} lower>
-          {handled ? 'handled' : problemBasis(problem)}
-        </Tag>
-        {!compact && <span className="cn-prob-where">{problem.environment}</span>}
-      </span>
       <ProblemWhat problem={problem} compact={compact} />
       <span className="cn-prob-acts">
         <ProblemPresses problem={problem} onPressed={onPressed} />

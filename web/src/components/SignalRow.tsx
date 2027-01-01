@@ -40,7 +40,7 @@ export function SignalRow({
       <div className="cn-sig-body">
         <HeadRow className="cn-sig-head">
           <b className="cn-name">{check.title}</b>
-          <Tag>{check.kind}</Tag>
+          <span className="muted">{check.kind}</span>
           <WatchSourceChip source={check.source} sources={sources} />
           <Tag lower title="The author’s own id, and the merge key every writer folds on">
             {check.id}
@@ -52,7 +52,7 @@ export function SignalRow({
               fill
               title="Only a person can run this source: its baseline is asked of you under Needs you"
             >
-              waiting on you
+              Waiting on you
             </Tag>
           )}
         </HeadRow>
