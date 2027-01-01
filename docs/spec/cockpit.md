@@ -1802,7 +1802,7 @@ the drift the component exists to end, one layer further down.
 
 **Weight is `fill`, not a second hue.** The plain and the filled tag are the same box in the same
 hue: the plain one is softly tinted, the filled one has a stronger ground and brighter lettering, and
-that is what ranks them, the bargain an ask row makes with `cn-parked`
+that is what ranks them, the bargain an ask row makes
 ([urgency and group](#urgency-and-group)). **`dashed` is the box that is not the plain case** — a
 tracker's copy gone stale, a ticket whose tracking is frozen. **`lower` is an id that gets typed
 back**: monospace, in the case it was given, because it has to be copied exactly. A word is never `lower`.
@@ -1814,13 +1814,10 @@ unconditionally, so a tint written there is a tint no theme can reach _inside_ a
 
 **An ask row's tone is inherited, not passed.** `.cn-t-*` aliases `--tone*` beside its own
 `--cn-tone*`, so a tag inside a toned ask row takes the row's hue without the call site repeating the
-row's decision — and `.cn-parked .tag` reads the same triple for its fill. That is the only way a tag
-takes a tone nobody handed it.
+row's decision. That is the only way a tag takes a tone nobody handed it.
 
-**The alias is reusable without the component**, and a few surfaces take it that way: `.flag-chip` is
-a link, `.ci-urgent` and `.esc-expiry` add a margin and a numeric variant, and two chips carry a
-colour the operator chose in `stateColours`. Each wears `tag` and a `t-*` beside its own class and
-adds only what it owes.
+**A tracker state takes the operator's colour.** `StateTag` is a `Tag` whose `--tone` is the colour
+`stateColours` gives that word, or grey where it gives none.
 
 **What is not a tag.** `.rv-badge` is a count bubble — a number in a circle on the corner of a mark,
 not a verdict about a row — and `.tickets-fchip` is a filter _control_.
@@ -1886,14 +1883,13 @@ at all.
 ### The eyebrow
 
 **One small caption** — `Label` in `web/src/components/label.tsx`, dressed by the `.lb` / `.cn-lb`
-block in `styles.css` and the four `--label-*` tokens on `:root`. It is [the tag](#the-tag)'s argument
+block in `styles.css` and the two `--label-*` tokens on `:root`. It is [the tag](#the-tag)'s argument
 one property further down: not the tint this time, but the size and the tracking — the two things a
 reader notices last. A caption over a block, a table's column head, a tile's word above its figure: one
 thing, which left to the call sites becomes dozens of font-size/letter-spacing pairs nobody meant to
 differ, visible only to somebody holding two surfaces up together.
 
-**It is 11px, 600 and in sentence case**, in the cockpit's own font, at no added tracking. `dense` is the same
-size for a label in a grid of many. The ramp owns size, weight and case, never colour: `--muted`/`--grey`
+**It is 11px, 600 and in sentence case**, in the cockpit's own font, at no added tracking. The ramp owns size, weight and case, never colour: `--muted`/`--grey`
 against `--cn-fg-faint`/`--cn-fg-dim` is [the two families](#tokens), so there are two faces, `.lb` and
 `.cn-lb`. `face` is a prop, never a class string, the same rule [the modal](#the-modal) keeps.
 

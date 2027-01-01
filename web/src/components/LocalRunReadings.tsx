@@ -58,7 +58,7 @@ function Tile({
 }): JSX.Element {
   return (
     <div className={`lrun-tile${tone === undefined ? '' : ` ${tone}`}`}>
-      <Label dense>{label}</Label>
+      <Label>{label}</Label>
       <span className="lrun-tile-value">{children}</span>
       {sub !== undefined && <span className="lrun-tile-sub">{sub}</span>}
     </div>

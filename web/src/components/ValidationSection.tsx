@@ -346,7 +346,7 @@ function CheckQueue({
           → docs/spec/cockpit.md#the-validate-pane */}
       {rest.owed.length > 0 && (
         <div className="vq-rest">
-          <span className="lb lb-sm">Still to run</span>
+          <span className="lb">Still to run</span>
           {rest.owed.map(line)}
         </div>
       )}

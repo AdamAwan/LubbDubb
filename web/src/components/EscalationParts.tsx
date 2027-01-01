@@ -207,7 +207,7 @@ export function CardDetail({
     <>
       {context.approvals?.length ? (
         <div className="esc-context">
-          <div className="lb lb-sm">Approved by</div>
+          <div className="lb">Approved by</div>
           <ul className="esc-approvals">
             {context.approvals.map((a, i) => (
               <li key={i}>
@@ -231,7 +231,7 @@ export function CardDetail({
 
       {context.detail && checkSet === null && card.carded === null ? (
         <div className="esc-context">
-          <div className="lb lb-sm">{detailLabel(context, escalation.agentId)}</div>
+          <div className="lb">{detailLabel(context, escalation.agentId)}</div>
           <div className="esc-detail">{renderMarkdown(String(context.detail), refUrls)}</div>
         </div>
       ) : null}

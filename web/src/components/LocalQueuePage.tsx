@@ -389,7 +389,7 @@ function Recent({ entry, now, act }: { entry: LocalQueueEntryView; now: number; 
 function Tile({ label, value, sub }: { label: string; value: string; sub: string }): JSX.Element {
   return (
     <div className="lrun-tile">
-      <Label dense>{label}</Label>
+      <Label>{label}</Label>
       <span className="lrun-tile-value">{value}</span>
       <span className="lrun-tile-sub">{sub}</span>
     </div>

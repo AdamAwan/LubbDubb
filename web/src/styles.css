@@ -155,13 +155,7 @@
      to say the same thing would cost a data URI and a licence audit. */
   --font-display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif;
 
-  /* The eyebrow ramp — two sizes, one tracking, one weight, for every uppercase
-     label the cockpit draws. The tracking is em-relative on purpose: one value
-     holds at both sizes, so "how much tracking at this size" is not a decision
-     anybody has to make again. */
   --label-size: 11px;
-  --label-size-sm: 11px;
-  --label-track: 0.08em;
   --label-weight: 600;
 
   /* Extruded, not flat: 1px light top/left, 1px dark bottom/right. */
@@ -259,62 +253,20 @@ body {
   padding: 1px 5px;
 }
 
-/* ---------- the eyebrow, and the two sizes every uppercase label reads through --
-
-   An uppercase caption over a block, a column head, a tile's word above its
-   figure: one thing, drawn at forty different font-size/letter-spacing pairs —
-   11px/0.04em, 11px/0.03em, 11px/0.5px, 10.5px/0.7px, 9.5px/0.14em and on. Nobody
-   chose those apart; each is a call site answering a question the sheet had never
-   answered once. It is the same failure the tag had, in the two properties a
-   reader notices last and a designer notices first.
-
-   The ramp is two steps and no more. `lb` is the section label — the caption over
-   a block, a group, a panel. `lb-sm` is the dense one: a table's column heads and
-   a stat tile's word, where the label sits in a grid of many and must not compete
-   with the figures beside it. A third step would be a size somebody picked, which
-   is what this replaces.
-
-   What the ramp owns is size, tracking, weight and case. **Family and colour stay
-   with the surface**, because those are the two places the cockpit's registers
-   genuinely differ: the console draws its labels in mono, and
-   `--muted`/`--grey` against `--cn-fg-faint`/`--cn-fg-dim` are the two families
-   ([Tokens](../../docs/spec/cockpit.md#tokens)) rather than a namespace. So
-   there are two faces, `lb` and `cn-lb`, and a rule that wants the brighter step
-   says so in one line of its own.
-
-   Both faces are declared here rather than one per sheet: they are one decision
-   with two answers, and split across two files is exactly how they drift back
-   apart. `console.css` says nothing about them — the same argument scrollbars
-   settle the same way.
-
-   The named classes below are the labels that keep markup of their own. They join
-   the rule rather than being renamed, because a rename of forty classes is a diff
-   about names; this one is about the type.
-   → docs/spec/cockpit.md#the-eyebrow */
+/* The small label over a block, a column or a figure. → docs/spec/cockpit.md#the-eyebrow */
 .lb,
-.lb-sm,
 .cn-lb,
-.cn-lb-sm,
 .caveat-ack-label,
-.world-row,
-.world-group-kind,
 .dispatch-reason-label,
 .pm-verify b,
 .pm-accept > b,
 .pm-section-label,
 .pm-wbody > div > b,
-.pm-vbody b,
 .pm-vamend-head i,
 .pad-decision-label,
 .tickets-flabel,
 .tickets-thead,
 .tickets-rows .tickets-why h4,
-.rp-kicker,
-.rp-rule,
-.rp-claims-head,
-.rp-covered-head,
-.rp-code-cap,
-.rp-scenarios-head,
 .species-odd dt,
 .species-table thead th,
 .species-band-head h4,
@@ -323,10 +275,8 @@ body {
 .species-landed,
 .cn-read span,
 .cn-ctlcap,
-.cn-tkk,
 .cn-needs > header,
 .cn-sig-field > span,
-.cn-grpname,
 .cn-card > :where(h3),
 .cn-fact-k,
 .cn-group {
@@ -334,40 +284,13 @@ body {
   font-weight: var(--label-weight);
 }
 
-/* The dense step. Nothing else changes — the same tracking holds because it is
-   em-relative, which is the reason there is one tracking token and not two. */
-.lb-sm,
-.cn-lb-sm,
-.caveat-ack-label,
-.world-group-kind,
-.dispatch-reason-label,
-.tickets-flabel,
-.tickets-thead,
-.rp-code-cap,
-.rp-scenarios-head,
-.species-odd dt,
-.species-table thead th,
-.species-band-head h4,
-.species-age b,
-.species-stat span,
-.species-landed,
-.cn-ctlcap,
-.cn-tkk,
-.cn-sig-field > span,
-.cn-fact-k,
-.cn-group {
-  font-size: var(--label-size-sm);
-}
-
 /* The two faces. A label that wants the brighter ink says so on its own rule; a
    named class above keeps whatever colour it already had, which is why neither of
    these lists reaches past the component's own classes. */
-.lb,
-.lb-sm {
+.lb {
   color: var(--muted);
 }
-.cn-lb,
-.cn-lb-sm {
+.cn-lb {
   color: var(--cn-fg-faint);
 }
 
@@ -467,15 +390,6 @@ body {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-}
-/* A tag that is also the control — a verdict you can act on should not be the one
-   chip on the surface that does nothing. Nothing about the box changes; only the
-   cursor and the edge under the pointer say it is reachable. */
-.tag-button {
-  cursor: pointer;
-}
-.tag-button:hover {
-  border-color: currentColor;
 }
 
 .btn {
@@ -1419,16 +1333,10 @@ select:disabled {
     margin: 0;
     font-size: 22px;
   }
-  #print-sheet .print-when {
-    margin: 2px 0 14px;
-    font-size: 12px;
-    color: var(--muted);
-  }
 
   /* The panel is a scroll box on screen and a run of pages here: a pane that
      keeps its own height prints the first screenful and drops the rest. */
-  #print-sheet .read-modal,
-  #print-sheet .cn-prod {
+  #print-sheet .read-modal {
     max-height: none;
     height: auto;
     overflow: visible;
@@ -1932,99 +1840,6 @@ select:disabled {
   border-radius: var(--r-lg);
   padding: 10px 12px;
 }
-.world-tabs {
-  display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--border);
-  margin: -2px 0 2px;
-}
-.world-tab {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  padding: 4px 10px;
-  cursor: pointer;
-}
-.world-tab:hover {
-  color: var(--text);
-}
-.world-tab.on {
-  color: var(--text);
-  border-bottom-color: var(--blue);
-}
-.world-empty {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 10px 0 2px;
-}
-.world-row {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  margin: 10px 0 4px;
-}
-.world-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  font-size: 14px;
-  flex-wrap: wrap;
-}
-.world-item.excluded {
-  opacity: 0.55;
-}
-/* A feature and the work under it. The rule down the left is what makes the
-   group one object at a glance; the indent on its rows is what stops a heading
-   being mistaken for another item to act on. */
-.world-group {
-  margin: 8px 0 2px;
-}
-.world-group-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0 2px;
-  font-size: 12px;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-.world-group-kind {
-  color: var(--muted);
-}
-.world-group-title {
-  color: var(--text);
-}
-/* The items with no feature are an exception, not a peer — said in the heading's
-   weight rather than with a colour, since nothing here is going wrong. */
-.world-group-head.orphaned {
-  border-bottom-style: dashed;
-}
-/* A headless group is the flat list: no rule, no indent, nothing claiming a
-   structure its tracker never reported. */
-.world-group.loose {
-  margin-top: 0;
-}
-.world-item.grouped {
-  padding-left: 12px;
-  border-left: 1px solid var(--border);
-}
-.world-toggle {
-  margin-left: auto;
-  padding: 1px 8px;
-  font-size: 11px;
-}
-/* Only the first control claims the free space. Flexbox splits it between every
-   `auto` margin in a row, so a row with three of them (an issue: watch, finished,
-   more work) staggered them across the row instead of grouping them at the right,
-   landing each button somewhere different depending on how long the title was. */
-.world-toggle ~ .world-toggle {
-  margin-left: 0;
-}
 
 .drawer-backdrop {
   position: fixed;
@@ -2266,80 +2081,6 @@ select:disabled {
   flex-direction: column;
   gap: 8px;
 }
-.finding-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 8px 12px;
-  font-size: 14px;
-}
-.finding-card.resolved {
-  opacity: 0.55;
-}
-.finding-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.finding-time {
-  margin-left: auto;
-  font-size: 11px;
-}
-.finding-summary {
-  margin: 4px 0;
-  overflow-wrap: anywhere;
-  /* Two lines, then an ellipsis. A finding filed since `summary` became one line
-     never reaches it; one filed before holds an entire report in this field, and
-     clamping is the honest thing to do with it — the card stays a card, and the
-     text is still all there for a hover or a select. */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.finding-where {
-  /* Long enough to be a path; not long enough to push the timestamp off. */
-  max-width: 46ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.finding-detail > summary {
-  cursor: pointer;
-  user-select: none;
-}
-.finding-detail-body {
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-.finding-detail-body > :first-child {
-  margin-top: 0;
-}
-.finding-detail-body > :last-child {
-  margin-bottom: 0;
-}
-.finding-detail-body pre {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 6px 8px;
-  overflow-x: auto;
-  font-size: 12px;
-}
-.finding-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 11px;
-}
-.finding-actions {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
 
 /* Lessons — what working a goal taught, and the gate in front of it (#355).
    Drawn as findings are, because it is the same shape: a claim, an operator's
@@ -2348,74 +2089,6 @@ select:disabled {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.lesson-compose {
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 10px 12px 4px;
-}
-.lesson-compose-foot {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.lesson-compose-foot .spacer {
-  flex: 1;
-}
-.lesson-goal {
-  font-size: 12px;
-  padding: 4px 8px;
-  width: 22ch;
-}
-.lesson-note {
-  line-height: 1.5;
-  margin: 0;
-}
-.lesson-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.lesson-head {
-  font-size: 14px;
-  margin: 0;
-}
-.lesson-section > p {
-  margin: 0;
-}
-.lesson-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 8px 12px;
-  font-size: 14px;
-}
-.lesson-card.resolved {
-  opacity: 0.55;
-}
-.lesson-text {
-  overflow-wrap: anywhere;
-}
-.lesson-text > :first-child {
-  margin-top: 0;
-}
-.lesson-text > :last-child {
-  margin-bottom: 0;
-}
-.lesson-foot {
-  align-items: center;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 11px;
-  margin-top: 6px;
-}
-.lesson-actions {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
 }
 
 /* -- Crash recovery ------------------------------------------------------- */
@@ -2432,72 +2105,39 @@ select:disabled {
   gap: 4px 8px;
 }
 
-/* ── Work graph ──────────────────────────────────────────────────────────
-   Two shared components, styled only through the tokens above — the console's own
-   sheet never reaches in. Neither has padding of its own: the panel body supplies
-   it for the record, and the tickets tab for the call-out.
-
-   The record has no heading of its own because the panel title that opened it is
-   the heading; the call-out carries one because it sits above somebody else's
-   list, where an unlabelled block of rows would read as part of it. */
-.work-unrecorded {
-  display: block;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--panel-2);
-  padding: 14px var(--cn-inset) 10px;
-}
-.work-unrecorded h3 {
-  font-size: 14px;
-  color: var(--text);
-  margin: 0 0 2px;
-}
-.work-unrecorded p {
-  margin: 0 0 4px;
+.work-note {
+  margin: 0;
+  padding: 0 var(--cn-inset) 12px;
   font-size: 12px;
+  color: var(--cn-fg-dim);
 }
-/* The rows carry the call-out's own divider rather than the list's: inside a
-   bordered block the last row's bottom rule would double the border it sits on. */
-.work-unrecorded .work-unrecorded-row:last-child {
-  border-bottom: 0;
-}
-/* One row per item, with the actions pinned right and everything before it free
-   to wrap — an unrecorded item's title is an operator's job prompt, so it is as
-   long as they made it. */
 .work-unrecorded-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.work-unrecorded-row > .work-title {
+  flex: 1 1 18rem;
+  min-width: 0;
   font-size: 14px;
+  font-weight: 600;
+}
+.work-ref {
+  font-family: var(--cn-mono);
 }
 .work-unrecorded-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
 }
-.work-unrecorded-row .work-title {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-.work-ignored {
-  margin-top: 8px;
-}
-.work-ignored-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px;
-  border: 0;
-  border-radius: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.work-caret {
-  color: var(--muted);
+.work-ignored-head.work-ignored-head {
+  margin: 8px calc(var(--cn-inset) - 12px);
 }
 .work-node {
   display: flex;
@@ -3412,28 +3052,6 @@ select:disabled {
   border: 1px solid var(--border);
   background: var(--panel-2);
 }
-/* A one-off script's source, beside its reading. It is small and goal-scoped,
-   which is exactly what a suite spec is not, so reading it is cheaper than
-   trusting it — and that only holds if it is actually legible here. */
-.pm-vscript pre {
-  margin: 4px 0 0;
-  padding: 6px 8px;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  background: var(--panel-2);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre;
-  border-radius: var(--r-sm);
-}
-.pm-vsteps {
-  margin: 6px 0 0;
-  padding-left: 18px;
-}
-.pm-vsteps li {
-  margin: 2px 0;
-}
 /* An outstanding row is washed in its own hue, so the checks still owed are one
    shape a glance resolves before it resolves a word — the rail and the muted head
    are readings of a *row*, and this is a reading of the *card*. Lifted rather than
@@ -3521,21 +3139,6 @@ select:disabled {
   text-align: left;
   cursor: pointer;
 }
-.pm-vcar {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 11px;
-  font-style: normal;
-  transition: transform 0.12s ease;
-}
-.pm-vrow.open .pm-vcar {
-  transform: rotate(90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pm-vcar {
-    transition: none;
-  }
-}
 /* The plan sheet's way out to the goal, where a reading is recorded. Quiet: it is
    a signpost, not the section's own business. */
 .pm-vout {
@@ -3552,23 +3155,6 @@ select:disabled {
 .pm-vtitle {
   font-weight: 600;
   min-width: 0;
-}
-.pm-vbody {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 14px;
-  font-size: 12px;
-  margin-top: 4px;
-}
-.pm-vbody b {
-  display: block;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-@media (max-width: 800px) {
-  .pm-vbody {
-    grid-template-columns: 1fr;
-  }
 }
 .pm-vres {
   display: flex;
@@ -3589,27 +3175,11 @@ select:disabled {
   display: block;
   margin-top: 6px;
 }
-.pm-vacts,
-.pm-vsay {
+.pm-vacts {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-}
-.pm-vsay input {
-  flex: 1;
-  min-width: 0;
-}
-/* The count, stated once at the top of the section rather than left to be
-   counted off the rows. Amber, not red: it blocks nothing. */
-.pm-vflag {
-  margin: 6px 0 8px;
-  padding: 6px 9px;
-  border: 1px solid var(--amber);
-  border-left-width: 3px;
-  border-radius: var(--r-sm);
-  font-size: 12px;
-  color: var(--amber);
 }
 /* An amendment changed this check. The same amber as the flag above it, because
    it is the same kind of news — something is owed here — and a second warning
@@ -3724,43 +3294,12 @@ select:disabled {
   margin: 0 0 12px;
   padding: 8px 10px 8px 26px;
 }
-/* The three ways an ejection ends, each drawn as its button plus the sentence that
-   says what pressing it does. A row apiece rather than a button bar: which arm this
-   is is a decision about the work, and the words are the decision. */
-.eject-arms {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-.eject-arm {
-  display: grid;
-  grid-template-columns: minmax(140px, max-content) 1fr;
-  gap: 10px;
-  align-items: baseline;
-}
 .rb-text {
   font-size: 14px;
   line-height: 1.5;
   margin-bottom: 12px;
   padding: 7px 9px;
   width: 100%;
-}
-/* Raise-an-issue modal. It reuses the bug modal's frame and prose fields whole —
-   the same paragraph of the operator's own words — and adds only the two rows that
-   are its own: the opt-in that decides whether the fleet picks the issue up, and
-   what it says once the thing exists. */
-.ri-watch {
-  align-items: center;
-  color: var(--muted);
-  display: flex;
-  font-size: 12px;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-.ri-done {
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 12px 0;
 }
 .pm-doc {
   font-size: 14px;
@@ -4036,15 +3575,6 @@ select:disabled {
 }
 .tickets > .tb {
   max-width: none;
-}
-.tickets-n {
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  background: var(--cn-panel-2);
-  border: 1px solid var(--cn-line);
-  padding: 2px 7px;
-  border-radius: var(--r-pill);
-  font-style: normal;
 }
 
 /* One filter card: a label column, then what it narrows. */
@@ -4716,34 +4246,6 @@ select:disabled {
 .lrun-foldcard {
   padding: 8px var(--cn-inset) 14px;
 }
-/* The environment card: the subject. Everything that moves while somebody watches
-   is inside this border, and the two folds below it are what they reach for less. */
-.lrun-env {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--panel);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.lrun-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.lrun-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.lrun-head h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
 /* The clock beside the status word: mono, so it ticks in place rather than jittering
    the line as the digits change width. */
 .lrun-clock {
@@ -4887,10 +4389,6 @@ select:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 60%;
-}
-.lrun-out {
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
 }
 .lrun-pick-body {
   display: flex;
@@ -6611,12 +6109,6 @@ p.cn-fb-quiet {
 
 /* -- the children --------------------------------------------------------- */
 
-.rc-verdict {
-  margin: 10px 0 0;
-  color: var(--text);
-  font-size: 12px;
-}
-
 /* --- the fleet review's mark ---
 
    One glyph, tinted by what the reviewer said, with the words in a tooltip of the
@@ -7688,16 +7180,6 @@ button.rv.rv {
 }
 .pm-vacts {
   flex-wrap: wrap;
-}
-/* The secondary band. Amber says *read this before you act*; a count of what is
-   left is a fact about the sheet, not news, and two full-strength amber bands
-   stacked only invite a reader to rank them. */
-.pm-vflag.quiet {
-  border-color: var(--border);
-  color: var(--muted);
-}
-.pm-vflag.quiet b {
-  color: var(--text);
 }
 
 /* The one fold. `FoldToggle` is the press, wherever it sits; `Collapsible` adds the box around a

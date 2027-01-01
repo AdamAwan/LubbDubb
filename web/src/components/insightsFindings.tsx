@@ -197,9 +197,7 @@ export function FindingView({
     <div className="cn-ins-finding">
       <div className="cn-ins-part">
         <div className="cn-ins-part-h">
-          <Label face="console" dense>
-            The issue
-          </Label>
+          <Label face="console">The issue</Label>
           {tag !== null && <span className="cn-ins-qtag">{tag}</span>}
         </div>
         {issue.map((line, i) => (
@@ -209,9 +207,7 @@ export function FindingView({
       <FindingCostView cost={finding.cost} />
       <div className="cn-ins-part cn-ins-fix">
         <div className="cn-ins-part-h">
-          <Label face="console" dense>
-            What we can do
-          </Label>
+          <Label face="console">What we can do</Label>
         </div>
         {advice.map((line, i) => (
           <FindingLineView key={`${line.check}-${i}`} line={line} goal={null} part="fix" />

@@ -4,6 +4,7 @@ import type { UnrecordedWorkView } from '../types.js';
 import { refLink, relTime } from './util.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { Tag } from './tag.js';
 
 // → docs/spec/cockpit.md
@@ -30,8 +31,8 @@ export function UnrecordedWork({ now, canFileTickets }: { now: number; canFileTi
   const row = (item: UnrecordedWorkView) => (
     <div className="work-unrecorded-row" key={item.ref}>
       <span className="work-title">{item.title}</span>
-      <span className="muted mono">{refLink(item.ref, refUrls)}</span>
-      <span className="muted work-seen">
+      <span className="work-ref">{refLink(item.ref, refUrls)}</span>
+      <span className="work-seen">
         {item.prCount === 1 ? '1 pull request' : `${item.prCount} pull requests`} · started{' '}
         {relTime(item.firstSeenAt, now)}
       </span>
@@ -40,13 +41,13 @@ export function UnrecordedWork({ now, canFileTickets }: { now: number; canFileTi
   );
 
   return (
-    <section className="work-unrecorded">
-      <h3>Unrecorded work</h3>
-      <p className="muted">
+    <Card>
+      <CardHead title="Unrecorded work" count={live.length} />
+      <p className="work-note">
         The harness did this, and nothing in the tracker accounts for it — so nobody outside can ever mark it done.
       </p>
       {live.map(row)}
-      {live.length === 0 && <p className="muted">Nothing outstanding — every item here has been dealt with.</p>}
+      {live.length === 0 && <p className="work-note">Nothing outstanding — every item here has been dealt with.</p>}
       {ignored.length > 0 && (
         <div className="work-ignored">
           <Button
@@ -56,13 +57,12 @@ export function UnrecordedWork({ now, canFileTickets }: { now: number; canFileTi
             className="work-ignored-head"
             onClick={() => setShowIgnored(!showIgnored)}
           >
-            <span className="work-caret">{showIgnored ? '▾' : '▸'}</span>
-            {ignored.length} ignored
+            {ignored.length} ignored {showIgnored ? '▾' : '▸'}
           </Button>
           {showIgnored && ignored.map(row)}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -90,7 +90,7 @@ function RowActions({
       ) : (
         <>
           {item.filing !== null ? (
-            <Tag>filing…</Tag>
+            <Tag>Filing…</Tag>
           ) : (
             canFileTickets && (
               <AsyncButton
