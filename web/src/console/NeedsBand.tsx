@@ -77,15 +77,11 @@ export function NeedsBand({
             with no goal page, drawn from the same `needBody`, so there is one
             implementation of the ask and two ways to reach it rather than two
             asks. */}
-        <BareButton
-          usage={{ counted: 'escalation.view' }}
-          className="cn-open"
-          onClick={() => actions.openPanel({ ask: row.id })}
-        >
+        <Button size="small" usage={{ counted: 'escalation.view' }} onClick={() => actions.openPanel({ ask: row.id })}>
           Open
-        </BareButton>
+        </Button>
       </header>
-      <div className="cn-in">
+      <div className="cn-needs-body">
         <AskFrameLines frame={row.frame} subject={row.summary ?? row.title} />
         {body}
       </div>
@@ -330,7 +326,7 @@ function assignedBody(row: NeedRow, view: CockpitView): ReactNode {
       {/* One reason per line, not joined: they are separate facts about why this
           is in front of you — who put it there, what the harness is not doing
           about it — and a `·` between them reads as one sentence nobody wrote. */}
-      <Lines items={pr.attention?.reasons ?? []} className="cn-tick cn-ask-why" />
+      <Lines items={pr.attention?.reasons ?? []} className="cn-tick" />
       {waiting.length > 0 && (
         <ul className="cn-ask-threads">
           {waiting.slice(0, THREADS_SHOWN).map((thread) => (

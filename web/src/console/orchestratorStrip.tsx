@@ -5,6 +5,7 @@ import type { CockpitView } from '../view/viewModel.js';
 import { cycleSummaries, supervisorTally, waitingOffers } from '../view/orchestrator.js';
 import { BareButton } from '../components/button.js';
 import { aheadOf } from '../components/FeedRows.js';
+import { Card, CardHead } from '../components/kit.js';
 import { Ref } from '../components/refs.js';
 import { age, relTime } from '../components/util.js';
 import { wakeRefill } from '../view/wakeRefill.js';
@@ -109,17 +110,12 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
 export function ComingUp({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const rows = view.state.supervisor.timers.slice(0, 6);
   return (
-    <section className="cn-card cn-ny-coming">
-      <header className="cn-ny-coming-head">
-        <h3>Coming up</h3>
-        <BareButton
-          usage="orchestrator.open"
-          className="cn-ny-fleet-open"
-          onClick={() => actions.openOrchestrator('cycles')}
-        >
+    <Card className="cn-ny-coming">
+      <CardHead title="Coming up">
+        <BareButton usage="orchestrator.open" className="home-more" onClick={() => actions.openOrchestrator('cycles')}>
           Supervisors ›
         </BareButton>
-      </header>
+      </CardHead>
       {rows.length === 0 ? (
         <p className="cn-empty">No supervisor has a timer set.</p>
       ) : (
@@ -139,6 +135,6 @@ export function ComingUp({ view, actions }: { view: CockpitView; actions: Cockpi
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -121,8 +121,8 @@ whether a standup turn can be launched here at all.
 
 The **Today's standup** card on Home (`web/src/components/StandupView.tsx`,
 [needs-you](needs-you.md#home)) reads `GET /api/standups` every 30 seconds. It draws the
-newest good update as Markdown with a **Copy to share** button that copies its text exactly. Home shows the newest only; `StandupView` draws the four before it
-beneath wherever it is given room for them. A **Write one now** button asks for one; it reads _Writing…_ while a turn
+newest good update as Markdown, with when it was written and a **Copy to share** button, which copies its
+text exactly, in the card's heading. A **Write one now** button beside it asks for one; it reads _Writing…_ while a turn
 runs. When the newest standup failed, the view says why above the last good one.
 
 ## Configuration

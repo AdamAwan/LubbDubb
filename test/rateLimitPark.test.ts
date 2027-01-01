@@ -447,6 +447,6 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
       children: createElement(ConsoleRoot, { view, actions }),
     }),
   );
-  const card = html.slice(html.indexOf('cn-ny-fleet"'));
-  assert.match(card, />limit</, 'the agent’s card on Needs you says it is parked on a limit');
+  const card = html.slice(html.indexOf('"cn-ny-fleet '));
+  assert.match(card, />Limit</, 'the agent’s card on Needs you says it is parked on a limit');
 });

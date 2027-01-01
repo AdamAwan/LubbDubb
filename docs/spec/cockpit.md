@@ -915,10 +915,8 @@ is `yours` for that reason and against how much it stops: it holds a whole goal'
 agent is sitting in it. A limit park is `blocking` for the rule's own reason: the agent is stopped, its
 worktree and its slot are held, and the harness will not resume it on its own.
 
-**The group is drawn as weight within the kind's hue**: a `blocking` row takes `cn-parked`
-(`rowClass`, `web/src/console/askRows.ts`) — a full-strength stripe and a filled tag — against the
-softened stripe and outlined tag of a row nothing is waiting on. The hue is the kind's, so a queue of
-successes and a queue of faults read differently at a glance. A tone is five custom properties on the
+**An ask wears its kind's hue**, so a queue of successes and a queue of faults read differently at a
+glance. A tone is five custom properties on the
 row or the band — `--cn-tone`, `--cn-tone-fill`, `--cn-tone-bg`, `--cn-tone-line`, `--cn-tone-ink` —
 set by one `.cn-t-*` class and inherited by everything inside.
 
@@ -2070,7 +2068,7 @@ and `splitGoalAsks` decides which:
   is read from the same `GOAL_ASK_TAB` that puts the dot on the tab, so the card and the dot cannot
   disagree. `checksBelow` holds where the pane below owns the rows
   ([an ask that asks for work draws the work](#an-ask-that-asks-for-work-draws-the-work)).
-- **Every other ask stays a row**, and the row carries its own weight: a left rule in the kind's hue,
+- **Every other ask stays a row**, and the row carries its own weight: a ground and a line in the kind's hue,
   the ask at reading size, and the verb of the press that answers it — `KIND_VERB`, total over
   `NeedKind`. **The verb is not decoration and not an afterthought for the kinds with no pane.**
   `config`, `profile`, `intake`, `placement`, `limit` and the rest are about the goal as a whole or

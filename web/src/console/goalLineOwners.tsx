@@ -4,6 +4,7 @@ import { Ref } from '../components/refs.js';
 import { classes } from '../components/classes.js';
 import { plural } from '../view/plural.js';
 import { BareButton } from '../components/button.js';
+import { Tag } from '../components/tag.js';
 
 // → docs/spec/needs-you.md#owners-on-the-line
 
@@ -90,8 +91,12 @@ export function OwnerLabel({
       )}
       {ownerName(head, onFeature)}
       {head.folded && <em className="cn-gl-owner-count">{plural(head.count, 'goal')}</em>}
-      {head.urgent && <span className="cn-gl-head-flag">urgent</span>}
-      {waiting > 0 && <span className="cn-gl-owner-ask">{plural(waiting, 'question')} waiting</span>}
+      {head.urgent && (
+        <Tag tone="red" fill>
+          Urgent
+        </Tag>
+      )}
+      {waiting > 0 && <Tag tone="amber">{plural(waiting, 'question')} waiting</Tag>}
     </div>
   );
 }
