@@ -31,7 +31,7 @@ export function WatchSourceChip({
         no source
       </Tag>
     ) : (
-      <Tag tone="amber" title="Nothing here declares this source, so the check is read as unknown">
+      <Tag lower tone="amber" title="Nothing here declares this source, so the check is read as unknown">
         {source} · undeclared
       </Tag>
     );

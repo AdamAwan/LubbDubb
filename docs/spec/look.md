@@ -21,7 +21,9 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
 - **The console's element reset has no weight, so a style written for a class is the style drawn.** → [§](#styles-that-apply) · `test/cockpitAlignment.test.ts`
 - **At 1440px every full-width page starts at the same left edge, the top bar is one line, and the PRs tab's columns line up.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
-- **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · `test/phoneWidth.test.ts`
+- **Every theme has one red, and a filled tag never looks like a plain one.** → [§](#palette) · `test/cockpitTheme.test.ts`
+- **Every control in a control bar is 28px tall.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
+- **On a phone (720px or less) no page is wider than the screen, and no control or text is cut off at its edge.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
 
@@ -38,7 +40,10 @@ The Dark preset (`:root`) is a low-contrast, cool ground with soft hues:
 - Ground `#0e0f13`, cards `#16181d`, raised `#1d2027`, borders `#262a33`.
 - Text `#e9eaee`, muted `#a3a9b6`.
 - Accent orange `#ff7a59` (the filled primary button), link blue `#8ab4ff`, green `#5fd39a`,
-  stopped/attention a soft orange `#ff9466`.
+  stopped/attention a soft orange `#ff9466`, failed a soft red `#ff6b6b`.
+
+Red is one colour: `--red` and `--cn-red` hold the same value in every preset, so a failure is the same
+red on a page, in a dialog and in a list.
 
 Other presets keep their own colours and take the new shape.
 
@@ -57,6 +62,8 @@ and never be drawn, which is how a page came out different from its mockup.
 - What varies in length never moves what follows it. In a list, references, marks and buttons each
   hold a fixed width, so they form columns. A sentence that does not fit its slot goes on a line of its
   own under the row, as the PRs tab's Claude strip does.
+- Controls that share a bar share one height, 28px, a `<select>` included.
+- The marks beside a pull request (checks, comments, review) each hold one width, so each kind is a column.
 - References take only their own width ([cockpit](cockpit.md#links)); the ruled column is for a list's rail.
 
 A cockpit change is looked at in the running demo (`npm run demo`), at 1440px and 390px, before it is
@@ -68,7 +75,9 @@ called done. A mockup is a proposal; the screenshot of the demo is what shows th
 - Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
 - A tag is a soft tinted box: its tone's fill under its tone's border. The `quiet` one keeps the border and drops
-  the fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)).
+  the fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)). The `fill` one has a
+  stronger ground and brighter lettering, for the tag that ranks first.
+- A box with its own ground or border is rounded too: a note, a refusal, a code block, a table inside a dialog.
 
 ## The page
 
@@ -105,6 +114,8 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   the tabs, which scroll sideways in their own strip. The Fleet button opens the rest of the bar
   (fleet controls, the usage pill, the pets paw, the menu) under the tabs. While folded it carries the
   menu's dot when the menu has something to look at, so folding hides no warning. On a wider screen the button is not drawn and the bar is unchanged.
+- A row that no longer fits folds instead of being cut off: a control bar's groups wrap inside themselves, and on
+  Home an ask's tag and reference go under its title.
 - Multi-column layouts (the config rail, the orchestrator's split, the insights grid, one column) stack.
 - The tickets table drops its columns: each row is a small card, the title (wrapping) and its
   reference on top, the feature under it when the list is flat, then watch, state, cost and changed

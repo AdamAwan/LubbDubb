@@ -1560,7 +1560,7 @@ class string invites is invisible to every check the repo runs:
 
 | component                            | what it is                                                                  |
 | ------------------------------------ | --------------------------------------------------------------------------- |
-| `ControlBar`                         | the row; groups wrap as units, never through one                            |
+| `ControlBar`                         | the row; groups wrap as units, never through one, except on a phone         |
 | `ControlGroup`                       | a captioned group, and the rule before it                                   |
 | `ControlButton`                      | one control that acts, with an optional count pill                          |
 | `ControlSegments` / `ControlSegment` | grouped buttons: mutually exclusive states sharing an edge                  |
@@ -1569,8 +1569,9 @@ class string invites is invisible to every check the repo runs:
 
 **Tone is a prop, never a class string**: `on` for an engaged toggle, `primary` for the one control a
 surface expects to be pressed, `danger` for one that destroys something. A caller cannot invent a
-fourth. **One height, one edge, one size** — 28px, the same border, radius, padding and 11.5px
-lettering, whatever element the control is built from. And **an icon never appears without its
+fourth. **One height, one edge, one size** — 28px, the same border, radius, padding and 12px
+lettering, whatever element the control is built from. `ControlSelect` dresses the `<select>` inside it,
+so a select needs no class of its own to match. And **an icon never appears without its
 label** (`Icon`, `web/src/components/icons.tsx`): the glyph finds a control faster for somebody who
 already knows the row; it is not the name of it.
 
@@ -1669,6 +1670,9 @@ it is in, then the one close control, spelled the same way everywhere it appears
 decided. A face with a head of its own — the agent drawer's, the ask's (`AskShell`,
 `ConsoleRootPanels.tsx`), the viewer's `<header>` — passes it as a child instead, because those are
 genuinely different heads rather than one drifting.
+
+**A foot is one row**, its buttons at the right after any note. The plan page's foot is the exception: it
+stacks, because it carries a field and the plan's warnings above its buttons.
 
 **Escape closes the layer on top, never the one behind it.** The dismissable layers are a stack and
 only its last entry answers the key. A nested modal — the template viewer inside the config page, a
@@ -1803,8 +1807,9 @@ stripe — but a red tag is one red wherever it is drawn, and `accent` is the co
 the page's orange. A tag that changed hue when it moved from the config page to the console would be
 the drift the component exists to end, one layer further down.
 
-**Weight is `fill`, not a second hue.** The outlined and the filled tag are the same box in the same
-colour and the ground is what ranks them, the bargain an ask row makes with `cn-parked`
+**Weight is `fill`, not a second hue.** The plain and the filled tag are the same box in the same
+hue: the plain one is softly tinted, the filled one has a stronger ground and brighter lettering, and
+that is what ranks them, the bargain an ask row makes with `cn-parked`
 ([urgency and group](#urgency-and-group)). **`dashed` is the box that is not the plain case** — a
 tracker's copy gone stale, a ticket whose tracking is frozen. **`lower` is an id that gets typed
 back**: those are lowercase kebab-case, and the tag's own uppercase would be a lie about the one string
@@ -6540,6 +6545,9 @@ is the one variable-width thing on a row of 22px boxes, so it would have to be p
 two marks behind it moving from row to row — four times its neighbours' width, on the densest card in
 the cockpit. As a mark it is the same box as [the review's](#the-fleet-reviews-mark) and
 [the comments'](#the-comments-mark), and the three read as one run.
+
+**A count badge is filled in its mark's tone**, on the review, comment and check marks alike; a grey
+mark's badge stays quiet.
 
 **What the badge keeps and what it spends.** The hue says which kind of trouble and the number says
 how much of it, which is the half a glance uses; the sentence is one hover away, where the two marks

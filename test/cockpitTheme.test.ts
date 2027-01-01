@@ -201,6 +201,25 @@ test('every preset answers every literal colour token', () => {
   }
 });
 
+test('every theme has one red, whichever family names it', () => {
+  const split: string[] = [];
+  for (const sheet of SHEETS) {
+    for (const block of withoutComments(readFileSync(sheet, 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const page = /--red:\s*([^;]+);/.exec(block[2]!)?.[1];
+      const console_ = /--cn-red:\s*([^;]+);/.exec(block[2]!)?.[1];
+      if (page && console_ && page !== console_) split.push(`${block[1]!.trim()}: ${page} and ${console_}`);
+    }
+  }
+  assert.deepEqual(split, []);
+});
+
+test('a filled tag has a ground of its own', () => {
+  const css = withoutComments(readFileSync('web/src/styles.css', 'utf8'));
+  const ground = (rule: string) => new RegExp(`\\n\\.${rule} \\{[^}]*background: ([^;]+);`).exec(css)?.[1];
+  assert.ok(ground('tag') && ground('tag-fill'));
+  assert.notEqual(ground('tag-fill'), ground('tag'));
+});
+
 test('every preset sits in a picker row, and no row is empty', () => {
   const grounds = new Set(PRESET_GROUPS.map((g) => g.ground));
   assert.equal(grounds.size, PRESET_GROUPS.length, 'no duplicate rows');

@@ -30,7 +30,7 @@
   --blue: #8ab4ff;
   --green: #5fd39a;
   --amber: #f2c14e;
-  --red: #d9483b;
+  --red: #ff6b6b;
   --grey: #6a6d6f;
   /* The shared family had no violet, so the one phase colour that is not a hue
      alias was a literal inside `.sp`. It is a hue like any other. */
@@ -48,9 +48,9 @@
      an answer. */
   --amber-line: #5a4413;
   --amber-fill: #241d0c;
-  --red-line: #5a231d;
-  --red-fill: #2a1512;
-  --accent-fill: #33230d;
+  --red-line: #623136;
+  --red-fill: #291c22;
+  --accent-fill: #352223;
   /* The accent's tinted border, a mix rather than a literal for the reason the
      blue ones are: the warm *fills* were hand-tuned against contrast targets and
      a formula cannot reproduce hand-tuning, but a border is a border. Before it
@@ -494,7 +494,8 @@ body {
   background: none;
 }
 .tag-fill {
-  background: var(--tone-fill, var(--cn-panel-2));
+  background: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 20%, var(--tone-fill, var(--cn-panel-2)));
+  color: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 60%, var(--cn-fg));
 }
 /* Dashed is the box that is not the plain case — a region outside the diff being
    walked, a label a person overrode the checker on. */
@@ -1743,6 +1744,7 @@ select:disabled {
   margin: 8px 0;
 }
 .esc-recommend {
+  border-radius: var(--r-sm);
   margin: 8px 0 0;
   padding: 6px 10px;
   border-left: 3px solid var(--accent);
@@ -2497,6 +2499,9 @@ select:disabled {
   vertical-align: middle;
   animation: spin 0.7s linear infinite;
 }
+.btn > .spinner {
+  margin-right: 0;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -3132,6 +3137,8 @@ select:disabled {
   gap: 1px;
   background: var(--border);
   border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
 }
 .pm-vcell {
   background: var(--panel-2);
@@ -3173,6 +3180,8 @@ select:disabled {
   gap: 1px;
   background: var(--border);
   border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
 }
 .pm-pcell {
   background: var(--panel-2);
@@ -3230,6 +3239,7 @@ select:disabled {
   color: var(--amber);
   font-size: 10px;
   padding: 0 5px;
+  border-radius: var(--r-sm);
 }
 .pm-pnote,
 .pm-pnone {
@@ -3277,6 +3287,7 @@ select:disabled {
   border: 1px solid var(--red-line);
   color: var(--red);
   font-size: 12px;
+  border-radius: var(--r-sm);
 }
 .pm-drift b {
   font-weight: 600;
@@ -3472,6 +3483,7 @@ select:disabled {
   padding: 9px 11px;
   background: var(--well);
   border: 1px solid var(--border);
+  border-radius: var(--r-sm);
 }
 .pm-stat {
   display: flex;
@@ -3497,14 +3509,6 @@ select:disabled {
 .pm-branches code {
   font-family: var(--font-mono);
 }
-.pm-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
 /* On the plan page the checklist is the last thing in the caveats section, inside the
    plan's own scroll — so it grows down the document instead of eating the middle,
    and never scrolls inside a scroll. On a card it is still the run of boxes above
@@ -3525,6 +3529,7 @@ select:disabled {
   background: var(--amber-fill);
   padding: 10px 12px;
   margin-bottom: 12px;
+  border-radius: var(--r-sm);
 }
 .pm-pending-head .pm-section-label {
   margin-bottom: 0;
@@ -3559,6 +3564,7 @@ select:disabled {
   padding: 8px 10px;
   background: var(--panel-2);
   border: 1px solid var(--border);
+  border-radius: var(--r-sm);
 }
 .pm-diff-head .pm-section-label {
   margin-bottom: 0;
@@ -4029,6 +4035,7 @@ select:disabled {
 }
 .pm-vcap img,
 .cn-sig-cap img {
+  border-radius: var(--r-sm);
   display: block;
   max-width: 100%;
   max-height: 340px;
@@ -4048,6 +4055,7 @@ select:disabled {
   font-size: 12px;
   line-height: 1.45;
   white-space: pre;
+  border-radius: var(--r-sm);
 }
 .pm-vsteps {
   margin: 6px 0 0;
@@ -4295,6 +4303,12 @@ select:disabled {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+.plan-page .pm-foot {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 9px;
+}
 .pm-foot .spacer {
   flex: 1;
 }
@@ -4478,6 +4492,7 @@ select:disabled {
   border-left: 2px solid var(--blue-line-2);
   background: var(--blue-fill);
   font-size: 12px;
+  border-radius: var(--r-sm);
 }
 .pad-decision-row {
   display: grid;
@@ -6159,6 +6174,7 @@ select:disabled {
   font-family: var(--font-mono);
   font-size: 12px;
   overflow-x: auto;
+  border-radius: var(--r-sm);
 }
 
 /* ── The config page ──────────────────────────────────────────────────────
@@ -6599,6 +6615,7 @@ select:disabled {
   font-size: 12px;
   line-height: 1.5;
   color: var(--cn-red-ink-hi);
+  border-radius: var(--r-sm);
 }
 
 /* The review step: the bytes, and what they do. */
@@ -6747,12 +6764,13 @@ select:disabled {
    — so the control is shared and nothing else about them is. */
 .cf {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   gap: 6px;
 }
 .cf-col {
   width: 30px;
-  height: 24px;
+  height: auto;
+  min-height: 24px;
   flex: none;
   padding: 2px;
   border: 1px solid var(--cn-line);
@@ -7187,6 +7205,7 @@ select:disabled {
   background: var(--amber-fill);
   color: var(--text);
   line-height: 1.45;
+  border-radius: var(--r-sm);
 }
 .pet-frame {
   height: 96px;
@@ -7316,6 +7335,8 @@ select:disabled {
   gap: 1px;
   background: var(--border);
   border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
 }
 .species-odd {
   background: var(--panel);
@@ -7570,6 +7591,7 @@ select:disabled {
   border: 1px solid var(--border);
   color: var(--muted);
   white-space: nowrap;
+  border-radius: var(--r-sm);
 }
 .species-vary {
   display: flex;
@@ -8453,7 +8475,7 @@ p.cn-fb-quiet {
 .cn-fb-pr-marks {
   margin-left: auto;
   display: inline-flex;
-  gap: 4px;
+  gap: 10px;
   align-items: center;
 }
 .cn-fb-num {
@@ -8633,12 +8655,6 @@ p.cn-fb-quiet {
   border-radius: var(--r-sm);
   color: var(--muted);
   cursor: help;
-  /* Room for the badge, which sits on the glyph's shoulder 4px *outside* the box:
-     at 3px the gutter was spent before it began and the count sat on whatever the
-     row drew next — the checks chip, on every reviewed pull request with findings.
-     The mark clears its own overhang wherever it is drawn; the rack's reading slot
-     opens the gutter between the two marks on top of it (`.cn-slot-read`). */
-  margin-right: 5px;
 }
 
 .rv:focus-visible {
@@ -8730,10 +8746,12 @@ button.rv.rv {
    not changed, but a mark that keeps shouting after the thread was resolved is a
    mark an operator learns to stop reading, and the arm's tone says which it is. */
 .rv-findings .rv-badge,
-.rv-clear .rv-badge {
+.rv-clear .rv-badge,
+.cm .cm-badge.cm-badge,
+.ck:not(.t-grey) .ck-badge.ck-badge {
   background: var(--tone);
   border-color: var(--tone-line);
-  color: var(--on-light);
+  color: var(--cn-on-accent);
 }
 
 /* The tooltip the marks share (`web/src/components/tip.tsx`). Anchored to the
@@ -9214,6 +9232,8 @@ button.rv.rv {
   gap: 1px;
   background: var(--border-lo);
   border: 1px solid var(--border-lo);
+  border-radius: var(--r-sm);
+  overflow: hidden;
 }
 /* The body is held to a reading measure and the flags sit *against* it, not
    against the card's right edge: this card is as wide as the panel it is in, and
@@ -9465,6 +9485,7 @@ button.rv.rv {
   font-size: 11.5px;
   line-height: 1.45;
   white-space: pre;
+  border-radius: var(--r-sm);
 }
 .cd-who {
   font-size: 11px;

@@ -23,7 +23,7 @@ export function ProfilePicker({
   return (
     <ControlSelect icon="layers">
       <select
-        className={`cn-profile ${chosen ? 'cn-profile-set' : ''}`}
+        className={chosen ? 'cn-profile-set' : undefined}
         value={chosen ? value : ''}
         disabled={disabled === true}
         onChange={(e) => onPick(e.target.value === '' ? null : e.target.value)}
