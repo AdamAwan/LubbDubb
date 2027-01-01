@@ -9,10 +9,10 @@ owns:
   - src/types/listen.ts
   - src/server/routes/listen.ts
   - src/system/systemListen.ts
-  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,stepModal}.tsx
+  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,celebrations,confetti,taskAnswers,listenControls,stepModal}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
-  - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
+  - web/src/view/{home,celebrate,goalLine,askContext,needsYou,needsYouPage,workPage,releaseWatch}.ts
   - web/src/components/{HomePage,listenRoute,DesktopLink}.tsx
 ---
 
@@ -36,6 +36,8 @@ button.
 - **Every ask has one number, the same on its stop, its rail row and its modal, and the arrows follow it**: each goal's asks together, the goals in the order of their most pressing ask in the queue, the queue's order within a goal. → [§](#the-rail) · `test/needsYouPage.test.ts`
 - **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so every row is one height; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
+- **A lighthouse stands at Watch only while a goal's watch window is open, and colours no track**; a regressed reading never looks calm, and it never takes the place of an ask, a worker or the _watching_ eye. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
+- **The pet by the Watch heading is awake exactly while an ask is waiting**, and with no hatched pet, or pets off or hidden, nothing is drawn and no room is kept. → [§](#the-platform) · `test/goalLinePlaces.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal is never drawn past Intake while its appraisal or investigation holds it, nor past Plan while its planner is out**: only an agent doing build work or later moves a goal with no plan to Build. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every open story under a feature is on the line**, whether or not anything is moving it; one that nothing is moving is drawn _idle_, with its pickup reason as what holds it. → [§](#idle-stories) · `test/goalLine.test.ts`
@@ -44,6 +46,8 @@ button.
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is number one before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
+- **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; the badge's title says the same in words. → [§](#robots) · `test/robots.test.ts`
+- **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
 - **At most one ask is open at a time, opened with its own controls, and none until the operator picks one**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -62,6 +66,9 @@ button.
 - **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`; one whose prompt the chat is on or has queued is the held mark instead. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
 - **Whether a chat is listening is a line under the wordmark on every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-mark) · `test/needsYouPage.test.ts`
 - **An ask opens with the same body the ask panel draws.** The opened card renders `needBody`, never a second copy of an ask's actions, so the card and the panel cannot disagree about how an ask is closed. → [§](#the-ask-card) · `test/needsYouPage.test.ts`
+- **A closed goal is celebrated once in a browser, the next time the page is in view, and never on a browser's first visit**: only a goal the harness worked, that the tracker says is closed and the harness judged done. → [§](#celebrations) · `test/celebrate.test.ts`
+- **The page says nothing needs the operator only after watching the last ask go and none come back**: never on a first load, a remount, a reconnection or a flicker. → [§](#celebrations) · `test/celebrate.test.ts`
+- **A celebration is drawn over the line's card and moves nothing in it**, covers no ask's number, no agent and not the pet, and under reduced motion is a still card with the same words. → [§](#celebrations) · `test/celebrate.test.ts`
 - **Only the cockpit's Claude buttons and the harness's own sending send to the listening chat.** `listenSend` is called only from `listenControls.tsx`, and the shell hands it to every `DesktopLink`; the one server-side sender is `AutoSend`. → [§](#scope) · `test/needsYouPage.test.ts`
 - **Sending by itself is off by default, and needs every CI check passing.** Both `listen.autoSend*` keys default to false; a pull request with any check failing, pending, unread or withheld — advisory ones included — is never sent. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **A pull request is sent by itself at most once per reason while it is open**, and never for what already qualified on the first pass after sending was turned on. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
@@ -154,7 +161,7 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
   out on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and for a
   part _merged_. A goal the operator snoozed is _snoozed_ whatever else holds, drawn dimmed and last
-  in its group with a 💤 in place of its signal ([snooze](snooze.md#on-the-line)).
+  in its group with a sleeping robot in place of its signal ([snooze](snooze.md#on-the-line)).
 - **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
   and the word beside the goal's name. A pull request is a person's when its branch is none of the
   shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,
@@ -173,7 +180,8 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   the one thing on the line that moves. Motion stops where the operator's system asks for reduced
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
-  request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
+  request's (`pr:<n>`, or any concern on it such as `pr:<n>:review`), and on the goal's own train
+  otherwise. Pressing the logo opens the agent. What it wears is its job ([robots](#robots)).
 - **Under the goal's name**, on a second line, so the name keeps the row's width: the urgent ask's
   reason where there is one ([urgent asks](#urgent-asks)), otherwise **held:** with the first
   thing holding it that is not an ask, and a count of the rest, all of them on hover; then its spend
@@ -285,6 +293,43 @@ lights on the map instead was tried and read as too busy beside the stops and th
   ask. The label's tooltip names all three gates. A part with no open pull request, and a merged one,
   keeps its state word and has no gates.
 
+## Places on the line
+
+Two drawings stand at a place on the map and not on a train (`web/src/console/goalLinePlaces.tsx`).
+
+### The lighthouse
+
+A goal whose release is being watched now has a small lighthouse at Watch on its row, its beam
+sweeping slowly.
+
+- **When.** Only while one of the goal's [watch windows](post-merge.md#the-window) is open: not
+  settled, on an environment that is watched, with at least one check in it (`releaseWatches`,
+  `web/src/view/releaseWatch.ts`). A watch that is planned, not opened yet, or settled draws none.
+- **It says nothing about the goal's progress.** A window opens when the work arrives on an
+  environment, which is often before the goal's checks or its close are done, so the lighthouse
+  stands at Watch whatever station the train is at. The track is still coloured only up to the
+  train, and the lighthouse's title names the station the goal is at.
+- **Where the train is at Watch too**, the lighthouse takes the place of the plain dot. An ask, a
+  worker, the eye of a goal that is _watching_ and a snoozed goal's mark keep their place, and the
+  lighthouse stands to their left.
+- **Its title** has a line per open window: the environment, when the window ends, how many checks it
+  has, and _clean so far_, _not every check has a reading yet_, or the checks that regressed.
+- **Regressed.** While any check's latest reading is a regression the lamp, bands and beam are in the
+  stop colour, and the beam holds still while the lamp blinks. It is never the calm lighthouse.
+- It is not the line's _watching_ state, which is a person's pull request, drawn as an eye.
+- It adds no row. A delivered goal with no ask, pull request or agent is off [the line](#the-line)
+  even while its release is watched. A folded module's or feature's row draws none.
+- With reduced motion the beam and lamp are still.
+
+### The platform
+
+One of the operator's [pets](pets.md#the-platform) sits on a wooden platform in the map's header
+band, beside the Watch heading and on no goal's track. It is asleep, eyes shut, with small z's, while
+no ask is waiting, and awake and hopping gently while one is: the same asks the page's heading counts.
+Pressing it opens the Pets page. It says nothing more than that, and it takes no room: the band is the
+same height with a pet or without one, so the labels stay level with their tracks. With reduced
+motion it is still, and its eyes, its z's and its title still say which.
+
 ## Urgent asks
 
 An ask can carry a **priority**: one line saying why it should be handled before the rest — customers
@@ -329,7 +374,8 @@ which takes it first, puts it within [its owners](#owners-on-the-line).
   anything is moving.
 - **Every agent out on it is a rocket** (`Rocket`, `web/src/console/goalLinePriority.tsx`), on the
   goal's own train, a part's or the hidden parts': the badge bobs with a flame and embers behind it
-  and a propeller beanie on top. The badge keeps its state's colour. A star with no flame is a priority
+  and a spinning propeller on top: mounted on the hat its [job](#robots) gives it, or on a beanie where
+  the job gives it none. The badge keeps its state's colour. A star with no flame is a priority
   nobody is working on.
 - **The light along its runs**, the goal's and its parts', runs faster than the rest of the fleet's.
 
@@ -338,6 +384,42 @@ to Watch, which read as work that had already got there. The flame is behind the
 has travelled, and nothing ahead of it is lit.
 
 Where the operator's system asks for reduced motion the rocket holds still, without its embers.
+
+## Robots
+
+Each worker's badge (`Worker`, `web/src/console/goalLineRobot.tsx`) says what its agent is doing and, where
+its train is stopped, how long the operator has kept it waiting. The pictures are in
+`web/src/console/goalLineGear.tsx`, what they stand for in `web/src/view/robots.ts`.
+
+**Its job** is read off the task's origin, through `standsFor` (`robotJob`; `LineTrain.jobs`, one per
+agent in `working`'s order). With several agents it is the first one's, the one the badge opens.
+
+| Wears                    | Job           | Origins                                                                                              |
+| ------------------------ | ------------- | ---------------------------------------------------------------------------------------------------- |
+| Hard hat                 | building      | `issue:<n>`, `:part:`                                                                                |
+| Hard hat                 | fixing        | `pr:<n>:ci`, `:mergeable`, `:comments`, `:comment:`, `:answers-fix`; `issue:<n>:validate-local-fix:` |
+| Deerstalker              | investigating | `issue:<n>:appraisal`, `:investigate`, `:validate-failure:`                                          |
+| Magnifying glass         | reviewing     | `pr:<n>:review`                                                                                      |
+| Lab coat, bubbling flask | testing       | `issue:<n>:validate:`, `:validate-local:`, `:validate-remote:`, `:local:`                            |
+
+Every other origin wears nothing: planning, descriptions, assessments and retros are none of these jobs,
+a supervisor's own `:run:` is whatever its brief says, and a bare `pr:<n>` does not say whether the agent
+is reviewing or fixing. No agent is ever sent out to watch a release, so nothing is worn for it.
+
+**Its wait** is the age of the oldest ask on its own train (`oldestAsk`, `robotMood`):
+
+- under an hour, two feet, one tapping;
+- from an hour, also an arm with a watch it keeps checking;
+- from four hours, a bench, a steaming cup of tea and half-closed eyes. A tester puts its flask down for
+  the watch and the tea, which take the flask's place.
+
+The badge grows a little at each step, short of the ask's number beside it, and the watch and the cup are
+on the side it came from, so they cover no number. An ask that does not say when it was raised gives no
+mood. When the last ask on the train goes and the same agent is still out, the robot hops, once; folding
+or opening a row is not an answer and does not make it hop.
+
+Everything worn is hidden from assistive technology and takes no presses: the badge's title is where the
+job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
 
 ## The ask in front
 
@@ -994,6 +1076,54 @@ skill puts the pull request in front of the operator, reads the diff in the chec
 subagent where the conversation turns on it, and acts only on the operator's word through the tools
 that already exist (`pr_assign`, `description_read`, `description_check`).
 
+## Celebrations
+
+Two moments are marked, each once and then gone (`web/src/console/celebrations.tsx`). Both are drawn
+over the line's card, so no row is added and nothing on the line moves. What to celebrate is decided by
+pure functions in `web/src/view/celebrate.ts`.
+
+**A goal closed.** The operator is rarely watching when a goal closes, so it is kept until the page is
+next in view: the tab visible, the link up and no ask open over the page. Then a note at the card's top
+right says _Since you last looked: #364 closed_ with the goal's title, a robot in a party hat rides a
+small track to its end, and confetti bursts (`web/src/console/confetti.tsx`, its colours read from the
+theme's tokens). The note leaves by itself after ten seconds, or when dismissed, and stays while the
+pointer or the keyboard is on it. Several closures are one note, which lists the newest three and says
+how many more there are. Where a goal closed before the last look, or while the page was open, the note
+says _Good news_ instead, because "since you last looked" would be untrue.
+
+- **Closed is the ticket mirror's word**, read off a [retained run](http-api.md) (`retainedRuns`,
+  `stale.tracker.state`), never the `issue_closed` world event, which no real provider produces
+  ([world-model](world-model.md#world-events-the-activity-feed)). A retained run is by definition a goal
+  the harness worked, so a ticket it only saw is never celebrated. A reopened goal is open in the
+  tracker and is not either.
+- **Done is the harness's own judgement**: a standing delivery, or a conclusion of `done`, and never one
+  of `more_work`. The reason a tracker gives for a close is not read, so a goal judged done and then
+  closed as not planned is still celebrated.
+- **The last look is this browser's** (`localStorage`, `lubbdubb.needs.lastLook`): when the page was last
+  in view, and which closed goals it knew of then. It is written before the note plays, so a reload
+  does not replay it. The goals are kept as well as the time because the mirror is swept, and the
+  verdict lands, after the close: on the time alone, a goal that closed a minute before a look and was
+  read a minute after it would never be told. One that closed more than a day before the last look is
+  not news. With no last look, the mark is set and nothing plays. A browser that refuses storage
+  celebrates nothing, because it would do so on every reading.
+
+**Nothing needs you.** When the last ask on the page goes, and the app errors under the line with it,
+while the operator has the page in view, a light runs once along each goal's track as far as its train
+has run and no further, one rocket does a lap of the card, and a note says _Nothing needs you._
+`watchQueue` fires only after asks have stood in view for two seconds and then none has for two
+seconds. A first load with nothing waiting, a hidden tab, a dropped link and leaving the page each start
+the watch again, and an ask that arrives takes the note away. Afterwards the rail says _Nothing is
+waiting on you._, as it does whenever the queue is empty.
+
+The notes are a polite live region. They stand at the card's top right, or as near under it as covers
+no stop and no agent (`clearTop`); at phone width, where the card is a scroll away, they stand at the foot
+of the window. Everything else is hidden from assistive technology and takes no pointer. Under reduced
+motion there is no ride, light, lap or confetti: the robot stands at the end of its track.
+
+Neither is a score. Nothing is counted up, kept or compared, there is no streak, and nothing is said
+about an ask left waiting, for the reasons [pets](pets.md#what-it-is-not) gives: answering nothing today
+is often the right decision.
+
 ## Scope
 
 What is sent to the listening chat comes from the cockpit's Claude buttons
@@ -1063,6 +1193,8 @@ widget when it helps explain something or the operator asks for one.
 
 `npm run demo` cuts the fixture world's queue down to thirteen asks — three on #368 and two each on
 #376 and #388, so stops stack on a train — and adds a reviewer ask for #411, puts its merge ask on the part
-whose pull request it names, sends one more agent out on another part and moves #396's pull request
-onto a person's branch (`scripts/demoWorld.ts`), so the page opens on a tree with a signal and a worker on
-its branches, and a goal the harness only watches.
+whose pull request it names, sends three more agents out — on another part, reviewing a part's pull request and testing #395 — and moves
+#396's pull request onto a person's branch (`scripts/demoWorld.ts`). It also gives the fixture's agents the
+origins of the work they are on, ages two of their asks past one hour and past four, snoozes #359 and opens a
+watch window on #364. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
+only watches, a lighthouse, and [robots](#robots) in every job and mood.

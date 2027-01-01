@@ -15,8 +15,13 @@ export function Star({ on }: { on: boolean }): JSX.Element | null {
   );
 }
 
-/** What an agent on a priority goal flies with: a flame and embers behind it, and a propeller beanie. */
-export function Rocket({ on }: { on: boolean }): JSX.Element | null {
+const BLADE = 'M9 2 C6 -0.5 2 0 2 2 C2 4 6 4.5 9 2 C12 -0.5 16 0 16 2 C16 4 12 4.5 9 2Z';
+
+/**
+ * What an agent on a priority goal flies with: a flame and embers behind it, and a propeller on top —
+ * on the hat its job already gives it (`hatted`), else on a beanie.
+ */
+export function Rocket({ on, hatted = false }: { on: boolean; hatted?: boolean }): JSX.Element | null {
   if (!on) return null;
   return (
     <>
@@ -27,16 +32,23 @@ export function Rocket({ on }: { on: boolean }): JSX.Element | null {
       <i className="cn-gl-ember" />
       <i className="cn-gl-ember" />
       <i className="cn-gl-ember" />
-      <svg className="cn-gl-hat" aria-hidden="true" width="18" height="15" viewBox="0 0 18 15">
-        <path className="cn-gl-hat-dome" d="M2 13 C2 3 16 3 16 13Z" />
+      <svg
+        className={hatted ? 'cn-gl-hat cn-gl-hat-mounted' : 'cn-gl-hat'}
+        aria-hidden="true"
+        width="18"
+        height="15"
+        viewBox="0 0 18 15"
+      >
+        {!hatted && <path className="cn-gl-hat-dome" d="M2 13 C2 3 16 3 16 13Z" />}
         <path
           className="cn-gl-hat-trim"
-          d="M7 13 C7 8 8 5.5 9 5.5 C10 5.5 11 8 11 13Z M1 12 H17 V14.5 H1Z M8.4 2 H9.6 V6 H8.4Z"
+          d={
+            hatted
+              ? 'M8.2 2 H9.8 V8 H8.2Z'
+              : 'M7 13 C7 8 8 5.5 9 5.5 C10 5.5 11 8 11 13Z M1 12 H17 V14.5 H1Z M8.4 2 H9.6 V6 H8.4Z'
+          }
         />
-        <path
-          className="cn-gl-hat-blade"
-          d="M9 2 C6 -0.5 2 0 2 2 C2 4 6 4.5 9 2 C12 -0.5 16 0 16 2 C16 4 12 4.5 9 2Z"
-        />
+        <path className="cn-gl-hat-blade" d={BLADE} />
       </svg>
     </>
   );

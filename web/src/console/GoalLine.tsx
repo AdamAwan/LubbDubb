@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import { useMemo, type JSX, type ReactNode } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_STATIONS,
@@ -7,6 +7,7 @@ import {
   folded,
   foldedOwner,
   hiddenParts,
+  lightStands,
   mergedParts,
   type GoalLine,
   type LineGoal,
@@ -15,14 +16,13 @@ import {
 import { KIND_LABEL } from '../view/askKinds.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
-import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
-import { plural } from '../view/plural.js';
 import { Asleep } from './goalLineSnooze.js';
 import { HEAD, Labels, ROW, STATE_WORD, rowHeight, type Placed } from './goalLineLabels.js';
 import { Peek } from './askRail.js';
 import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
-import { Rocket, gold } from './goalLinePriority.js';
+import { Worker } from './goalLineRobot.js';
+import { Lighthouse } from './goalLinePlaces.js';
 import { featureFoldKey, featureKey, moduleFoldKey, moduleKey, type Head } from './goalLineOwners.js';
 
 // → docs/spec/needs-you.md#the-line
@@ -199,38 +199,6 @@ function Train({
   );
 }
 
-/** The agents out on a train: the logo in a ringed badge that takes the place of its dot. */
-function Worker({
-  train,
-  y,
-  at,
-  priority,
-  onAgent,
-}: {
-  train: LineTrain;
-  y: number;
-  at?: number;
-  priority: boolean;
-  onAgent: (id: string) => void;
-}): JSX.Element | null {
-  const first = train.working[0];
-  if (first === undefined) return null;
-  const count = train.working.length;
-  return (
-    <BareButton
-      usage={{ counted: 'agent.view' }}
-      className={classes(`cn-gl-worker cn-gl-${train.state}`, gold(priority, 'cn-gl-rocket'))}
-      style={{ left: `${String((at ?? x(train.at)) / 10)}%`, top: y }}
-      title={`${plural(count, 'agent')} working on ${train.label} — open ${count > 1 ? 'the first' : 'it'}`}
-      onClick={() => onAgent(first)}
-    >
-      <Logo alive size={18} />
-      {count > 1 && <b>{count}</b>}
-      <Rocket on={priority} />
-    </BareButton>
-  );
-}
-
 const drawGoal = (row: Placed): boolean => !isSplit(row) || row.goal.asks.length > 0;
 
 /** What is merged so far, in the gap between a goal's fork and its rejoin. */
@@ -255,7 +223,7 @@ function GoalTrain({
   onPick: (row: NeedRow) => void;
   hover: Hover;
 }): JSX.Element | null {
-  if (!drawGoal(row)) return null;
+  if (!drawGoal(row) || lightStands(row.goal) === 'alone') return null;
   return <Train train={row.goal} y={row.y} at={trainX(row)} selected={selected} onPick={onPick} {...hover} />;
 }
 
@@ -270,6 +238,9 @@ interface StripProps {
   onFeature: (issueNumber: number) => void;
   onGoal: (ref: string) => void;
   hover: Hover;
+  now: number;
+  /** What sits beside the Watch heading, in the header band. */
+  corner: ReactNode;
 }
 
 export function GoalLineStrip({
@@ -282,6 +253,8 @@ export function GoalLineStrip({
   onFeature,
   onGoal,
   hover,
+  now,
+  corner,
 }: StripProps): JSX.Element {
   const { rows, height } = useMemo(() => place(line.goals, pressed, hover.order), [line.goals, pressed, hover.order]);
   return (
@@ -305,6 +278,7 @@ export function GoalLineStrip({
                 {name}
               </span>
             ))}
+            {corner}
             {rows.map((row) => (
               <span key={row.goal.ref}>
                 {row.heads.map(
@@ -318,6 +292,7 @@ export function GoalLineStrip({
                         onPick={onPick}
                         onAgent={onAgent}
                         hover={hover}
+                        now={now}
                       />
                     ),
                 )}
@@ -329,6 +304,7 @@ export function GoalLineStrip({
                     onAgent={onAgent}
                     onGoal={onGoal}
                     hover={hover}
+                    now={now}
                   />
                 )}
               </span>
@@ -348,6 +324,7 @@ function GoalRow({
   onAgent,
   onGoal,
   hover,
+  now,
 }: {
   row: Placed;
   selected: string | null;
@@ -355,22 +332,38 @@ function GoalRow({
   onAgent: (id: string) => void;
   onGoal: (ref: string) => void;
   hover: Hover;
+  now: number;
 }): JSX.Element {
   return (
     <>
       <Merged row={row} />
+      <Lighthouse goal={row.goal} y={row.y} />
       {row.goal.snoozed !== null ? (
-        <Asleep goal={row.goal} y={row.y} left={trainX(row) / 10} onGoal={onGoal} />
+        <Asleep
+          goal={row.goal}
+          y={row.y}
+          left={trainX(row) / 10}
+          beside={row.goal.working.length > 0}
+          onGoal={onGoal}
+        />
       ) : (
         <GoalTrain row={row} selected={selected} onPick={onPick} hover={hover} />
       )}
-      <Worker train={row.goal} y={row.y} at={trainX(row)} priority={row.goal.priority} onAgent={onAgent} />
+      <Worker
+        key={`${String(row.open)}:${String(row.goal.snoozed !== null)}`}
+        train={row.goal}
+        y={row.y}
+        at={trainX(row)}
+        priority={row.goal.priority}
+        now={now}
+        onAgent={onAgent}
+      />
       {row.parts.map(({ part, y }) => {
         const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
         return (
           <span key={part.key}>
             <Train train={part} y={y} selected={selected} onPick={onPick} {...hover} {...at} />
-            <Worker train={part} y={y} priority={row.goal.priority} onAgent={onAgent} {...at} />
+            <Worker train={part} y={y} priority={row.goal.priority} now={now} onAgent={onAgent} {...at} />
           </span>
         );
       })}
@@ -386,6 +379,7 @@ function FoldedOwner({
   onPick,
   onAgent,
   hover,
+  now,
 }: {
   train: LineTrain;
   y: number;
@@ -393,11 +387,12 @@ function FoldedOwner({
   onPick: (row: NeedRow) => void;
   onAgent: (id: string) => void;
   hover: Hover;
+  now: number;
 }): JSX.Element {
   return (
     <>
       <Train train={train} y={y} selected={selected} onPick={onPick} {...hover} />
-      <Worker train={train} y={y} priority={false} onAgent={onAgent} />
+      <Worker key={train.state} train={train} y={y} priority={false} now={now} onAgent={onAgent} />
     </>
   );
 }

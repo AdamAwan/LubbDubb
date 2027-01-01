@@ -509,7 +509,8 @@ now five minutes whenever the fleet is idle, which is a still image that redraws
 **Four pets are put out**, chosen by the operator (`PetState.slots`, **Put out** and **Take out** on a
 card, `POST /api/pets/:id/place`) — and the first four to hatch are put out without being asked for.
 Putting out a fifth is refused rather than silently swapping one out: evicting whoever was there is
-the cockpit deciding something the operator did not. Which are put out is kept; no page draws them
+the cockpit deciding something the operator did not. Which are put out is kept, and it is the first
+thing that decides which pet sits on [the platform](#the-platform); no page draws the four together
 apart from the collection.
 
 The hatching ceremony is `web/src/components/HatchModal.tsx`, rendered from `App.tsx` beside the other
@@ -518,6 +519,22 @@ the back button steps out of it and a reload lands on the creature it named. A r
 reveal rather than a second roll, because there is nothing left to decide by then.
 `prefers-reduced-motion: reduce` skips the sequence and shows the hatchling. An egg is opened from its
 card on [the Pets page](#the-pets-page).
+
+## The platform
+
+One pet keeps the operator company on [the goal line](needs-you.md#the-platform): it sits on a small
+platform by the Watch heading, asleep while no ask is waiting and awake while one is.
+
+**Which pet** (`platformPet`, `web/src/pets/company.ts`) is read from the collection as it is, with
+nothing stored: a pet that is out of its shell and not blended; among those one the operator has put
+out, then one they have named, then the one opened last. It changes only when the operator opens, names,
+puts out or blends a pet, never on a poll.
+
+**It is company, not a nag.** It has no speech bubble, no count and no mood: asleep and awake are the
+only two states, neither is better than the other, and nothing happens to a pet whose asks wait. It
+earns nothing when an ask is answered. Pressing it opens [the Pets page](#the-pets-page).
+
+With only eggs, no pets, or pets off or hidden there is no platform.
 
 ## Your pets
 
@@ -584,7 +601,8 @@ card names them rather than pretending to a destination it has not got.
 The page is the `pets` `ConsoleTab` (`?tab=pets`), a **place** rather than a panel over whatever was in
 front. No tab leads to it: a paw beside the top bar's menu does ([feed](feed.md#navigation)), drawn only where
 pets are on, and its address (`?tab=pets`, or the old `?panel=pets` alias) still opens it. It is the **only**
-pets surface, and it answers the subsystem's two questions in the order they are asked: **what you have**
+place a pet is hatched, fed, named, put out or blended; the one pet drawn elsewhere is on
+[the platform](#the-platform). It answers the subsystem's two questions in the order they are asked: **what you have**
 ([your pets](#your-pets), the collection and every control over it) and then **what exists** (the
 catalogue). `PetsPage` is the composition of those two and holds no state of its own; the fetch and the
 early returns belong to the catalogue half, so a catalogue that will not load leaves the collection

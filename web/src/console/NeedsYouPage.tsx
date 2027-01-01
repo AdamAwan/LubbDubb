@@ -11,6 +11,7 @@ import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { GoalLineStrip } from './GoalLine.js';
 import { isOwnerFold } from './goalLineOwners.js';
+import { PetPlatform } from './goalLinePlaces.js';
 import { plural } from '../view/plural.js';
 import { BareButton } from '../components/button.js';
 import { Card, CardHead } from '../components/kit.js';
@@ -29,6 +30,7 @@ import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
 import { Page } from '../components/Page.js';
+import { Celebrations } from './celebrations.js';
 
 // → docs/spec/needs-you.md
 
@@ -211,6 +213,8 @@ function Signals({
           onFeature={(n) => actions.openFeature(n)}
           onGoal={(ref) => actions.selectGoal(ref)}
           hover={{ order, hovered, onHover: setHovered }}
+          now={view.now}
+          corner={<PetPlatform view={view} actions={actions} />}
         />
         <AskRail
           rows={rail}
@@ -223,6 +227,7 @@ function Signals({
           onPick={pick}
           now={view.now}
         />
+        <Celebrations view={view} waiting={view.needsYou.length + problems.length} covered={row !== undefined} />
       </div>
       {row !== undefined && (
         <StepModal
