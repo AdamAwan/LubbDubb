@@ -7,6 +7,7 @@ import type { Agent } from '../types.js';
 import { plural } from './plural.js';
 import { prGates, type PrGates } from './prGates.js';
 import { releaseWatches, type ReleaseWatch } from './releaseWatch.js';
+import { ciOf, ciTogether, ghostOn, runsByGoal, type Ghost, type Run, type TrainCi } from './troubles.js';
 
 // → docs/spec/needs-you.md#the-line
 
@@ -45,6 +46,10 @@ export interface LineTrain {
   pr: string | null;
   /** The part's pull request's CI, review and comments gates; null where there is no open pull request. */
   gates: PrGates | null;
+  /** The CI of the train's own pull requests. */
+  ci: TrainCi;
+  /** The agent that died on it and nobody has replaced; null on a train with an ask or an agent. → docs/spec/needs-you.md#the-ghost */
+  ghost: Ghost | null;
 }
 
 export interface LineGoal extends LineTrain {
@@ -107,6 +112,17 @@ function askPr(ask: NeedRow): number | null {
 
 type OriginOf = (agent: Agent) => string | null;
 
+/** What every goal on the line is read against. */
+interface Reads {
+  originOf: OriginOf;
+  moduleOf: ReadonlyMap<number, string>;
+  titleOf: ReadonlyMap<number, string>;
+  placedIn: ReadonlyMap<number, string>;
+  watches: ReadonlyMap<string, ReleaseWatch>;
+  runs: ReadonlyMap<string, readonly Run[]>;
+  readying: ReadonlySet<string>;
+}
+
 /** The agents out on a train, and what each is doing. */
 const crew = (agents: readonly Agent[], originOf: OriginOf): Pick<LineTrain, 'working' | 'jobs'> => ({
   working: agents.map((a) => a.id),
@@ -120,39 +136,66 @@ interface Parts {
   /** The asks and the agents the parts carry. */
   taken: Set<string>;
   busy: Set<string>;
+  /** The agents that were ever out on a part, and the parts' pull requests. */
+  runs: Set<Run>;
+  prs: Set<number>;
 }
 
-function partTrains(work: GoalWork, originOf: OriginOf): Parts {
-  const taken = new Set<string>();
-  const busy = new Set<string>();
+type LivePart = ReturnType<typeof workParts>[number];
+
+const isSnoozed = (work: GoalWork): boolean => (work.issue?.snoozed ?? null) !== null;
+
+const partState = (asks: readonly NeedRow[], done: boolean, going: boolean): TrainState =>
+  asks.length > 0 ? 'stopped' : done ? 'done' : going ? 'moving' : 'waiting';
+
+/** One part's train: the asks that name its pull request, and the agents out on it. */
+function partTrain(
+  work: GoalWork,
+  { part, pr, mark }: LivePart,
+  asks: NeedRow[],
+  mine: readonly Agent[],
+  ran: readonly Run[],
+  { originOf, readying }: Reads,
+): LineTrain {
+  const done = mark === '✓';
+  const open = pr === undefined ? [] : [pr];
+  const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
+  const held = asks.length > 0 || mine.length > 0 || done || isSnoozed(work);
+  const ghost = held ? null : ghostOn(ran, { label: part.slug, at, prs: open, readying });
+  const going = ghost === null && (mark === '▶' || mine.length > 0);
+  return {
+    key: part.id,
+    label: part.slug,
+    at,
+    state: partState(asks, done, going),
+    asks,
+    ...crew(mine, originOf),
+    pr: part.prNumber === null ? null : `pr:${String(part.prNumber)}`,
+    gates: pr === undefined || done ? null : prGates(pr),
+    ci: ciOf(open),
+    ghost,
+  };
+}
+
+function partTrains(work: GoalWork, reads: Reads): Parts {
+  const out: Parts = { parts: [], taken: new Set(), busy: new Set(), runs: new Set(), prs: new Set() };
   const live = workParts(work.parts, work.prs);
-  if (live.length < 2) return { parts: [], taken, busy };
-  const parts = live.map(({ part, pr, mark }): LineTrain => {
-    const asks = part.prNumber === null ? [] : work.asks.filter((a) => askPr(a) === part.prNumber);
-    for (const ask of asks) taken.add(ask.id);
-    const origins = new Set([
-      `${work.ref}:part:${part.slug}`,
-      ...(part.prNumber === null ? [] : [`pr:${String(part.prNumber)}`]),
-    ]);
-    const mine = work.agents.filter((a) => origins.has((originOf(a) ?? '').replace(PR_ORIGIN, '$1')));
-    for (const { id } of mine) busy.add(id);
-    const done = mark === '✓';
-    const state: TrainState =
-      asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || mine.length > 0 ? 'moving' : 'waiting';
-    const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
-    const prRef = part.prNumber === null ? null : `pr:${String(part.prNumber)}`;
-    return {
-      key: part.id,
-      label: part.slug,
-      at,
-      state,
-      asks,
-      ...crew(mine, originOf),
-      pr: prRef,
-      gates: pr === undefined || done ? null : prGates(pr),
-    };
-  });
-  return { parts, taken, busy };
+  if (live.length < 2) return out;
+  const runs = reads.runs.get(work.ref) ?? [];
+  for (const each of live) {
+    const { slug, prNumber } = each.part;
+    const asks = prNumber === null ? [] : work.asks.filter((a) => askPr(a) === prNumber);
+    const origins = new Set([`${work.ref}:part:${slug}`, ...(prNumber === null ? [] : [`pr:${String(prNumber)}`])]);
+    const here = (origin: string | null): boolean => origins.has((origin ?? '').replace(PR_ORIGIN, '$1'));
+    const mine = work.agents.filter((a) => here(reads.originOf(a)));
+    const ran = runs.filter((run) => here(run.origin));
+    for (const ask of asks) out.taken.add(ask.id);
+    for (const { id } of mine) out.busy.add(id);
+    for (const run of ran) out.runs.add(run);
+    if (prNumber !== null) out.prs.add(prNumber);
+    out.parts.push(partTrain(work, each, asks, mine, ran, reads));
+  }
+  return out;
 }
 
 function featureOf(work: GoalWork, titleOf: ReadonlyMap<number, string>): LineGoal['feature'] {
@@ -174,43 +217,50 @@ const moduleOfGoal = (
 
 const flagged = (work: GoalWork): boolean => (work.issue?.priority ?? null) !== null;
 
-function lineGoal(
+/** How a goal's own train stands, before any ghost on it. */
+function goalState(work: GoalWork, asks: readonly NeedRow[]): TrainState {
+  if (isSnoozed(work)) return 'snoozed';
+  if (asks.length > 0) return 'stopped';
+  if (watchedOnly(work)) return 'watching';
+  return work.agents.length > 0 || work.prs.length > 0 ? 'moving' : 'waiting';
+}
+
+/** A goal's own train's place and state, its ghost's where one is on it. */
+function goalStands(
   work: GoalWork,
-  snoozedAsks: NeedRow[],
-  originOf: OriginOf,
-  moduleOf: ReadonlyMap<number, string>,
-  titleOf: ReadonlyMap<number, string>,
-  placedIn: ReadonlyMap<number, string>,
-  releaseWatch: ReleaseWatch | null,
-): LineGoal {
+  asks: readonly NeedRow[],
+  calm: boolean,
+  ran: readonly Run[],
+  prs: GoalWork['prs'],
+  readying: Reads['readying'],
+): Pick<LineTrain, 'at' | 'state' | 'ghost'> {
+  const at = goalStation(work);
+  const state = goalState(work, asks);
+  if (!calm || (state !== 'moving' && state !== 'waiting')) return { at, state, ghost: null };
+  const ghost = ghostOn(ran, { label: work.issue?.title ?? work.ref, at, prs, readying });
+  if (ghost === null) return { at, state, ghost };
+  return { at: ghost.job === 'build' ? BUILD : at, state: 'waiting', ghost };
+}
+
+function lineGoal(work: GoalWork, snoozedAsks: NeedRow[], reads: Reads): LineGoal {
+  const { originOf, moduleOf, titleOf, placedIn } = reads;
   const feature = featureOf(work, titleOf);
-  const { parts, taken, busy } = partTrains(work, originOf);
+  const { parts, taken, busy, runs, prs } = partTrains(work, reads);
   const asks = work.asks.filter((a) => !taken.has(a.id));
-  const moving = work.agents.length > 0 || work.prs.length > 0;
+  const mine = work.agents.filter((a) => !busy.has(a.id));
+  const own = work.prs.filter((pr) => !prs.has(pr.number));
+  const ran = (reads.runs.get(work.ref) ?? []).filter((run) => !runs.has(run));
   const snoozed = work.issue?.snoozed ?? null;
-  const state: TrainState =
-    snoozed !== null
-      ? 'snoozed'
-      : asks.length > 0
-        ? 'stopped'
-        : watchedOnly(work)
-          ? 'watching'
-          : moving
-            ? 'moving'
-            : 'waiting';
   return {
     key: work.ref,
     ref: work.ref,
     label: work.issue?.title ?? work.ref,
-    at: goalStation(work),
-    state,
+    ...goalStands(work, asks, mine.length === 0, ran, own, reads.readying),
     asks,
-    ...crew(
-      work.agents.filter((a) => !busy.has(a.id)),
-      originOf,
-    ),
+    ...crew(mine, originOf),
     pr: null,
     gates: null,
+    ci: ciOf(own),
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,
@@ -223,7 +273,7 @@ function lineGoal(
     feature,
     module: moduleOfGoal(work, feature, moduleOf, placedIn),
     idle: !inFlight(work) && work.asks.length === 0,
-    releaseWatch,
+    releaseWatch: reads.watches.get(work.ref) ?? null,
   };
 }
 
@@ -291,12 +341,20 @@ export function goalLine(view: CockpitView): GoalLine {
   for (const f of section.features)
     if (f.questions.length > 0) waiting.set(`feature:${String(f.goal)}`, f.questions.length);
   const snoozedAsks = snoozedByGoal(view);
-  const watches = releaseWatches(view.state);
+  const reads: Reads = {
+    originOf,
+    moduleOf,
+    titleOf,
+    placedIn,
+    watches: releaseWatches(view.state),
+    runs: runsByGoal(view, originOf),
+    readying: new Set(view.state.readying.flatMap((r) => (r.originRef === null ? [] : [r.originRef]))),
+  };
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     const asleep = snoozedAsks.get(work.ref) ?? [];
     if (!onTheLine(work, work.issue, asleep)) continue;
-    goals.push(lineGoal(work, asleep, originOf, moduleOf, titleOf, placedIn, watches.get(work.ref) ?? null));
+    goals.push(lineGoal(work, asleep, reads));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {
@@ -351,16 +409,24 @@ export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>
   return stopped.length === 0 ? goal.parts : stopped;
 }
 
+/** The first ghost of several trains drawn as one, which an ask or an agent on any of them stands in front of. */
+const ghostOf = (trains: readonly LineTrain[], asks: readonly NeedRow[], working: readonly string[]): Ghost | null =>
+  asks.length > 0 || working.length > 0 ? null : (trains.find((t) => t.ghost !== null)?.ghost ?? null);
+
 /** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
 export function folded(goal: LineGoal): LineGoal {
   const asks = allAsks(goal);
   const working = allWorking(goal);
+  const ghost = ghostOf([goal, ...goal.parts], asks, working);
+  const moves = goal.state === 'waiting' && working.length > 0;
   return {
     ...goal,
     asks,
     working,
     jobs: allJobs(goal),
-    ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }),
+    ci: ciTogether([goal, ...goal.parts]),
+    ghost,
+    ...(asks.length > goal.asks.length ? { state: 'stopped' as const } : moves ? { state: 'moving' as const } : {}),
   };
 }
 
@@ -380,10 +446,11 @@ export function foldedOwner(
   const asks = trains.flatMap((g) => g.asks).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const working = trains.flatMap((g) => g.working);
   const jobs = trains.flatMap((g) => g.jobs);
-  const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0);
+  const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0 || g.ghost !== null);
   const at = Math.min(...(busy.length > 0 ? busy : trains).map((g) => g.at));
   const state = asks.length > 0 ? 'stopped' : working.length > 0 ? 'moving' : 'waiting';
-  return { key, label, at, state, asks, working, jobs, pr: null, gates: null };
+  const ghost = ghostOf(trains, asks, working);
+  return { key, label, at, state, asks, working, jobs, pr: null, gates: null, ci: ciTogether(trains), ghost };
 }
 
 /** The parts an open goal keeps hidden, as one train, so an agent out on one still shows; null where none is. */
@@ -392,16 +459,20 @@ export function hiddenParts(goal: LineGoal, shown: readonly LineTrain[]): LineTr
   if (hidden.length === 0) return null;
   const live = hidden.filter((part) => part.state !== 'done');
   const moving = live.filter((part) => part.state === 'moving');
+  const asks = hidden.flatMap((part) => part.asks);
+  const working = hidden.flatMap((part) => part.working);
   return {
     key: `${goal.ref}:more`,
     label: plural(hidden.length, 'more part'),
     at: Math.min(...(moving.length > 0 ? moving : live.length > 0 ? live : hidden).map((part) => part.at)),
     state: moving.length > 0 ? 'moving' : live.length > 0 ? 'waiting' : 'done',
-    asks: hidden.flatMap((part) => part.asks),
-    working: hidden.flatMap((part) => part.working),
+    asks,
+    working,
     jobs: hidden.flatMap((part) => part.jobs),
     pr: null,
     gates: null,
+    ci: ciTogether(hidden),
+    ghost: ghostOf(hidden, asks, working),
   };
 }
 

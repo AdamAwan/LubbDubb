@@ -22,6 +22,7 @@ import { HEAD, Labels, ROW, STATE_WORD, rowHeight, type Placed } from './goalLin
 import { Peek } from './askRail.js';
 import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
 import { Worker } from './goalLineRobot.js';
+import { Haunt, Sky } from './goalLineTroubles.js';
 import { Lighthouse } from './goalLinePlaces.js';
 import { featureFoldKey, featureKey, moduleFoldKey, moduleKey, type Head } from './goalLineOwners.js';
 
@@ -146,7 +147,7 @@ function Train({
   const first = train.asks[0];
   const busy = train.working.length > 0;
   if (first === undefined) {
-    if (busy) return null;
+    if (busy || train.ghost !== null) return null;
     if (train.state === 'watching') {
       return (
         <span
@@ -316,6 +317,16 @@ export function GoalLineStrip({
   );
 }
 
+/** What has gone wrong on a train: the ghost of an agent that died there, and its CI's weather. */
+function Trouble(props: Parameters<typeof Haunt>[0]): JSX.Element {
+  return (
+    <>
+      <Haunt {...props} />
+      <Sky train={props.train} y={props.y} {...(props.at === undefined ? {} : { at: props.at })} />
+    </>
+  );
+}
+
 /** A goal's own train, its parts' trains, and the agents out on each. */
 function GoalRow({
   row,
@@ -358,12 +369,21 @@ function GoalRow({
         now={now}
         onAgent={onAgent}
       />
+      <Trouble
+        key={`trouble:${String(row.open)}`}
+        train={row.goal}
+        y={row.y}
+        at={trainX(row)}
+        now={now}
+        onAgent={onAgent}
+      />
       {row.parts.map(({ part, y }) => {
         const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
         return (
           <span key={part.key}>
             <Train train={part} y={y} selected={selected} onPick={onPick} {...hover} {...at} />
             <Worker train={part} y={y} priority={row.goal.priority} now={now} onAgent={onAgent} {...at} />
+            <Trouble train={part} y={y} now={now} onAgent={onAgent} {...at} />
           </span>
         );
       })}
@@ -393,6 +413,7 @@ function FoldedOwner({
     <>
       <Train train={train} y={y} selected={selected} onPick={onPick} {...hover} />
       <Worker key={train.state} train={train} y={y} priority={false} now={now} onAgent={onAgent} />
+      <Trouble train={train} y={y} now={now} onAgent={onAgent} />
     </>
   );
 }

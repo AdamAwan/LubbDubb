@@ -27,6 +27,46 @@ function Deerstalker(): JSX.Element {
   );
 }
 
+function Beret(): JSX.Element {
+  return (
+    <g className="cn-gl-beret" transform="translate(0 8) rotate(-9 60 -20)">
+      <path
+        className="cn-gear-felt cn-gear-edge"
+        d="M4 -14 C-38 -26 -16 -76 46 -78 C112 -82 156 -46 130 -18 Q118 -10 106 -12Z"
+      />
+      <path className="cn-gear-felt-stalk" d="M56 -76 q2 -16 12 -18" />
+      <path className="cn-gear-felt-band" d="M8 -12 Q56 -24 106 -12" />
+    </g>
+  );
+}
+
+function Sketch(): JSX.Element {
+  return (
+    <g className="cn-gl-sketch">
+      <path className="cn-gear-cloth cn-gear-edge" d="M-132 46 h76 v92 h-76Z" />
+      <path className="cn-gear-ink" d="M-118 74 h46 M-118 96 h34" />
+      <path className="cn-gear-gold cn-gear-edge cn-gear-pencil" d="M-104 116 L-96 90 L-42 36 L-24 54 L-78 108Z" />
+    </g>
+  );
+}
+
+/** Held out in front, where the weather is. */
+function Umbrella(): JSX.Element {
+  return (
+    <g className="cn-gl-umbrella" transform="translate(36 14) rotate(38 104 60)">
+      <path className="cn-gear-pole" d="M104 112 V-50" />
+      <path
+        className="cn-gear-canopy cn-gear-edge"
+        d="M8 -18 C14 -102 194 -102 200 -18 Q176 -36 152 -18 Q128 -36 104 -18 Q80 -36 56 -18 Q32 -36 8 -18Z"
+      />
+      <path
+        className="cn-gear-gold"
+        d="M104 -81 C78 -72 62 -48 56 -18 Q80 -36 104 -18 Q128 -36 152 -18 C146 -48 130 -72 104 -81Z"
+      />
+    </g>
+  );
+}
+
 function Magnifier(): JSX.Element {
   return (
     <g className="cn-gl-magnifier">
@@ -102,26 +142,54 @@ function Lids({ shut }: { shut: boolean }): JSX.Element {
   );
 }
 
+/** A robot with a watch or a cup in that hand has put its flask or its sketch down. */
+const handFree = (mood: RobotMood | null): boolean => mood === null || mood === 'tapping';
+
+const HAT: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
+  plan: Beret,
+  build: HardHat,
+  fix: HardHat,
+  investigate: Deerstalker,
+};
+
 /** Whether a job's item sits on the robot's head, where a priority goal's propeller then goes. */
-export const hasHat = (job: RobotJob | null): boolean => job === 'build' || job === 'fix' || job === 'investigate';
+export const hasHat = (job: RobotJob | null): boolean => job !== null && HAT[job] !== undefined;
 
-/** A robot resting with a cup has put its flask down. */
-const holdsFlask = (mood: RobotMood | null): boolean => mood === null || mood === 'tapping';
+const HELD: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = { plan: Sketch, test: Flask };
 
-/** What a robot wears for its job and how it waits for an answer. */
-export function Gear({ job, mood }: { job: RobotJob | null; mood: RobotMood | null }): JSX.Element | null {
-  if (job === null && mood === null) return null;
+/** How a robot passes its wait. */
+function Waiting({ mood }: { mood: RobotMood }): JSX.Element {
+  if (mood === 'tea') return <Tea />;
+  return (
+    <>
+      <Feet />
+      {mood === 'checking' && <Watch />}
+    </>
+  );
+}
+
+/** What a robot wears for its job, how it waits for an answer, and its umbrella when it rains. */
+export function Gear({
+  job,
+  mood,
+  wet = false,
+}: {
+  job: RobotJob | null;
+  mood: RobotMood | null;
+  wet?: boolean;
+}): JSX.Element | null {
+  if (job === null && mood === null && !wet) return null;
+  const Hat = job === null ? undefined : HAT[job];
+  const Held = job === null || !handFree(mood) ? undefined : HELD[job];
   return (
     <svg className="cn-gl-gear" aria-hidden="true" width="18" height="18" viewBox="0 0 120 120">
       {mood === 'tea' && <Lids shut={false} />}
       {job === 'test' && <Coat />}
-      {job === 'test' && holdsFlask(mood) && <Flask />}
-      {(mood === 'tapping' || mood === 'checking') && <Feet />}
-      {mood === 'checking' && <Watch />}
-      {mood === 'tea' && <Tea />}
-      {(job === 'build' || job === 'fix') && <HardHat />}
-      {job === 'investigate' && <Deerstalker />}
+      {Held !== undefined && <Held />}
+      {mood !== null && <Waiting mood={mood} />}
+      {Hat !== undefined && <Hat />}
       {job === 'review' && <Magnifier />}
+      {wet && <Umbrella />}
     </svg>
   );
 }

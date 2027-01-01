@@ -9414,6 +9414,305 @@ span.cn-gl-dot {
   }
 }
 
+/* What has gone wrong on a train, and the trophies under the line. → docs/spec/needs-you.md#trouble-on-the-line */
+.cn .cn-gl-ghost {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: 24px;
+  height: 29px;
+  margin: -19px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cn-gl-ghost svg {
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--blue) 55%, transparent));
+  animation: cn-ghost-float 2.8s ease-in-out infinite;
+}
+.cn-gl-ghost-said {
+  margin: 10px 0 0 6px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--cn-panel);
+  color: var(--cn-amber-ink);
+  font-size: var(--label-size);
+  white-space: nowrap;
+}
+.cn-gl-ghost:hover .cn-gl-ghost-said {
+  text-decoration: underline;
+}
+.cn-ghost-sheet {
+  fill: color-mix(in srgb, var(--blue) 22%, var(--cn-fg));
+  stroke: var(--cn-panel);
+  stroke-width: 0.8;
+}
+.cn-ghost-face {
+  fill: var(--cn-panel);
+}
+.cn-ghost-aerial {
+  stroke: color-mix(in srgb, var(--blue) 22%, var(--cn-fg));
+  stroke-width: 1.3;
+}
+.cn-ghost-bulb {
+  fill: var(--red);
+}
+.cn .cn-gl-ghost.cn-gl-ghost-leaving {
+  z-index: 3;
+  pointer-events: none;
+  animation: cn-ghost-leave 1.5s ease-in forwards;
+}
+.cn-gl-sky {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.cn-gl-sky svg {
+  position: absolute;
+  left: 22px;
+  top: -16px;
+  overflow: visible;
+}
+.cn-sky-cloud {
+  fill: color-mix(in srgb, var(--cn-fg-dim) 75%, var(--cn-panel));
+  stroke: var(--cn-panel);
+}
+.cn-sky-drop {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  animation: cn-sky-rain 0.6s linear infinite;
+}
+.cn-sky-drop:nth-of-type(2) {
+  animation-delay: -0.35s;
+}
+.cn-sky-drop:nth-of-type(3) {
+  animation-delay: -0.15s;
+}
+.cn-sky-drop:nth-of-type(4) {
+  animation-delay: -0.5s;
+}
+.cn-sky-bolt {
+  fill: var(--amber);
+  opacity: 0;
+  animation: cn-sky-bolt 3.4s linear infinite;
+}
+.cn-gl-sky:has(.cn-gl-sun) {
+  animation: cn-sky-clears 6s linear forwards;
+}
+.cn-sky-sun {
+  fill: var(--amber);
+}
+.cn-sky-rays {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: cn-sky-turn 9s linear infinite;
+}
+.cn-sky-smile {
+  fill: none;
+  stroke: var(--cn-panel);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.cn-gear-felt {
+  fill: color-mix(in srgb, var(--red) 65%, var(--violet));
+}
+.cn-gear-felt-stalk,
+.cn-gear-felt-band {
+  fill: none;
+  stroke: color-mix(in srgb, var(--red) 65%, var(--violet));
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.cn-gear-felt-band {
+  stroke: color-mix(in srgb, var(--red) 40%, var(--violet));
+}
+.cn-gear-ink {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.cn-gear-pencil {
+  animation: cn-gear-scribble 0.8s linear infinite;
+}
+.cn-gear-pole {
+  fill: none;
+  stroke: var(--cn-fg-dim);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.cn-gear-canopy {
+  fill: var(--accent);
+}
+.cn-trophies {
+  grid-column: 1;
+}
+.cn-trophy-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0;
+  padding: 6px 18px 18px;
+  list-style: none;
+}
+.cn-trophy-shelf li {
+  display: flex;
+  align-items: flex-end;
+  min-height: 52px;
+  border-bottom: 5px solid color-mix(in srgb, var(--cn-amber) 45%, var(--grey));
+}
+/* The rest of the plank. */
+.cn-trophy-shelf::after {
+  content: '';
+  flex: 1;
+  min-height: 52px;
+  border-bottom: 5px solid color-mix(in srgb, var(--cn-amber) 45%, var(--grey));
+}
+.cn .cn-trophy {
+  display: block;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+.cn-trophy svg {
+  position: relative;
+  z-index: 8;
+  overflow: visible;
+}
+.cn-trophy:hover svg,
+.cn-trophy:focus-visible svg {
+  translate: 0 -3px;
+}
+.cn-trophy {
+  --cn-metal: color-mix(in srgb, var(--cn-amber) 60%, var(--grey));
+}
+.cn-trophy-silver {
+  --cn-metal: color-mix(in srgb, var(--cn-fg-dim) 70%, var(--cn-fg));
+}
+.cn-trophy-gold {
+  --cn-metal: var(--amber);
+}
+.cn-trophy-metal {
+  fill: var(--cn-metal);
+}
+.cn-trophy-ribbon {
+  fill: var(--blue);
+}
+.cn-trophy-ring,
+.cn-trophy-ears {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cn-metal) 65%, var(--cn-panel));
+  stroke-width: 2;
+}
+.cn-trophy-stem {
+  fill: color-mix(in srgb, var(--cn-metal) 65%, var(--cn-panel));
+}
+.cn-trophy-glint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cn-metal) 40%, var(--cn-fg));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.cn-trophy-foot {
+  fill: color-mix(in srgb, var(--cn-amber) 35%, var(--grey));
+}
+@keyframes cn-ghost-float {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+@keyframes cn-ghost-leave {
+  to {
+    transform: translate(26px, -48px) rotate(22deg) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes cn-sky-rain {
+  to {
+    transform: translate(-7px, 11px);
+    opacity: 0;
+  }
+}
+@keyframes cn-sky-bolt {
+  88%,
+  92%,
+  96% {
+    opacity: 0;
+  }
+  90%,
+  94% {
+    opacity: 1;
+  }
+}
+@keyframes cn-sky-clears {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cn-sky-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes cn-gear-scribble {
+  25% {
+    transform: translate(9px, -4px);
+  }
+  50% {
+    transform: translate(18px, 3px);
+  }
+  75% {
+    transform: translate(8px, 8px);
+  }
+}
+@media (min-width: 721px) {
+  .cn-ny-split {
+    grid-template-rows: auto 1fr;
+  }
+  .cn-ny-rail {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .cn-trophies {
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-ghost svg,
+  .cn-sky-drop,
+  .cn-sky-bolt,
+  .cn-sky-rays,
+  .cn-gear-pencil {
+    animation: none;
+  }
+  .cn-gl-ghost-leaving {
+    display: none;
+  }
+}
+
 /* Celebrations over the line's card. → docs/spec/needs-you.md#celebrations */
 .cn-ny-split {
   position: relative;

@@ -2,10 +2,11 @@ import type { NeedRow } from './needsYou.js';
 
 // → docs/spec/needs-you.md#robots
 
-export type RobotJob = 'build' | 'fix' | 'investigate' | 'review' | 'test';
+export type RobotJob = 'plan' | 'build' | 'fix' | 'investigate' | 'review' | 'test';
 
 /** The `issue:<n>:<suffix>` families that say what their agent does; every other family says nothing. */
 const ISSUE_JOBS: Readonly<Record<string, RobotJob>> = {
+  plan: 'plan',
   '': 'build',
   part: 'build',
   'validate-local-fix': 'fix',
@@ -37,6 +38,7 @@ export function robotJob(origin: string | null): RobotJob | null {
 }
 
 export const JOB_WORD: Readonly<Record<RobotJob, string>> = {
+  plan: 'planning',
   build: 'building',
   fix: 'fixing',
   investigate: 'investigating',

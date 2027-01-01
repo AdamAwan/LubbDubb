@@ -79,6 +79,37 @@ const EXTRA_AGENTS = [
     title: 'Run #395’s checks locally',
     note: 'Refunding a test order, then reading the ledger for the day',
   },
+  {
+    from: 'agent-a1',
+    id: 'agent-a9',
+    origin: 'issue:384:plan',
+    branch: 'plan/issue/384',
+    title: 'Plan #384',
+    note: 'Reading how a delivery date is worked out today',
+  },
+];
+
+/** A builder that died twenty minutes ago with nobody on its goal since, so the line draws a ghost. */
+const DEAD = { from: 'agent-a4', id: 'agent-d1', origin: 'issue:345', title: 'Fix the stock sync’s lost claim (#345)' };
+
+/** A goal being planned, which the fixture world has none of. */
+const PLANNED = { like: 382, number: 384 };
+const PLANNED_AS = {
+  number: PLANNED.number,
+  title: 'Say when a book will arrive',
+  linkedPrNumber: null,
+  shortfall: null,
+  spend: null,
+};
+
+/** Goals closed lately and how many parts each had, so the trophy shelf has trophies of every size. */
+const CLOSED: readonly { number: number; title: string; days: number; parts: number }[] = [
+  { number: 318, title: 'Remember the last shelf a customer browsed', days: 26, parts: 0 },
+  { number: 321, title: 'Let customers follow an author', days: 21, parts: 5 },
+  { number: 324, title: 'Show the series a book belongs to', days: 17, parts: 2 },
+  { number: 329, title: 'The search box loses its text on back', days: 12, parts: 0 },
+  { number: 335, title: 'Print a packing slip with every order', days: 8, parts: 3 },
+  { number: 348, title: 'Say which edition is in stock', days: 4, parts: 0 },
 ];
 
 /** How long the operator has left an agent's question, so its robot's wait shows. */
@@ -104,6 +135,14 @@ function fleet(state: AppState): Pick<AppState, 'agents' | 'tasks'> {
     agents.push({ ...agent, id, taskId, note });
     tasks.push({ ...task, id: taskId, agentId: id, title, originRef: origin, branch });
   }
+  const builder = state.agents.find((a) => a.id === DEAD.from);
+  const built = state.tasks.find((t) => t.agentId === DEAD.from);
+  if (builder !== undefined && built !== undefined) {
+    const taskId = `task-${DEAD.id}`;
+    const ended = { status: 'failed' as const, pid: null, startedAt: hoursAgo(1), endedAt: hoursAgo(1 / 3) };
+    agents.push({ ...builder, ...ended, id: DEAD.id, taskId });
+    tasks.push({ ...built, id: taskId, agentId: DEAD.id, title: DEAD.title, originRef: DEAD.origin, status: 'failed' });
+  }
   return { agents, tasks };
 }
 
@@ -115,6 +154,58 @@ function snoozed(world: AppState['world']): AppState['world'] {
   return { ...world, issues: world.issues.map((i) => (i.number === SNOOZED ? { ...i, snoozed: pause } : i)) };
 }
 
+/** The goal being planned, and #345 put under a feature so the ghost's goal is on the line. */
+function troubled(issues: AppState['world']['issues']): AppState['world']['issues'] {
+  const like = issues.find((i) => i.number === PLANNED.like);
+  const parent = issues.find((i) => i.number === 368)?.parent ?? null;
+  const placed = issues.map((i) => (i.number === 345 ? { ...i, parent } : i));
+  if (like === undefined) return placed;
+  const pickup = { eligible: false, status: 'planning' as const, reasons: ['being planned'] };
+  const planned = { ...like, ...PLANNED_AS, id: 'iss-384', pickup };
+  return [...placed, planned];
+}
+
+/** The closed goals on the trophy shelf, each with as many merged parts as `CLOSED` gives it. */
+function closed(state: AppState): Pick<AppState, 'retainedRuns' | 'plans' | 'planParts'> {
+  const [run] = state.retainedRuns;
+  const [plan] = state.plans;
+  const [part] = state.planParts;
+  if (run === undefined || plan === undefined || part === undefined) return state;
+  const runs = CLOSED.map(({ number, title, days }) => ({
+    ...run,
+    id: `iss-${number}`,
+    number,
+    title,
+    stale: {
+      lastSeenAt: hoursAgo(days * 24),
+      tracker: { state: 'closed' as const, workItemState: 'Resolved', changedAt: hoursAgo(days * 24) },
+    },
+  }));
+  const big = CLOSED.filter((g) => g.parts > 0);
+  const plans = big.map(({ number }) => ({
+    ...plan,
+    id: `plan-${number}`,
+    originRef: `issue:${number}`,
+    status: 'active' as const,
+  }));
+  const parts = big.flatMap(({ number, parts: count }) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...part,
+      id: `part-${number}-${i}`,
+      planId: `plan-${number}`,
+      slug: `step-${i + 1}`,
+      seq: i,
+      prNumber: null,
+      status: 'merged' as const,
+    })),
+  );
+  return {
+    retainedRuns: [...state.retainedRuns, ...runs],
+    plans: [...state.plans, ...plans],
+    planParts: [...state.planParts, ...parts],
+  };
+}
+
 const WATCHED_PR = { number: 426, branch: 'feature/admin-header-bar' };
 
 /** #396's pull request moved onto a person's branch, so the line draws a goal the harness only watches. */
@@ -122,7 +213,7 @@ function watchedPr(state: AppState): Pick<AppState, 'world'> {
   const pullRequests = state.world.pullRequests.map((pr) =>
     pr.number === WATCHED_PR.number ? { ...pr, branch: WATCHED_PR.branch } : pr,
   );
-  return { world: snoozed({ ...state.world, pullRequests }) };
+  return { world: snoozed({ ...state.world, pullRequests, issues: troubled(state.world.issues) }) };
 }
 
 const RELEASE_WATCH = { from: 'issue:398', goal: 'issue:364', check: 'No shelf is ordered by a week with no sales' };
@@ -189,6 +280,7 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
     ...state,
     config: { ...state.config, discussions: true },
     ...fleet(state),
+    ...closed(state),
     ...releaseWatch(state),
     ...orchestration(state, fixtures),
     ...reviewerAsk({ ...state, ...watchedPr(state) }, asks),

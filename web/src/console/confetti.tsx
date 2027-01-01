@@ -2,6 +2,11 @@ import { useEffect, useRef, type JSX, type RefObject } from 'react';
 
 // → docs/spec/needs-you.md#celebrations
 
+/** When the party's robot reaches the end of its track. */
+export const RIDE_MS = 2100;
+
+export const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const COLOURS = ['--accent', '--amber', '--green', '--blue', '--violet', '--feat-1'];
 const PIECES = 90;
 const LIFE_S = 2.8;
