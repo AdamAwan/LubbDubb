@@ -1,5 +1,7 @@
 import { useState, type JSX } from 'react';
 import { BareButton } from './button.js';
+import { Card, CardHead } from './kit.js';
+import { Tag, type TagTone } from './tag.js';
 import { ROADMAP, STATUS_LABEL, currentStage, type RoadmapFeature, type RoadmapStage } from '../console/roadmap.js';
 
 // → docs/spec/roadmap.md
@@ -37,19 +39,20 @@ export function RoadmapPanel(): JSX.Element {
   );
 }
 
+const STATUS_TONE: Record<RoadmapStage['status'], TagTone> = {
+  done: 'green',
+  started: 'blue',
+  proposed: 'amber',
+  later: 'grey',
+};
+
 function StageDetail({ stage }: { stage: RoadmapStage }): JSX.Element {
   const done = stage.features.filter((f) => f.status === 'done').length;
   return (
-    <section className="cn-rm-stage" aria-label={`Stage ${stage.n}`}>
-      <header>
-        <h3>
-          {stage.n} — {stage.title}
-        </h3>
-        <span className={`cn-rm-badge cn-rm-${stage.status}`}>{STATUS_LABEL[stage.status]}</span>
-        <span className="cn-rm-count">
-          {done} of {stage.features.length} built
-        </span>
-      </header>
+    <Card>
+      <CardHead title={`${stage.n} — ${stage.title}`} note={`${done} of ${stage.features.length} built`}>
+        <Tag tone={STATUS_TONE[stage.status]}>{STATUS_LABEL[stage.status]}</Tag>
+      </CardHead>
       <p className="cn-rm-line">The harness {stage.line}.</p>
       <p className="cn-rm-why">
         <b>Why</b> {stage.why}
@@ -59,7 +62,7 @@ function StageDetail({ stage }: { stage: RoadmapStage }): JSX.Element {
           <Feature key={`${stage.n}-${f.name}`} feature={f} />
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 

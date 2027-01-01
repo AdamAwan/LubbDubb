@@ -71,13 +71,13 @@ export function PlanModal(props: PlanModalProps) {
           {plan.status.replace(/_/g, ' ')}
         </Tag>
         {live.length > 0 && (
-          <Tag>
+          <span className="muted small">
             {settled}/{live.length} done
-          </Tag>
+          </span>
         )}
         {/* The one comment the plan keeps on the ticket — where everyone who is
             not looking at this page reads the plan. */}
-        {plan.statusCommentRef !== null && <Tag lower>{refLink(plan.statusCommentRef, refUrls)}</Tag>}
+        {plan.statusCommentRef !== null && <span className="cn-refs">{refLink(plan.statusCommentRef, refUrls)}</span>}
       </HeadRow>
       <PlanRail
         {...props}
@@ -143,9 +143,6 @@ function PlanSheet(
       {live.length > 1 && (
         <JumpSection at="shape" sections={sections}>
           <span className="pm-section-label">The shape</span>
-          {/* Normal case, under the label rather than inside it: `reason` is
-                a sentence, and a sentence set in the label's letter-spaced
-                uppercase is a sentence nobody reads. */}
           {shapeNote !== null && <div className="pm-shape">Split this way because: {shapeNote}</div>}
           <PlanMap parts={live} queued={queued} originOf={originOf} selected={focused} onSelect={focusPart} />
           <InterfacesList plan={plan} />
@@ -264,13 +261,13 @@ function VerdictSection({
   return (
     <JumpSection at="verdict" sections={sections} className="pm-verdict">
       {plan.diagnosis && (
-        <div className="pm-vcell wrong">
+        <div>
           <span className="pm-section-label">What&rsquo;s wrong</span>
           <div className="pm-prose">{renderMarkdown(plan.diagnosis, refUrls)}</div>
         </div>
       )}
       {headline && (
-        <div className="pm-vcell do">
+        <div>
           {/* On a plan that predates both fields this is `reason`, under the
                 label `reason` used to carry. The fallback is the whole reason
                 the fields are separate rather than one retargeted `reason`:
@@ -326,8 +323,8 @@ function PartsSection({
         <>
           <span className="pm-section-label">
             {live.length} part{live.length === 1 ? '' : 's'}, in dispatch order
-            {shapeNote !== null ? ` — ${shapeNote}` : ''}
           </span>
+          {shapeNote !== null && live.length === 1 && <div className="pm-shape">{shapeNote}</div>}
           {live.map((part, idx) => (
             <div
               key={part.id}
@@ -337,7 +334,7 @@ function PartsSection({
             >
               {idx === cutAt && (
                 <div className="pm-cut">
-                  <span>{decidable ? 'nothing below is scheduled until you approve' : 'not started this cycle'}</span>
+                  <span>{decidable ? 'Nothing below is scheduled until you approve' : 'Not started this cycle'}</span>
                 </div>
               )}
               <PartBlock

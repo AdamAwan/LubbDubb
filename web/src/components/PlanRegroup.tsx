@@ -12,7 +12,6 @@ import {
 import type { RegroupPart } from '../cockpit/regroup.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
-import { Tag } from './tag.js';
 
 // → docs/spec/cockpit.md#regrouping-the-atoms
 
@@ -76,10 +75,9 @@ export function PlanRegroup({
 
       <AddPart groups={groups} setGroups={setGroups} />
 
-      <div className="pr-bar">
+      <div className="hdr">
         <AsyncButton
           usage={{ counted: 'plan.edit' }}
-          tone="primary"
           disabled={settled || cycle !== null}
           title={saveTitle(cycle !== null, settled)}
           onRefused={setRefused}
@@ -124,9 +122,9 @@ function GroupCard({
 }) {
   return (
     <div className={`pr-part${group.added ? ' added' : ''}`}>
-      <div className="pr-part-head">
+      <div className="hdr">
         <span className="pr-part-title">{group.title}</span>
-        <Tag lower>{group.slug}</Tag>
+        <code className="pm-slug">{group.slug}</code>
         <span className="spacer" />
         {group.added && (
           <Button
@@ -149,16 +147,16 @@ function GroupCard({
         <p className="empty small">Nothing in this part yet.</p>
       ) : (
         group.atoms.map((slug) => (
-          <div className="pr-atom" key={slug}>
-            <div className="pr-atom-said">
+          <div className="pr-atom hdr" key={slug}>
+            <div className="hdr">
               <span className="pr-atom-title">{byAtom.get(slug)?.title ?? slug}</span>
-              <Tag lower>{slug}</Tag>
+              <code className="pm-slug">{slug}</code>
               {(byAtom.get(slug)?.dependsOn ?? []).length > 0 && (
                 <span className="muted small">after {(byAtom.get(slug)?.dependsOn ?? []).join(', ')}</span>
               )}
             </div>
-            <label className="pr-move">
-              <span className="muted small">move to</span>
+            <label className="hdr">
+              <span className="muted small">Move to</span>
               <select
                 value=""
                 aria-label={`Move ${slug} to another part`}
@@ -200,22 +198,22 @@ function AddPart({ groups, setGroups }: { groups: RegroupPart[]; setGroups: (gro
     );
   }
   return (
-    <div className="pr-add">
+    <div className="hdr">
       <input
         value={adding.slug}
-        placeholder="slug — lowercase, hyphens"
+        placeholder="Slug — lowercase, hyphens"
         aria-label="The new part's slug"
         onChange={(e) => setAdding({ ...adding, slug: e.target.value })}
       />
       <input
         value={adding.title}
-        placeholder="title"
+        placeholder="Title"
         aria-label="The new part's title"
         onChange={(e) => setAdding({ ...adding, title: e.target.value })}
       />
       <input
         value={adding.scope}
-        placeholder="what this part achieves"
+        placeholder="What this part achieves"
         aria-label="What the new part achieves"
         onChange={(e) => setAdding({ ...adding, scope: e.target.value })}
       />

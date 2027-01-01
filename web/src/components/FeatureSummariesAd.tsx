@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 
 // → docs/spec/cockpit.md#the-summaries-banner
 
@@ -43,67 +44,68 @@ export function FeatureSummariesAd({
   const [waitingOnRestart, setWaitingOnRestart] = useState(false);
   if (dismissed) return null;
   return (
-    <aside className="cn-fb-ad" aria-label="Turn on feature summaries">
-      <div className="cn-fb-ad-main">
-        <p className="cn-fb-ad-title">Get a written account of every Feature</p>
-        <p className="cn-fb-ad-lede">
-          This board is drawn from what your tracker and the fleet already record. Turn on feature summaries and an
-          agent reads each Feature and writes down where it is, in plain words.
-        </p>
-        <ul className="cn-fb-ad-gains">
-          <li>
-            <b>How far along</b> — one line on every card, answering “how is it going” before you open it
-          </li>
-          <li>
-            <b>Usable now, needs a person, left to do</b> — the three things someone asks next, side by side
-          </li>
-          <li>
-            <b>A board you can scan</b> — the one-line view shows each Feature’s headline, so thirty read at a glance
-          </li>
-          <li>
-            <b>Kept current</b> — rewritten when work under the Feature moves, and marked when it is out of date
-          </li>
-        </ul>
-        <p className="cn-fb-ad-how">
-          It spends one desk agent per Feature when its work moves — and one for each Feature straight away, since none
-          has an account yet. Turning it on sets <code>featureBoard</code> in your config file.
-        </p>
-        {waitingOnRestart && <p className="cn-fb-ad-how">Saved. This harness applies it on its next restart.</p>}
-        {refusal !== null && <p className="cn-fb-ad-refusal">{refusal}</p>}
-      </div>
-      <div className="cn-fb-ad-acts">
-        <AsyncButton
-          tone="primary"
-          size="small"
-          usage="config.edit"
-          pendingLabel="Turning on…"
-          disabled={waitingOnRestart}
-          onRefused={setRefusal}
-          onClick={async () => {
-            setRefusal(null);
-            const applied = await turnOn();
-            if (!applied) {
-              setWaitingOnRestart(true);
-              return;
-            }
-            await actions.refresh();
-            onTurnedOn();
-          }}
-        >
-          Turn on
-        </AsyncButton>
-        <Button
-          ghost
-          size="small"
-          usage="config.reject"
-          onClick={() => {
-            writeDismissed();
-            setDismissed(true);
-          }}
-        >
-          Not now
-        </Button>
-      </div>
+    <aside aria-label="Turn on feature summaries">
+      <Card>
+        <CardHead title="Get a written account of every Feature">
+          <AsyncButton
+            tone="primary"
+            size="small"
+            usage="config.edit"
+            pendingLabel="Turning on…"
+            disabled={waitingOnRestart}
+            onRefused={setRefusal}
+            onClick={async () => {
+              setRefusal(null);
+              const applied = await turnOn();
+              if (!applied) {
+                setWaitingOnRestart(true);
+                return;
+              }
+              await actions.refresh();
+              onTurnedOn();
+            }}
+          >
+            Turn on
+          </AsyncButton>
+          <Button
+            ghost
+            size="small"
+            usage="config.reject"
+            onClick={() => {
+              writeDismissed();
+              setDismissed(true);
+            }}
+          >
+            Not now
+          </Button>
+        </CardHead>
+        <div className="cn-fb-ad">
+          <p>
+            This board is drawn from what your tracker and the fleet already record. Turn on feature summaries and an
+            agent reads each Feature and writes down where it is, in plain words.
+          </p>
+          <ul>
+            <li>
+              <b>How far along</b> — one line on every card, answering “how is it going” before you open it
+            </li>
+            <li>
+              <b>Usable now, needs a person, left to do</b> — the three things someone asks next, side by side
+            </li>
+            <li>
+              <b>A board you can scan</b> — the one-line view shows each Feature’s headline, so thirty read at a glance
+            </li>
+            <li>
+              <b>Kept current</b> — rewritten when work under the Feature moves, and marked when it is out of date
+            </li>
+          </ul>
+          <p>
+            It spends one desk agent per Feature when its work moves — and one for each Feature straight away, since
+            none has an account yet. Turning it on sets <code>featureBoard</code> in your config file.
+          </p>
+          {waitingOnRestart && <p>Saved. This harness applies it on its next restart.</p>}
+          {refusal !== null && <p className="cn-fb-ad-refusal">{refusal}</p>}
+        </div>
+      </Card>
     </aside>
   );
 }

@@ -4,16 +4,17 @@ import type { FeatureSort } from '../cockpit/place.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { featureHolds, type FeatureHolds } from '../view/featureHolds.js';
 import type { FeatureBoardPayload, FeatureCounts, FeatureRollup } from '../types.js';
-import { Panel } from './panel.js';
+import { classes } from './classes.js';
+import { Card } from './kit.js';
 import { BareButton } from './button.js';
 import { relAge } from './util.js';
 import { FeatureAccount, FeatureMarks } from './featureAccount.js';
 import { Bar, Brief, Reach, Standing, wantsYou } from './featureBrief.js';
 import { Courts } from './featureHoldList.js';
 
-type Card = { rollup: FeatureRollup; holds: FeatureHolds };
+type FeatureCardData = { rollup: FeatureRollup; holds: FeatureHolds };
 
-export function buildCards(board: FeatureBoardPayload, view: CockpitView): Card[] {
+export function buildCards(board: FeatureBoardPayload, view: CockpitView): FeatureCardData[] {
   const state = view.state;
   return board.features.map((rollup) => ({
     rollup,
@@ -25,23 +26,23 @@ export function buildCards(board: FeatureBoardPayload, view: CockpitView): Card[
   }));
 }
 
-export function orderCards(cards: Card[], sort: FeatureSort): Card[] {
+export function orderCards(cards: FeatureCardData[], sort: FeatureSort): FeatureCardData[] {
   // A paused Feature sinks under every sort, including the ones that would
   // otherwise pull it back up: resting is the whole point of the button, and a
   // sort that outranks it hands the operator back the crowded board they paused
   // their way out of.
-  const resting = (c: Card): number => (c.rollup.paused !== null ? 1 : 0);
+  const resting = (c: FeatureCardData): number => (c.rollup.paused !== null ? 1 : 0);
   // And a flagged one rises, for the mirror of that reason: the flag is a standing
   // instruction about what the fleet works next, so a board that took it and left the
   // card where it was would be the one surface disagreeing with the queue.
   // A pause still wins — it is the more deliberate of the two.
-  const first = (c: Card): number => (c.rollup.priority !== null ? 0 : 1);
-  const counts = (c: Card): FeatureCounts => c.rollup.counts;
-  const cost = (c: Card): number | null => c.rollup.costUsd;
-  const latest = (c: Card): string | null => c.rollup.lastLandingAt;
-  const number = (c: Card): number => c.rollup.number;
+  const first = (c: FeatureCardData): number => (c.rollup.priority !== null ? 0 : 1);
+  const counts = (c: FeatureCardData): FeatureCounts => c.rollup.counts;
+  const cost = (c: FeatureCardData): number | null => c.rollup.costUsd;
+  const latest = (c: FeatureCardData): string | null => c.rollup.lastLandingAt;
+  const number = (c: FeatureCardData): number => c.rollup.number;
   const desc = (a: number, b: number): number => b - a;
-  const by: Record<FeatureSort, (a: Card, b: Card) => number> = {
+  const by: Record<FeatureSort, (a: FeatureCardData, b: FeatureCardData) => number> = {
     'wants-you': (a, b) =>
       desc(a.holds.you.length, b.holds.you.length) ||
       desc(a.holds.fleet.length, b.holds.fleet.length) ||
@@ -66,7 +67,7 @@ export function BoardCard({
   actions,
   onAnswered,
 }: {
-  card: Card;
+  card: FeatureCardData;
   rows: boolean;
   view: CockpitView;
   actions: CockpitActions;
@@ -94,19 +95,14 @@ function FeatureRow({
   actions,
   onAnswered,
 }: {
-  card: Card;
+  card: FeatureCardData;
   actions: CockpitActions;
   onAnswered: () => void;
 }): JSX.Element {
   const { rollup: feature, holds } = card;
   const rested = feature.paused !== null;
   return (
-    <Panel
-      density="flush"
-      className={`cn-fb-row${holds.you.length > 0 && !rested ? ' cn-fb-wants' : ''}${
-        rested ? ' cn-fb-row-rested' : ''
-      }`}
-    >
+    <div className={classes('cn-fb-row', rested && 'cn-fb-row-rested')}>
       <i className={`cn-fb-hue f${feature.slot}`} aria-hidden="true" />
       <BareButton
         usage="feature.filter"
@@ -120,8 +116,10 @@ function FeatureRow({
       </BareButton>
       <Bar counts={feature.counts} />
       <Courts holds={holds} yoursOnly />
-      <FeatureMarks feature={feature} onChanged={onAnswered} />
-    </Panel>
+      <span className="cn-fb-marks">
+        <FeatureMarks feature={feature} onChanged={onAnswered} />
+      </span>
+    </div>
   );
 }
 
@@ -131,7 +129,7 @@ function FeatureCard({
   actions,
   onAnswered,
 }: {
-  card: Card;
+  card: FeatureCardData;
   view: CockpitView;
   actions: CockpitActions;
   onAnswered: () => void;
@@ -139,10 +137,7 @@ function FeatureCard({
   const { rollup: feature, holds } = card;
   const rested = feature.paused !== null;
   return (
-    <Panel
-      density="flush"
-      className={`cn-fb-card${holds.you.length > 0 && !rested ? ' cn-fb-wants' : ''}${rested ? ' cn-fb-rested' : ''}`}
-    >
+    <Card className={classes('cn-fb-card', rested && 'cn-fb-rested')}>
       <Brief
         hue={<i className={`cn-fb-hue f${feature.slot}`} aria-hidden="true" />}
         title={feature.title}
@@ -163,7 +158,7 @@ function FeatureCard({
       >
         <FeatureCardNotes feature={feature} view={view} />
       </Brief>
-    </Panel>
+    </Card>
   );
 }
 

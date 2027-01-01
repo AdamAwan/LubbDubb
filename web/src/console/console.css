@@ -5191,167 +5191,55 @@ td.cn-refs {
    `cn-ff-` beside the board's `cn-fb-`, whose standing colours it reuses.
    → docs/spec/cockpit.md#the-feature-board */
 
+.cn-ff {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .cn-ff-pick {
   display: flex;
-  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  gap: 8px;
 }
-.cn-ff-pick button {
-  font: inherit;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 11px;
-  border-radius: var(--cn-r);
-  border: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-  color: var(--cn-fg-dim);
-  cursor: pointer;
-}
-.cn-ff-pick button:hover {
-  background: var(--cn-hover);
-  color: var(--cn-fg);
-}
-.cn-ff-pick button.cn-ff-on {
-  background: var(--cn-blue-fill);
-  border-color: var(--cn-blue-line);
-  color: var(--cn-fg);
-}
-.cn-ff-n {
-  font-style: normal;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  padding: 0 5px;
-  border-radius: var(--r-md);
-  background: var(--cn-red-fill);
-  border: 1px solid var(--cn-red-line);
-  color: var(--cn-red-ink);
-}
-
-.cn-ff-head h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-/* The marks sit at the far end of the name, off the reading measure below it: this
-   mode is for acting on one Feature, and the two things you can say about the whole
-   of it belong beside the whole of it.
-   → docs/spec/cockpit.md#the-two-standing-marks */
-.cn-ff-marks {
-  margin-left: auto;
-  display: inline-flex;
-  gap: 6px;
-}
-/* The lede, at reading weight, above the three fields — focus drew neither until the
-   account became one component. Named for the line and not for `standing`, which on
-   this surface is already the per-child lamp in the lanes below. */
-.cn-ff-headline {
-  margin: 0 0 6px;
-  max-width: 78ch;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--cn-fg);
-}
-.cn-ff-headline + .cn-ff-lede {
-  color: var(--cn-fg-dim);
-}
-.cn-ff-lede {
-  margin: 0 0 10px;
-  max-width: 78ch;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--cn-fg);
+.cn-ff-pick .tag {
+  margin-left: 8px;
 }
 .cn-ff-counts {
   display: flex;
-  gap: 14px;
   flex-wrap: wrap;
-  margin-top: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--cn-line);
+  gap: 16px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
   font-variant-numeric: tabular-nums;
 }
 .cn-ff-counts b {
-  color: var(--cn-fg-dim);
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--cn-fg);
 }
 .cn-ff-courts {
   margin-left: auto;
 }
-.cn-ff-you {
-  color: var(--cn-red-ink);
-}
-.cn-ff-of {
-  color: var(--cn-fg-faint);
-}
-
-.cn-ff-move {
-  margin-top: 18px;
-}
-.cn-ff-move h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 8px;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
-}
-.cn-ff-progress {
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--cn-fg-faint);
-  margin-left: auto;
-}
-.cn-ff-move-clear h3 {
-  color: var(--cn-green-ink);
-}
-
 .cn-ff-ask {
-  border: 1px solid var(--cn-tone-line, var(--cn-line));
-  border-left: 3px solid var(--cn-tone, var(--cn-inert));
-  border-radius: var(--cn-r);
-  background: var(--cn-panel);
-  padding: 14px 16px;
-}
-.cn-ff-ask-head {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
+  padding: 12px var(--cn-inset) 14px;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-ff-ask-title {
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cn-ff-ask-head .cn-sym {
+  color: var(--cn-tone-ink);
 }
 .cn-ff-ask-meta {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 7px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
   font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-.cn-ff-kind {
-  color: var(--cn-tone-ink, var(--cn-fg-dim));
-  border: 1px solid var(--cn-tone-line, var(--cn-line));
-  background: var(--cn-tone-fill, var(--cn-panel-2));
-  border-radius: var(--r-xs);
-  padding: 0 6px;
-  font-size: 11px;
+  color: var(--cn-fg-dim);
 }
 .cn-ff-holding {
   color: var(--cn-amber-ink);
@@ -5359,94 +5247,64 @@ td.cn-refs {
 .cn-ff-ask-body {
   margin-top: 12px;
 }
-.cn-ff-ask-foot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--cn-line);
-}
-
-.cn-ff-goals {
-  margin-top: 22px;
-}
-.cn-ff-goals h3 {
-  margin: 0 0 8px;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
+/* The ask is already in a card here, so it drops its own frame. */
+.cn-ff-ask-body > .escalation {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .cn-ff-lane {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel);
-  margin-bottom: 5px;
-  font-size: 14px;
+  gap: 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cn-ff-lane-mine {
-  border-color: var(--cn-red-line);
-  background: var(--cn-red-fill);
+.cn-ff-lane > .cn-refs {
+  min-width: 52px;
 }
 .cn-ff-standing {
-  width: 4px;
-  align-self: stretch;
-  border-radius: var(--r-xs);
   flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 .cn-ff-lane-name {
-  font: inherit;
-  font-size: 14px;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--cn-fg);
-  cursor: pointer;
-  text-align: left;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.cn-ff-lane-name:hover {
-  color: var(--cn-accent);
-}
-.cn-ff-lane-move {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-  white-space: nowrap;
-}
-.cn-ff-lane-move b {
-  font-weight: 500;
-}
-
-.cn-fb-mode {
-  display: inline-flex;
-  gap: 4px;
-}
-.cn-fb-mode button {
-  font: inherit;
-  font-size: 12px;
-  padding: 3px 10px;
-  border-radius: var(--cn-r);
-  border: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-  color: var(--cn-fg-dim);
   cursor: pointer;
 }
-.cn-fb-mode button:hover {
-  background: var(--cn-hover);
-  color: var(--cn-fg);
+.cn-ff-lane-name:hover {
+  text-decoration: underline;
 }
-.cn-fb-mode button.cn-fb-mode-on {
-  background: var(--cn-blue-fill);
-  border-color: var(--cn-blue-line);
-  color: var(--cn-fg);
+.cn-ff-lane-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .cn-ff-lane {
+    flex-wrap: wrap;
+  }
+  .cn-ff-lane-name {
+    white-space: normal;
+  }
+  .cn-ff-lane-move {
+    flex-basis: 100%;
+  }
+  .cn-ff-courts {
+    margin-left: 0;
+  }
 }
 
 /* The description an operator writes for one part's pull request.
@@ -9273,77 +9131,37 @@ span.cn-gl-dot {
 .cn-rm-stop.cn-rm-started .cn-rm-state {
   color: var(--cn-accent);
 }
-.cn-rm-stage {
-  padding: 14px 16px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel);
-}
-.cn-rm-stage > header {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.cn-rm-stage h3 {
+.cn-rm-line,
+.cn-rm-why {
   margin: 0;
-  font-size: 16px;
-}
-.cn-rm-badge {
-  padding: 1px 8px;
-  border-radius: var(--r-pill);
-  font-size: 11px;
-  background: var(--cn-panel-2);
-  color: var(--cn-fg-dim);
-}
-.cn-rm-badge.cn-rm-done {
-  background: var(--green-fill);
-  color: var(--cn-green);
-}
-.cn-rm-badge.cn-rm-started {
-  background: var(--accent-fill);
-  color: var(--cn-accent);
-}
-.cn-rm-badge.cn-rm-proposed {
-  background: var(--amber-fill);
-  color: var(--cn-amber);
-}
-.cn-rm-count {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-.cn-rm-line {
-  margin: 8px 0 4px;
+  padding: 0 var(--cn-inset) 4px;
   font-size: 14px;
 }
 .cn-rm-why {
-  margin: 0 0 12px;
-  font-size: 14px;
+  padding-bottom: 14px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .cn-rm-why b,
 .cn-rm-body dt {
-  margin-right: 6px;
-  font-size: var(--label-size-sm);
-  font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--cn-fg);
 }
 .cn-rm-features {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-rm-feature {
-  border-bottom: 1px solid var(--cn-line-soft);
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn .cn-rm-feature > button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 9px 4px;
+  padding: 12px var(--cn-inset);
   text-align: left;
   cursor: pointer;
 }
@@ -9371,14 +9189,15 @@ span.cn-gl-dot {
 .cn-rm-fname {
   flex: 1;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .cn-rm-body {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 6px 12px;
-  margin: 0 0 12px 22px;
-  font-size: 14px;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0 var(--cn-inset) 14px calc(var(--cn-inset) + 20px);
+  font-size: 12px;
 }
 .cn-rm-body dd {
   margin: 0;

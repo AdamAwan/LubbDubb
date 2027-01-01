@@ -302,7 +302,6 @@ body {
 .dispatch-reason-label,
 .pm-verify b,
 .pm-accept > b,
-.pm-stat span,
 .pm-section-label,
 .pm-wbody > div > b,
 .pm-vbody b,
@@ -313,8 +312,6 @@ body {
 .tickets-rows .tickets-why h4,
 .cfg-railhead,
 .cfg-card > h3,
-.cn-fb-sum-block h4,
-.cn-fb-brief-list h4,
 .rp-kicker,
 .rp-rule,
 .rp-claims-head,
@@ -354,7 +351,6 @@ body {
 .caveat-ack-label,
 .world-group-kind,
 .dispatch-reason-label,
-.pm-stat span,
 .tickets-flabel,
 .tickets-thead,
 .cfg-railhead,
@@ -1736,13 +1732,8 @@ select:disabled {
    here is a shared token and none is a `--cn-` one.
    → docs/spec/cockpit.md#the-four-answers-to-a-plan
    -------------------------------------------------------------------------- */
-/* The two ticket answers, set apart from the two about the plan. The rule is the
-   whole point: they answer a different question, and a row of five peers is what
-   let an operator who had decided the *ticket* was wrong press the one that
-   re-plans the goal. */
-/* The answers themselves. The gap is the point: above them sits the amber box of
-   boxes to tick, and with no rule of its own the row of buttons read as part of
-   that box rather than as what the card is asking for. */
+/* The plan's answers, and under them the two about the ticket.
+   → docs/spec/cockpit.md#the-four-answers-to-a-plan */
 .pa-row {
   margin-top: 12px;
 }
@@ -1750,10 +1741,8 @@ select:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
 }
 /* The control whose drawer is open, so the field below has something to belong
    to. Named `pa-on` rather than reusing a tone: a tone says what a control does,
@@ -1763,22 +1752,18 @@ select:disabled {
   color: var(--accent);
   background: var(--accent-fill);
 }
-/* A drawer is a question, so it is tinted like one and sits under the control
-   that asked it. The close arm is red-edged because its words leave the cockpit:
-   they are posted on somebody's tracker as the reason it shut. */
+/* The close arm is red-edged because its words leave the cockpit. */
 .pa-drawer {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--accent-line);
-  background: var(--accent-fill);
+  padding: 12px;
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
 }
 .pa-drawer.pa-close {
   border-color: var(--red-line);
-  background: var(--red-fill);
 }
 .pa-drawer-q {
   font-size: 12px;
@@ -1809,11 +1794,7 @@ select:disabled {
 .pm-answers {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-.pm-answer {
-  border-left: 2px solid var(--accent-line);
-  padding-left: 8px;
+  gap: 8px;
 }
 
 /* --------------------------------------------------------------------------
@@ -1823,35 +1804,35 @@ select:disabled {
 .plan-card {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
   max-width: 820px;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
 }
-.pc-head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .pc-title {
-  margin: 0;
+  margin: 0 0 8px;
   font-size: 22px;
-  font-weight: 650;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.25;
 }
 .pc-purpose,
 .pc-why {
   margin: 0;
+}
+.pc-why,
+.pc-label,
+.pc-option-detail,
+.pc-note,
+.pc-n {
   color: var(--muted);
+  font-size: 12px;
 }
 .pc-sent-back {
   white-space: pre-line;
 }
 .pc-label {
   display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 14px;
+  margin-bottom: 4px;
 }
 .pc-picture {
   display: grid;
@@ -1869,7 +1850,7 @@ select:disabled {
   height: 208px;
   margin: 0;
   box-sizing: border-box;
-  border: 2px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
   resize: vertical;
 }
@@ -1878,7 +1859,7 @@ select:disabled {
   border-color: var(--green);
 }
 .pc-text {
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--well);
   font-size: 12px;
   overflow: auto;
@@ -1887,18 +1868,17 @@ select:disabled {
 .pc-section {
   margin: 0;
   min-width: 0;
-  padding: 22px 0 0;
+  padding: 16px 0 0;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--cn-line-soft);
 }
 .pc-heading {
   float: left;
   width: 100%;
   margin: 0 0 4px;
   padding: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .pc-heading + * {
@@ -1907,36 +1887,36 @@ select:disabled {
 .pc-options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding-top: 12px;
 }
 .pc-option {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 16px;
-  border: 2px solid var(--border);
+  padding: 12px;
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--panel-2);
   cursor: pointer;
 }
+.pc-option:hover {
+  background: var(--panel-2);
+}
 .pc-option input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 3px 0 0;
+  margin: 2px 0 0;
+}
+.pc-option input:where(:not(:checked)) {
+  border-color: var(--grey);
 }
 .pc-option b {
   font-weight: 600;
 }
 .pc-option.on {
-  border-color: var(--blue);
+  border-color: var(--accent);
 }
 .pc-option-detail,
 .pc-note {
   display: block;
-  color: var(--muted);
-  font-size: 14px;
 }
 .pc-note::first-letter {
   text-transform: uppercase;
@@ -1944,46 +1924,34 @@ select:disabled {
 .pc-again {
   margin: 0;
   padding-top: 12px;
+  font-size: 12px;
   color: var(--amber);
 }
 .pc-parts {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 4px 0 0;
   list-style: none;
 }
 .pc-parts li {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-}
-.pc-n {
-  color: var(--muted);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
 }
 .plan-card ~ .pa-row {
-  margin-top: 22px;
-  padding-top: 22px;
-  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cn-line-soft);
 }
-/* Waiting on an answer above, not a refused press: it takes the plain ground until there is something to press. */
-.plan-card ~ .pa-row .btn.btn.primary:disabled {
+/* Waiting on an answer above, not a refused press. */
+.pa-row .btn.btn.primary:disabled {
   border-color: var(--border);
   background: var(--panel-2);
   color: var(--muted);
-}
-.plan-card ~ .pa-backout {
-  border-top: 0;
-}
-.plan-card ~ .pa-backout .btn.btn {
-  border-color: transparent;
-  background: none;
-  color: var(--muted);
-}
-.plan-card ~ .pa-backout .btn.btn:hover {
-  color: var(--text);
+  opacity: 1;
 }
 .pc-criteria .fold-label {
   color: var(--green);
@@ -2592,23 +2560,6 @@ select:disabled {
   gap: 6px;
   margin-left: auto;
 }
-.plan-part {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 0 3px 6px;
-  flex-wrap: wrap;
-  /* The stack, drawn: every part hangs off one spine. */
-  border-left: 2px solid var(--border);
-  margin-left: 5px;
-}
-.plan-part.merged,
-.plan-part.retired {
-  opacity: 0.6;
-}
-.plan-part.blocked {
-  border-left-color: var(--accent);
-}
 
 /* -- Crash recovery ------------------------------------------------------- */
 /* Deliberately loud and full-width: while this is on screen the harness runs no
@@ -2946,56 +2897,67 @@ select:disabled {
 .plan-page {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 1040px;
   height: calc(100dvh - 150px);
   min-height: 420px;
+  margin-inline: auto;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
+  border-radius: var(--cn-r);
+  padding: 14px var(--cn-inset);
 }
 .drawer-doc {
   font-size: 14px;
   color: var(--text);
 }
-.drawer-doc .pm-head {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-}
-.drawer-doc > .pm-doc {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
 .pm-body {
   overflow-y: auto;
-  /* A floor under the middle: it is a scroll container, so its automatic minimum
-     size is zero and it would otherwise shrink to nothing rather than push back on
-     whatever the decision bar below it has grown to. */
+  /* A floor under the middle: a scroll container's automatic minimum is zero, and it
+     would shrink to nothing under a tall decision bar. */
   flex: 1 1 auto;
   min-height: 22vh;
-  padding: 12px 4px 12px 0;
+  padding: 16px 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* The scroll container the rail's jumps land in. `scroll-margin-top` on the
-     sections would be the tidier answer, but the sections are the flex children
-     here and the gap already provides it. */
   scroll-behavior: smooth;
 }
 .pm-body > section {
   min-width: 0;
 }
+.pm-body > section:empty {
+  display: none;
+}
+.pm-body > section + section {
+  padding-top: 16px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.pm-body > section > .pm-section-label,
+.pm-verdict > div > .pm-section-label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pm-section-label .k {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
 
-/* The rail. Jump links to the sections below, plus the History view as a distinct
-   control on the right — a different document, so it does not read as one more
-   place to scroll to. */
+.pm-rail .spacer {
+  flex: 1;
+}
+/* The rail: jump links, and the other two documents as buttons on its right. */
 .pm-rail {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 0 16px;
   align-items: center;
   border-bottom: 1px solid var(--border);
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .pm-jump {
   background: none;
@@ -3004,7 +2966,7 @@ select:disabled {
   color: var(--muted);
   font: inherit;
   font-size: 12px;
-  padding: 7px 9px;
+  padding: 8px 0;
   cursor: pointer;
 }
 .pm-jump:hover {
@@ -3014,172 +2976,94 @@ select:disabled {
   outline: 1px solid var(--blue);
   outline-offset: -1px;
 }
-.pm-jump .k {
-  font-family: var(--font-mono);
-  font-style: normal;
-  font-size: 11px;
-  color: var(--grey);
+.pm-rail .k {
   margin-left: 4px;
+  font-style: normal;
+  font-weight: 400;
 }
-.pm-jump.history {
-  border: 1px solid var(--border);
-  border-bottom-color: var(--border);
-  margin-bottom: -1px;
+/* Navigation that is asking for something, on the amber of the thing that asks. */
+.pm-jump.waiting,
+.pm-rail .pm-waiting {
+  color: var(--amber);
 }
-.pm-jump.history.on {
-  color: var(--text);
-  border-color: var(--accent);
-}
-/* A tab that is asking the operator for something, on the same amber as the thing
-   below it that is asking — a pending change, or caveats still to tick. The rail is
-   otherwise navigation, so the tint is the only thing on it that means "not done",
-   and it clears the moment that stops being true. */
 .pm-jump.waiting {
-  color: var(--amber);
-}
-.pm-jump.waiting .k {
-  color: var(--amber);
-}
-/* A jump keeps its underline; the History control is a bordered tab, so it takes
-   the amber on the border it already has. */
-.pm-jump.waiting:not(.history) {
   border-bottom-color: var(--amber-line);
 }
-.pm-jump.history.waiting {
-  border-color: var(--amber-line);
-  background: var(--amber-fill);
+.pm-slug {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
 }
 
-/* The verdict band: the two questions side by side, so a long "what's wrong" does
-   not push "what we'll do" off the first screen. One column below 800px, where
-   two would be too narrow for prose either way. */
+/* The two questions side by side, so a long "what's wrong" does not push "what
+   we'll do" off the first screen. */
 .pm-verdict {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  overflow: hidden;
-}
-.pm-vcell {
-  background: var(--panel-2);
-  padding: 9px 11px;
-  min-width: 0;
-}
-.pm-vcell.wrong .pm-section-label {
-  color: var(--amber);
-}
-.pm-vcell.do .pm-section-label {
-  color: var(--green);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px 24px;
 }
 .pm-verify {
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px dashed var(--border);
+  margin-top: 12px;
   font-size: 12px;
 }
 .pm-verify b {
   display: block;
-  color: var(--muted);
-  margin-bottom: 3px;
-}
-@media (max-width: 800px) {
-  .pm-verdict {
-    grid-template-columns: 1fr;
-  }
+  margin-bottom: 4px;
 }
 
-/* The proof band: what the plan says will show that it worked, counted, directly
-   under the verdict it is the other half of. Four cells because there are four
-   ways a goal is shown to work, and a rail per cell in the hue that surface is
-   drawn in everywhere else — the band is a table of contents, so a cell has to
-   look like the section it lands on. A cell with nothing declared draws grey and
-   says so: nothing declared is a third fact, not a synonym for clean. */
+/* The proof band: what the plan says will show that it worked, counted.
+   → docs/spec/cockpit.md#the-proof-band */
 .pm-proof {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  overflow: hidden;
+  gap: 16px;
 }
 .pm-pcell {
-  background: var(--panel-2);
+  background: none;
   border: none;
-  border-top: 2px solid var(--kind, var(--grey));
-  padding: 9px 11px;
+  padding: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
-.pm-pcell:hover {
-  background: var(--panel);
+.pm-pcell:hover .pm-section-label {
+  text-decoration: underline;
 }
 .pm-pcell:focus-visible {
   outline: 1px solid var(--blue);
   outline-offset: -1px;
 }
 .pm-pcell .pm-section-label {
-  color: var(--kind, var(--muted));
-}
-.pm-pcell.manual {
-  --kind: var(--blue);
-}
-.pm-pcell.suite {
-  --kind: var(--green);
-}
-.pm-pcell.watch {
-  --kind: var(--violet);
-}
-.pm-pcell.state {
-  --kind: var(--amber);
+  margin: 0;
+  font-size: 12px;
 }
 .pm-pcount {
-  font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 16px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
 }
 .pm-pcount i {
   font-style: normal;
-  font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--muted);
-  margin-left: 4px;
 }
 .pm-pwait {
-  border: 1px solid var(--amber-line);
-  background: var(--amber-fill);
   color: var(--amber);
-  font-size: 11px;
-  padding: 0 5px;
-  border-radius: var(--r-sm);
+  font-size: 12px;
 }
 .pm-pnote,
 .pm-pnone {
   margin: 0;
   font-size: 12px;
-}
-.pm-pnote {
   color: var(--muted);
 }
-/* Nothing declared, and the cell says which nothing. Grey rather than the hue,
-   because a cell drawn in its own colour reads as a surface that is covered. */
-.pm-pnone {
-  color: var(--grey);
-}
-.pm-pcell:has(.pm-pnone) {
-  border-top-color: var(--grey);
-}
-.pm-pcell:has(.pm-pnone) .pm-section-label,
 .pm-pcell:has(.pm-pnone) .pm-pcount {
   color: var(--grey);
 }
@@ -3199,66 +3083,39 @@ select:disabled {
    Loud on purpose: both are the plan disagreeing with reality, which is the one
    thing this surface exists to surface. */
 .pm-drift {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  flex-wrap: wrap;
-  margin-top: 6px;
-  padding: 5px 8px;
-  background: var(--red-fill);
-  border: 1px solid var(--red-line);
+  margin-top: 8px;
   color: var(--red);
   font-size: 12px;
-  border-radius: var(--r-sm);
 }
 .pm-drift b {
   font-weight: 600;
-  white-space: nowrap;
+  margin-right: 4px;
 }
 .pm-drift code {
   font-family: var(--font-mono);
   font-size: 11px;
+  margin-right: 8px;
 }
-.pm-part.on {
-  background: var(--panel-2);
-  box-shadow: inset 2px 0 0 var(--accent);
+.pm-part.on .pm-part-title {
+  color: var(--accent);
 }
-.pm-part-pins {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-/* The atoms a part carries — the pieces of it that could each have landed alone.
-   Read-only here: the planner declared them and the grouping is the part's, so the
-   sheet states them rather than offering a verb. Set in from the part's left edge,
-   because they are what the part is made of rather than more fields on it. */
+/* The atoms a part carries, read-only, set in from the part's own fields. */
 .pm-atoms {
-  margin-top: 7px;
-  padding-left: 9px;
-  border-left: 1px solid var(--border);
+  margin-top: 12px;
+  padding-left: 16px;
 }
 .pm-atom {
-  margin-top: 6px;
-}
-.pm-atom-head {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12px;
 }
 .pm-atom-title {
   font-weight: 600;
-  font-size: 12px;
-}
-.pm-atom-intent {
-  font-size: 12px;
-  margin-top: 2px;
 }
 .pm-atom-paths {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .pm-atom-paths code {
   font-family: var(--font-mono);
@@ -3267,109 +3124,70 @@ select:disabled {
 }
 .pm-atom-not {
   display: flex;
-  gap: 6px;
-  align-items: baseline;
-  margin-top: 3px;
-  font-size: 12px;
+  gap: 4px;
+  margin-top: 4px;
   color: var(--muted);
 }
 .pm-atom-not b {
   font-weight: 600;
-  white-space: nowrap;
-  color: var(--muted);
 }
 .pm-atom-not i {
   font-style: normal;
-  color: var(--muted);
 }
 
-/* Regrouping the atoms. The one surface on the sheet where the grouping is a
-   control rather than a reading. */
+/* Regrouping the atoms. → docs/spec/cockpit.md#regrouping-the-atoms */
 .pr-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: stretch;
+  gap: 16px;
 }
-.pr-lead {
+.pr-group > .btn {
+  align-self: flex-start;
+}
+.pr-lead,
+.pr-cost {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
   font-size: 12px;
   color: var(--muted);
-  margin: 0;
 }
 .pr-cycle {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
+  gap: 4px;
+  padding: 12px;
   border: 1px solid var(--red-line);
   background: var(--red-fill);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   font-size: 12px;
-  color: var(--text);
-}
-.pr-cost {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.pr-parts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 .pr-part {
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 8px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .pr-part.added {
-  border-style: dashed;
-  border-color: var(--accent);
-}
-.pr-part-head {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
+  border-top: 1px dashed var(--accent);
 }
 .pr-part-title {
   font-weight: 600;
-  font-size: 12px;
 }
 .pr-atom {
-  display: flex;
-  gap: 8px;
-  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  margin-top: 6px;
-  padding-left: 9px;
-  border-left: 1px solid var(--border);
+  margin-top: 8px;
+  padding-left: 16px;
 }
-.pr-atom-said {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  flex-wrap: wrap;
+.pr-atom select {
+  width: 120px;
+}
+.pr-part > .empty {
+  margin: 8px 0 0;
+  padding: 0;
 }
 .pr-atom-title {
   font-size: 12px;
-}
-.pr-move {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-.pr-add {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.pr-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
 }
 
 /* The acceptance criteria — what this part is judged done by. Read-only: the sheet
@@ -3377,17 +3195,15 @@ select:disabled {
 .pm-accept {
   display: flex;
   gap: 8px;
-  align-items: baseline;
-  margin-top: 5px;
+  margin-top: 8px;
   font-size: 12px;
 }
 .pm-accept > b {
-  color: var(--muted);
   white-space: nowrap;
 }
 .pm-crit {
   display: block;
-  padding: 2px 0;
+  padding-bottom: 4px;
 }
 .pm-crit.met > span {
   color: var(--muted);
@@ -3399,34 +3215,21 @@ select:disabled {
    authorises spending is worse than no number. */
 .pm-authorising {
   display: flex;
-  gap: 20px;
-  align-items: center;
+  gap: 8px 24px;
+  align-items: baseline;
   flex-wrap: wrap;
-  padding: 9px 11px;
-  background: var(--well);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-}
-.pm-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
 }
 .pm-stat b {
-  font-family: var(--font-display);
+  margin-right: 4px;
   font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.pm-stat span {
-  color: var(--muted);
+  color: var(--text);
 }
 .pm-stat.warn b {
   color: var(--amber);
-}
-.pm-branches {
-  font-size: 11px;
-  color: var(--muted);
 }
 .pm-branches code {
   font-family: var(--font-mono);
@@ -3449,68 +3252,58 @@ select:disabled {
 .pm-pending {
   border: 1px solid var(--amber-line);
   background: var(--amber-fill);
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border-radius: var(--r-sm);
+  padding: 12px;
+  border-radius: var(--r-md);
 }
 .pm-pending-head .pm-section-label {
   margin-bottom: 0;
   color: var(--amber);
 }
 .pm-pending-note {
-  margin: 7px 0 10px;
-  font-size: 14px;
-  color: var(--text);
+  margin: 8px 0;
   white-space: pre-wrap;
 }
 .pm-pending-warnings {
-  margin: 10px 0 0;
-  padding-left: 18px;
+  margin: 8px 0 0;
+  padding-left: 16px;
   font-size: 12px;
   color: var(--muted);
-}
-.pm-pending-warnings li {
-  margin-top: 4px;
 }
 
 .pm-revs {
   display: flex;
-  gap: 6px;
+  gap: 8px 16px;
   flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
 }
-.pm-diff-head {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  flex-wrap: wrap;
-  padding: 8px 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
+.pm-revs .on {
+  color: var(--text);
 }
 .pm-diff-head .pm-section-label {
   margin-bottom: 0;
+  font-size: 14px;
+  color: var(--text);
 }
 .pm-diff-row {
   display: grid;
-  grid-template-columns: 78px 1fr;
+  grid-template-columns: 88px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-top: none;
+  padding-top: 12px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.pm-diff-row > .tag {
+  justify-self: start;
 }
 .pm-was {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .pm-was b {
-  color: var(--muted);
   font-weight: 600;
-  margin-right: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  margin-right: 4px;
 }
 .pm-was s {
   color: var(--grey);
@@ -3521,7 +3314,7 @@ select:disabled {
   text-decoration: none;
 }
 .pm-was p {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
 }
 
 .plan-modal {
@@ -3549,37 +3342,6 @@ select:disabled {
 }
 .pm-head .dl + .pm-close {
   margin-left: 0;
-}
-.pm-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 10px 0 8px;
-  border-bottom: 1px solid var(--border);
-}
-.pm-tab {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  padding: 6px 8px;
-  cursor: pointer;
-}
-.pm-tab.on {
-  color: var(--text);
-  border-bottom-color: var(--blue);
-}
-.pm-tab .count {
-  color: var(--muted);
-  font-size: 11px;
-}
-.pm-why {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 6px 8px;
-  margin-bottom: 8px;
 }
 /* Planner prose, rendered rather than dumped: these fields arrive as markdown and
    used to print their own asterisks and backticks. Tighter than `.pm-doc`, which
@@ -3637,17 +3399,15 @@ select:disabled {
    invisible inside them. Fills and strokes are stated here, in tokens, for that
    reason. → docs/spec/cockpit.md#the-map */
 .pm-map {
-  margin: 6px 0 10px;
+  margin: 8px 0 12px;
   overflow-x: auto;
 }
 .pm-map-svg {
   display: block;
-  max-width: 100%;
-  height: auto;
 }
 .pm-wave-label {
   fill: var(--muted);
-  font-size: var(--label-size-sm);
+  font-size: 11px;
 }
 .pm-edge {
   fill: none;
@@ -3738,24 +3498,19 @@ select:disabled {
 .pm-map-key i.dash {
   border-top-style: dashed;
 }
-.pm-map-key .human {
-  color: var(--accent);
-}
 
 .pm-flags {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 8px;
 }
 .pm-flag {
-  background: var(--panel-2);
-  border-radius: var(--r-md);
-  padding: 6px 8px;
-  border-left: 3px solid var(--border);
+  margin: 0;
 }
 .pm-flag .fold-label .pm-section-label {
   margin-bottom: 0;
+  font-size: 14px;
+  color: var(--text);
   white-space: nowrap;
 }
 .pm-flag-teaser {
@@ -3769,35 +3524,21 @@ select:disabled {
 .pm-flag.is-open .pm-flag-teaser {
   display: none;
 }
-.pm-flag.risk {
-  border-left-color: var(--amber);
-  box-shadow: inset 0 0 0 1px var(--amber-line);
-}
-.pm-flag.oos {
-  border-left-color: var(--blue);
-  box-shadow: inset 0 0 0 1px var(--blue-line);
-}
 .pm-part {
   display: flex;
   gap: 8px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
+  padding: 12px 0;
 }
-.pm-part:first-of-type {
-  border-top: none;
+.pm-body > section > div + div > .pm-part {
+  border-top: 1px solid var(--cn-line-soft);
 }
 .pm-seq {
   color: var(--muted);
-  font-family: var(--font-mono);
   width: 16px;
   flex-shrink: 0;
-  text-align: right;
 }
-.pm-part-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+.pm-part-break {
+  flex-basis: 100%;
 }
 .pm-part-title {
   font-weight: 600;
@@ -3808,13 +3549,12 @@ select:disabled {
   margin-top: 4px;
 }
 .pm-field b {
-  color: var(--muted);
   font-weight: 600;
-  margin-right: 5px;
+  margin-right: 4px;
 }
 .pm-stack {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 4px;
 }
 /* The post-deploy watch, drawn under the validation plan on the plan sheet. Same
@@ -4360,13 +4100,6 @@ select:disabled {
   margin: 6px 0;
   padding-left: 8px;
 }
-.pm-discussion {
-  background: var(--blue-fill);
-  border: 1px solid var(--blue-line);
-  border-radius: var(--r-md);
-  padding: 8px;
-  margin-bottom: 8px;
-}
 .pm-note-line {
   color: var(--muted);
   font-size: 12px;
@@ -4435,15 +4168,6 @@ select:disabled {
 .pad-decision-paths {
   font-family: var(--font-mono);
   font-size: 11px;
-}
-.pm-say {
-  display: flex;
-  gap: 6px;
-}
-.pm-say input {
-  flex: 1;
-  font-size: 12px;
-  padding: 5px 7px;
 }
 
 /*
@@ -4638,15 +4362,9 @@ select:disabled {
   max-height: 62vh;
   overflow-y: auto;
 }
-.qn-q {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 9px 11px;
-}
-/* Answered, at a glance: which ones are left is the thing you scan for. */
-.qn-q.answered {
-  border-color: var(--green);
+.qn-q + .qn-q {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .qn-q-head {
   display: flex;
@@ -4655,9 +4373,12 @@ select:disabled {
 }
 .qn-num {
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   flex: none;
+}
+/* Answered, at a glance: which ones are left is the thing you scan for. */
+.qn-q.answered .qn-num {
+  color: var(--green);
 }
 .qn-text {
   font-weight: 600;
@@ -7651,109 +7372,52 @@ select:disabled {
    Nothing here asserts that a Feature is late, at risk or slipping. */
 
 .cn-fb-ad {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--cn-accent) 45%, var(--cn-line));
-  border-left: 3px solid var(--cn-accent);
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--cn-accent) 8%, var(--cn-panel));
-}
-.cn-fb-ad-main {
-  flex: 1;
-  min-width: 0;
-}
-.cn-fb-ad-title {
-  margin: 0 0 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.cn-fb-ad-lede,
-.cn-fb-ad-how {
-  margin: 0;
+  padding: 0 var(--cn-inset) 14px;
   font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
 }
-.cn-fb-ad-gains {
+.cn-fb-ad p {
+  margin: 0;
+}
+.cn-fb-ad ul {
   margin: 8px 0;
-  padding-left: 18px;
-  font-size: 12px;
-  line-height: 1.6;
+  padding-left: 16px;
+}
+.cn-fb-ad b {
+  font-weight: 600;
   color: var(--cn-fg);
 }
-.cn-fb-ad-gains b {
-  font-weight: 600;
-}
-.cn-fb-ad-how code {
-  font-size: 12px;
-}
-.cn-fb-ad-how + .cn-fb-ad-how,
-.cn-fb-ad-refusal {
-  margin-top: 6px;
-}
-.cn-fb-ad-refusal {
-  margin-bottom: 0;
-  font-size: 12px;
+.cn-fb-ad .cn-fb-ad-refusal {
+  margin-top: 8px;
   color: var(--cn-red);
 }
-.cn-fb-ad-acts {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
 .cn-fb-sort {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
-/* The flag is the one control on a card that is *on* rather than available, so it takes
-   the same amber the court chip beside it takes — what wants you, and what you have told
-   the fleet to want. Off, it is an ordinary ghost button and says nothing.
+/* On rather than available, so it takes the amber of what wants you.
    → docs/spec/dispatch.md#marking-a-goal-a-priority */
 .cn-fb-priority[aria-pressed='true'] {
   background: var(--cn-amber-fill);
   border-color: var(--cn-amber-line);
   color: var(--cn-amber-ink);
 }
-
-/* The chosen order wears the same blue ground the mode toggle beside it wears, and
-   it is selected off `aria-pressed` rather than off the ghost class so the mark and
-   the state cannot drift apart. `Button` gave the pressed one `--panel-2` against
-   the others' transparent, which is the faintest difference on a page whose
-   references and reach chips were, until this change, filled — the two genuinely
-   toggled controls on the board read as the quietest things on it.
-   → docs/spec/cockpit.md#the-feature-board */
-.cn-fb-sort .btn[aria-pressed='true'] {
-  background: var(--cn-blue-fill);
-  border-color: var(--cn-blue-line);
-  color: var(--cn-fg);
+/* One width each, so the two marks are columns whichever word they hold. */
+.cn-fb-priority {
+  min-width: 88px;
+}
+.cn-fb-pause {
+  min-width: 80px;
 }
 
 /* -- the card and its brief ------------------------------------------------ */
 
-.cn-fb-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-/* A card with something in your court is marked, never ranked: the border says
-   "read this one first" and the chips say what. */
-.cn-fb-card.cn-fb-wants {
-  border-color: var(--cn-amber-line);
-}
-/* A paused Feature rests rather than leaves: the card keeps its place in the
-   list and its whole reading, softened until the pointer or the keyboard asks
-   for it. Blurred and not hidden, because a pause is a standing statement an
-   operator has to be able to find again — a card that vanished would be a
-   Feature nobody is working and nobody can see. */
+/* Faded, never hidden, and clear as a whole on hover or focus: a filter on an
+   ancestor cannot be undone by a descendant, the Resume button included.
+   → docs/spec/cockpit.md#a-paused-feature-rests-it-does-not-leave */
 .cn-fb-card.cn-fb-rested {
-  border-color: var(--cn-line-soft);
   background: none;
 }
 .cn-fb-card.cn-fb-rested > * {
@@ -7763,11 +7427,6 @@ select:disabled {
     filter 120ms ease,
     opacity 120ms ease;
 }
-/* focus-within, not hover alone: the fade has to lift for a keyboard too. A
-   filter on the ancestor cannot be undone by a descendant, so nothing inside the
-   card can opt out — including the Resume button. That is why the whole card
-   clears at once.
-   Everything stays clickable and tabbable while faded; the fade is only ink. */
 .cn-fb-card.cn-fb-rested:hover > *,
 .cn-fb-card.cn-fb-rested:focus-within > * {
   filter: none;
@@ -7778,36 +7437,29 @@ select:disabled {
     transition: none;
   }
 }
-.cn-fb-restednote {
-  margin: 0;
-  color: var(--cn-fg-faint);
-  font-size: 12px;
-}
-/* -- one Feature on one line --------------------------------------------------
-   The shape the board takes past `BRIEFS_AT_MOST`. Everything is on one line and the
-   headline takes what is left, so the column that grows is the one that answers the
-   question; the bar, the courts and the reach hold their own widths so a run of rows
-   reads down its columns rather than as ragged sentences.
-   → docs/spec/cockpit.md#the-board-at-length */
+/* -- one Feature on one line: → docs/spec/cockpit.md#the-board-at-length ------ */
 .cn-fb-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 120px 64px auto;
   align-items: center;
   gap: 12px;
-  padding: 7px 14px 7px 0;
+  min-height: 60px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cn-fb-row .cn-fb-hue {
-  align-self: stretch;
-  margin: -7px 0;
+.cn-fb-row:first-child {
+  border-top: 0;
 }
-/* The name and the headline are one control, because they are one sentence: the row
-   opens the card, and a reader who clicks the half they were reading should not find
-   that only the other half was the button. */
+.cn-fb-row > .cn-fb-marks {
+  grid-column: 5;
+  display: inline-flex;
+  gap: 8px;
+}
 .cn-fb-row-open {
-  flex: 1 1 auto;
-  min-width: 0;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   background: none;
   border: 0;
   padding: 0;
@@ -7815,40 +7467,25 @@ select:disabled {
   text-align: left;
   cursor: pointer;
 }
+.cn-fb-row-name,
+.cn-fb-row-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .cn-fb-row-name {
-  flex: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--cn-fg);
-  white-space: nowrap;
 }
-.cn-fb-row-open:hover .cn-fb-row-name {
-  color: var(--cn-blue-ink);
-}
-/* Ellipsised rather than wrapped: a row that grows to fit its longest headline is a
-   list whose rows are different heights, which is the thing this shape exists to
-   stop. The cap at the tool keeps what is cut here to a word or two. */
 .cn-fb-row-said {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.cn-fb-row .cn-fb-bar {
-  flex: none;
-  width: 72px;
+.cn-fb-row-open:hover .cn-fb-row-name,
+.cn-fb-toggle:hover {
+  text-decoration: underline;
 }
-.cn-fb-row .cn-fb-courts {
-  flex: none;
-  margin-left: 0;
-  min-width: 52px;
-  justify-content: flex-end;
-}
-/* A paused Feature rests here too, but by ink alone: the blur the card wears needs a
-   height to be legible as softening rather than as a rendering fault. */
 .cn-fb-row-rested {
   opacity: 0.5;
 }
@@ -7856,38 +7493,18 @@ select:disabled {
 .cn-fb-row-rested:focus-within {
   opacity: 1;
 }
-
-.cn-fb-brief {
-  display: flex;
-  gap: 12px;
-  padding: 13px 16px 12px;
-}
-.cn-fb-brief-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .cn-fb-hue {
-  width: 4px;
-  align-self: stretch;
-  border-radius: var(--r-xs);
   flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 .cn-fb-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
-.cn-fb-top h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
-/* The name is the control that opens the card; the refs sit beside it in their
-   own group, because a reference never goes inside a button. */
 .cn-fb-toggle {
   background: none;
   border: 0;
@@ -7897,99 +7514,96 @@ select:disabled {
   text-align: left;
   cursor: pointer;
 }
-.cn-fb-toggle:hover h3 {
-  color: var(--cn-blue-ink);
-}
 .cn-fb-presence {
   display: inline-flex;
   gap: 4px;
 }
 .cn-fb-courts {
-  margin-left: auto;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-}
-/* Only *your* court is a chip. The fleet's and the world's are counts of work
-   nobody is being asked to do anything about, and drawn as boxes beside the one
-   that is, they made the right-hand end of every card a wall of three equal
-   badges — the eye learns to skip all three, including the one that was asking.
-   → docs/spec/cockpit.md#in-the-way-grouped-by-who-clears-it */
-.cn-fb-court-quiet {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
   white-space: nowrap;
 }
-/* The answer to the question the board is opened with, at the size somebody reads
-   first and repeats out loud. It is the agent's own clause, quoted like everything
-   else on the card — a *description* of where the work got to, which is what keeps it
-   on the right side of the verdict this surface refuses.
-   → docs/spec/cockpit.md#how-far-along */
-.cn-fb-headline {
+.cn-fb-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 var(--cn-inset) 14px;
+}
+.cn-fb-words:empty {
+  display: none;
+}
+.cn-fb-words p,
+.cn-fpg-head p {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--cn-fg);
+  max-width: 100ch;
   overflow-wrap: anywhere;
 }
-/* With a headline over it the lede is the second line rather than the first, and
-   steps back a shade so the two are not one block of equal type. */
-.cn-fb-headline + .cn-fb-standing {
-  color: var(--cn-fg-dim);
-}
-.cn-fb-standing {
-  margin: 0;
+.cn-fb-headline,
+.cn-ff-headline {
   font-size: 14px;
-  line-height: 1.55;
   color: var(--cn-fg);
-  overflow-wrap: anywhere;
 }
-/* A card with no account says so in the summariser's slot, quietly: a Feature
-   nobody has summarised yet is ordinary. */
-.cn-fb-noline {
-  margin: 0;
+.cn-fb-standing,
+.cn-ff-lede,
+.cn-fb-noline,
+.cn-fb-attn,
+.cn-fb-restednote {
   font-size: 12px;
   line-height: 1.5;
-  font-style: italic;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
-.cn-fb-stamp {
-  margin: 0;
+.cn-fb-attn b {
+  font-weight: 600;
+  color: var(--cn-fg);
 }
-/* A fact about the digest, in the ask's hue: the standing was written against a
-   Feature that has since moved. Not what moved — a digest does not say. */
 .cn-fb-moved {
   color: var(--cn-amber-ink);
 }
-.cn-fb-grid {
+/* The facts every card ends with, in the same four columns down the board. */
+.cn-fb-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px 22px;
+  grid-template-columns: minmax(0, 1fr) 288px 72px 232px;
   align-items: center;
+  gap: 8px 16px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-fg-dim);
 }
 @media (max-width: 1100px) {
-  .cn-fb-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .cn-fb-facts {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-}
-.cn-fb-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.cn-fb-move,
-.cn-fb-reading {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  .cn-fb-facts > .cn-fb-bar {
+    grid-column: 1 / -1;
+  }
 }
 .cn-fb-move {
   text-align: right;
 }
-.cn-fb-never {
-  color: var(--cn-fg-faint);
-  font-style: italic;
+@media (max-width: 720px) {
+  .cn-fb-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+  .cn-fb-row > .cn-fb-courts {
+    grid-area: 1 / 3;
+  }
+  .cn-fb-row > .cn-fb-bar,
+  .cn-fb-row > .cn-fb-marks {
+    grid-column: 2 / -1;
+  }
+  .cn-fb-row-name,
+  .cn-fb-row-said {
+    white-space: normal;
+  }
+  .cn-fb-facts > .cn-fb-move {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
 }
 
 /* -- the roll-up bar -------------------------------------------------------- */
@@ -8020,9 +7634,8 @@ select:disabled {
 .cn-fb-queued {
   background: var(--cn-inert);
 }
-/* Hatched rather than a sixth colour, exactly as the Tickets tab hatches "no
-   feature": an item the fleet cannot see is the *absence* of it having looked,
-   and a solid block would read as a fifth kind of progress. */
+/* Hatched rather than a sixth colour: an item the fleet cannot see is the absence
+   of it having looked, not a fifth kind of progress. */
 .cn-fb-unwatched {
   background: repeating-linear-gradient(
     45deg,
@@ -8032,165 +7645,58 @@ select:disabled {
     var(--cn-line) 5px
   );
 }
-
-.cn-fb-attn {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--cn-fg-dim);
-}
-.cn-fb-attn b {
-  color: var(--cn-fg);
-}
-.cn-fb-attn .cn-refs,
-.cn-fb-brief-list .cn-refs {
-  vertical-align: baseline;
-}
-
-/* -- reach ------------------------------------------------------------------- */
-
-/* Four values drawn four ways, and `unknown` never as `absent`: an expired
-   credential and work that has not shipped read identically otherwise.
-   → docs/spec/environments.md#the-three-verdicts */
 .cn-fb-reach {
   display: inline-flex;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.cn-fb-env {
-  font-size: 11px;
-  font-style: normal;
-  padding: 1px 7px;
-  border-radius: var(--cn-r-sm);
-  border: 1px solid var(--cn-line);
-  color: var(--cn-fg-faint);
-  background: none;
-}
-/* The hue lives in the border and the ink, never in a ground — the same rule the
-   references keep one screen over: a tinted box on this card means selected, and a
-   reach chip is not a control at all. → docs/spec/cockpit.md#links */
-.cn-fb-r-reached {
-  color: var(--cn-green-ink);
-  border-color: var(--cn-green-line);
-}
-.cn-fb-r-partial {
-  color: var(--cn-blue-ink);
-  border-color: var(--cn-blue-line);
-}
-.cn-fb-r-unknown {
-  color: var(--cn-amber-ink);
-  border-color: var(--cn-amber-line);
-  border-style: dashed;
-}
-
-/* -- the stories list heading ---------------------------------------------- */
-
-.cn-fb-colhead {
-  margin: 0;
-  font-size: var(--label-size-sm);
-  font-weight: 500;
-  color: var(--cn-fg-faint);
-}
-/* The board's own quiet line. `.cn-psub` is the ask panel's padded, ruled subject
-   bar, and borrowed for an aside it drew a stray rule under every one. */
 .cn-fb-quiet {
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 p.cn-fb-quiet {
   margin: 0;
 }
-.cn-fb-empty {
-  margin: 0;
-  font-style: italic;
-}
 
-/* -- what the summariser wrote --------------------------------------------- */
+/* -- what the summariser wrote ---------------------------------------------- */
 
-/* The three questions somebody asks about a Feature — what can I use, what do you
-   need from me, what is left — beside each other on the brief, where the answer to
-   "how is X going" is actually read. `auto-fit` rather than three tracks because any
-   of them can be absent, and a missing block must not leave a dead column beside the
-   others. → docs/spec/cockpit.md#the-feature-summary */
+/* `auto-fit`, because any of the three can be absent and must leave no dead column.
+   → docs/spec/cockpit.md#the-feature-summary */
 .cn-fb-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 20px;
-  padding: 11px 0 2px;
-  border-top: 1px solid var(--cn-line-soft);
+  gap: 12px 24px;
+  padding-top: 4px;
 }
-.cn-fb-sum-block h4 {
-  margin: 0 0 3px;
-  font-size: var(--label-size-sm);
-  color: var(--cn-fg-dim);
+.cn-fb-sum-block h4,
+.cn-fb-brief-list h4,
+.cn-fp-cols h4,
+.cn-fp-cols h5,
+.cn-fb-seq h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg);
 }
-.cn-fb-sum-block p {
-  margin: 0;
+.cn-fb-sum-block p,
+.cn-fb-sum-block li {
   font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.cn-fb-sum-block p {
+  white-space: pre-wrap;
 }
 .cn-fb-sum-block ul {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  padding-left: 16px;
 }
-.cn-fb-sum-block li {
-  position: relative;
-  padding-left: 13px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--cn-fg-dim);
-  overflow-wrap: anywhere;
-}
-.cn-fb-sum-block li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 7px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.55;
-}
-/* The two blocks that are a *state* rather than a section: something is usable,
-   something is waiting on a person. The heading carries it. */
 .cn-fb-sum-usable h4 {
   color: var(--cn-green-ink);
 }
-.cn-fb-sum-usable li::before {
-  background: var(--cn-green-ink);
-  opacity: 1;
-}
 .cn-fb-sum-blocked h4 {
   color: var(--cn-red-ink);
-}
-.cn-fb-sum-blocked li::before {
-  background: var(--cn-red-ink);
-  opacity: 1;
-}
-/* What is left is the third question and not a footnote to the other two. It is
-   the half of the answer a reader quotes onward — "we have done the back end, the
-   UI is still to tidy" is this field and `usable` together — and drawn small under
-   a dashed rule it was the one an eye scanning the board never reached. Its own
-   heading is neutral: nothing is asserted about whether what is left is a lot. */
-.cn-fb-sum-remaining h4 {
-  color: var(--cn-fg-dim);
-}
-.cn-fb-brief-list h4 {
-  margin: 0 0 4px;
-  font-size: var(--label-size-sm);
-  color: var(--cn-fg-faint);
-}
-.cn-fb-brief-list h4 .cn-fb-quiet {
-  text-transform: none;
-  letter-spacing: 0;
-  margin-left: 5px;
 }
 .cn-fb-brief-list ul {
   margin: 0;
@@ -8198,22 +7704,16 @@ p.cn-fb-quiet {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 .cn-fb-brief-list li {
   font-size: 12px;
-  line-height: 1.45;
-  color: var(--cn-fg-dim);
-  min-width: 0;
+  line-height: 1.5;
 }
-/* The sentence somebody actually wrote — whole, in the DOM, for a reader who wants it. */
 .cn-fb-said {
   display: block;
   color: var(--cn-fg);
   overflow-wrap: anywhere;
-}
-.cn-fb-said-inline {
-  color: var(--cn-fg-dim);
 }
 .cn-fb-goal {
   background: none;
@@ -8225,132 +7725,99 @@ p.cn-fb-quiet {
   text-align: left;
 }
 .cn-fb-goal:hover {
-  color: var(--cn-accent);
   text-decoration: underline;
 }
 
 /* -- in the way --------------------------------------------------------------- */
 
 .cn-fb-hold {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
-  padding: 4px 0 4px 10px;
-  border-left: 3px solid var(--cn-line-hi);
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cn-fb-hold-you {
-  border-left-color: var(--cn-amber);
+.cn-fb-hold > .btn {
+  min-width: 72px;
 }
-.cn-fb-hold-red {
-  border-left-color: var(--cn-red);
+.cn-fb-hold > .cn-refs {
+  min-width: var(--cn-prs-refs);
 }
 .cn-fb-hold-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-}
-.cn-fb-hold-about {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  color: var(--cn-fg-dim);
-}
-.cn-fb-hold-story {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cn-fb-hold-title {
+  font-size: 14px;
   color: var(--cn-fg);
-  line-height: 1.45;
   overflow-wrap: anywhere;
+}
+.cn-fb-hold-yours {
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .cn-fb-hold {
+    flex-wrap: wrap;
+  }
+  .cn-fb-hold-body {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .cn-fb-hold > .btn {
+    margin-left: auto;
+  }
 }
 
 /* -- its stories and PRs ------------------------------------------------------ */
 
-.cn-fb-kids {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-.cn-fb-kids-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cn-fb-kids-filter {
-  margin-left: auto;
-  display: inline-flex;
-  gap: 4px;
-}
-.cn-fb-stories {
-  display: flex;
-  flex-direction: column;
-  font-size: 12px;
-}
 /* A story is three tracks: its standing, everything said about it, and what it
-   cost. The tag's track is fixed so every title — and every line under one, the
-   wait and the pull requests — starts on the same edge. */
+   cost. The tag's track is fixed so every line beside it starts on one edge. */
 .cn-fb-story {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-  gap: 0 10px;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: 12px;
   align-items: start;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--cn-line-soft);
+  padding: 12px 0;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12px;
 }
-.cn-fb-story:last-child {
-  border-bottom: 0;
+.cn-fb-kids-head {
+  padding-bottom: 12px;
 }
 .cn-fb-story > .tag {
   justify-self: start;
-  margin-top: 1px;
 }
 .cn-fb-story-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
 }
 .cn-fb-story-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  color: var(--cn-fg);
-  line-height: 1.45;
+  gap: 8px;
 }
 .cn-fb-story-head .cn-fb-goal {
   min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
   overflow-wrap: anywhere;
-}
-.cn-fb-story .cn-refs {
-  vertical-align: baseline;
 }
 .cn-fb-story-end {
   display: inline-flex;
   gap: 8px;
-  align-items: baseline;
-  padding-top: 2px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-fg-dim);
 }
-/* What a held story waits behind — a line of the story, not a second list of the
-   same stories. → docs/spec/story-sequencing.md#the-feature-page */
-.cn-fb-waits .cn-refs {
-  margin-left: 2px;
-}
-/* A story's pull requests hang off one rule, bottom rung first, each wearing the
-   marks every other pull request row wears. */
 .cn-fb-prs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-left: 10px;
-  border-left: 2px solid var(--cn-line);
+  gap: 4px;
 }
 .cn-fb-pr {
   display: flex;
@@ -8359,17 +7826,12 @@ p.cn-fb-quiet {
   color: var(--cn-fg-dim);
   min-width: 0;
 }
-.cn-fb-pr-done {
-  color: var(--cn-fg-faint);
-}
-.cn-fb-pr-ref {
-  border-left: 0;
-  padding-left: 0;
-  min-width: 0;
+.cn-fb-pr > .ck-slot {
+  flex: none;
+  width: 22px;
 }
 .cn-fb-rung {
   font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
 }
 .cn-fb-pr-said {
   min-width: 0;
@@ -8378,16 +7840,17 @@ p.cn-fb-quiet {
 .cn-fb-pr-marks {
   margin-left: auto;
   display: inline-flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
-.cn-fb-num {
-  font: 11px var(--cn-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--cn-fg-faint);
-}
-.cn-fb-unresolved {
-  margin: 0;
+@media (max-width: 720px) {
+  .cn-fb-story {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cn-fb-story-main {
+    order: 1;
+    grid-column: 1 / -1;
+  }
 }
 
 /* -- the order its stories go in ---------------------------------------------- */
@@ -8395,38 +7858,29 @@ p.cn-fb-quiet {
 .cn-fb-seq {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px;
-  border: 1px solid var(--cn-amber-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-amber-fill);
+  gap: 8px;
+  padding: 14px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .cn-fb-seq h4 {
   margin: 0;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--cn-amber-ink);
+  font-size: 14px;
 }
-.cn-fb-seq-why {
+.cn-fb-seq p {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.cn-fb-seq .cn-fb-seq-why {
   color: var(--cn-fg);
-  overflow-wrap: anywhere;
 }
-/* The doubt the sequencer stated, kept visually distinct from the reason: it is
-   the half an operator is meant to argue with, and folded into the paragraph
-   above it reads as more of the case for the order. */
-.cn-fb-seq-unsure {
-  margin: 0;
-  color: var(--cn-fg-dim);
-  overflow-wrap: anywhere;
-}
-.cn-fb-seq-unsure b {
-  color: var(--cn-fg-faint);
-  font-weight: 500;
+.cn-fb-seq b {
+  font-weight: 600;
   margin-right: 4px;
 }
-.cn-fb-seq-waves {
+.cn-fb-seq-waves,
+.cn-fb-seq-edges {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -8435,66 +7889,43 @@ p.cn-fb-quiet {
   list-style: none;
 }
 .cn-fb-seq-waves b {
-  color: var(--cn-fg-faint);
-  font-weight: 500;
   min-width: 56px;
-}
-.cn-fb-seq-edges {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--cn-fg-dim);
-}
-.cn-fb-seq-edges li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.cn-fb-seq-edge-why {
-  color: var(--cn-fg-faint);
-  overflow-wrap: anywhere;
 }
 .cn-fb-seq-ctrls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-/* Answered, either way — one quiet line, because the answer’s whole consequence
-   is the wave rail below it, or its absence. */
 .cn-fb-seq-said {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px 12px;
 }
-/* The accepted order itself, a step per wave. What already landed is dimmed rather
-   than dropped: the order is the record of what was agreed. */
+/* The accepted order, a step per wave. What already landed is dimmed rather than
+   dropped: the order is the record of what was agreed. */
 .cn-fb-order {
   flex: 1 0 100%;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
 }
-.cn-fb-order > li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+.cn-fb-order > li,
+.cn-fb-order ul li {
+  display: flex;
+  align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 .cn-fb-order-n {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--cn-line);
-  display: grid;
-  place-items: center;
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  flex: none;
+  width: 16px;
+  color: var(--cn-fg-dim);
 }
 .cn-fb-order ul {
   margin: 0;
@@ -8503,27 +7934,19 @@ p.cn-fb-quiet {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-.cn-fb-order ul li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--cn-fg);
   min-width: 0;
 }
 .cn-fb-order-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .cn-fb-order-title {
   overflow-wrap: anywhere;
 }
 .cn-fb-order-done .cn-fb-order-title {
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 
 /* -- the children --------------------------------------------------------- */
@@ -9976,7 +9399,8 @@ button.rv.rv {
 .cn-fp-cols {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 16px 24px;
+  font-size: 12px;
 }
 @media (min-width: 1200px) {
   .cn-fp-cols {
@@ -9987,29 +9411,22 @@ button.rv.rv {
 .cn-fp-parts,
 .cn-fp-holds ul {
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
 }
 .cn-fp-story {
-  margin-bottom: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-fp-parts li,
 .cn-fp-holds li {
-  margin: 2px 0;
+  margin: 4px 0;
 }
 
 /* The feature page. → docs/spec/cockpit.md#the-feature-page */
-.cn-fpg-card {
-  background: var(--cn-panel);
-  border: 1px solid var(--cn-line-soft);
-  border-radius: var(--cn-r);
-  padding: 16px 18px;
+.cn-fpg-body {
   min-width: 0;
-}
-.cn-fpg-card > h3 {
-  margin: 0 0 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--cn-fg);
+  padding: 0 var(--cn-inset) 14px;
 }
 .cn-fpg-pair {
   display: grid;
@@ -10025,7 +9442,10 @@ button.rv.rv {
 .cn-fpg-head {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+.cn-fpg-head .cn-fb-standing {
+  font-size: 14px;
 }
 .cn-fpg-top {
   display: inline-flex;
@@ -10033,86 +9453,54 @@ button.rv.rv {
   align-items: center;
   gap: 8px;
 }
-.cn-fpg-headline {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--cn-fg);
-  max-width: 900px;
-}
-.cn-fpg-headline-none {
-  font-size: 22px;
-  color: var(--cn-fg-dim);
-}
-.cn-fpg-you {
-  background: var(--cn-red-bg);
-  border-color: var(--cn-red-line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cn-fpg-you > h3 {
-  color: var(--cn-red-ink);
-  margin-bottom: 2px;
-}
-.cn-fpg-you-none {
-  background: var(--cn-panel);
-  border-color: var(--cn-line-soft);
-}
-.cn-fpg-you-none > h3 {
-  color: var(--cn-fg);
-}
-.cn-fpg-slow {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cn-fpg-slow > h3 {
-  color: var(--cn-amber-ink);
-}
-.cn-fpg-users > h3 {
-  color: var(--cn-blue-ink);
-}
+.cn-fpg-headline,
 .cn-fpg-big {
   margin: 0 0 4px;
   font-size: 16px;
+  font-weight: 600;
   color: var(--cn-fg);
 }
-.cn-fpg-kind {
-  font-size: var(--label-size-sm);
-  color: var(--cn-fg-faint);
+.cn-fpg-headline-none {
+  color: var(--cn-fg-dim);
 }
 .cn-fpg-chain + .cn-fpg-chain {
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--cn-line-soft);
 }
-.cn-fpg-chain p {
-  margin: 2px 0 0;
+.cn-fpg-signal + .cn-fpg-signal {
+  margin-top: 12px;
 }
 .cn-fpg-path {
   list-style: none;
-  margin: 10px 0 0 6px;
-  padding: 0 0 0 12px;
-  border-left: 2px solid var(--cn-line-hi);
+  margin: 12px 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.cn-fpg-signals {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cn-fpg-signals > h3 {
-  margin-bottom: 0;
 }
 .cn-fpg-more {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
+}
+.cn-fpg-more > .btn {
+  align-self: flex-start;
+}
+.cn-fpg-fold {
+  margin: 0;
+  border-radius: var(--cn-r);
+  background: var(--cn-panel);
+}
+.cn-fpg-fold.is-open > .fold-head {
+  border-bottom: 0;
+}
+.cn-fpg-fold > .fold-head {
+  padding: 14px var(--cn-inset);
+  background: none;
+}
+.cn-fpg-fold > .fold-body {
+  padding: 0 var(--cn-inset) 14px;
 }
 /* The route: each wave a stop on a vertical line, its stories worked side by side listed beside it. */
 .cn-fr-line {
@@ -10160,7 +9548,6 @@ button.rv.rv {
 }
 .cn-fr-here > .cn-fr-dot {
   border-color: var(--cn-accent);
-  box-shadow: 0 0 0 5px var(--accent-fill);
 }
 .cn-fr-stuck > .cn-fr-dot {
   border-color: var(--cn-red);
@@ -10173,39 +9560,43 @@ button.rv.rv {
 .cn-fr-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  min-height: 22px;
+  gap: 8px;
   line-height: 22px;
+  font-size: 12px;
 }
 .cn-fr-label {
-  font-size: var(--label-size-sm);
   font-weight: 600;
-  color: var(--cn-fg-dim);
 }
 .cn-fr-count {
-  font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .cn-fr-stories {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 .cn-fr-story {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--cn-line-soft);
+}
+@media (max-width: 720px) {
+  .cn-fr-story {
+    flex-wrap: wrap;
+  }
+  .cn-fr-story > .cn-fr-name {
+    flex-basis: calc(100% - 96px);
+  }
+  .cn-fr-story > .cn-fr-state {
+    margin-left: auto;
+  }
 }
 .cn-fr-pip {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   border: 2px solid var(--cn-inert);
   box-sizing: border-box;
@@ -10224,9 +9615,7 @@ button.rv.rv {
 .cn-fr-name {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--cn-fg);
+  font-size: 14px;
 }
 .cn-fr-story.cn-fr-done .cn-fr-name,
 .cn-fr-story.cn-fr-ahead .cn-fr-name {
@@ -10234,23 +9623,19 @@ button.rv.rv {
 }
 .cn-fr-state {
   flex: none;
+  width: 88px;
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  text-align: right;
+  color: var(--cn-fg-dim);
 }
-.cn-fr-here .cn-fr-state {
+.cn-fr-story.cn-fr-here .cn-fr-state {
   color: var(--cn-accent);
 }
-.cn-fr-stuck .cn-fr-state {
+.cn-fr-story.cn-fr-stuck .cn-fr-state {
   color: var(--cn-red-ink);
 }
-.cn-fr-done .cn-fr-state {
+.cn-fr-story.cn-fr-done .cn-fr-state {
   color: var(--cn-green-ink);
-}
-.cn-fr-users-tag {
-  flex: none;
-  font-size: var(--label-size-sm);
-  font-weight: 600;
-  color: var(--cn-blue-ink);
 }
 .cn-fr-mark {
   display: inline-flex;
@@ -10260,22 +9645,20 @@ button.rv.rv {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--cn-red);
-  color: var(--cn-on-red);
-  font-size: 12px;
-  font-weight: 700;
+  background: color-mix(in srgb, var(--cn-amber) 28%, var(--cn-panel));
+  color: var(--cn-amber-ink);
+  font-size: 11px;
+  font-weight: 600;
 }
 .cn-fr-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
+  gap: 12px;
+  padding: 12px var(--cn-inset);
   border-top: 1px solid var(--cn-line-soft);
-}
-.cn-fb-hold:has(> .cn-fr-mark) {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 
 /* Is what shipped working: one row per standing read, its newest readings as ticks. */
@@ -10284,9 +9667,15 @@ button.rv.rv {
   grid-template-columns: minmax(0, 1fr) auto minmax(160px, 240px);
   gap: 16px;
   align-items: center;
-  padding: 10px 0;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.cn-fw-row + * {
   border-top: 1px solid var(--cn-line-soft);
+}
+.cn-fw-label {
   font-size: 14px;
+  font-weight: 600;
 }
 .cn-fw-trail {
   display: inline-flex;
@@ -10320,9 +9709,10 @@ button.rv.rv {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 10px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--cn-line-soft);
+  margin: 0;
+}
+.cn-fw-row + .cn-fw-goals {
+  padding-top: 12px;
 }
 @media (max-width: 640px) {
   .cn-fw-row {

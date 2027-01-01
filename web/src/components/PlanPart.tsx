@@ -4,6 +4,7 @@ import { ProfilePicker } from './ProfilePicker.js';
 import { PartChange } from './PlanCard.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
+import { capitalise } from '../view/capitalise.js';
 
 // → docs/spec/cockpit.md
 
@@ -68,21 +69,30 @@ function PartHead({
   defaultProfile: string | null;
 }) {
   return (
-    <div className="pm-part-head">
+    <div className="hdr">
       <span className="pm-part-title">{part.title}</span>
-      <Tag lower>{part.slug}</Tag>
-      <PartChange part={part} />
+      <code className="pm-slug">{part.slug}</code>
       <Tag>{part.status.replace('_', ' ')}</Tag>
+      {part.prNumber !== null && (
+        <span className="cn-refs">
+          <Ref to={`pr:${part.prNumber}`} />
+        </span>
+      )}
+      {queue && <QueueTag queue={queue} />}
+      <i className="pm-part-break" />
+      <PartChange part={part} />
       {/* This is the surface plan approval exists for: seeing that step 3 is
           "write it up" rather than "build it" is what an operator is approving.
           Shown only when the kind is not code, which is the default. */}
       {kindOf(part) && (
-        <Tag title={part.status === 'concluded' ? 'What it produced' : 'What it will produce'}>{kindOf(part)}</Tag>
+        <span className="muted small" title={part.status === 'concluded' ? 'What it produced' : 'What it will produce'}>
+          {capitalise(kindOf(part) ?? '')}
+        </span>
       )}
       {part.size !== null && (
-        <Tag lower title="How big this is to review, as the planner judged it">
+        <span className="muted small" title="How big this is to review, as the planner judged it">
           {part.size.toUpperCase()}
-        </Tag>
+        </span>
       )}
       {/* Which model profile this part runs on (#342) — the planner's own
           sizing of the part it just cut, edited. Beside the size chip because
@@ -95,12 +105,6 @@ function PartHead({
         inheritLabel="Inherit"
         onPick={(profile) => void onPartProfile(profile)}
       />
-      {part.prNumber !== null && (
-        <Tag>
-          <Ref to={`pr:${part.prNumber}`} />
-        </Tag>
-      )}
-      {queue && <QueueTag queue={queue} />}
       {/* Only where it applies: a part in review has a pull request open and no
           agent on it (an agent still working is `dispatched`), which is exactly
           the state an amendment overtakes. Two clicks, because closing somebody's
@@ -109,8 +113,8 @@ function PartHead({
         <ConfirmButton
           usage={{ counted: 'plan.edit' }}
           size="small"
-          label="↺ restart"
-          confirmLabel="close the PR and restart"
+          label="Restart"
+          confirmLabel="Close the PR and restart"
           title={`Close PR #${part.prNumber}, drop its branch, and put "${part.slug}" back to ready so it is worked again against the plan as it stands now.`}
           onConfirm={onRestart}
         />
@@ -131,7 +135,7 @@ function QueueTag({ queue }: { queue: QueueItem }) {
       }
       title={queue.reason}
     >
-      {queue.status === 'dispatching' ? '▶ now' : queue.status}
+      {queue.status === 'dispatching' ? 'Now' : queue.status}
     </Tag>
   );
 }
@@ -141,14 +145,14 @@ function PartFields({ part, atoms }: { part: PlanPartView; atoms: PlanAtom[] }) 
     <>
       {part.scope !== '' && (
         <div className="pm-field">
-          <b>what this achieves</b>
+          <b>What this achieves</b>
           {part.scope}
         </div>
       )}
       {atoms.length > 0 && <Atoms atoms={atoms} />}
       {part.outsideScope.length > 0 && (
         <div className="pm-drift">
-          <b>wrote outside its scope</b>
+          <b>Wrote outside its scope</b>
           {part.outsideScope.map((path) => (
             <code key={path}>{path}</code>
           ))}
@@ -160,7 +164,7 @@ function PartFields({ part, atoms }: { part: PlanPartView; atoms: PlanAtom[] }) 
       {part.status === 'concluded' && part.outcomeSummary && (
         <div className="pm-field">
           <b>
-            {part.outcomeKind ?? 'concluded'}
+            {capitalise(part.outcomeKind ?? 'concluded')}
             {part.expectedKind && part.expectedKind !== part.outcomeKind ? ` (planned as ${part.expectedKind})` : ''}
           </b>
           {part.outcomeSummary}
@@ -168,7 +172,7 @@ function PartFields({ part, atoms }: { part: PlanPartView; atoms: PlanAtom[] }) 
       )}
       {part.status === 'blocked' && part.blockedReason && (
         <div className="pm-drift">
-          <b>held</b>
+          <b>Held</b>
           {part.blockedReason}
         </div>
       )}
@@ -184,15 +188,15 @@ function Atoms({ atoms }: { atoms: PlanAtom[] }) {
       </span>
       {atoms.map((atom) => (
         <div className="pm-atom" key={atom.slug}>
-          <div className="pm-atom-head">
+          <div className="hdr">
             <span className="pm-atom-title">{atom.title}</span>
-            <Tag lower>{atom.slug}</Tag>
-            {atom.dependsOn.length > 0 && <span className="muted small">after {quoteList(atom.dependsOn)}</span>}
+            <code className="pm-slug">{atom.slug}</code>
+            {atom.dependsOn.length > 0 && <span className="muted small">After {quoteList(atom.dependsOn)}</span>}
           </div>
           <div className="pm-atom-intent">{atom.intent}</div>
           {atom.acceptance !== null && (
             <div className="pm-field">
-              <b>done when</b>
+              <b>Done when</b>
               {atom.acceptance}
             </div>
           )}
@@ -208,7 +212,7 @@ function Atoms({ atoms }: { atoms: PlanAtom[] }) {
               what the code now does. */}
           {atom.rejected.map((r) => (
             <div className="pm-atom-not" key={r.route}>
-              <b>not</b>
+              <b>Not</b>
               <span>
                 {r.route} <i>{r.because}</i>
               </span>
@@ -223,12 +227,12 @@ function Atoms({ atoms }: { atoms: PlanAtom[] }) {
 function stackLine(part: PlanPartView): string {
   if (part.expectedKind === 'human') {
     return part.dependsOn.length === 0
-      ? 'a step for a person — no branch is cut for it'
-      : `a step for a person, once ${quoteList(part.dependsOn)} ${part.dependsOn.length === 1 ? 'is' : 'are'} done`;
+      ? 'A step for a person — no branch is cut for it'
+      : `A step for a person, once ${quoteList(part.dependsOn)} ${part.dependsOn.length === 1 ? 'is' : 'are'} done`;
   }
-  if (part.dependsOn.length === 0) return 'stacks on nothing — starts from the default branch';
-  if (part.dependsOn.length === 1) return `stacks on ${quoteList(part.dependsOn)} — based on that part's branch`;
-  return `rejoins ${quoteList(part.dependsOn)} — starts only once every one of them has merged, from the default branch`;
+  if (part.dependsOn.length === 0) return 'Stacks on nothing — starts from the default branch';
+  if (part.dependsOn.length === 1) return `Stacks on ${quoteList(part.dependsOn)} — based on that part's branch`;
+  return `Rejoins ${quoteList(part.dependsOn)} — starts only once every one of them has merged, from the default branch`;
 }
 
 function quoteList(slugs: string[]): string {
@@ -240,7 +244,7 @@ function quoteList(slugs: string[]): string {
 function Acceptance({ criteria }: { criteria: AcceptanceCriterion[] }) {
   return (
     <div className="pm-accept">
-      <b>done when</b>
+      <b>Done when</b>
       <div>
         {criteria.map((c) => (
           <span className={`pm-crit${c.met ? ' met' : ''}`} key={c.text}>

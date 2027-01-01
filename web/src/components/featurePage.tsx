@@ -13,6 +13,7 @@ import { FleetLine, ProgressDetail, useFeatureProgress } from './featureProgress
 import { Children, Delivered, money } from './featureStories.js';
 import { Collapsible } from './collapsible.js';
 import { Page } from './Page.js';
+import { Card, CardHead } from './kit.js';
 import { DesktopLink } from './DesktopLink.js';
 import { DiscussionPane } from './DiscussionPane.js';
 import { featurePrompt } from '../cockpit/desktopLink.js';
@@ -107,10 +108,10 @@ function Head({ feature, view }: { feature: FeatureRollup; view: CockpitView }):
 }
 
 const STATION_WORD: Record<RouteStation['state'], string> = {
-  done: 'done',
-  here: 'being worked',
-  stuck: 'stuck',
-  ahead: 'not started',
+  done: 'Done',
+  here: 'Being worked',
+  stuck: 'Stuck',
+  ahead: 'Not started',
 };
 
 function Route({
@@ -124,52 +125,56 @@ function Route({
 }): JSX.Element {
   const waves = featureWaves(stations);
   return (
-    <section className="cn-fpg-card cn-fr" aria-label="The route to done">
-      {waves.length === 0 ? (
-        <p className="cn-fb-quiet">{loading ? 'Reading the order of work…' : 'No stories under this Feature yet.'}</p>
-      ) : (
-        <ol className="cn-fr-line">
-          {waves.map((w) => (
-            <li key={w.wave} className={`cn-fr-wave cn-fr-${w.state}`}>
+    <Card>
+      <CardHead title="The route to done" />
+      <div className="cn-fpg-body">
+        {waves.length === 0 ? (
+          <p className="cn-fb-quiet">{loading ? 'Reading the order of work…' : 'No stories under this Feature yet.'}</p>
+        ) : (
+          <ol className="cn-fr-line">
+            {waves.map((w) => (
+              <li key={w.wave} className={`cn-fr-wave cn-fr-${w.state}`}>
+                <span className="cn-fr-dot" aria-hidden="true" />
+                <div className="cn-fr-head">
+                  <span className="cn-fr-label">{waves.length > 1 ? `Wave ${w.wave + 1}` : 'Stories'}</span>
+                  <span className="cn-fr-count">
+                    {w.done} of {w.stations.length} done
+                  </span>
+                </div>
+                <ul className="cn-fr-stories">
+                  {w.stations.map((s) => (
+                    <li key={s.number} className={`cn-fr-story cn-fr-${s.state}`}>
+                      <span className="cn-fr-pip" aria-hidden="true" />
+                      <span className="cn-refs">
+                        <Ref to={`issue:${s.number}`} />
+                      </span>
+                      <span className="cn-fr-name">{s.title}</span>
+                      {s.usersSee && <Tag tone="blue">Users see it here</Tag>}
+                      {s.asks.map((n) => (
+                        <span key={n} className="cn-fr-mark" title="Waiting on you — see Needs you">
+                          {n}
+                        </span>
+                      ))}
+                      <span className="cn-fr-state">{STATION_WORD[s.state]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+            <li className="cn-fr-wave cn-fr-end">
               <span className="cn-fr-dot" aria-hidden="true" />
               <div className="cn-fr-head">
-                <span className="cn-fr-label">{waves.length > 1 ? `Wave ${w.wave + 1}` : 'Stories'}</span>
-                <span className="cn-fr-count">
-                  {w.done} of {w.stations.length} done
-                </span>
+                <span className="cn-fr-label">Done</span>
               </div>
-              <ul className="cn-fr-stories">
-                {w.stations.map((s) => (
-                  <li key={s.number} className={`cn-fr-story cn-fr-${s.state}`}>
-                    <span className="cn-fr-pip" aria-hidden="true" />
-                    <span className="cn-fr-name">
-                      <Ref to={`issue:${s.number}`} /> {s.title}
-                    </span>
-                    {s.usersSee && <span className="cn-fr-users-tag">users see it here</span>}
-                    {s.asks.map((n) => (
-                      <span key={n} className="cn-fr-mark" title="Waiting on you — see Needs you">
-                        {n}
-                      </span>
-                    ))}
-                    <span className="cn-fr-state">{STATION_WORD[s.state]}</span>
-                  </li>
-                ))}
-              </ul>
             </li>
-          ))}
-          <li className="cn-fr-wave cn-fr-end">
-            <span className="cn-fr-dot" aria-hidden="true" />
-            <div className="cn-fr-head">
-              <span className="cn-fr-label">Done</span>
-            </div>
-          </li>
-        </ol>
-      )}
+          </ol>
+        )}
+      </div>
       <div className="cn-fr-foot">
         <Reach reach={feature.reach} />
-        <span className="cn-fb-reading">{money(feature.costUsd)}</span>
+        <span>{money(feature.costUsd)}</span>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -189,11 +194,9 @@ function NeedsYou({
   const proposed = feature.sequence?.status === 'proposed';
   const count = holds.you.length + (proposed ? 1 : 0);
   return (
-    <section className={`cn-fpg-card cn-fpg-you${count === 0 ? ' cn-fpg-you-none' : ''}`}>
-      <h3>
-        Needs you <span className="cn-fb-quiet">{count}</span>
-      </h3>
-      {count === 0 && <p className="cn-fb-quiet">Nothing here is waiting on you.</p>}
+    <Card>
+      <CardHead title="Needs you" count={count} />
+      {count === 0 && <p className="cn-fpg-body cn-fb-quiet">Nothing here is waiting on you.</p>}
       {holds.you.map((hold, i) => (
         <HoldRow
           key={`${hold.kind}:${hold.ref ?? ''}:${hold.needId ?? hold.title}`}
@@ -204,35 +207,39 @@ function NeedsYou({
           mark={i + 1}
         />
       ))}
-      {proposed && <Sequence feature={feature} view={view} onAnswered={onAnswered} />}
-    </section>
+      {proposed && <Sequence feature={feature} view={view} onAnswered={onAnswered} lead={holds.you.length === 0} />}
+    </Card>
   );
 }
 
 function UsersSee({ progress, failed }: { progress: FeatureProgress | null; failed: boolean }): JSX.Element {
   const first = progress?.firstVisible ?? null;
   return (
-    <section className="cn-fpg-card cn-fpg-users">
-      <h3>What users see first</h3>
-      {progress === null ? (
-        <p className="cn-fb-quiet">{failed ? 'The order of work could not be read.' : 'Reading the order of work…'}</p>
-      ) : first === null ? (
-        <p className="cn-fb-quiet">No part is marked as one users can see, so the page cannot say when they will.</p>
-      ) : (
-        <>
-          <p className="cn-fpg-big">{first.visible}</p>
+    <Card>
+      <CardHead title="What users see first" />
+      <div className="cn-fpg-body">
+        {progress === null ? (
           <p className="cn-fb-quiet">
-            <Ref to={`issue:${first.story}`} /> {first.title}
-            {first.flag !== null && <> · behind {first.flag}</>} ·{' '}
-            {first.state === 'merged'
-              ? 'already merged'
-              : first.ahead === 0
-                ? 'nothing unfinished in front of it'
-                : `${first.ahead} unfinished ${first.ahead === 1 ? 'part' : 'parts'} to go`}
+            {failed ? 'The order of work could not be read.' : 'Reading the order of work…'}
           </p>
-        </>
-      )}
-    </section>
+        ) : first === null ? (
+          <p className="cn-fb-quiet">No part is marked as one users can see, so the page cannot say when they will.</p>
+        ) : (
+          <>
+            <p className="cn-fpg-big">{first.visible}</p>
+            <p className="cn-fb-quiet">
+              <Ref to={`issue:${first.story}`} /> {first.title}
+              {first.flag !== null && <> · behind {first.flag}</>} ·{' '}
+              {first.state === 'merged'
+                ? 'already merged'
+                : first.ahead === 0
+                  ? 'nothing unfinished in front of it'
+                  : `${first.ahead} unfinished ${first.ahead === 1 ? 'part' : 'parts'} to go`}
+            </p>
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -252,13 +259,11 @@ function Slow({
   const rows = [...holds.fleet, ...holds.world];
   const shown = rows.slice(0, SLOW_SHOWN);
   return (
-    <section className="cn-fpg-card cn-fpg-slow">
-      <h3>
-        Slow, nothing for you to do <span className="cn-fb-quiet">{rows.length}</span>
-      </h3>
+    <Card>
+      <CardHead title="Slow, nothing for you to do" count={rows.length} />
       {progress !== null && <FleetLine fleet={progress.fleet} />}
       {rows.length === 0 ? (
-        <p className="cn-fb-quiet">Nothing else is in the way.</p>
+        <p className="cn-fpg-body cn-fb-quiet">Nothing else is in the way.</p>
       ) : (
         shown.map((hold) => (
           <HoldRow
@@ -271,11 +276,11 @@ function Slow({
         ))
       )}
       {rows.length > shown.length && (
-        <p className="cn-fb-quiet">
-          and {rows.length - shown.length} more, each on its story under Stories and pull requests
+        <p className="cn-fpg-body cn-fb-quiet">
+          And {rows.length - shown.length} more, each on its story under Stories and pull requests
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 

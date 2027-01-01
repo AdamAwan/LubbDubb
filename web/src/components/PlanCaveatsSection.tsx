@@ -17,22 +17,12 @@ export function CaveatsSection({
       {/* Four, and the order is how much they bear on the decision in front
             of you: what else we could have done, what we are unsure of, what
             could go wrong, what we are not doing. */}
-      {plan.alternatives && (
-        <Caveat kind="alt" label="Considered and rejected" body={plan.alternatives} refUrls={refUrls} />
-      )}
+      {plan.alternatives && <Caveat label="Considered and rejected" body={plan.alternatives} refUrls={refUrls} />}
       {plan.openQuestions && (
-        <Caveat
-          kind="open"
-          label="Least sure about"
-          body={plan.openQuestions}
-          refUrls={refUrls}
-          open={decidable !== null}
-        />
+        <Caveat label="Least sure about" body={plan.openQuestions} refUrls={refUrls} open={decidable !== null} />
       )}
-      {plan.risks && <Caveat kind="risk" label="Risks" body={plan.risks} refUrls={refUrls} />}
-      {plan.outOfScope && (
-        <Caveat kind="oos" label="Deliberately out of scope" body={plan.outOfScope} refUrls={refUrls} />
-      )}
+      {plan.risks && <Caveat label="Risks" body={plan.risks} refUrls={refUrls} />}
+      {plan.outOfScope && <Caveat label="Deliberately out of scope" body={plan.outOfScope} refUrls={refUrls} />}
       {!plan.alternatives && !plan.openQuestions && !plan.risks && !plan.outOfScope && (
         <p className="empty">This planner recorded no caveats — no alternatives, risks or exclusions.</p>
       )}
@@ -73,13 +63,11 @@ export function CaveatsSection({
 }
 
 function Caveat({
-  kind,
   label,
   body,
   refUrls,
   open,
 }: {
-  kind: 'risk' | 'oos' | 'alt' | 'open';
   label: string;
   body: string;
   refUrls: Record<string, string>;
@@ -88,7 +76,7 @@ function Caveat({
   return (
     <Collapsible
       subject="plan"
-      className={`pm-flag ${kind}`}
+      className="pm-flag"
       defaultOpen={open}
       logClose={false}
       title={<span className="pm-section-label">{label}</span>}

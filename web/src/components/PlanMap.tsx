@@ -61,7 +61,7 @@ export function PlanMap({
           if (node === undefined) return null;
           return (
             <text key={`w${index}`} x={node.x} y={HEAD - 8} className="pm-wave-label">
-              {index === 0 ? 'FIRST' : `WAVE ${index + 1}`}
+              {index === 0 ? 'First' : `Wave ${index + 1}`}
             </text>
           );
         })}

@@ -1,5 +1,6 @@
 import type { PendingPlanAmendment, PlanDiff, PlanHistory } from '../types.js';
 import { relTime } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 import { HeadRow } from './panel.js';
 import { Tag, type TagTone } from './tag.js';
 
@@ -17,9 +18,9 @@ export function HistoryView({ history, now }: { history: PlanHistory | null; now
       {pending !== null && <PendingAmendment pending={pending} now={now} />}
       <div className="pm-revs">
         {revisions.map((rev) => (
-          <Tag tone={rev === latest ? 'green' : undefined} key={rev.id} title={rev.narrative.reason ?? ''}>
+          <span className={rev === latest ? 'on' : undefined} key={rev.id} title={rev.narrative.reason ?? ''}>
             v{rev.seq} · {rev.parts.length} part{rev.parts.length === 1 ? '' : 's'} · {relTime(rev.at, now)}
-          </Tag>
+          </span>
         ))}
       </div>
       {diff === null ? (
@@ -36,9 +37,9 @@ function PendingAmendment({ pending, now }: { pending: PendingPlanAmendment; now
     <section className="pm-pending">
       <HeadRow align="baseline" className="pm-pending-head">
         <span className="pm-section-label">Waiting on you</span>
-        <Tag tone="amber">amendment</Tag>
+        <Tag tone="amber">Amendment</Tag>
         <span className="muted small">
-          proposed by {pending.author === 'operator' ? 'you' : 'an agent'} · {relTime(pending.createdAt, now)}
+          Proposed by {pending.author === 'operator' ? 'you' : 'an agent'} · {relTime(pending.createdAt, now)}
         </span>
       </HeadRow>
       <p className="pm-pending-note">{pending.note}</p>
@@ -77,12 +78,12 @@ function DiffBody({ diff }: { diff: PlanDiff }) {
   const unchanged = diff.parts.length - moved.length;
   return (
     <>
-      <div className="pm-diff-head">
+      <div className="pm-diff-head hdr hdr-base">
         <span className="pm-section-label">
           v{diff.seq} against v{diff.againstSeq}
         </span>
-        {moved.length === 0 && <Tag>no part changed</Tag>}
-        {unchanged > 0 && <Tag>{unchanged} unchanged</Tag>}
+        {moved.length === 0 && <span className="muted small">No part changed</span>}
+        {unchanged > 0 && <span className="muted small">{unchanged} unchanged</span>}
       </div>
       {moved.map((change) => (
         <div className="pm-diff-row" key={change.slug}>
@@ -90,9 +91,9 @@ function DiffBody({ diff }: { diff: PlanDiff }) {
             {change.kind === 'dropped' ? 'no longer' : change.kind}
           </Tag>
           <div>
-            <div className="pm-part-head">
+            <div className="hdr">
               <span className="pm-part-title">{change.title}</span>
-              <Tag lower>{change.slug}</Tag>
+              <code className="pm-slug">{change.slug}</code>
             </div>
             {change.kind === 'dropped' && (
               <div className="pm-was">
@@ -102,7 +103,7 @@ function DiffBody({ diff }: { diff: PlanDiff }) {
             )}
             {change.fields.map((f) => (
               <div className="pm-was" key={f.field}>
-                <b>{f.field}</b>
+                <b>{capitalise(f.field)}</b>
                 {f.from !== null && <s>{f.from}</s>}
                 {f.from !== null && f.to !== null && ' → '}
                 {f.to !== null && <ins>{f.to}</ins>}
@@ -113,12 +114,12 @@ function DiffBody({ diff }: { diff: PlanDiff }) {
       ))}
       {diff.narrative.length > 0 && (
         <div className="pm-diff-row">
-          <Tag>prose</Tag>
+          <span className="muted small">Prose</span>
           <div className="pm-was">
             {diff.narrative.map((n, i) => (
               <span key={n.field}>
                 {i > 0 && ' · '}
-                <b>{n.field}</b> {n.kind}
+                <b>{capitalise(n.field)}</b> {n.kind}
               </span>
             ))}
             <p className="muted small">
