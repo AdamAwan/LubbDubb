@@ -6,7 +6,7 @@ import { AsksSection } from './insightsAsks.js';
 import { BareButton } from './button.js';
 import { EffortSection } from './insightsEffort.js';
 import { FindingsSection, type FindingActHandler } from './insightsFindings.js';
-import { HowToRead, InsightsGroup } from './insightsGroup.js';
+import { InsightsGroup, InsightsSection } from './insightsGroup.js';
 import { heldFirstTime } from './insightsKinds.js';
 import { LabelsSection, type LabelDecideHandler } from './insightsLabels.js';
 import { LayersSection } from './insightsLayers.js';
@@ -53,12 +53,12 @@ export function InsightsTabs({ current, nav }: { current: InsightsQuestion | nul
 /** Held first time by kind of work: the same count the landing's table draws, for the question it answers. */
 function HeldByKind({ kinds }: { kinds: Page['kinds'] }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">Held the first time, by kind</h3>
-      <HowToRead>
-        Of the goals of each kind merged this week, how many merged without a send-back, against the week before.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-scroll">
+    <InsightsSection
+      title="Held the first time, by kind"
+      read="Of the goals of each kind merged this week, how many merged without a send-back, against the week before."
+      flush
+    >
+      <div className="cn-ins-scroll">
         <table className="cn-ins-table">
           <thead>
             <tr>
@@ -78,7 +78,7 @@ function HeldByKind({ kinds }: { kinds: Page['kinds'] }): JSX.Element {
           </tbody>
         </table>
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 
@@ -126,11 +126,13 @@ function TimeBody({ page, now, onDecide }: DrillProps): ReactNode {
       />
       <OwnersSection owners={page.owners} />
       <AdviceSection advice={page.advice} />
-      <section>
-        <h3 className="cn-ins-h">What are you using?</h3>
-        <HowToRead>Which features you reached for this week, and which you never did.</HowToRead>
+      <InsightsSection
+        title="What are you using?"
+        read="Which features you reached for this week, and which you never did."
+        flush
+      >
         <UsageSection usage={page.usage} />
-      </section>
+      </InsightsSection>
       <TrendSection>
         <AskWaitTrend trend={page.trends.askWaitMs} />
       </TrendSection>
@@ -145,14 +147,18 @@ function CapacityBody({ page }: DrillProps): ReactNode {
       <EffortSection effort={page.effort} />
       <LayersSection layers={page.layers} />
       <SupervisorsSection levels={page.supervisors} />
-      <section>
-        <h3 className="cn-ins-h">What keeps going wrong?</h3>
-        <HowToRead>
-          This fleet&rsquo;s faults grouped by a fixed code rather than by their wording, so many messages saying one
-          thing read as one problem.
-        </HowToRead>
+      <InsightsSection
+        title="What keeps going wrong?"
+        read={
+          <>
+            This fleet&rsquo;s faults grouped by a fixed code rather than by their wording, so many messages saying one
+            thing read as one problem.
+          </>
+        }
+        flush
+      >
         <FaultsSection faults={page.faults} />
-      </section>
+      </InsightsSection>
       <TrendSection>
         <GoalTimeTrend trend={page.trends.agentMsPerShippedGoal} />
       </TrendSection>

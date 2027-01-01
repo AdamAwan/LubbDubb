@@ -1,7 +1,8 @@
 import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth, money, share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
+import { Tag, type TagTone } from './tag.js';
 
 // → docs/spec/insights.md#trends
 
@@ -132,7 +133,7 @@ function stackKeys(stacks: readonly Stack[], first: readonly string[] = []): str
 
 function Legend({ keys, names }: { keys: readonly string[]; names?: Readonly<Record<string, string>> }): JSX.Element {
   return (
-    <span className="cn-ins-legend">
+    <span>
       {keys.map((key, k) => (
         <span key={key} className={`cn-ins-key cn-ins-k${k % 4}`}>
           {names?.[key] ?? key}
@@ -142,10 +143,12 @@ function Legend({ keys, names }: { keys: readonly string[]; names?: Readonly<Rec
   );
 }
 
+const VERDICT_TONE: Partial<Record<Verdict, TagTone>> = { better: 'green', worse: 'amber' };
+
 function verdictWord(verdict: Verdict, spread?: Spread): string {
-  if (verdict === 'too_early') return 'too early to say';
-  if (spread === undefined || spread === 'too_early') return verdict;
-  return `${verdict} · ${spread}`;
+  if (verdict === 'too_early') return 'Too early to say';
+  const word = `${verdict.charAt(0).toUpperCase()}${verdict.slice(1)}`;
+  return spread === undefined || spread === 'too_early' ? word : `${word} · ${spread}`;
 }
 
 function TrendCard({
@@ -162,10 +165,12 @@ function TrendCard({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-trend">
-      <div className="cn-ins-th">
+    <div>
+      <div className="cn-ins-lb">
         <span>{title}</span>
-        <span className={`cn-ins-verdict cn-ins-v-${verdict}`}>{verdictWord(verdict, spread)}</span>
+        <Tag tone={VERDICT_TONE[verdict] ?? 'grey'} quiet>
+          {verdictWord(verdict, spread)}
+        </Tag>
       </div>
       {chart}
       <div className="cn-ins-tn">{children}</div>
@@ -275,15 +280,12 @@ export function KindTrend({ trend }: { trend: Trends['effortByKind'] }): JSX.Ele
 /** One question's trend: twelve weeks, a week a point, with its verdict. */
 export function TrendSection({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Trend <small>12 weeks, a week a point · the last 4 weeks against the 4 before</small>
-      </h3>
-      <HowToRead>
-        Twelve weeks, one point a week, to tell a bad week from a real change. The pill compares the last four weeks
-        with the four before.
-      </HowToRead>
-      <div className="cn-ins-grid2">{children}</div>
-    </section>
+    <InsightsSection
+      title="Trend"
+      note="12 weeks, a week a point · the last 4 weeks against the 4 before"
+      read="Twelve weeks, one point a week, to tell a bad week from a real change. The pill compares the last four weeks with the four before."
+    >
+      {children}
+    </InsightsSection>
   );
 }

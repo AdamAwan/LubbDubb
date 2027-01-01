@@ -36,7 +36,7 @@ export function RetroModal({ issueRef, onClose }: { issueRef: string; onClose: (
       face="drawer"
       className="drawer-doc"
       title="Retrospective"
-      lead={issueNumber && <Tag>#{issueNumber}</Tag>}
+      lead={issueNumber && <Tag lower>#{issueNumber}</Tag>}
       closeUsage="retro.close"
       onClose={onClose}
     >

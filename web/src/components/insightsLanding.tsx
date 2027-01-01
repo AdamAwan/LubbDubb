@@ -5,7 +5,7 @@ import type { AutonomyPayload, InsightsPagePayload } from '../types.js';
 import { BareButton } from './button.js';
 import { FindingView, type FindingActHandler } from './insightsFindings.js';
 import { FineSection } from './insightsFine.js';
-import { HowToRead, InsightsGroup } from './insightsGroup.js';
+import { InsightsGroup, InsightsSection, Verdict } from './insightsGroup.js';
 import { KindsTable } from './insightsKinds.js';
 import { QUESTION_TITLES, questionWorse, type InsightsNav } from './insightsQuestion.js';
 import { RecordsSection } from './insightsRecords.js';
@@ -32,7 +32,7 @@ function rightWorkHeadline(work: Page['rightWork']): Headline {
       sub: work.top === null ? null : `${share(work.top)} on the top five ranked goals`,
     };
   const why = work.trace === 'off' ? 'Outcomes is off' : 'no reading of the Outcomes page yet';
-  if (work.top === null) return { value: 'no goal time', label: 'nothing ran on a goal this week', sub: why };
+  if (work.top === null) return { value: 'No goal time', label: 'nothing ran on a goal this week', sub: why };
   return { value: share(work.top), label: 'of agent time on the top five ranked goals', sub: why };
 }
 
@@ -43,7 +43,7 @@ function headline(question: InsightsQuestion, page: Page): Headline {
       return rightWorkHeadline(page.rightWork);
     case 'done_right':
       return {
-        value: vitals.mergedClean.now === null ? 'nothing merged' : share(vitals.mergedClean.now),
+        value: vitals.mergedClean.now === null ? 'Nothing merged' : share(vitals.mergedClean.now),
         label: 'merged without a send-back',
         sub:
           vitals.shippedChecked.now === null
@@ -52,13 +52,13 @@ function headline(question: InsightsQuestion, page: Page): Headline {
       };
     case 'time':
       return {
-        value: vitals.askWaitMs.now === null ? 'none answered' : agentTime(vitals.askWaitMs.now),
+        value: vitals.askWaitMs.now === null ? 'None answered' : agentTime(vitals.askWaitMs.now),
         label: 'median wait of an ask on you',
         sub: vitals.askWaitMs.oldestOpenMs === null ? null : `oldest open ${agentTime(vitals.askWaitMs.oldestOpenMs)}`,
       };
     case 'capacity': {
       const goal = vitals.agentMsPerShippedGoal;
-      if (goal.now === null) return { value: 'nothing merged', label: 'cost per shipped goal', sub: null };
+      if (goal.now === null) return { value: 'Nothing merged', label: 'cost per shipped goal', sub: null };
       return {
         value: goal.costUsd === null ? agentTime(goal.now) : money(goal.costUsd),
         label: goal.costUsd === null ? 'agent time per shipped goal' : 'cost per shipped goal',
@@ -82,16 +82,14 @@ function QuestionTile({
   const findings = page.findings.filter((f) => f.question === question).length;
   return (
     <BareButton usage="insights.open" className="cn-ins-card cn-ins-q" onClick={() => nav.openQuestion(question)}>
-      <span className="cn-ins-q-head">
-        <span className="cn-ins-q-title">{QUESTION_TITLES[question]}</span>
-        <span className={worse ? 'cn-ins-verdict cn-ins-v-worse' : 'cn-ins-verdict cn-ins-v-better'}>
-          {worse ? 'Worse' : 'Fine'}
-        </span>
+      <span className="cn-ins-lb">
+        <span>{QUESTION_TITLES[question]}</span>
+        <Verdict worse={worse} />
       </span>
       <span className={worse ? 'cn-ins-vl cn-ins-attn' : 'cn-ins-vl'}>{head.value}</span>
       <span className="cn-ins-was">{head.label}</span>
       {head.sub !== null && <span className="cn-ins-was">{head.sub}</span>}
-      <span className="cn-ins-q-foot">{findings === 0 ? 'no finding' : plural(findings, 'finding')} ›</span>
+      <span className="cn-ins-q-foot">{findings === 0 ? 'No finding' : plural(findings, 'finding')} ›</span>
     </BareButton>
   );
 }
@@ -99,19 +97,23 @@ function QuestionTile({
 function TopFindings({ page, now, onAct }: { page: Page; now: number; onAct: FindingActHandler }): JSX.Element {
   const top = page.findings.slice(0, TOP_FINDINGS);
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Findings <small>the {TOP_FINDINGS} that cost the most agent time</small>
-      </h3>
-      <HowToRead>
-        Each is a problem LubbDubb counted, then what you can do about it, tagged with the question it answers. The rest
-        are on each question&rsquo;s page.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-findings">
+    <InsightsSection
+      title="Findings"
+      note={<>the {TOP_FINDINGS} that cost the most agent time</>}
+      read={
+        <>
+          Each is a problem LubbDubb counted, then what you can do about it, tagged with the question it answers. The
+          rest are on each question&rsquo;s page.
+        </>
+      }
+      flush
+    >
+      <div className="cn-ins-findings">
         {top.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
-        {top.map((finding) => (
+        {top.map((finding, i) => (
           <FindingView
             key={finding.subject}
+            leads={i === 0}
             finding={finding}
             now={now}
             onAct={onAct}
@@ -119,7 +121,7 @@ function TopFindings({ page, now, onAct }: { page: Page; now: number; onAct: Fin
           />
         ))}
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 

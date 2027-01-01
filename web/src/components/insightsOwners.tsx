@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
-import { HowToRead } from './insightsGroup.js';
+import { Figure, InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#what-the-feature-layer-adds
 
@@ -21,13 +21,12 @@ function Tile({
   read: string;
 }): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-rs-card">
-      <div className="cn-ins-th">{title}</div>
-      <div className="cn-ins-rs-big">{big}</div>
-      <div className="cn-ins-rs-delta">{line}</div>
-      <p className="cn-ins-quiet">Week before: {before}</p>
-      <HowToRead>{read}</HowToRead>
-    </div>
+    <Figure label={title} value={big}>
+      {line}
+      <br />
+      Week before: {before}
+      <p className="cn-ins-note">{read}</p>
+    </Figure>
   );
 }
 
@@ -45,25 +44,22 @@ function since(part: number, total: number, what: string, none: string): string 
 export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
   const { now, before } = owners;
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        What the feature layer adds{' '}
-        <small>
+    <InsightsSection
+      title="What the feature layer adds"
+      note={
+        <>
           {now.underFeature} of {now.goals} goals worked under a feature supervisor this week
-        </small>
-      </h3>
-      <HowToRead>
-        A goal supervisor runs one piece of work: it picks the next move, starts agents, follows the pull request and
-        the release. A feature supervisor owns what the feature is for, and never starts work. Each number below is a
-        time the feature knew something its goal did not, or found the goal had gone wrong.
-      </HowToRead>
+        </>
+      }
+      read="A goal supervisor runs one piece of work: it picks the next move, starts agents, follows the pull request and the release. A feature supervisor owns what the feature is for, and never starts work. Each number below is a time the feature knew something its goal did not, or found the goal had gone wrong."
+    >
       {now.underFeature === 0 && before.underFeature === 0 ? (
         <p className="cn-ins-quiet">
           No goal worked under a feature supervisor in either week, so there is nothing to show.
         </p>
       ) : (
         <>
-          <div className="cn-ins-grid2">
+          <div className="cn-ins-cols">
             <Tile
               title="Questions goals asked up"
               big={ofTotal(now.answered, asked(now))}
@@ -108,13 +104,13 @@ export function OwnersSection({ owners }: { owners: Owners }): JSX.Element {
           <WorthIt />
         </>
       )}
-    </section>
+    </InsightsSection>
   );
 }
 
 function WorthIt(): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-rs-card cn-ins-own-how">
+    <div className="cn-ins-own-how">
       <h4>Is the feature layer worth it?</h4>
       <ul>
         <li>

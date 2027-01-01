@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type { FeedKind, SupervisorFeedRow, SupervisorLine } from '../types.js';
 import { BareButton } from './button.js';
+import { Card } from './kit.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { relTime } from './util.js';
@@ -8,19 +9,19 @@ import { relTime } from './util.js';
 // → docs/spec/feed.md#in-the-cockpit
 
 const KIND_MARK: Record<FeedKind, { label: string; tone: TagTone; fill?: boolean; dashed?: boolean; title: string }> = {
-  woke: { label: 'woke', tone: 'blue', title: 'A wake started, and these are the events it woke for' },
-  read: { label: 'read', tone: 'grey', title: 'The supervisor read the goal' },
-  action: { label: 'move', tone: 'accent', fill: true, title: 'A move was picked or a worker dispatched' },
-  asked: { label: 'asked', tone: 'violet', fill: true, title: 'A card was raised or a conversation opened' },
-  decided: { label: 'decided', tone: 'green', title: 'A hold, a timer, a proof plan, a verdict or the notes' },
+  woke: { label: 'Woke', tone: 'blue', title: 'A wake started, and these are the events it woke for' },
+  read: { label: 'Read', tone: 'grey', title: 'The supervisor read the goal' },
+  action: { label: 'Move', tone: 'accent', fill: true, title: 'A move was picked or a worker dispatched' },
+  asked: { label: 'Asked', tone: 'violet', fill: true, title: 'A card was raised or a conversation opened' },
+  decided: { label: 'Decided', tone: 'green', title: 'A hold, a timer, a proof plan, a verdict or the notes' },
   refused: {
-    label: 'refused',
+    label: 'Refused',
     tone: 'amber',
     dashed: true,
     title: 'The harness refused a call, or the budget held a wake',
   },
-  error: { label: 'error', tone: 'red', fill: true, title: 'A wake failed, or wakes are paused on a limit' },
-  slept: { label: 'slept', tone: 'grey', dashed: true, title: 'The wake ended' },
+  error: { label: 'Error', tone: 'red', fill: true, title: 'A wake failed, or wakes are paused on a limit' },
+  slept: { label: 'Slept', tone: 'grey', dashed: true, title: 'The wake ended' },
 };
 
 export function FeedKindMark({ kind }: { kind: FeedKind }): JSX.Element {
@@ -36,6 +37,15 @@ function clock(iso: string): string {
   return new Date(iso).toLocaleString();
 }
 
+export function capital(words: string): string {
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+/** A move's or a rule's id as words: `dispatch_code_agent` reads _Dispatch code agent_. */
+export function moveWords(id: string): string {
+  return capital(id.replace(/[_-]+/g, ' ').replace(/\b(pr|ci)\b/g, (w) => w.toUpperCase()));
+}
+
 export function aheadOf(iso: string, now: number): string {
   const mins = Math.max(0, Math.round((new Date(iso).getTime() - now) / 60_000));
   if (mins < 60) return `in ${mins}m`;
@@ -43,20 +53,16 @@ export function aheadOf(iso: string, now: number): string {
   return `in ${Math.round(mins / 1440)}d`;
 }
 
-function FeedRowLine({ row, now, goal }: { row: SupervisorFeedRow; now: number; goal: boolean }): JSX.Element {
+function FeedRowLine({ row, now }: { row: SupervisorFeedRow; now: number }): JSX.Element {
   return (
     <li className={`sf-row sf-k-${row.kind}`}>
       <time className="sf-at" dateTime={row.at} title={clock(row.at)}>
         {relTime(row.at, now)}
       </time>
-      {goal && (
-        <span className="sf-goal cn-refs">
-          {row.goal === null ? '—' : row.goal < 0 ? 'module' : <Ref to={`issue:${row.goal}`} />}
-        </span>
-      )}
-      <span className="sf-kind">
-        <FeedKindMark kind={row.kind} />
+      <span className="cn-refs">
+        {row.goal === null ? '—' : row.goal < 0 ? 'module' : <Ref to={`issue:${row.goal}`} />}
       </span>
+      <FeedKindMark kind={row.kind} />
       <span className="sf-text">{row.text}</span>
     </li>
   );
@@ -84,12 +90,10 @@ function useHeldTop(rows: readonly SupervisorFeedRow[], list: { readonly current
 export function FeedList({
   rows,
   now,
-  goal = true,
   hold = false,
 }: {
   rows: readonly SupervisorFeedRow[];
   now: number;
-  goal?: boolean;
   hold?: boolean;
 }): JSX.Element {
   const list = useRef<HTMLDivElement | null>(null);
@@ -110,11 +114,13 @@ export function FeedList({
           {held} new — show
         </BareButton>
       )}
-      <ul className={goal ? 'sf-rows' : 'sf-rows sf-one'}>
-        {shown.map((row) => (
-          <FeedRowLine key={row.id} row={row} now={now} goal={goal} />
-        ))}
-      </ul>
+      <Card className="sf-rows">
+        <ul>
+          {shown.map((row) => (
+            <FeedRowLine key={row.id} row={row} now={now} />
+          ))}
+        </ul>
+      </Card>
     </div>
   );
 }
@@ -138,11 +144,11 @@ export function SupervisorLineView({
       )}
       {line.status === 'waking' ? (
         <Tag tone="blue" fill title="A turn is running for this goal now">
-          waking
+          Waking
         </Tag>
       ) : (
         <Tag tone="grey" title="Asleep until an event arrives for this goal">
-          {line.status}
+          {capital(line.status)}
         </Tag>
       )}
       <span className="sf-fact" title={line.nextTimerAt === null ? undefined : clock(line.nextTimerAt)}>
@@ -153,7 +159,7 @@ export function SupervisorLineView({
           ? 'nothing picked'
           : `${line.pendingPicks} pick${line.pendingPicks === 1 ? '' : 's'} waiting`}
       </span>
-      {line.lastWakeAt !== null && <span className="sf-fact sf-faint">woke {relTime(line.lastWakeAt, now)}</span>}
+      {line.lastWakeAt !== null && <span className="sf-fact">woke {relTime(line.lastWakeAt, now)}</span>}
       {line.failedWakes > 0 && (
         <Tag tone="red" fill title={`${line.failedWakes} wake(s) in a row have failed for this goal`}>
           {`⚠ ${line.failedWakes} failed`}

@@ -1,5 +1,6 @@
 import { Fragment, type JSX, type ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
+import { Figure } from './insightsGroup.js';
 import { agentTime, dayAndTime, money, share } from './insightsText.js';
 
 // → docs/spec/insights.md#vitals
@@ -30,14 +31,9 @@ function Tile({
   was: ReactNode;
 }): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-vital">
-      <div className="cn-ins-lb">
-        {label}
-        {worse && <span className="cn-ins-worse">worse</span>}
-      </div>
-      <div className={worse ? 'cn-ins-vl cn-ins-attn' : 'cn-ins-vl'}>{value}</div>
-      <div className="cn-ins-was">{was}</div>
-    </div>
+    <Figure className="cn-ins-card cn-ins-vital" label={label} value={value} worse={worse}>
+      {was}
+    </Figure>
   );
 }
 
@@ -49,7 +45,7 @@ function askTile(v: Vitals['askWaitMs'], pool: PoolVitals | null): JSX.Element {
   return (
     <Tile
       label="Asks wait on you"
-      value={v.now === null ? 'none answered' : agentTime(v.now)}
+      value={v.now === null ? 'None answered' : agentTime(v.now)}
       worse={v.worse}
       was={parts(
         v.now !== null && `median of ${v.answered}`,
@@ -86,7 +82,7 @@ function mergedTile(v: Vitals['mergedClean'], pool: PoolVitals | null): JSX.Elem
   return (
     <Tile
       label="Merged without a send-back"
-      value={v.merged === 0 ? 'nothing merged' : `${v.clean} of ${v.merged}`}
+      value={v.merged === 0 ? 'Nothing merged' : `${v.clean} of ${v.merged}`}
       worse={v.worse}
       was={parts(
         v.now !== null && share(v.now),
@@ -101,7 +97,7 @@ function goalTimeTile(v: Vitals['agentMsPerShippedGoal'], pool: PoolVitals | nul
   return (
     <Tile
       label="Agent time per shipped goal"
-      value={v.now === null || v.shipped === 0 ? 'nothing merged' : agentTime(v.now)}
+      value={v.now === null || v.shipped === 0 ? 'Nothing merged' : agentTime(v.now)}
       worse={v.worse}
       was={parts(
         v.now !== null && `median of ${v.shipped}`,
@@ -119,7 +115,7 @@ function checkedTile(v: Vitals['shippedChecked'], pool: PoolVitals | null): JSX.
   return (
     <Tile
       label="Shipped with proof"
-      value={v.due === 0 ? 'nothing due' : `${v.checked} of ${v.due}`}
+      value={v.due === 0 ? 'Nothing due' : `${v.checked} of ${v.due}`}
       worse={v.worse}
       was={parts(
         v.now !== null && share(v.now),

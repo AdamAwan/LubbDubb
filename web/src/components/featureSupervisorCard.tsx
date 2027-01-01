@@ -4,6 +4,7 @@ import type { CockpitView } from '../view/viewModel.js';
 import { plural } from '../view/plural.js';
 import { aheadOf } from './FeedRows.js';
 import { BossNotes } from './bossNotes.js';
+import { Card } from './kit.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
@@ -15,7 +16,7 @@ import { WaitingQuestions } from './waitingQuestions.js';
 export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorLine; view: CockpitView }): JSX.Element {
   const { budget } = view.state.supervisor;
   return (
-    <article className={line.failedWakes > 0 ? 'cn-card orc-sup sf-failing' : 'cn-card orc-sup'}>
+    <Card className="orc-sup">
       <HeadRow>
         <strong>Feature {line.title ?? ''}</strong>
         <span className="cn-refs">
@@ -24,8 +25,8 @@ export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorL
       </HeadRow>
       <BossNotes bossKey={line.goal} notes={line.notes} />
       {line.case !== null && (
-        <p className="orc-word">
-          <span className="sf-faint">Case for the ranking, {relTime(line.case.writtenAt, view.now)}: </span>
+        <p className="orc-last">
+          <span className="orc-dim">Case for the ranking, {relTime(line.case.writtenAt, view.now)}: </span>
           {line.case.text}
         </p>
       )}
@@ -46,6 +47,6 @@ export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorL
           ))}
         </p>
       )}
-    </article>
+    </Card>
   );
 }

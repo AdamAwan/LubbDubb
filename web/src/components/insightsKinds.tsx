@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { AutonomyPayload, InsightsPagePayload } from '../types.js';
 import { BareButton } from './button.js';
 import { agentTime, money, share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 import { KIND_TITLES, SIGN_OFF_TITLES, type InsightsNav, type KindAutonomy, type SignOff } from './insightsQuestion.js';
 
 // → docs/spec/insights.md#kinds-of-work
@@ -63,12 +63,11 @@ export function KindsTable({
   nav: InsightsNav;
 }): JSX.Element {
   return (
-    <section>
-      <HowToRead>
-        This week, by the kind of work a goal is. Held first time is merged without a send-back. A kind that holds and
-        whose asks you settle as suggested is one you can stop being asked about.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-scroll cn-ins-kinds">
+    <InsightsSection
+      read="This week, by the kind of work a goal is. Held first time is merged without a send-back. A kind that holds and whose asks you settle as suggested is one you can stop being asked about."
+      flush
+    >
+      <div className="cn-ins-scroll cn-ins-kinds">
         <table className="cn-ins-table">
           <thead>
             <tr>
@@ -98,6 +97,6 @@ export function KindsTable({
           </tbody>
         </table>
       </div>
-    </section>
+    </InsightsSection>
   );
 }

@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { Figure, InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#where-the-time-goes
 
@@ -88,17 +88,20 @@ function Holders({ time }: { time: Time }): JSX.Element {
   return (
     <div className="cn-ins-holders">
       {time.holders.map(({ holder, ms }) => (
-        <div key={holder} className={`cn-ins-holder cn-ins-hb-${holder}`}>
-          <div className="cn-ins-lb">
-            {HOLDER_NAMES[holder]}
-            {ms.worse && <span className="cn-ins-worse">worse</span>}
-          </div>
-          <div className="cn-ins-hv">
-            {agentTime(ms.now ?? 0)}
-            {total > 0 && <small>{Math.round(((ms.now ?? 0) / total) * 100)}%</small>}
-          </div>
-          <div className="cn-ins-was">{HOLDER_LINES[holder]}</div>
-        </div>
+        <Figure
+          key={holder}
+          className={`cn-ins-holder cn-ins-hb-${holder}`}
+          label={HOLDER_NAMES[holder]}
+          worse={ms.worse}
+          value={
+            <>
+              {agentTime(ms.now ?? 0)}
+              {total > 0 && <small>{Math.round(((ms.now ?? 0) / total) * 100)}%</small>}
+            </>
+          }
+        >
+          {HOLDER_LINES[holder]}
+        </Figure>
       ))}
     </div>
   );
@@ -108,8 +111,10 @@ function Ranked({ time }: { time: Time }): JSX.Element {
   const stages = time.stages.filter((s) => (s.ms.now ?? 0) > 0).sort((a, b) => (b.ms.now ?? 0) - (a.ms.now ?? 0));
   const max = Math.max(1, ...stages.map((s) => Math.max(s.slowMs ?? 0, s.ms.now ?? 0)));
   return (
-    <div className="cn-ins-card cn-ins-bars">
-      <h4>Slowest stages · solid the average, faint the slowest tenth</h4>
+    <div>
+      <h4>
+        Slowest stages <small>solid the average, faint the slowest tenth</small>
+      </h4>
       {stages.map((s) => {
         const moved = change(s.ms);
         return (
@@ -127,7 +132,7 @@ function Ranked({ time }: { time: Time }): JSX.Element {
             </div>
             <span className="cn-ins-n">
               {agentTime(s.ms.now ?? 0)}
-              {moved !== null && <small className={moved.worse ? 'cn-ins-worse' : undefined}>{moved.text}</small>}
+              {moved !== null && <small className={moved.worse ? 'cn-ins-attn' : undefined}>{moved.text}</small>}
             </span>
           </div>
         );
@@ -147,10 +152,10 @@ function Weeks({ weeks }: { weeks: Time['weeks'] }): JSX.Element {
   const first = weeks[0];
   const last = weeks[weeks.length - 1];
   return (
-    <div className="cn-ins-card cn-ins-trend">
-      <div className="cn-ins-th">
-        <span>Twelve weeks, time per goal by who held it</span>
-      </div>
+    <div>
+      <h4>
+        Twelve weeks <small>time per goal by who held it</small>
+      </h4>
       <svg className="cn-ins-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         {weeks.map((w, i) => {
           if (w.parts === null) return null;
@@ -193,24 +198,22 @@ export function TimeSection({ time }: { time: Time }): JSX.Element {
   const longest = longestStage(time);
   const moved = longest === null ? null : change(longest.ms);
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Where the time goes{' '}
-        <small>
+    <InsightsSection
+      title="Where the time goes"
+      note={
+        <>
           {time.goals === 0
             ? 'nothing shipped this week'
             : `average of ${time.goals} goal${time.goals === 1 ? '' : 's'} shipped, first task to an environment`}
-        </small>
-      </h3>
-      <HowToRead>
-        How long a shipped goal took, from its first task to its release, split by stage. The biggest stage is where
-        goals spend longest, so it is the one to shorten.
-      </HowToRead>
+        </>
+      }
+      read="How long a shipped goal took, from its first task to its release, split by stage. The biggest stage is where goals spend longest, so it is the one to shorten."
+    >
       {time.goals === 0 || total.now === null ? (
         <p className="cn-ins-quiet">No goal merged this week, so there is no clock to split.</p>
       ) : (
         <>
-          <div className="cn-ins-card cn-ins-time">
+          <div className="cn-ins-time">
             <div className="cn-ins-time-head">
               <span>
                 A shipped goal takes <b className={total.worse ? 'cn-ins-attn' : undefined}>{agentTime(total.now)}</b>
@@ -220,7 +223,7 @@ export function TimeSection({ time }: { time: Time }): JSX.Element {
                 <span>
                   Longest: <b>{STAGE_NAMES[longest.stage]}</b>, {agentTime(longest.ms.now ?? 0)}
                   {moved !== null && (
-                    <span className={moved.worse ? 'cn-ins-worse' : 'cn-ins-quiet'}> {moved.text}</span>
+                    <span className={moved.worse ? 'cn-ins-attn' : 'cn-ins-quiet'}> {moved.text}</span>
                   )}
                 </span>
               )}
@@ -234,6 +237,6 @@ export function TimeSection({ time }: { time: Time }): JSX.Element {
           </div>
         </>
       )}
-    </section>
+    </InsightsSection>
   );
 }

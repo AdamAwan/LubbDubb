@@ -5,7 +5,9 @@ import type { CockpitView } from '../view/viewModel.js';
 import { cycleSummaries } from '../view/orchestrator.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
-import { BareButton } from './button.js';
+import { Button } from './button.js';
+import { moveWords } from './FeedRows.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { relTime } from './util.js';
@@ -38,16 +40,16 @@ function Step({ step, now }: { step: TraceStep; now: number }): JSX.Element {
   return (
     <li className={`orc-trace-step orc-trace-${step.tone}`}>
       <span className="orc-trace-dot" aria-hidden="true" />
-      <div className="orc-wake">
-        <div className="orc-wake-head">
+      <div>
+        <div className="hdr">
           <Tag tone={TONE[step.tone]} dashed={step.tone === 'context'}>
             {ACTOR[step.actor]}
           </Tag>
           <b>{step.title}</b>
-          <span className="sf-faint">{step.at === null ? '' : relTime(step.at, now)}</span>
+          <span className="orc-dim">{step.at === null ? '' : relTime(step.at, now)}</span>
         </div>
-        {step.said !== null && <p className="orc-trace-said">“{step.said}”</p>}
-        {step.detail !== null && <p className="sf-faint orc-trace-detail">{step.detail}</p>}
+        {step.said !== null && <p>“{step.said}”</p>}
+        {step.detail !== null && <p className="orc-dim">{step.detail}</p>}
       </div>
     </li>
   );
@@ -62,14 +64,13 @@ function Followed({ of, view }: { of: string; view: CockpitView }): JSX.Element 
       </p>
     );
   return (
-    <section className="cn-card orc-card">
-      <header className="orc-card-head">
-        <h3>Why it happened</h3>
+    <Card className="orc-card">
+      <CardHead title="Why it happened">
         <span className="cn-refs">
           {reading.goal !== null && <Ref to={`issue:${reading.goal}`} />}
-          <span className="sf-mono sf-faint">{of}</span>
+          <span className="sf-mono orc-dim">{of}</span>
         </span>
-      </header>
+      </CardHead>
       {reading.steps.length === 0 ? (
         <p className="orc-empty">Nothing is recorded about how it came about.</p>
       ) : (
@@ -79,7 +80,7 @@ function Followed({ of, view }: { of: string; view: CockpitView }): JSX.Element 
           ))}
         </ol>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -91,11 +92,8 @@ function Recent({ view, actions }: { view: CockpitView; actions: CockpitActions 
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 10);
   return (
-    <section className="cn-card orc-card">
-      <header className="orc-card-head">
-        <h3>Recently ran</h3>
-        <span className="sf-faint">Pick one to follow it back</span>
-      </header>
+    <Card className="orc-card">
+      <CardHead title="Recently ran" note="Pick one to follow it back" />
       {ran.length === 0 ? (
         <p className="orc-empty">Nothing has run yet.</p>
       ) : (
@@ -104,16 +102,24 @@ function Recent({ view, actions }: { view: CockpitView; actions: CockpitActions 
             <li key={d.id}>
               <span className="cn-refs">{d.subjectRef === null ? '—' : <Ref to={d.subjectRef} />}</span>
               <span className="orc-grow">
-                <span className="sf-mono">{d.action.type}</span> {d.action.reason}
+                {d.action.reason}
+                <span className="orc-dim" title={d.action.type}>
+                  {moveWords(d.action.type)}
+                </span>
               </span>
-              <BareButton usage="orchestrator.open" onClick={() => actions.openTrace(`decision:${d.id}`)}>
+              <Button
+                size="small"
+                ghost
+                usage="orchestrator.open"
+                onClick={() => actions.openTrace(`decision:${d.id}`)}
+              >
                 Trace
-              </BareButton>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 

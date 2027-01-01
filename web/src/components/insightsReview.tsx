@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#people-and-bots
 
@@ -30,11 +30,11 @@ function Change({
   unit: (v: number) => string;
   lowerIsBetter: boolean;
 }): JSX.Element {
-  if (before === null) return <div className="cn-ins-rs-delta">nothing to compare with the 14 days before</div>;
-  if (now === before) return <div className="cn-ins-rs-delta">same as the 14 days before</div>;
+  if (before === null) return <div className="cn-ins-was">Nothing to compare with the 14 days before</div>;
+  if (now === before) return <div className="cn-ins-was">Same as the 14 days before</div>;
   const better = now < before === lowerIsBetter;
   return (
-    <div className={`cn-ins-rs-delta ${better ? 'cn-ins-rs-good' : 'cn-ins-rs-bad'}`}>
+    <div className={`cn-ins-was ${better ? 'cn-ins-good' : 'cn-ins-bad'}`}>
       {now < before ? '↓' : '↑'} from {unit(before)} the 14 days before
     </div>
   );
@@ -61,19 +61,17 @@ function PeopleCard({ split }: { split: Split }): JSX.Element {
   const before = ratio(people.before.picky, people.before.total);
   const top = people.labels[0];
   return (
-    <div className="cn-ins-card cn-ins-rs-card">
-      <div className="cn-ins-th">
-        <span>People · {people.total} comments</span>
-      </div>
+    <div>
+      <div className="cn-ins-lb">People · {people.total} comments</div>
       {now === null ? (
         <p className="cn-ins-quiet">No labelled comments from people in the last 14 days.</p>
       ) : (
         <>
-          <div className="cn-ins-rs-big cn-ins-rs-picky">{share(now)} picky</div>
+          <div className="cn-ins-vl cn-ins-attn">{share(now)} picky</div>
           <Change now={now} before={before} unit={share} lowerIsBetter />
           <Top rows={people.labels} />
           {top !== undefined && split.pickyKinds.includes(top.label) && (
-            <p className="cn-ins-rs-note">
+            <p className="cn-ins-note">
               {top.label} is still the top ask: worth a lint rule or a line in a project skill.
             </p>
           )}
@@ -87,15 +85,13 @@ function BotsCard({ split }: { split: Split }): JSX.Element {
   const { bots } = split;
   const top = bots.sources[0];
   return (
-    <div className="cn-ins-card cn-ins-rs-card">
-      <div className="cn-ins-th">
-        <span>Bots · {bots.total} comments</span>
-      </div>
+    <div>
+      <div className="cn-ins-lb">Bots · {bots.total} comments</div>
       {bots.total === 0 ? (
         <p className="cn-ins-quiet">No labelled comments from bots in the last 14 days.</p>
       ) : (
         <>
-          <div className="cn-ins-rs-big cn-ins-rs-known">{bots.known} should have been known</div>
+          <div className="cn-ins-vl cn-ins-bad">{bots.known} should have been known</div>
           <Change
             now={bots.known}
             before={bots.before.total === 0 ? null : bots.before.known}
@@ -104,7 +100,7 @@ function BotsCard({ split }: { split: Split }): JSX.Element {
           />
           <Top rows={bots.sources.map((s) => ({ label: sourceLine(s.label), count: s.count }))} />
           {top !== undefined && (
-            <p className="cn-ins-rs-note">Most often it {sourceLine(top.label)}: that is a gap to close.</p>
+            <p className="cn-ins-note">Most often it {sourceLine(top.label)}: that is a gap to close.</p>
           )}
         </>
       )}
@@ -123,7 +119,7 @@ function Mirror({ split }: { split: Split }): JSX.Element | null {
   const max = Math.max(...labels.map((l) => Math.max(people.get(l) ?? 0, bots.get(l) ?? 0)));
   const width = (n: number): string => `${(n / max) * 100}%`;
   return (
-    <div className="cn-ins-card cn-ins-rs-mirror">
+    <div>
       <div className="cn-ins-rs-row cn-ins-rs-head">
         <span>People</span>
         <span />
@@ -154,19 +150,16 @@ function Mirror({ split }: { split: Split }): JSX.Element | null {
 
 export function ReviewSplitSection({ split }: { split: Split }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Review comments <small>last 14 days · people and bots apart</small>
-      </h3>
-      <HowToRead>
-        Review comments by kind, from people and from bots. Many picky comments from people means a bot or a lint rule
-        should be catching them instead.
-      </HowToRead>
-      <div className="cn-ins-grid2">
+    <InsightsSection
+      title="Review comments"
+      note="last 14 days · people and bots apart"
+      read="Review comments by kind, from people and from bots. Many picky comments from people means a bot or a lint rule should be catching them instead."
+    >
+      <div className="cn-ins-cols">
         <PeopleCard split={split} />
         <BotsCard split={split} />
       </div>
       <Mirror split={split} />
-    </section>
+    </InsightsSection>
   );
 }

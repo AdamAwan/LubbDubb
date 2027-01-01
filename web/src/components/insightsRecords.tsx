@@ -3,6 +3,7 @@ import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
 import { FoldToggle } from './collapsible.js';
 import { saveCsv } from './csv.js';
+import { Card } from './kit.js';
 
 // → docs/spec/insights.md#records
 
@@ -13,19 +14,17 @@ const RECORD_ROWS = 50;
 export function RecordsSection({ records }: { records: readonly RecordTable[] }): JSX.Element {
   const [open, setOpen] = useState(false);
   return (
-    <section>
-      <div className="cn-ins-card cn-ins-records">
-        <FoldToggle subject="insights" open={open} onToggle={setOpen} label="Records" logClose={false} />
-        {open && (
-          <div className="cn-ins-recs">
-            {records.length === 0 && <p className="cn-ins-quiet">No records this week.</p>}
-            {records.map((table) => (
-              <RecordView key={table.key} table={table} />
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+    <Card className="cn-ins-records">
+      <FoldToggle subject="insights" open={open} onToggle={setOpen} label="Records" logClose={false} />
+      {open && (
+        <div className="cn-ins-recs">
+          {records.length === 0 && <p className="cn-ins-quiet">No records this week.</p>}
+          {records.map((table) => (
+            <RecordView key={table.key} table={table} />
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -50,7 +49,7 @@ function RecordView({ table }: { table: RecordTable }): JSX.Element {
           .csv
         </Button>
       </div>
-      <div className="cn-ins-scroll">
+      <div className="cn-ins-scroll cn-ins-scroll-long">
         <table className="cn-ins-table">
           <thead>
             <tr>
