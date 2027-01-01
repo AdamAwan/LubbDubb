@@ -1,4 +1,6 @@
 import type { JSX, ReactNode } from 'react';
+import { Badge } from '@mantine/core';
+import { Kit } from './kit.js';
 
 // → docs/spec/cockpit.md
 
@@ -46,8 +48,20 @@ export function Tag({
   if (lower === true) cls.push('tag-lower');
   if (quiet === true) cls.push('tag-quiet');
   return (
-    <span className={cls.join(' ')} title={title}>
-      {children}
-    </span>
+    <Kit>
+      <Badge
+        component="span"
+        variant={quiet === true || dashed === true ? 'outline' : fill === true ? 'strong' : 'light'}
+        color="tone"
+        tt="none"
+        fw={600}
+        fz={quiet === true ? 'sm' : 'xs'}
+        ff={lower === true ? 'monospace' : undefined}
+        className={cls.join(' ')}
+        title={title}
+      >
+        {children}
+      </Badge>
+    </Kit>
   );
 }

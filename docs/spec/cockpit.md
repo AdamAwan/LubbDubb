@@ -1685,16 +1685,14 @@ else in `npm run check` would see it.
 ### The button
 
 **One control that does something when pressed, drawn one way everywhere** — `Button` in
-`web/src/components/button.tsx`, dressed by the `.btn` block in `styles.css` and by nothing else.
+`web/src/components/button.tsx`, which is [Mantine's button in the cockpit's colours](look.md#the-component-library).
 `AsyncButton`, `SubmitButton` and `ConfirmButton` own the _lifecycle_ — the spinner, the settled
 flash, the two-step arm — and take the look through the same props. A primary button is the same act
 wherever it is pressed, so there is one family of buttons, not one per sheet.
 
-**`.btn.btn` answers a specificity fault at its source.** `console.css` resets its own markup with
-`:where(.cn button)`, which weighs nothing, but a surface's own `.row button` at (0,1,1) would still
-outrank a single `.btn` and take its ground and border. The doubled selector, as `.th-preset.th-preset` uses, is why
-**`buttonClass` writes the base twice** and one rule dresses a button anywhere. Every modifier below it
-is already (0,2,0) or higher and needs no doubling.
+**The sizes are variables.** `.btn` sets `--button-height`, `--button-padding-x` and `--button-fz` (36px, and
+28px when small), so a surface with a tighter bar, such as the top bar, changes those and not the button.
+`buttonClass` still writes `btn`, for a surface's own geometry to name.
 
 **Tone is a prop, never a class string**, the same rule the [tag](#the-tag) and the control kit keep:
 
@@ -1782,11 +1780,10 @@ blocks in `styles.css`. There is one, on every surface. A family per surface dri
 site can see: one state declared twice in two colours, a ground from one red and an ink from another,
 three ambers meaning the same thing at three weights, a tone class no sheet declares.
 
-**One shape.** Square, uppercase, mono — 10.5px/600 at 0.4px tracking, `--cn-r-sm`, a 1px border
-always drawn. There is no size prop: the shape is not a decision a call site gets to make. The one
-other face is `quiet`, sentence case in the cockpit's own font with no ground, for a tag that is read as
-a word beside a sentence rather than scanned down a column: what a plan's part does. Two axes on one row — a ticket's type and its state — are told apart by column and hue, not
-by a second shape.
+**One shape.** A soft pill at 11px/600 in sentence case, in the cockpit's own font: Mantine's badge, tinted
+from `--tone`. There is no size prop: the shape is not a decision a call site gets to make. `quiet` keeps the
+outline and drops the ground, for a tag read beside a sentence. Two axes on one row — a ticket's type and its
+state — are told apart by column and hue, not by a second shape.
 
 **Tone is a prop, never a class string**, the same rule the [control kit](#the-control-kit) keeps:
 
@@ -1812,8 +1809,7 @@ hue: the plain one is softly tinted, the filled one has a stronger ground and br
 that is what ranks them, the bargain an ask row makes with `cn-parked`
 ([urgency and group](#urgency-and-group)). **`dashed` is the box that is not the plain case** — a
 tracker's copy gone stale, a ticket whose tracking is frozen. **`lower` is an id that gets typed
-back**: those are lowercase kebab-case, and the tag's own uppercase would be a lie about the one string
-on the surface that has to be copied exactly.
+back**: monospace, in the case it was given, because it has to be copied exactly. A word is never `lower`.
 
 The tint is one alias block per tone — `.t-red`, `.t-amber` and the rest — each setting `--tone`,
 `--tone-line` and `--tone-fill` from `:root` and from nowhere else, for exactly the reason
@@ -1893,38 +1889,17 @@ radius or padding is anything but a `var()` naming a `:root` token is a frame no
 
 ### The eyebrow
 
-**One uppercase caption** — `Label` in `web/src/components/label.tsx`, dressed by the `.lb` / `.cn-lb`
+**One small caption** — `Label` in `web/src/components/label.tsx`, dressed by the `.lb` / `.cn-lb`
 block in `styles.css` and the four `--label-*` tokens on `:root`. It is [the tag](#the-tag)'s argument
 one property further down: not the tint this time, but the size and the tracking — the two things a
 reader notices last. A caption over a block, a table's column head, a tile's word above its figure: one
 thing, which left to the call sites becomes dozens of font-size/letter-spacing pairs nobody meant to
 differ, visible only to somebody holding two surfaces up together.
 
-**The ramp is two steps, and a third would be a size somebody picked.**
-
-| step    | token                    | what it is                                                                 |
-| ------- | ------------------------ | -------------------------------------------------------------------------- |
-| `lb`    | `--label-size` (11px)    | the section label: the caption over a block, a group, a panel              |
-| `lb-sm` | `--label-size-sm` (10px) | the dense one: a table's column heads, a stat tile's word above its figure |
-
-The dense step earns its place on one argument: those labels sit in a grid of many, over figures they
-must not compete with.
-
-**There is one tracking, and that is a decision rather than an omission.** `--label-track` is
-`0.08em` — em-relative, so it scales with the step and holds at both sizes. A second tracking token
-would put "how much tracking at this size" back in front of every call site. `--label-weight` is the
-fourth token, and it takes the choice away from the element, so a label written as a `<b>` and one
-written as a `<span>` weigh the same.
-
-**The ramp owns size, tracking, weight and case — never family, never colour.** Those are the two
-axes where the cockpit's registers genuinely differ:
-
-- **Family.** The species sheet and most of the console draw their labels in mono. That rule keeps
-  its own `font-family`, which is one line.
-- **Colour.** `--muted`/`--grey` against `--cn-fg-faint`/`--cn-fg-dim` is [the two
-  families](#tokens), not a namespace, so there are two faces — `.lb` and `.cn-lb` — and a label that
-  wants the brighter ink of its family says so on its own rule. `face` is a prop, never a class
-  string, the same rule [the modal](#the-modal) keeps.
+**It is 11px, 600 and in sentence case**, in the cockpit's own font, at no added tracking. `dense` is the same
+size for a label in a grid of many. The ramp owns size, weight and case, never colour: `--muted`/`--grey`
+against `--cn-fg-faint`/`--cn-fg-dim` is [the two families](#tokens), so there are two faces, `.lb` and
+`.cn-lb`. `face` is a prop, never a class string, the same rule [the modal](#the-modal) keeps.
 
 **Both faces are declared in `styles.css`, and `console.css` says nothing about them.** They are one
 decision with two answers, and splitting them across two files is how they drift apart — the same
@@ -1937,15 +1912,9 @@ already renders, and the class is what reaches them. The surface-named classes t
 (`.pm-section-label`, `.tickets-thead`, `.cfg-railhead` and the rest) join the ramp's rule rather than
 being renamed; each keeps its own layout, family and colour.
 
-**What keeps its own size: a badge.** `.tag`, `.cls`, `.pet-rarity` and the others are boxes — a
-border, a padding, a ground — where the type is part of a shape rather than a caption over one.
-
-That is what makes the guard a shape rather than a list. `test/cockpitTheme.test.ts` asserts that
-**uppercase text that is not in a box takes its size and its tracking from `var(--label-*)` and from
-nowhere else** — no selectors and no allow-list, so it cannot rot as the sheets grow. The `--label-*`
-tokens are themeable like every other, so the ramp is also something an operator can move: they carry
-`kind: 'metric'`, the grammar for a decimal length or a bare weight, because `space`'s whole-number
-form would refuse the sheet's own `10.5px`.
+`test/cockpitTheme.test.ts` holds two shapes over both sheets, with no allow-list: nothing is set in capitals,
+and every font size is one of [the five](look.md#the-component-library). The `--label-*` tokens carry
+`kind: 'metric'`, so an operator can still move them.
 
 ### Something wrong on the goal
 

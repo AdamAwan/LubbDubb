@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAsyncAction } from './AsyncButton.js';
-import { BareButton, buttonClass } from './button.js';
+import { BareButton, ButtonFace } from './button.js';
 import type { ButtonLook, ButtonSize, Usage } from './button.js';
 
 // → docs/spec/cockpit.md
@@ -61,11 +61,14 @@ export function ConfirmButton({
   const flash = phase === 'done' ? 'is-done' : phase === 'error' ? 'is-error' : '';
 
   return (
-    <BareButton
+    <ButtonFace
+      as={BareButton}
+      look={{ tone, ghost, size, className }}
+      extra={[armed ? 'armed' : '', flash]}
+      armed={armed}
       usage={usage}
       logs={armed}
       data-kn-key={hotkey}
-      className={buttonClass({ tone, ghost, size, className }, armed ? 'armed' : '', flash)}
       onClick={handleClick}
       onBlur={disarm}
       disabled={phase === 'pending'}
@@ -83,6 +86,6 @@ export function ConfirmButton({
       ) : (
         label
       )}
-    </BareButton>
+    </ButtonFace>
   );
 }

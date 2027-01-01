@@ -59,7 +59,7 @@ test('a button is a button, never a form submit', () => {
     createElement(Button, { tone: 'primary', usage: 'plan.expand', children: 'Write' }),
   );
   assert.match(html, /type="button"/, 'a <button> in a <form> submits it unless it says otherwise');
-  assert.match(html, /class="btn btn primary"/);
+  assert.match(html, /class="[^"]*btn btn primary[^"]*"/);
 });
 
 test('a button cannot be drawn without naming its usage event', () => {
@@ -184,6 +184,6 @@ test('a button group reaches the buttons, never a wrapper around them', async ()
   assert.match(html, /<div class="btn-row bar"><button/, 'the buttons are the group’s own children');
   assert.doesNotMatch(html, /<div class="btn-row[^"]*"><(?!button)/, 'nothing sits between the group and its buttons');
   // And the two verbs are told apart, which is what the tones are for.
-  assert.match(html, /class="btn btn primary"[^>]*>Done</);
-  assert.match(html, /class="btn btn">Decline</);
+  assert.match(html, /class="[^"]*btn btn primary[^"]*"[^>]*>(?:<span[^>]*>)*Done</);
+  assert.match(html, /class="[^"]*btn btn[^"]*"[^>]*>(?:<span[^>]*>)*Decline</);
 });

@@ -1,46 +1,67 @@
-import type { ComponentProps, JSX, ReactNode } from 'react';
+import { useContext, type JSX, type ReactNode } from 'react';
 import {
-  Badge,
-  Button as MantineButton,
   createTheme,
+  MantineContext,
   MantineProvider,
+  Paper,
+  Title,
   type CSSVariablesResolver,
   type MantineColorsTuple,
   type VariantColorsResolver,
 } from '@mantine/core';
-import { BareButton, type Usage } from './button.js';
+import { Tag } from './tag.js';
 
 // → docs/spec/look.md#the-component-library
-
-type KitTone = 'red' | 'amber' | 'green' | 'grey';
 
 const HUE: Record<string, string> = {
   red: 'var(--cn-red)',
   amber: 'var(--cn-amber)',
   green: 'var(--cn-green)',
-  grey: 'var(--cn-fg-dim)',
+  blue: 'var(--cn-accent)',
+  violet: 'var(--cn-violet)',
+  tone: 'var(--tone, var(--cn-fg-dim))',
 };
 
 const mix = (hue: string, share: number, ground: string): string =>
   `color-mix(in srgb, ${hue} ${String(share)}%, ${ground})`;
 
+const CLEAR = '1px solid transparent';
+
 const variantColors: VariantColorsResolver = ({ variant, color }) => {
+  const hue = HUE[color ?? 'tone'];
   if (variant === 'filled')
+    return hue === undefined
+      ? {
+          background: 'var(--accent)',
+          hover: mix('var(--accent)', 88, 'var(--cn-fg)'),
+          color: 'var(--on-warm)',
+          border: CLEAR,
+        }
+      : { background: hue, hover: mix(hue, 88, 'var(--cn-fg)'), color: 'var(--cn-on-accent)', border: CLEAR };
+  const ink = hue ?? HUE.tone!;
+  if (variant === 'light')
     return {
-      background: 'var(--accent)',
-      hover: mix('var(--accent)', 88, 'var(--cn-fg)'),
-      color: 'var(--on-warm)',
-      border: '1px solid transparent',
+      background: mix(ink, 14, 'var(--cn-panel)'),
+      hover: mix(ink, 22, 'var(--cn-panel)'),
+      color: mix(ink, 66, 'var(--cn-fg)'),
+      border: CLEAR,
     };
-  if (variant === 'light') {
-    const hue = HUE[color ?? 'grey'] ?? HUE.grey!;
+  if (variant === 'strong')
     return {
-      background: mix(hue, 20, 'var(--cn-panel)'),
-      hover: mix(hue, 28, 'var(--cn-panel)'),
-      color: mix(hue, 60, 'var(--cn-fg)'),
-      border: '1px solid transparent',
+      background: mix(ink, 28, 'var(--cn-panel)'),
+      hover: mix(ink, 34, 'var(--cn-panel)'),
+      color: mix(ink, 48, 'var(--cn-fg)'),
+      border: CLEAR,
     };
-  }
+  if (variant === 'outline')
+    return {
+      background: 'transparent',
+      hover: mix(ink, 14, 'var(--cn-panel)'),
+      color: mix(ink, 80, 'var(--cn-fg)'),
+      border: `1px solid ${mix(ink, 40, 'var(--cn-panel)')}`,
+    };
+  if (variant === 'subtle')
+    return { background: 'transparent', hover: 'var(--cn-hover)', color: 'var(--cn-fg-dim)', border: CLEAR };
   return {
     background: 'var(--cn-panel-2)',
     hover: 'var(--cn-hover)',
@@ -49,11 +70,12 @@ const variantColors: VariantColorsResolver = ({ variant, color }) => {
   };
 };
 
-const accent = Array.from({ length: 10 }, () => 'var(--accent)') as unknown as MantineColorsTuple;
+const ramp = (value: string): MantineColorsTuple =>
+  Array.from({ length: 10 }, () => value) as unknown as MantineColorsTuple;
 
 const theme = createTheme({
   primaryColor: 'accent',
-  colors: { accent },
+  colors: { accent: ramp('var(--accent)'), ...Object.fromEntries(Object.entries(HUE).map(([k, v]) => [k, ramp(v)])) },
   variantColorResolver: variantColors,
   fontFamily: 'var(--cn-ui)',
   fontFamilyMonospace: 'var(--cn-mono)',
@@ -67,19 +89,37 @@ const theme = createTheme({
 const SURFACES = {
   '--mantine-color-body': 'var(--cn-panel)',
   '--mantine-color-text': 'var(--cn-fg)',
+  '--mantine-color-bright': 'var(--cn-fg)',
   '--mantine-color-dimmed': 'var(--cn-fg-dim)',
+  '--mantine-color-placeholder': 'var(--cn-fg-faint)',
+  '--mantine-color-anchor': 'var(--cn-blue-ink)',
+  '--mantine-color-error': 'var(--cn-red)',
+  '--mantine-color-default': 'var(--cn-panel-2)',
+  '--mantine-color-default-hover': 'var(--cn-hover)',
+  '--mantine-color-default-color': 'var(--cn-fg)',
   '--mantine-color-default-border': 'var(--cn-line)',
+  '--mantine-color-disabled': 'var(--cn-panel-2)',
+  '--mantine-color-disabled-color': 'var(--cn-fg-faint)',
+  '--mantine-color-disabled-border': 'var(--cn-line)',
   '--mantine-color-dark-4': 'var(--cn-line)',
+  '--mantine-color-dark-5': 'var(--cn-track)',
+  '--mantine-color-dark-6': 'var(--cn-panel-2)',
+  '--mantine-color-dark-7': 'var(--cn-panel)',
+  '--mantine-color-dark-8': 'var(--cn-bg)',
 };
 
 const cssVariables: CSSVariablesResolver = () => ({ variables: {}, dark: SURFACES, light: SURFACES });
 
-export function Kit({ children }: { children: ReactNode }): JSX.Element {
+/** The library's setup. `root` is the app's, which writes the variables; nested, it is nothing. */
+export function Kit({ root = false, children }: { root?: boolean; children: ReactNode }): JSX.Element {
+  const inside = useContext(MantineContext) !== null;
+  if (inside) return <>{children}</>;
   return (
     <MantineProvider
       theme={theme}
       cssVariablesResolver={cssVariables}
       forceColorScheme="dark"
+      withCssVariables={root}
       deduplicateCssVariables={false}
       withStaticClasses={false}
       withGlobalClasses={false}
@@ -89,25 +129,39 @@ export function Kit({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-/** A button from the library. `primary` is the one act the page most wants pressed. */
-export function KitButton({
-  primary = false,
-  children,
-  ...rest
-}: { primary?: boolean; children: ReactNode } & Usage &
-  Pick<ComponentProps<'button'>, 'className' | 'onClick'>): JSX.Element {
+/** A card: one ground, one line, one corner. */
+export function Card({ className, children }: { className?: string; children: ReactNode }): JSX.Element {
   return (
-    <MantineButton component={BareButton} variant={primary ? 'filled' : 'default'} h={32} px="sm" fz="sm" {...rest}>
-      {children}
-    </MantineButton>
+    <Kit>
+      <Paper component="section" withBorder radius="lg" className={className}>
+        {children}
+      </Paper>
+    </Kit>
   );
 }
 
-/** A state worth noticing, as a soft pill in the words' own case. */
-export function Pill({ tone = 'grey', children }: { tone?: KitTone; children: ReactNode }): JSX.Element {
+/** A card's heading row: its name, how many it holds, a quiet note, and its controls at the right. */
+export function CardHead({
+  title,
+  count,
+  note,
+  children,
+}: {
+  title: ReactNode;
+  count?: ReactNode;
+  note?: ReactNode;
+  children?: ReactNode;
+}): JSX.Element {
   return (
-    <Badge variant="light" color={tone} tt="none" fw={600} fz="xs" maw="100%">
-      {children}
-    </Badge>
+    <Kit>
+      <div className="kit-head">
+        <Title order={3} fz="md">
+          {title}
+        </Title>
+        {count !== undefined && <Tag>{count}</Tag>}
+        {note !== undefined && <span className="kit-note">{note}</span>}
+        {children !== undefined && <span className="kit-acts">{children}</span>}
+      </div>
+    </Kit>
   );
 }

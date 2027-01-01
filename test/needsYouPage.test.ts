@@ -71,7 +71,7 @@ function render(v: CockpitView): string {
 const firstOpen = (): { needsAsk: string | null } => ({ needsAsk: view('needs').needsYou[0]?.id ?? null });
 
 const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
-const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs '));
+const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs'));
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
@@ -269,7 +269,7 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   assert.match(html.split('</nav>')[0] ?? '', />PRs<i class="cn-badge">\d+<\/i>/);
   assert.match(
     prsPage(html),
-    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count"><span[^>]*>\d+ waiting on you<\/span>/,
+    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count">\d+ waiting on you<\/span>/,
   );
 });
 

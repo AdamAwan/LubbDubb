@@ -18,18 +18,19 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
-- **A page on the component library takes its colours from the same tokens, and has one filled button.** → [§](#the-component-library) · `test/kit.test.ts`
+- **A page on the component library takes its colours from the same tokens, and a filled tag has a stronger ground than a plain one.** → [§](#the-component-library) · `test/kit.test.ts`
 - **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
 - **The console's element reset has no weight, so a style written for a class is the style drawn.** → [§](#styles-that-apply) · `test/cockpitAlignment.test.ts`
 - **At 1440px every full-width page starts at the same left edge, the top bar is one line, and the PRs tab's columns line up.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
 - **Every theme has one red, and a filled tag never looks like a plain one.** → [§](#palette) · `test/cockpitTheme.test.ts`
+- **Nothing is set in capitals, and every font size is one of five.** → [§](#the-component-library) · `test/cockpitTheme.test.ts`
 - **Every control in a control bar is 28px tall.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
 - **On a phone (720px or less) no page is wider than the screen, and no control or text is cut off at its edge.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
 
 - Corners are rounded everywhere. Cards take `--cn-r` (12px); buttons `--r-md` (10px); chips,
-  tags, inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; counts and
+  inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; tags, counts and
   pills `--r-pill`.
 - A literal radius in a sheet is refused by a test, so the whole cockpit rounds as one and a theme
   can change it in one place.
@@ -50,20 +51,25 @@ Other presets keep their own colours and take the new shape.
 
 ## The component library
 
-The cockpit is moving onto [Mantine](https://mantine.dev), one page at a time. The PRs tab is the first;
-every other page, and the modal a PRs row opens, still draws the cockpit's own components.
+The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own colours.
 
-- `web/src/components/kit.tsx` is the one place the library is set up. `Kit` wraps a converted page;
-  `KitButton` is its button, which still names a usage event; `Pill` is its tag, in sentence case.
+- `web/src/components/kit.tsx` is the one place the library is set up. `App` mounts it; `Card` and
+  `CardHead` draw a card and its heading row. `Button`, `AsyncButton`, `ConfirmButton`, `LinkButton` and
+  `Tag` draw the library's button and badge, so no surface names those itself.
 - **The library takes its colours from the cockpit's tokens, never its own palette**, so all the presets
-  and a custom theme reach a converted page with nothing to map.
-- Type is 11, 12, 14, 16 or 22px and spacing 4, 8, 12, 16, 24 or 32px. Monospace is for ids, code and times.
-- One filled button to a page: the act the page most wants pressed. On the PRs tab that is the first
-  pull request waiting. The rest are outlined.
+  and a custom theme reach every page with nothing to map.
+- **Type is 11, 12, 14, 16 or 22px**: 22 a page's title, 16 a figure or the headline of an ask, 14 a card's
+  title and a row's title, 12 what sits under it, 11 a tag. A row's title is 600, its detail 400 and dimmed.
+- **Spacing is 4, 8, 12, 16, 24 or 32px.** Cards sit 16px apart.
+- **Monospace is for ids, code, paths and times on a clock**, never for a label, a count or a sentence.
+- **Everything is in sentence case**: headings, buttons, tags, column heads. Nothing is set in capitals.
+- **One filled button to a card, and one that leads the page.** It is the act most wanted there. The rest
+  are outlined, and a way out (Cancel, Dismiss, Ignore) is a ghost.
+- **A tag says a state, in its tone; it is not a label for a fact.** An id in a tag is `lower`.
+- **A reference is a plain link**, and its way out to the tracker shows on hover.
+- Claude's own controls are violet, tinted rather than solid.
 - `main.tsx` imports only the sheets of the components in use, before `styles.css`, so the cockpit's own
-  rules win a tie. The library's global and baseline sheets are never imported: they would restyle the
-  pages not yet converted.
-- Converting a page deletes the CSS it replaces in the same change.
+  rules win a tie. The library's global and baseline sheets are never imported.
 
 ## Styles that apply
 
@@ -92,8 +98,7 @@ called done. A mockup is a proposal; the screenshot of the demo is what shows th
 - The UI font is Inter first, at 14px.
 - Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
-- A tag is a soft tinted box: its tone's fill under its tone's border. The `quiet` one keeps the border and drops
-  the fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)). The `fill` one has a
+- A tag is a soft pill in its tone. The `quiet` one is an outline with no fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)). The `fill` one has a
   stronger ground and brighter lettering, for the tag that ranks first.
 - A box with its own ground or border is rounded too: a note, a refusal, a code block, a table inside a dialog.
 
@@ -163,7 +168,7 @@ runs there.
 ## The ask in front
 
 On Needs you ([needs-you](needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
-the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
+the page: its headline is 22px and wraps rather than cutting off, its body 14px.
 That holds in the modal an ask opens in.
 
 ## The goal page

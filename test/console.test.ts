@@ -400,7 +400,11 @@ test('a thread is drawn with its state, its conversation and where it hangs', ()
     assert.ok(html.includes(`cn-th-${state}`), `the demo's ${state} thread must be drawn as one`);
   }
   assert.ok(html.includes('the ids alone lose which field matched'), 'a reply is part of the thread');
-  assert.match(html, /class="tag t-violet[^"]*"[^>]*>fleet</, 'and a reply the fleet wrote says so');
+  assert.match(
+    html,
+    /class="[^"]*tag t-violet[^"]*"[^>]*>(?:<span[^>]*>)?fleet</,
+    'and a reply the fleet wrote says so',
+  );
   assert.ok(html.includes('src/search/rank.ts'), 'a thread names the place it hangs');
 });
 
@@ -857,12 +861,12 @@ test('a key the staged config requires is marked, offered a value, and blocks th
   assert.ok(html.includes('adam@lubbdubb'), 'and it is userId@pool.project');
   assert.match(
     html,
-    /<button[^>]*\bdisabled=""[^>]*>Review &amp; write<\/button>/,
+    /<button[^>]*\bdisabled=""[^>]*>(?:<span[^>]*>)*Review &amp; write(?:<\/span>)*<\/button>/,
     'the write is refused while the requirement is unmet',
   );
   assert.match(
     html,
-    /<button[^>]*class="btn btn primary small"[^>]*>Review &amp; write<\/button>/,
+    /<button[^>]*class="[^"]*btn btn primary small[^"]*"[^>]*>(?:<span[^>]*>)*Review &amp; write(?:<\/span>)*<\/button>/,
     'and it is still the surface\u2019s primary control',
   );
   assert.ok(html.includes('fleetId is needed while'), 'and the save bar says which key and why');

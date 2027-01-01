@@ -58,7 +58,7 @@ test('at 1440px the drawn cockpit lines up', { timeout: 180_000 }, (t) =>
       'each part of a pull request’s row starts at one place down the page',
     );
     const [heading, row] = await page.evaluate(() =>
-      ['.cn-prs-head', '.cn-prs-row'].map((part) => {
+      ['.kit-head', '.cn-prs-row'].map((part) => {
         const el = document.querySelector(part)!;
         return el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
       }),

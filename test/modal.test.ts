@@ -69,7 +69,7 @@ test('the head, the foot and the guard are drawn once, for every caller', () => 
   assert.match(html, /class="plan-modal"/);
   assert.match(html, /class="hdr pm-head"/);
   assert.match(html, /class="pm-title">Raise a bug</);
-  assert.match(html, /class="btn btn ghost small pm-close"/);
+  assert.match(html, /class="[^"]*btn btn ghost small pm-close[^"]*"/);
   assert.match(html, /class="pm-foot"/);
   assert.match(html, /role="dialog" aria-modal="true" aria-label="Raise a bug"/);
   const title = html.indexOf('class="pm-title"');

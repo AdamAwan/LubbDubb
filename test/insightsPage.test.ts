@@ -144,10 +144,14 @@ test('the landing draws the top three findings, ranked, each tagged with its que
   assert.match(findings, /43h at risk/);
   assert.match(findings, /9h parked<\/div><div class="cn-ins-cost-m">5 asks open/);
   assert.match(findings, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
-  assert.match(findings, /Answer 5 asks<\/button>/);
+  assert.match(findings, /Answer 5 asks(?:<\/span>)*<\/button>/);
   assert.equal(findings.match(/filed by LubbDubb/g)?.length, 3);
   assert.doesNotMatch(findings, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
-  assert.match(findings, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
+  assert.match(
+    findings,
+    />Put first(?:<\/span>)*<\/button><span class="cn-refs"><button[^>]*>#405</,
+    'the reference beside it',
+  );
 });
 
 test('a drill-down shares the tab bar, draws its own vitals and only its own findings', () => {
@@ -279,11 +283,11 @@ test('labels to decide sit on your time: approve or fold a provisional one, remo
   const labels = html.indexOf('Labels to decide');
   assert.ok(html.indexOf('By kind of ask') < labels, 'after the asks');
   assert.match(html, /copy-text<\/span> proposed, used 4 times\. Would fold into <span class="cn-ins-tag">incomplete/);
-  assert.match(html, />Approve<\/button>/);
-  assert.match(html, />Reject, fold into incomplete<\/button>/);
+  assert.match(html, />Approve(?:<\/span>)*<\/button>/);
+  assert.match(html, />Reject, fold into incomplete(?:<\/span>)*<\/button>/);
   assert.match(html, /Fold elsewhere…/);
   assert.match(html, /pricing<\/span> not used for 41 days; proposed for removal/);
-  assert.match(html, />Remove, fold into other<\/button>/);
+  assert.match(html, />Remove, fold into other(?:<\/span>)*<\/button>/);
 });
 
 test('with no label to decide and nothing asking, the section is not drawn', () => {
@@ -385,17 +389,17 @@ test('a kind page: its week, its switches with their state, and the spot-check s
   assert.match(html, /← Insights/);
   assert.match(html, /<td>Held first time<\/td><td class="num">100% \(1 of 1\)<\/td><td class="num">100% \(2 of 2\)/);
   assert.match(html, /Let go since \d+ \w+, by you/);
-  assert.match(html, />Ask me again<\/button>/);
-  assert.equal(html.match(/>Let it go<\/button>/g)?.length, 2, 'merge and verdict still ask');
+  assert.match(html, />Ask me again(?:<\/span>)*<\/button>/);
+  assert.equal(html.match(/>Let it go(?:<\/span>)*<\/button>/g)?.length, 2, 'merge and verdict still ask');
   assert.match(
     html,
-    /title="Merge lets nothing through without a release-gate script[^"]*" class="btn btn small" disabled=""/,
+    /<button(?=[^>]*title="Merge lets nothing through without a release-gate script)(?=[^>]*disabled="")/,
   );
   assert.match(html, /Not earned: Needs a release-gate script\./);
   const spot = html.slice(html.indexOf('Spot-check now'));
-  assert.equal(spot.match(/>Send back<\/button>/g)?.length, 3, 'a row per pass of this kind');
+  assert.equal(spot.match(/>Send back(?:<\/span>)*<\/button>/g)?.length, 3, 'a row per pass of this kind');
   assert.match(spot, /#421/);
-  assert.match(spot, />Mark checked<\/button>/);
+  assert.match(spot, />Mark checked(?:<\/span>)*<\/button>/);
   assert.doesNotMatch(spot, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside a button');
 
   const bug = draw(() => {}, { kind: 'bug' });

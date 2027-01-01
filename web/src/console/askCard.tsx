@@ -35,7 +35,7 @@ function askWords(
   return { about, ask, ...(says ? { why: note } : {}) };
 }
 
-const askCardClass = (expanded: boolean): string => classes('cn-ny-ask cn-plainrefs', expanded && 'cn-ny-ask-open');
+const askCardClass = (expanded: boolean): string => classes('cn-ny-ask', expanded && 'cn-ny-ask-open');
 
 /** An opened task's body leads with the task's own title, so a headline that is the ask would say it twice. */
 const bodyLeads = (row: NeedRow, view: CockpitView, inGoal: boolean, body: ReactNode): boolean =>

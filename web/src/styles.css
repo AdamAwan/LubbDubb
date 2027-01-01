@@ -161,7 +161,7 @@
      holds at both sizes, so "how much tracking at this size" is not a decision
      anybody has to make again. */
   --label-size: 11px;
-  --label-size-sm: 10px;
+  --label-size-sm: 11px;
   --label-track: 0.08em;
   --label-weight: 600;
 
@@ -345,8 +345,6 @@ body {
 .cn-group {
   font-size: var(--label-size);
   font-weight: var(--label-weight);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
 }
 
 /* The dense step. Nothing else changes — the same tracking holds because it is
@@ -462,45 +460,33 @@ body {
 
    One tag means one corner, from a token. → docs/spec/look.md#shape */
 .tag {
+  flex: none;
+  vertical-align: middle;
+}
+.tag > span:first-letter {
+  text-transform: uppercase;
+}
+.tag-lower > span:first-letter,
+.tag-quiet > span:first-letter {
+  text-transform: none;
+}
+.tag-dashed {
+  border-style: dashed;
+}
+/* The same pill on an element the component does not draw: a link, a clock. */
+.tag:not([data-variant]) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--cn-mono);
-  font-size: 10.5px;
+  height: 20px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 14%, var(--cn-panel));
+  color: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 66%, var(--cn-fg));
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  border-radius: var(--r-sm);
-  padding: 4px 8px;
   white-space: nowrap;
-  border: 1px solid var(--tone-line, var(--cn-line));
-  background: var(--tone-fill, var(--cn-panel-2));
-  color: var(--tone, var(--cn-fg-dim));
-}
-/* An id the operator types back — a rule name, a prompt id. These are lowercase
-   kebab-case, so the tag's own uppercase would be a lie about the one string on the
-   surface that has to be copied exactly. */
-.tag-lower {
-  text-transform: none;
-  letter-spacing: 0;
-}
-/* A tag read as part of a sentence: the cockpit's own face, in the words' own case. */
-.tag-quiet {
-  font-family: inherit;
-  font-size: 12.5px;
-  text-transform: none;
-  letter-spacing: 0;
-  padding: 2px 8px;
-  background: none;
-}
-.tag-fill {
-  background: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 20%, var(--tone-fill, var(--cn-panel-2)));
-  color: color-mix(in srgb, var(--tone, var(--cn-fg-dim)) 60%, var(--cn-fg));
-}
-/* Dashed is the box that is not the plain case — a region outside the diff being
-   walked, a label a person overrode the checker on. */
-.tag-dashed {
-  border-style: dashed;
 }
 /* A tag that is also the control — a verdict you can act on should not be the one
    chip on the surface that does nothing. Nothing about the box changes; only the
@@ -512,64 +498,22 @@ body {
   border-color: currentColor;
 }
 
-/* **The class is doubled**, and that is what makes this the app's only button.
-   A surface's own `.row button` rule is (0,1,1) and would outrank a single class.
-   → docs/spec/cockpit.md#the-button */
-.btn.btn {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 16px;
-  min-height: 36px;
-  border-radius: var(--r-md);
-  cursor: pointer;
-  font-size: 13.5px;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-  /* A <button> does not inherit the page's font, so without this every control
-     wearing `.btn` renders in the UA's Arial while the text beside it does not.
-     It only became visible when `a.btn` arrived: an anchor *does* inherit, so the
-     two sat in one row two fonts and two heights apart. */
-  font-family: inherit;
-  /* A control names one act, so it is one line whatever room it is given. In a
-     slot too narrow for it the label wrapped instead — `Open in Claude Code` came
-     apart into a four-line stack the height of three rows, drawn over the row
-     beside it. Wrapped, the control is unreadable *and* the row it sits in is
-     wrong; unwrapped, it overruns its slot, which is a rail measured too small
-     and says so. */
-  white-space: nowrap;
-}
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  --button-height: 36px;
+  --button-padding-x: 16px;
+  --button-fz: 14px;
+  flex: none;
+}
+.btn.small {
+  --button-height: 28px;
+  --button-padding-x: 12px;
+  --button-fz: 12px;
+}
+.btn > span > span {
   gap: 6px;
 }
-.btn:hover {
-  border-color: var(--blue);
-}
-.btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-warm);
-  font-weight: 600;
-}
-.btn.danger {
-  border-color: var(--red-line);
-  color: var(--red);
-}
-.btn.danger:hover {
-  background: var(--red);
-  color: var(--on-warm);
-}
 /* Armed = one destructive click away; filled red + pulse to demand a deliberate confirm. */
-.btn.danger.armed,
-.btn.danger.armed:hover {
-  background: var(--red);
-  color: var(--on-warm);
-  border-color: var(--red);
-  font-weight: 600;
+.btn.danger.armed {
   animation: armed-pulse 1.2s ease-in-out infinite;
 }
 @keyframes armed-pulse {
@@ -580,22 +524,6 @@ body {
   50% {
     opacity: 0.6;
   }
-}
-.btn.ghost {
-  background: transparent;
-}
-/* A control that is a link. Discuss and the desktop validation hand-off both open
-   the operator's own Claude Code, and a destination belongs on an anchor rather
-   than behind a click handler — so these are only the three things an <a> does not
-   already inherit from `.btn`. No colour of its own: it is the same control. */
-a.btn {
-  line-height: normal;
-  text-decoration: none;
-}
-/* The console's buttons inherit their line height (`:where(.cn button) { font: inherit }`), so a link
-   wearing the same look there inherits it too, or it sits short of the press beside it. */
-.cn a.btn {
-  line-height: inherit;
 }
 .btn:disabled {
   opacity: 0.5;
@@ -731,13 +659,13 @@ select:disabled {
   font-variant-numeric: tabular-nums;
   min-width: 34px;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 .fc-step {
   padding: 2px 8px;
   line-height: 1;
   border-radius: var(--r-md);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .reply {
@@ -925,7 +853,7 @@ select:disabled {
 .sched-cron-input {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
 }
 .sched-tz {
   font-size: 11px;
@@ -1188,8 +1116,8 @@ select:disabled {
   color: var(--cn-fg);
 }
 .pg-count {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font-size: 14px;
+  color: var(--cn-fg-dim);
 }
 .pg-acts {
   max-width: 100%;
@@ -1201,7 +1129,7 @@ select:disabled {
 }
 .pg-blurb {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--cn-fg-dim);
   max-width: 80ch;
 }
@@ -1312,7 +1240,7 @@ select:disabled {
   border: 1px solid var(--amber-line);
   background: var(--amber-fill);
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: 14px;
 }
 .park-notice b {
   color: var(--amber);
@@ -1368,7 +1296,7 @@ select:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--blue);
 }
@@ -1380,11 +1308,11 @@ select:disabled {
   gap: 14px 16px;
   max-width: 72ch;
   margin: 16px 0;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .cd.esc-facts > dt {
   text-align: left;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .cd.esc-facts {
@@ -1406,7 +1334,7 @@ select:disabled {
   border-radius: var(--r-md);
   background: var(--well);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .esc-release {
   margin-top: 24px;
@@ -1417,7 +1345,7 @@ select:disabled {
 .esc-release label {
   display: block;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .esc-release textarea {
@@ -1452,7 +1380,7 @@ select:disabled {
 .escalation-prompt {
   margin: 12px 0;
   max-width: 72ch;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.35;
   color: var(--text);
@@ -1462,7 +1390,7 @@ select:disabled {
 .escalation-body {
   margin: 6px 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: 14px;
 }
 .escalation-body > :first-child {
   margin-top: 0;
@@ -1476,7 +1404,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   overflow: hidden;
-  font-size: 13px;
+  font-size: 14px;
 }
 .ticket-diff-label {
   padding: 4px 8px;
@@ -1506,12 +1434,6 @@ select:disabled {
   color: var(--muted);
   text-decoration: none;
 }
-.btn.small {
-  padding: 4px 11px;
-  min-height: 28px;
-  font-size: 12.5px;
-}
-
 /* The download pair on an insight panel. Ghost buttons and a dim label: taking a
    copy of a reading is never the thing you came to the panel to do, and a control
    drawn louder than the figures it exports would say otherwise. */
@@ -1639,7 +1561,7 @@ select:disabled {
   }
   #print-sheet h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
   }
   #print-sheet .print-when {
     margin: 2px 0 14px;
@@ -1705,7 +1627,7 @@ select:disabled {
 .esc-detail {
   margin: 4px 0 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .esc-detail > :first-child {
@@ -1859,17 +1781,17 @@ select:disabled {
   background: var(--red-fill);
 }
 .pa-drawer-q {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .pa-drawer-note {
   flex: 1;
   min-width: 200px;
-  font-size: 12.5px;
+  font-size: 12px;
   padding: 6px 9px;
 }
 .pa-drawer-hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .esc-decide input {
@@ -1903,7 +1825,7 @@ select:disabled {
   flex-direction: column;
   gap: 22px;
   max-width: 820px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .pc-head {
@@ -1913,7 +1835,7 @@ select:disabled {
 }
 .pc-title {
   margin: 0;
-  font-size: 25px;
+  font-size: 22px;
   font-weight: 650;
   line-height: 1.2;
 }
@@ -1958,7 +1880,7 @@ select:disabled {
 .pc-text {
   padding: 10px 12px;
   background: var(--well);
-  font-size: 12.5px;
+  font-size: 12px;
   overflow: auto;
 }
 /* One decision, or one list: a rule above it and nothing around it. */
@@ -2106,7 +2028,7 @@ select:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .caveat-ack-item + .caveat-ack-item {
   border-top: 1px solid var(--amber-line);
@@ -2222,7 +2144,7 @@ select:disabled {
   align-items: center;
   gap: 6px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: 14px;
   flex-wrap: wrap;
 }
 .world-item.excluded {
@@ -2338,7 +2260,7 @@ select:disabled {
   padding: 12px 14px;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2442,11 +2364,11 @@ select:disabled {
   gap: 8px;
   font-weight: 600;
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .origin-summary {
   color: var(--term-fg-dim);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
@@ -2524,7 +2446,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .finding-card.resolved {
   opacity: 0.55;
@@ -2632,7 +2554,7 @@ select:disabled {
   gap: 6px;
 }
 .lesson-head {
-  font-size: 13px;
+  font-size: 14px;
   margin: 0;
 }
 .lesson-section > p {
@@ -2643,7 +2565,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .lesson-card.resolved {
   opacity: 0.55;
@@ -2702,7 +2624,7 @@ select:disabled {
 }
 .recovery-banner header h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2751,7 +2673,7 @@ select:disabled {
 /* The cog that opens the settings modal. */
 .settings-cog {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 
@@ -2771,7 +2693,7 @@ select:disabled {
   padding: 14px var(--cn-inset) 10px;
 }
 .work-unrecorded h3 {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   margin: 0 0 2px;
 }
@@ -2818,7 +2740,7 @@ select:disabled {
   gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: 14px;
 }
 .work-unrecorded-actions {
   display: flex;
@@ -3032,7 +2954,7 @@ select:disabled {
   padding: 14px 16px;
 }
 .drawer-doc {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 .drawer-doc .pm-head {
@@ -3222,7 +3144,7 @@ select:disabled {
 }
 .pm-pcount {
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -3237,14 +3159,14 @@ select:disabled {
   border: 1px solid var(--amber-line);
   background: var(--amber-fill);
   color: var(--amber);
-  font-size: 10px;
+  font-size: 11px;
   padding: 0 5px;
   border-radius: var(--r-sm);
 }
 .pm-pnote,
 .pm-pnone {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .pm-pnote {
   color: var(--muted);
@@ -3326,7 +3248,7 @@ select:disabled {
 }
 .pm-atom-title {
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .pm-atom-intent {
   font-size: 12px;
@@ -3348,7 +3270,7 @@ select:disabled {
   gap: 6px;
   align-items: baseline;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .pm-atom-not b {
@@ -3369,7 +3291,7 @@ select:disabled {
   gap: 10px;
 }
 .pr-lead {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
   margin: 0;
 }
@@ -3381,7 +3303,7 @@ select:disabled {
   border: 1px solid var(--red-line);
   background: var(--red-fill);
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text);
 }
 .pr-cost {
@@ -3412,7 +3334,7 @@ select:disabled {
 }
 .pr-part-title {
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .pr-atom {
   display: flex;
@@ -3431,7 +3353,7 @@ select:disabled {
   flex-wrap: wrap;
 }
 .pr-atom-title {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .pr-move {
   display: flex;
@@ -3457,7 +3379,7 @@ select:disabled {
   gap: 8px;
   align-items: baseline;
   margin-top: 5px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .pm-accept > b {
   color: var(--muted);
@@ -3492,7 +3414,7 @@ select:disabled {
 }
 .pm-stat b {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -3537,7 +3459,7 @@ select:disabled {
 }
 .pm-pending-note {
   margin: 7px 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   white-space: pre-wrap;
 }
@@ -3608,7 +3530,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 14px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 .pm-title {
@@ -3726,8 +3648,6 @@ select:disabled {
 .pm-wave-label {
   fill: var(--muted);
   font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
 }
 .pm-edge {
   fill: none;
@@ -3766,7 +3686,7 @@ select:disabled {
 }
 .pm-node-title {
   fill: var(--text);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .pm-node-slug,
@@ -3803,7 +3723,7 @@ select:disabled {
   gap: 12px;
   flex-wrap: wrap;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .pm-map-key span {
   display: flex;
@@ -4154,7 +4074,7 @@ select:disabled {
 .pm-vcar {
   margin-left: auto;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   transition: transform 0.12s ease;
 }
@@ -4369,7 +4289,7 @@ select:disabled {
   align-items: baseline;
 }
 .rb-text {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   margin-bottom: 12px;
   padding: 7px 9px;
@@ -4388,12 +4308,12 @@ select:disabled {
   margin-bottom: 4px;
 }
 .ri-done {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   margin: 12px 0;
 }
 .pm-doc {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .pm-doc h1,
@@ -4548,7 +4468,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 14px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 .settings-section {
@@ -4570,7 +4490,7 @@ select:disabled {
   border-radius: 0;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 .settings-tab:hover {
   color: var(--text);
@@ -4808,7 +4728,7 @@ select:disabled {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 14px 16px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 /* The trend's tab strip sits inside the reading panel, so it takes the panel's
@@ -4868,7 +4788,7 @@ select:disabled {
 }
 .tickets-hint {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 
@@ -4925,7 +4845,7 @@ select:disabled {
 }
 .tickets-sum {
   margin-left: auto;
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-faint);
   white-space: nowrap;
 }
@@ -4994,7 +4914,7 @@ select:disabled {
   text-align: right;
 }
 .tickets-arrow {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cn-accent);
   font-style: normal;
 }
@@ -5021,7 +4941,7 @@ select:disabled {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: 14px;
 }
 .tickets-sub {
   display: flex;
@@ -5045,7 +4965,7 @@ select:disabled {
   color: var(--cn-inert);
 }
 .tickets-added {
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-faint);
   text-align: right;
 }
@@ -5151,7 +5071,7 @@ select:disabled {
   border: 1px solid var(--cn-amber-line);
   border-radius: var(--cn-r);
   background: var(--cn-amber-bg);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-amber-ink);
 }
 .tickets-widened button {
@@ -5160,7 +5080,7 @@ select:disabled {
   border: 1px solid var(--cn-amber-line-hi);
   border-radius: var(--r-pill);
   background: var(--cn-panel-2);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg);
   white-space: nowrap;
   cursor: pointer;
@@ -5191,7 +5111,7 @@ select:disabled {
   border: 1px solid var(--cn-line);
   border-radius: var(--r-pill);
   background: var(--cn-panel-2);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
   white-space: nowrap;
   cursor: pointer;
@@ -5211,11 +5131,11 @@ select:disabled {
 }
 .tickets-gate {
   color: var(--cn-green-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
 }
 .tickets-k {
-  font: 600 10px var(--cn-mono);
+  font: 600 11px var(--cn-mono);
   color: var(--cn-fg-faint);
   font-style: normal;
 }
@@ -5317,7 +5237,7 @@ select:disabled {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 .tickets-fopen {
   background: none;
@@ -5336,7 +5256,7 @@ select:disabled {
 .tickets-fcount {
   font-weight: 400;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .tickets-row.nested .tickets-id {
   padding-left: 8px;
@@ -5393,7 +5313,7 @@ select:disabled {
   border: 1px solid var(--cn-amber-line);
   background: var(--cn-amber-fill);
   color: var(--cn-amber);
-  font: 600 10px var(--cn-mono);
+  font: 600 11px var(--cn-mono);
   cursor: pointer;
 }
 .tickets-why-b.quiet {
@@ -5481,7 +5401,7 @@ select:disabled {
   background: var(--cn-panel-2);
 }
 .tickets-ft {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5545,7 +5465,7 @@ select:disabled {
 .tb-k {
   margin-left: auto;
   font-family: var(--cn-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   color: var(--cn-fg-faint);
 }
@@ -5645,7 +5565,7 @@ select:disabled {
   border: 0;
   background: none;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--cn-fg);
@@ -5659,7 +5579,7 @@ select:disabled {
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--cn-fg-faint);
 }
 .tb-meta .money {
@@ -5677,7 +5597,7 @@ select:disabled {
   margin: 6px 0 0;
   padding-top: 5px;
   border-top: 1px dotted var(--cn-line);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--cn-fg-dim);
 }
@@ -5692,12 +5612,12 @@ select:disabled {
   align-items: center;
   gap: 5px;
   margin: 5px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--cn-fg-faint);
 }
 .tb-refused {
   margin: 5px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--cn-red-ink);
 }
@@ -5709,7 +5629,7 @@ select:disabled {
 .tb-foot {
   min-height: 2px;
   margin: 0 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--cn-fg-faint);
 }
@@ -5734,7 +5654,7 @@ select:disabled {
    are readable before a choice is made rather than after it. */
 .tb-say {
   flex-basis: 100%;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.35;
   font-style: normal;
   color: var(--cn-fg-faint);
@@ -5792,7 +5712,7 @@ select:disabled {
 }
 .lrun-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 /* The clock beside the status word: mono, so it ticks in place rather than jittering
@@ -5865,7 +5785,7 @@ select:disabled {
    mono face because that is what it is: raw output, not a caption. */
 .lrun-stage-said {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -5905,13 +5825,13 @@ select:disabled {
   color: var(--amber);
 }
 .lrun-tile-value {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .lrun-tile-value code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .lrun-tile-sub {
   font-size: 11px;
@@ -5943,7 +5863,7 @@ select:disabled {
   flex: 1;
   min-width: 0;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text);
   background: var(--well);
   border: 1px solid var(--border);
@@ -5952,7 +5872,7 @@ select:disabled {
 }
 /* The two folds: the output and the picker, each a heading with a hint beside it. */
 .lrun-fold > .fold-head .fold-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
 }
@@ -5961,7 +5881,7 @@ select:disabled {
 }
 .lrun-fold-hint {
   font-weight: 400;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   font-family: var(--font-mono);
   min-width: 0;
@@ -6038,7 +5958,7 @@ select:disabled {
 .lrun-row-sub {
   display: block;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .lrun-row-sub code {
@@ -6056,7 +5976,7 @@ select:disabled {
   gap: 8px;
   flex: 0 0 auto;
   padding-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .lrun-more {
   background: none;
@@ -6064,7 +5984,7 @@ select:disabled {
   padding: 2px 0 2px 18px;
   color: var(--muted);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .lrun-more:hover {
@@ -6081,7 +6001,7 @@ select:disabled {
    out, which a goal number does not say. */
 .lrun-go-ref {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--link-ink);
 }
 /* What is on the branch that is up — the same reading a row carries, so the header
@@ -6102,7 +6022,7 @@ select:disabled {
 }
 .build-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 .build-meta {
@@ -6197,14 +6117,14 @@ select:disabled {
 }
 .cfg-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 22px;
   line-height: 1.3;
   font-weight: 600;
 }
 .cfg-where {
   display: block;
   margin-top: 3px;
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-faint);
 }
 .cfg-where b {
@@ -6232,7 +6152,7 @@ select:disabled {
   background: none;
   color: var(--cn-fg-faint);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .cfg-tab:hover {
@@ -6245,7 +6165,7 @@ select:disabled {
 }
 .cfg-tabn {
   margin-left: 6px;
-  font: 600 10.5px var(--cn-mono);
+  font: 600 11px var(--cn-mono);
   color: var(--cn-amber);
   font-style: normal;
 }
@@ -6276,7 +6196,7 @@ select:disabled {
   background: none;
   color: var(--cn-fg-dim);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .cfg-railrow.on {
@@ -6296,7 +6216,7 @@ select:disabled {
   margin: 14px 8px 0;
   padding-top: 12px;
   border-top: 1px solid var(--cn-line);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-faint);
 }
@@ -6339,7 +6259,7 @@ select:disabled {
   margin: 0;
   padding: 9px 13px;
   border-bottom: 1px solid var(--cn-line-soft);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--cn-fg-faint);
 }
@@ -6379,9 +6299,7 @@ select:disabled {
   padding: 0 5px;
   border: 1px solid var(--cn-red);
   border-radius: var(--cn-r-sm);
-  font: 10px var(--cn-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 11px var(--cn-ui);
   color: var(--cn-red);
 }
 /* The value on offer for an empty field. A control, so accepting it is the
@@ -6401,7 +6319,7 @@ select:disabled {
 .cfg-why {
   display: block;
   margin-top: 2px;
-  font: 11.5px var(--cn-ui);
+  font: 12px var(--cn-ui);
   font-weight: 400;
   color: var(--cn-fg-faint);
 }
@@ -6465,7 +6383,7 @@ select:disabled {
   color: var(--cn-fg-faint);
 }
 .cfg-bad {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-red);
 }
 /* Where a value came from. The one thing every row has to answer before an
@@ -6476,9 +6394,7 @@ select:disabled {
   padding: 3px 7px;
   border: 1px solid var(--cn-line);
   border-radius: var(--r-sm);
-  font: 600 10px/1.3 var(--cn-mono);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font: 600 11px/1.3 var(--cn-ui);
   color: var(--cn-fg-faint);
   white-space: nowrap;
 }
@@ -6552,7 +6468,7 @@ select:disabled {
   align-items: center;
   gap: 8px;
   padding: 10px 13px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .cfg-advhead .tag {
   margin-left: auto;
@@ -6562,7 +6478,7 @@ select:disabled {
   padding: 9px 13px;
   border-top: 1px solid var(--cn-amber-line-hi);
   background: var(--cn-amber-bg);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--cn-amber-ink);
 }
@@ -6676,7 +6592,7 @@ select:disabled {
 .cfg-effv {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 .cfg-eff .cfg-src {
@@ -6687,7 +6603,7 @@ select:disabled {
   margin: 0;
   padding: 10px 13px;
   border-top: 1px solid var(--cn-line);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--cn-fg-faint);
 }
@@ -6704,7 +6620,7 @@ select:disabled {
   gap: 10px;
   padding: 9px 13px;
   border-bottom: 1px solid var(--cn-line-soft);
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-dim);
 }
 .cfg-rawacts {
@@ -6734,7 +6650,7 @@ select:disabled {
   border: 1px solid var(--cn-violet-line);
   border-radius: var(--cn-r);
   background: var(--cn-violet-fill);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .cfg-banner b {
@@ -6816,7 +6732,7 @@ select:disabled {
   margin: 6px 0 2px;
   padding-left: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .plugin-step-failed {
   color: var(--cn-red);
@@ -6836,7 +6752,7 @@ select:disabled {
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   color: var(--cn-fg-dim);
-  font: 600 10.5px var(--cn-mono);
+  font: 600 11px var(--cn-mono);
 }
 /* The command and the copy button on one line. `overflow-wrap: anywhere` rather
    than a scroller: a Windows bridge path is long, and a line an operator has to
@@ -6854,7 +6770,7 @@ select:disabled {
 .mcp-cmd code {
   flex: 1;
   min-width: 0;
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   line-height: 1.6;
   color: var(--cn-fg);
   overflow-wrap: anywhere;
@@ -6876,11 +6792,11 @@ select:disabled {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .mcp-tool {
-  font: 600 11.5px var(--cn-mono);
+  font: 600 12px var(--cn-mono);
   color: var(--cn-accent);
 }
 
@@ -6913,8 +6829,6 @@ select:disabled {
   padding-top: 8px;
   font-size: var(--label-size);
   font-weight: var(--label-weight);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-faint);
 }
 /* Equal columns rather than a wrapping row: tiles the width of their own name
@@ -7052,7 +6966,7 @@ select:disabled {
   background: none;
   color: var(--cn-fg-faint);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 .th-reset.th-reset:hover {
@@ -7166,7 +7080,7 @@ select:disabled {
   gap: 4px;
 }
 .pets-wallet b {
-  font-size: 20px;
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
 }
 .pets-grid {
@@ -7227,9 +7141,7 @@ select:disabled {
   padding: 3px 6px;
 }
 .pet-rarity {
-  font: 9.5px/1 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 11px/1 var(--cn-ui);
   padding: 3px 5px;
   border: 1px solid currentColor;
   border-radius: var(--r-xs);
@@ -7252,7 +7164,7 @@ select:disabled {
 }
 .pet-origin {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--muted);
   word-break: break-word;
@@ -7273,7 +7185,7 @@ select:disabled {
    timestamp it sits beside, because it is there to be quoted rather than read. */
 .pet-origin-ref {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   opacity: 0.8;
 }
 .pet-meter {
@@ -7355,7 +7267,7 @@ select:disabled {
 }
 .species-odd dd {
   margin: 0;
-  font: 20px/1 var(--font-mono);
+  font: 22px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -7370,9 +7282,7 @@ select:disabled {
   display: flex;
   align-items: center;
   padding: 0 8px;
-  font: 10px/1 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 11px/1 var(--cn-ui);
   font-style: normal;
   white-space: nowrap;
   overflow: hidden;
@@ -7505,7 +7415,7 @@ select:disabled {
    and a chip that reads as one would put a fifth rarity on the card. The shapes
    match because both are chips, not because one is the other. */
 .species-night {
-  font: 9.5px/1 var(--font-mono);
+  font: 11px/1 var(--font-mono);
   letter-spacing: 0.08em;
   padding: 3px 5px;
   border: 1px solid currentColor;
@@ -7566,7 +7476,7 @@ select:disabled {
   border-right: 0;
 }
 .species-stat b {
-  font: 15px/1 var(--font-mono);
+  font: 16px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .species-stat span {
@@ -7585,7 +7495,7 @@ select:disabled {
   padding: 9px 12px;
 }
 .species-src {
-  font: 10px/1 var(--font-mono);
+  font: 11px/1 var(--font-mono);
   padding: 4px 6px;
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -7639,7 +7549,7 @@ select:disabled {
    simply absent rather than drawn small. */
 .species-legend {
   margin-left: 10px;
-  font: 10px/1 var(--font-mono);
+  font: 11px/1 var(--font-mono);
   font-weight: 400;
   color: var(--muted);
   cursor: help;
@@ -7678,7 +7588,7 @@ select:disabled {
 }
 .species-members {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.4;
 }
@@ -7697,7 +7607,7 @@ select:disabled {
 }
 .insights-tabs button {
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   padding: 7px 14px;
   margin-bottom: -1px;
   color: var(--muted);
@@ -7763,14 +7673,14 @@ select:disabled {
 .cn-fb-ad-lede,
 .cn-fb-ad-how {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
 }
 .cn-fb-ad-gains {
   margin: 8px 0;
   padding-left: 18px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--cn-fg);
 }
@@ -7786,7 +7696,7 @@ select:disabled {
 }
 .cn-fb-ad-refusal {
   margin-bottom: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--cn-red);
 }
 .cn-fb-ad-acts {
@@ -7907,7 +7817,7 @@ select:disabled {
 }
 .cn-fb-row-name {
   flex: none;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--cn-fg);
   white-space: nowrap;
@@ -7921,7 +7831,7 @@ select:disabled {
 .cn-fb-row-said {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--cn-fg-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -7973,7 +7883,7 @@ select:disabled {
 }
 .cn-fb-top h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 /* The name is the control that opens the card; the refs sit beside it in their
@@ -8031,7 +7941,7 @@ select:disabled {
 }
 .cn-fb-standing {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--cn-fg);
   overflow-wrap: anywhere;
@@ -8040,7 +7950,7 @@ select:disabled {
    nobody has summarised yet is ordinary. */
 .cn-fb-noline {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   font-style: italic;
   color: var(--cn-fg-faint);
@@ -8071,7 +7981,7 @@ select:disabled {
 }
 .cn-fb-move,
 .cn-fb-reading {
-  font: 11.5px var(--cn-mono);
+  font: 12px var(--cn-mono);
   color: var(--cn-fg-faint);
 }
 .cn-fb-move {
@@ -8125,7 +8035,7 @@ select:disabled {
 
 .cn-fb-attn {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
 }
@@ -8176,11 +8086,8 @@ select:disabled {
 
 .cn-fb-colhead {
   margin: 0;
-  font-family: var(--cn-mono);
   font-size: var(--label-size-sm);
   font-weight: 500;
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-faint);
 }
 /* The board's own quiet line. `.cn-psub` is the ask panel's padded, ruled subject
@@ -8214,13 +8121,11 @@ p.cn-fb-quiet {
 .cn-fb-sum-block h4 {
   margin: 0 0 3px;
   font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-dim);
 }
 .cn-fb-sum-block p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--cn-fg-dim);
   white-space: pre-wrap;
@@ -8237,7 +8142,7 @@ p.cn-fb-quiet {
 .cn-fb-sum-block li {
   position: relative;
   padding-left: 13px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--cn-fg-dim);
   overflow-wrap: anywhere;
@@ -8280,8 +8185,6 @@ p.cn-fb-quiet {
 .cn-fb-brief-list h4 {
   margin: 0 0 4px;
   font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-faint);
 }
 .cn-fb-brief-list h4 .cn-fb-quiet {
@@ -8298,7 +8201,7 @@ p.cn-fb-quiet {
   gap: 5px;
 }
 .cn-fb-brief-list li {
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--cn-fg-dim);
   min-width: 0;
@@ -8335,7 +8238,7 @@ p.cn-fb-quiet {
   align-items: start;
   padding: 4px 0 4px 10px;
   border-left: 3px solid var(--cn-line-hi);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .cn-fb-hold-you {
   border-left-color: var(--cn-amber);
@@ -8389,7 +8292,7 @@ p.cn-fb-quiet {
 .cn-fb-stories {
   display: flex;
   flex-direction: column;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 /* A story is three tracks: its standing, everything said about it, and what it
    cost. The tag's track is fixed so every title — and every line under one, the
@@ -8497,14 +8400,12 @@ p.cn-fb-quiet {
   border: 1px solid var(--cn-amber-line);
   border-radius: var(--cn-r);
   background: var(--cn-amber-fill);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .cn-fb-seq h4 {
   margin: 0;
   font-size: var(--label-size);
   font-weight: var(--label-weight);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-amber-ink);
 }
 .cn-fb-seq-why {
@@ -8607,7 +8508,7 @@ p.cn-fb-quiet {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--cn-fg);
   min-width: 0;
@@ -8630,7 +8531,7 @@ p.cn-fb-quiet {
 .rc-verdict {
   margin: 10px 0 0;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 /* --- the fleet review's mark ---
@@ -8736,7 +8637,7 @@ button.rv.rv {
   background: var(--panel-2);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 11px;
   text-align: center;
 }
@@ -8782,7 +8683,7 @@ button.rv.rv {
   text-transform: none;
   letter-spacing: 0;
   font-family: var(--font-ui);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
   background: var(--panel-2);
@@ -8891,7 +8792,7 @@ button.rv.rv {
   background: var(--panel-2);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 11px;
   text-align: center;
 }
@@ -8981,7 +8882,7 @@ button.rv.rv {
   background: var(--panel-2);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 11px;
   text-align: center;
 }
@@ -9089,7 +8990,7 @@ button.rv.rv {
 
 .rv-detail dd {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 
@@ -9098,7 +8999,7 @@ button.rv.rv {
 }
 
 .rv-word {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 /* The same four arms as prose: the tone's hue, and none of the box. */
@@ -9132,7 +9033,7 @@ button.rv.rv {
   background: var(--well);
   border-left: 2px solid var(--red-line);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text);
 }
@@ -9272,7 +9173,7 @@ button.rv.rv {
   background: var(--panel);
   color: var(--text);
   padding: 3px 7px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .vp-whole {
   margin: 0;
@@ -9306,11 +9207,11 @@ button.rv.rv {
   grid-template-columns: 11ch 1fr 5ch;
   gap: 8px;
   align-items: baseline;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .vp-kind {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--blue);
   padding-right: 8px;
 }
@@ -9325,7 +9226,7 @@ button.rv.rv {
   min-width: 0;
 }
 .vp-who {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   text-align: right;
 }
@@ -9336,7 +9237,7 @@ button.rv.rv {
 .vp-said,
 .vp-queries,
 .vp-empty {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .vp-said {
@@ -9482,7 +9383,7 @@ button.rv.rv {
   border: 1px solid var(--border);
   background: var(--panel-2);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   white-space: pre;
   border-radius: var(--r-sm);
@@ -9828,7 +9729,7 @@ button.rv.rv {
   border-color: var(--cn-fg-faint);
 }
 .fold-hint {
-  font: 500 10px var(--cn-mono);
+  font: 500 11px var(--cn-mono);
   letter-spacing: 0.04em;
   text-transform: lowercase;
   color: var(--cn-fg-faint);
@@ -9869,7 +9770,7 @@ button.rv.rv {
   border-bottom: 1px solid var(--cn-line);
 }
 .fold-panel > .fold-head .fold-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .fold-panel > .fold-body {
@@ -9924,7 +9825,7 @@ button.rv.rv {
   align-items: center;
 }
 .cn-find kbd {
-  font: 10px/1 var(--cn-mono);
+  font: 11px/1 var(--cn-mono);
   color: var(--cn-fg-faint);
 }
 .search-backdrop {
@@ -9959,7 +9860,7 @@ button.rv.rv {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 .sr-status,
 .sr-more {
@@ -9983,7 +9884,7 @@ button.rv.rv {
 .sr-head h3 {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -10018,7 +9919,7 @@ button.rv.rv {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   text-align: left;
   text-decoration: none;
 }
@@ -10035,7 +9936,7 @@ button.rv.rv {
 .sr-kind,
 .sr-when {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sr-when {
   display: flex;
@@ -10106,7 +10007,7 @@ button.rv.rv {
 }
 .cn-fpg-card > h3 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--cn-fg);
 }
@@ -10134,7 +10035,7 @@ button.rv.rv {
 }
 .cn-fpg-headline {
   margin: 0;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -10142,7 +10043,7 @@ button.rv.rv {
   max-width: 900px;
 }
 .cn-fpg-headline-none {
-  font-size: 20px;
+  font-size: 22px;
   color: var(--cn-fg-dim);
 }
 .cn-fpg-you {
@@ -10176,13 +10077,11 @@ button.rv.rv {
 }
 .cn-fpg-big {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cn-fg);
 }
 .cn-fpg-kind {
   font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-faint);
 }
 .cn-fpg-chain + .cn-fpg-chain {
@@ -10281,12 +10180,10 @@ button.rv.rv {
 .cn-fr-label {
   font-size: var(--label-size-sm);
   font-weight: 600;
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-fg-dim);
 }
 .cn-fr-count {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 .cn-fr-stories {
@@ -10327,7 +10224,7 @@ button.rv.rv {
 .cn-fr-name {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--cn-fg);
 }
@@ -10337,7 +10234,7 @@ button.rv.rv {
 }
 .cn-fr-state {
   flex: none;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 .cn-fr-here .cn-fr-state {
@@ -10353,8 +10250,6 @@ button.rv.rv {
   flex: none;
   font-size: var(--label-size-sm);
   font-weight: 600;
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
   color: var(--cn-blue-ink);
 }
 .cn-fr-mark {
@@ -10367,7 +10262,7 @@ button.rv.rv {
   border-radius: 50%;
   background: var(--cn-red);
   color: var(--cn-on-red);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .cn-fr-foot {
@@ -10391,7 +10286,7 @@ button.rv.rv {
   align-items: center;
   padding: 10px 0;
   border-top: 1px solid var(--cn-line-soft);
-  font-size: 13px;
+  font-size: 14px;
 }
 .cn-fw-trail {
   display: inline-flex;

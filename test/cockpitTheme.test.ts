@@ -213,13 +213,6 @@ test('every theme has one red, whichever family names it', () => {
   assert.deepEqual(split, []);
 });
 
-test('a filled tag has a ground of its own', () => {
-  const css = withoutComments(readFileSync('web/src/styles.css', 'utf8'));
-  const ground = (rule: string) => new RegExp(`\\n\\.${rule} \\{[^}]*background: ([^;]+);`).exec(css)?.[1];
-  assert.ok(ground('tag') && ground('tag-fill'));
-  assert.notEqual(ground('tag-fill'), ground('tag'));
-});
-
 test('every preset sits in a picker row, and no row is empty', () => {
   const grounds = new Set(PRESET_GROUPS.map((g) => g.ground));
   assert.equal(grounds.size, PRESET_GROUPS.length, 'no duplicate rows');
@@ -488,28 +481,26 @@ test('the unsaved-theme flag notifies on a change and only on a change', () => {
   setThemeUnsaved(false);
 });
 
-test('uppercase text outside a badge takes its size from the label ramp', () => {
+test('nothing in the cockpit is set in capitals', () => {
   const offenders: string[] = [];
-  let labels = 0;
-  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css']) {
+  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css'])
+    for (const { selector, declarations } of ruleBlocks(sheet))
+      if (declarations.get('text-transform') === 'uppercase' && !selector.includes('first-letter'))
+        offenders.push(`${sheet} ${selector}`);
+  assert.deepEqual(offenders, [], 'a label is written in sentence case');
+});
+
+test('a font size is one of the five the look names', () => {
+  const offenders: string[] = [];
+  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css'])
     for (const { selector, declarations } of ruleBlocks(sheet)) {
-      if (declarations.get('text-transform') !== 'uppercase') continue;
-      labels += 1;
-      const boxed = [...declarations.keys()].some((k) => /^(border|padding|background)/.test(k));
-      if (boxed) continue;
-      const shorthand = /(\d+(?:\.\d+)?(?:px|rem|em))/.exec(declarations.get('font') ?? '');
-      const size = declarations.get('font-size') ?? shorthand?.[1];
-      for (const [property, value] of [
-        ['font-size', size],
-        ['letter-spacing', declarations.get('letter-spacing')],
-      ] as const) {
-        if (value === undefined) continue;
-        if (!/^var\(--label-[a-z-]+\)$/.test(value)) offenders.push(`${sheet} ${selector} → ${property}: ${value}`);
-      }
+      const size = /(?:^|\s)(\d+(?:\.\d+)?)px/.exec(
+        declarations.get('font-size') ?? declarations.get('font') ?? '',
+      )?.[1];
+      if (size !== undefined && ![11, 12, 14, 16, 22].includes(Number(size)))
+        offenders.push(`${sheet} ${selector} → ${size}px`);
     }
-  }
-  assert.deepEqual(offenders, [], `a label size nobody chose:\n${offenders.join('\n')}`);
-  assert.ok(labels > 5, `only ${labels} uppercase rules found — the sweep is not reaching them`);
+  assert.deepEqual(offenders, [], 'a font size is 11, 12, 14, 16 or 22px');
 });
 
 test('a corner is a radius token, so the whole cockpit rounds as one', () => {

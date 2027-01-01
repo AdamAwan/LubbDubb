@@ -1,5 +1,5 @@
 import { useMemo, type JSX } from 'react';
-import { Paper, Text, Title } from '@mantine/core';
+import { Text } from '@mantine/core';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ListenItem, OpenPullRequest } from '../types.js';
@@ -16,8 +16,9 @@ import { goalIssue } from '../view/goalRefs.js';
 import { Track } from '../components/track.js';
 import { prHeadline } from '../view/prHeadline.js';
 import { plural } from '../view/plural.js';
-import { BareButton } from '../components/button.js';
-import { Kit, KitButton, Pill } from '../components/kit.js';
+import { BareButton, Button } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
+import { Tag } from '../components/tag.js';
 import { classes } from '../components/classes.js';
 import { Ref, refLabel } from '../components/refs.js';
 import { waitedFor } from '../components/util.js';
@@ -46,74 +47,54 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
   useNeedsKeys(step, null, close);
   const box = { view, actions };
   return (
-    <Kit>
-      <Page
-        title="Pull requests"
-        width="reading"
-        className="cn-prs cn-plainrefs"
-        count={<Text span fz="md" c="dimmed" ff="text">{`${String(stops.length)} waiting on you`}</Text>}
-        actions={
-          <ListenerStatus
-            asks={view.needsYou}
-            listener={view.state.listener}
-            folder={view.state.config.desktopFolder}
+    <Page
+      title="Pull requests"
+      width="reading"
+      className="cn-prs"
+      count={`${String(stops.length)} waiting on you`}
+      actions={
+        <ListenerStatus asks={view.needsYou} listener={view.state.listener} folder={view.state.config.desktopFolder} />
+      }
+    >
+      {stops.length === 0 && <p className="cn-empty">Nothing is waiting on you.</p>}
+      {page.stacks.length > 0 && (
+        <Card className="cn-prs-sec">
+          <CardHead
+            title="Stacks waiting on you"
+            note="asks on more than one pull request of a stack, worked together"
+            count={page.stacks.length}
           />
-        }
-      >
-        {stops.length === 0 && <p className="cn-empty">Nothing is waiting on you.</p>}
-        {page.stacks.length > 0 && (
-          <Paper component="section" withBorder radius="lg" className="cn-prs-sec">
-            <SectionHead
-              title="Stacks waiting on you"
-              note="asks on more than one pull request of a stack, worked together"
-              count={page.stacks.length}
-            />
-            {page.stacks.map((block) => (
-              <StackBlockRows key={block.stack.ref} block={block} primary={block.stops[0] === stops[0]} {...box} />
-            ))}
-          </Paper>
-        )}
-        {page.sections.map((section) => (
-          <Paper component="section" key={section.verb} withBorder radius="lg" className="cn-prs-sec">
-            <SectionHead
-              title={PR_SECTION[section.verb].title}
-              note={PR_SECTION[section.verb].note}
-              count={section.rows.length}
-            />
-            {section.rows.map((row) => (
-              <PrLine key={row.pr.number} row={row} first={row.pr.number === stops[0]} {...box} />
-            ))}
-          </Paper>
-        ))}
-        <Rest rows={page.rest} {...box} />
-        {open !== undefined && (
-          <StepModal
-            number={index + 1}
-            total={stops.length}
-            noun="pull request"
-            step={step}
-            onClose={close}
-            head={<StopNext page={page} index={index} />}
-          >
-            <PrStop row={open} page={page} {...box} />
-          </StepModal>
-        )}
-      </Page>
-    </Kit>
-  );
-}
-
-function SectionHead({ title, note, count }: { title: string; note: string; count: number }): JSX.Element {
-  return (
-    <div className="cn-prs-head">
-      <Title order={3} fz="md">
-        {title}
-      </Title>
-      <Pill>{count}</Pill>
-      <Text span fz="sm" c="dimmed">
-        {note}
-      </Text>
-    </div>
+          {page.stacks.map((block) => (
+            <StackBlockRows key={block.stack.ref} block={block} primary={block.stops[0] === stops[0]} {...box} />
+          ))}
+        </Card>
+      )}
+      {page.sections.map((section) => (
+        <Card key={section.verb} className="cn-prs-sec">
+          <CardHead
+            title={PR_SECTION[section.verb].title}
+            note={PR_SECTION[section.verb].note}
+            count={section.rows.length}
+          />
+          {section.rows.map((row) => (
+            <PrLine key={row.pr.number} row={row} first={row.pr.number === stops[0]} {...box} />
+          ))}
+        </Card>
+      ))}
+      <Rest rows={page.rest} {...box} />
+      {open !== undefined && (
+        <StepModal
+          number={index + 1}
+          total={stops.length}
+          noun="pull request"
+          step={step}
+          onClose={close}
+          head={<StopNext page={page} index={index} />}
+        >
+          <PrStop row={open} page={page} {...box} />
+        </StepModal>
+      )}
+    </Page>
   );
 }
 
@@ -206,9 +187,15 @@ function PrLine({
           {verb !== null && (
             <>
               <ClaudeButton item={item} view={view} actions={actions} compact />
-              <KitButton primary={first} usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
+              <Button
+                tone={first ? 'primary' : undefined}
+                size="small"
+                usage={{ counted: 'pr.view' }}
+                className="cn-prs-verb"
+                onClick={openStop}
+              >
                 {PR_SECTION[verb].verb}
-              </KitButton>
+              </Button>
             </>
           )}
         </span>
@@ -290,17 +277,26 @@ function StackHead({
       <span className="cn-prs-note">
         {block.stops.length} of {block.rungs.length} waiting on you
       </span>
-      {landing?.blockedBy != null && <Pill tone="red">Held: {landing.blockedBy}</Pill>}
-      {landing?.offer === true && <Pill tone="green">Ready to land</Pill>}
+      {landing?.blockedBy != null && (
+        <Tag tone="red" fill>
+          Held: {landing.blockedBy}
+        </Tag>
+      )}
+      {landing?.offer === true && (
+        <Tag tone="green" fill>
+          Ready to land
+        </Tag>
+      )}
       {first !== undefined && (
-        <KitButton
-          primary={primary}
+        <Button
+          tone={primary ? 'primary' : undefined}
+          size="small"
           usage={{ counted: 'pr.view' }}
           className="cn-prs-verb"
           onClick={() => actions.openPrStop(first)}
         >
           Open stack
-        </KitButton>
+        </Button>
       )}
     </div>
   );
@@ -317,8 +313,8 @@ function Rest({
 }): JSX.Element {
   const count = rows.reduce((n, row) => n + (row.kind === 'pr' ? 1 : row.prs.length), 0);
   return (
-    <Paper component="section" withBorder radius="lg" className="cn-prs-sec">
-      <SectionHead title="Moving without you" note="each says what it waits on; a stack is one row" count={count} />
+    <Card className="cn-prs-sec">
+      <CardHead title="Moving without you" note="each says what it waits on; a stack is one row" count={count} />
       {rows.length === 0 ? (
         <p className="cn-empty">Nothing else is open.</p>
       ) : (
@@ -330,7 +326,7 @@ function Rest({
           ),
         )
       )}
-    </Paper>
+    </Card>
   );
 }
 
