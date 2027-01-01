@@ -18,6 +18,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+- **A page on the component library takes its colours from the same tokens, and has one filled button.** → [§](#the-component-library) · `test/kit.test.ts`
 - **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
 - **The console's element reset has no weight, so a style written for a class is the style drawn.** → [§](#styles-that-apply) · `test/cockpitAlignment.test.ts`
 - **At 1440px every full-width page starts at the same left edge, the top bar is one line, and the PRs tab's columns line up.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
@@ -46,6 +47,23 @@ Red is one colour: `--red` and `--cn-red` hold the same value in every preset, s
 red on a page, in a dialog and in a list.
 
 Other presets keep their own colours and take the new shape.
+
+## The component library
+
+The cockpit is moving onto [Mantine](https://mantine.dev), one page at a time. The PRs tab is the first;
+every other page, and the modal a PRs row opens, still draws the cockpit's own components.
+
+- `web/src/components/kit.tsx` is the one place the library is set up. `Kit` wraps a converted page;
+  `KitButton` is its button, which still names a usage event; `Pill` is its tag, in sentence case.
+- **The library takes its colours from the cockpit's tokens, never its own palette**, so all the presets
+  and a custom theme reach a converted page with nothing to map.
+- Type is 11, 12, 14, 16 or 22px and spacing 4, 8, 12, 16, 24 or 32px. Monospace is for ids, code and times.
+- One filled button to a page: the act the page most wants pressed. On the PRs tab that is the first
+  pull request waiting. The rest are outlined.
+- `main.tsx` imports only the sheets of the components in use, before `styles.css`, so the cockpit's own
+  rules win a tie. The library's global and baseline sheets are never imported: they would restyle the
+  pages not yet converted.
+- Converting a page deletes the CSS it replaces in the same change.
 
 ## Styles that apply
 

@@ -269,7 +269,7 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   assert.match(html.split('</nav>')[0] ?? '', />PRs<i class="cn-badge">\d+<\/i>/);
   assert.match(
     prsPage(html),
-    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count">\d+ waiting on you<\/span>/,
+    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count"><span[^>]*>\d+ waiting on you<\/span>/,
   );
 });
 
@@ -278,7 +278,7 @@ test('each pull request waiting on the operator is one line, under the section o
   const html = prsPage(render(v));
   const sectionOf = (n: number): string => {
     const at = html.indexOf(`>PR ${String(n)}<`);
-    const heads = [...html.slice(0, at).matchAll(/<h3 class="cn-prs-head">([^<]*)/g)];
+    const heads = [...html.slice(0, at).matchAll(/<h3[^>]*>([^<]*)/g)];
     return (heads[heads.length - 1]?.[1] ?? '').trim();
   };
   for (const { pr } of prsOnYou(v.state.world.pullRequests)) {
@@ -289,7 +289,7 @@ test('each pull request waiting on the operator is one line, under the section o
   assert.ok(comments, 'the fixtures carry a pull request with an open thread');
   assert.ok(['Your call', 'Answer comments'].includes(sectionOf(comments.number)));
   const order = ['Your call', 'Answer comments', 'Say what it does', 'Needs a reviewer', 'Review for someone']
-    .map((t) => html.indexOf(`<h3 class="cn-prs-head">${t} `))
+    .map((t) => html.search(new RegExp(`<h3[^>]*>${t}<`)))
     .filter((at) => at >= 0);
   assert.deepEqual(
     order,

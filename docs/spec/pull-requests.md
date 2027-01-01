@@ -2029,7 +2029,7 @@ nothing waiting, the page says so in one line.
 **One line per pull request**: its `<Ref>` and its goal's, the title as the control that opens it in
 [the modal](#the-pull-request-modal), one line under it — where it sits in its stack, else the court's
 first sentence — the checks (or the agent on its branch), the fleet review and comments marks, how long
-it has waited, the [Claude button](needs-you.md#the-claude-button) (icon only) and the verb's button. The sent strip
+it has waited, the [Claude button](needs-you.md#the-claude-button) (icon only) and the verb's button, filled on the page's first stop and outlined on the rest. The sent strip
 hangs under it, and says there when the chat has this one, because the slot above holds only an icon. The title goes through `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the
 `#390 [2/3] feat(checkout): ` the fleet writes in front; the full title is the control's tooltip.
 
@@ -2051,7 +2051,7 @@ operator. Which pull requests are a stack is the server's `state.stacks`, never 
   reason), not a row each.
 - **Two or more waiting** — a reviewer went through several rungs at once — the stack is lifted into
   **Stacks waiting on you**, above every section, as one block: the goal and its track (`n of m
-merged`), how many of its rungs wait, the server's _held_ or _ready to land_, and **Open stack**.
+merged`), how many of its rungs wait, the server's _held_ or _ready to land_ as a pill, and **Open stack**.
   Under it every open rung, top first, each a full row with its own verb, the blocking rung's label
   red, then the merged parts below and the base.
 
