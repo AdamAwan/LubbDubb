@@ -11,6 +11,7 @@ import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { GoalLineStrip } from './GoalLine.js';
 import { isOwnerFold } from './goalLineOwners.js';
+import { PetPlatform } from './goalLinePlaces.js';
 import { plural } from '../view/plural.js';
 import { BareButton } from '../components/button.js';
 import { Card, CardHead } from '../components/kit.js';
@@ -211,6 +212,7 @@ function Signals({
           onFeature={(n) => actions.openFeature(n)}
           onGoal={(ref) => actions.selectGoal(ref)}
           hover={{ order, hovered, onHover: setHovered }}
+          corner={<PetPlatform view={view} actions={actions} />}
         />
         <AskRail
           rows={rail}

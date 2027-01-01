@@ -227,7 +227,7 @@ export function watchStage(page: WatchInputs): GoalStage {
  * a window whose every check came back clean says so. A reading with space for one word must never
  * fold an unread environment into an all-clear. → docs/spec/post-merge.md#the-watch-in-the-cockpit
  */
-function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
+export function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
   const verdicts = window.checks.map((c) => c.reading?.verdict ?? null);
   if (verdicts.includes('regressed')) return 'regressed';
   if (verdicts.some((v) => v !== 'clean')) return 'not read';

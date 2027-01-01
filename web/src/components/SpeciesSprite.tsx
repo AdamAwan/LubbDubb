@@ -14,6 +14,7 @@ export function SpeciesSprite({
   blank = false,
   rocks = 0,
   phase = 0,
+  asleep = false,
 }: {
   species: PetSpecies;
   rarity: PetRarity;
@@ -23,6 +24,8 @@ export function SpeciesSprite({
   blank?: boolean;
   rocks?: number;
   phase?: number;
+  /** Draws each eye shut: a line along the bottom of it. */
+  asleep?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const plain = spriteFor(species, rarity, stage);
@@ -57,6 +60,7 @@ export function SpeciesSprite({
         ctx.fillRect(x * px, y * px, px, px);
       }
     }
+    shutEyes(asleep, ctx, grid, px, palette.body);
     if (crack === null) return;
     for (let y = 0; y < crack.length; y++) {
       const row = crack[y]!;
@@ -71,9 +75,27 @@ export function SpeciesSprite({
         }
       }
     }
-  }, [grid, plain, crack, palette, size, blank]);
+  }, [grid, plain, crack, palette, size, blank, asleep]);
 
   return <canvas ref={canvas} aria-hidden="true" />;
+}
+
+function shutEyes(
+  asleep: boolean,
+  ctx: CanvasRenderingContext2D,
+  grid: readonly string[],
+  px: number,
+  lid: string,
+): void {
+  if (!asleep) return;
+  ctx.fillStyle = lid;
+  grid.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== 'e') continue;
+      const lowest = grid[y + 1]?.[x] !== 'e';
+      ctx.fillRect(x * px, y * px, px, lowest ? px / 2 : px);
+    }
+  });
 }
 
 const SILHOUETTE = '#7c838e';

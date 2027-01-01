@@ -12,7 +12,7 @@ owns:
   - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,stepModal}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
-  - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
+  - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage,releaseWatch}.ts
   - web/src/components/{HomePage,listenRoute,DesktopLink}.tsx
 ---
 
@@ -36,6 +36,8 @@ button.
 - **Every ask has one number, the same on its stop, its rail row and its modal, and the arrows follow it**: each goal's asks together, the goals in the order of their most pressing ask in the queue, the queue's order within a goal. → [§](#the-rail) · `test/needsYouPage.test.ts`
 - **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so every row is one height; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
+- **A lighthouse stands at Watch only while a goal's watch window is open, and colours no track**; a regressed reading never looks calm, and it never takes the place of an ask, a worker or the _watching_ eye. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
+- **The pet by the Watch heading is awake exactly while an ask is waiting**, and with no hatched pet, or pets off or hidden, nothing is drawn and no room is kept. → [§](#the-platform) · `test/goalLinePlaces.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal is never drawn past Intake while its appraisal or investigation holds it, nor past Plan while its planner is out**: only an agent doing build work or later moves a goal with no plan to Build. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every open story under a feature is on the line**, whether or not anything is moving it; one that nothing is moving is drawn _idle_, with its pickup reason as what holds it. → [§](#idle-stories) · `test/goalLine.test.ts`
@@ -284,6 +286,43 @@ lights on the map instead was tried and read as too busy beside the stops and th
 - The gates take the place of the state word, which stays only where the part is _stopped_ on an
   ask. The label's tooltip names all three gates. A part with no open pull request, and a merged one,
   keeps its state word and has no gates.
+
+## Places on the line
+
+Two drawings stand at a place on the map and not on a train (`web/src/console/goalLinePlaces.tsx`).
+
+### The lighthouse
+
+A goal whose release is being watched now has a small lighthouse at Watch on its row, its beam
+sweeping slowly.
+
+- **When.** Only while one of the goal's [watch windows](post-merge.md#the-window) is open: not
+  settled, on an environment that is watched, with at least one check in it (`releaseWatches`,
+  `web/src/view/releaseWatch.ts`). A watch that is planned, not opened yet, or settled draws none.
+- **It says nothing about the goal's progress.** A window opens when the work arrives on an
+  environment, which is often before the goal's checks or its close are done, so the lighthouse
+  stands at Watch whatever station the train is at. The track is still coloured only up to the
+  train, and the lighthouse's title names the station the goal is at.
+- **Where the train is at Watch too**, the lighthouse takes the place of the plain dot. An ask, a
+  worker, the eye of a goal that is _watching_ and a snoozed goal's mark keep their place, and the
+  lighthouse stands to their left.
+- **Its title** has a line per open window: the environment, when the window ends, how many checks it
+  has, and _clean so far_, _not every check has a reading yet_, or the checks that regressed.
+- **Regressed.** While any check's latest reading is a regression the lamp, bands and beam are in the
+  stop colour, and the beam holds still while the lamp blinks. It is never the calm lighthouse.
+- It is not the line's _watching_ state, which is a person's pull request, drawn as an eye.
+- It adds no row. A delivered goal with no ask, pull request or agent is off [the line](#the-line)
+  even while its release is watched. A folded module's or feature's row draws none.
+- With reduced motion the beam and lamp are still.
+
+### The platform
+
+One of the operator's [pets](pets.md#the-platform) sits on a wooden platform in the map's header
+band, beside the Watch heading and on no goal's track. It is asleep, eyes shut, with small z's, while
+no ask is waiting, and awake and hopping gently while one is: the same asks the page's heading counts.
+Pressing it opens the Pets page. It says nothing more than that, and it takes no room: the band is the
+same height with a pet or without one, so the labels stay level with their tracks. With reduced
+motion it is still, and its eyes, its z's and its title still say which.
 
 ## Urgent asks
 
@@ -1064,5 +1103,6 @@ widget when it helps explain something or the operator asks for one.
 `npm run demo` cuts the fixture world's queue down to thirteen asks — three on #368 and two each on
 #376 and #388, so stops stack on a train — and adds a reviewer ask for #411, puts its merge ask on the part
 whose pull request it names, sends one more agent out on another part and moves #396's pull request
-onto a person's branch (`scripts/demoWorld.ts`), so the page opens on a tree with a signal and a worker on
-its branches, and a goal the harness only watches.
+onto a person's branch, and opens a watch window on #364 (`scripts/demoWorld.ts`), so the page opens
+on a tree with a signal and a worker on its branches, a goal the harness only watches, and a
+lighthouse.

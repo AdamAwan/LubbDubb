@@ -78,6 +78,19 @@ function watchedPr(state: AppState): Pick<AppState, 'world'> {
   return { world: { ...state.world, pullRequests } };
 }
 
+const RELEASE_WATCH = { from: 'issue:398', goal: 'issue:364', check: 'No shelf is ordered by a week with no sales' };
+
+/** #364's release watched on staging as #398's is, so the line draws a lighthouse. */
+function releaseWatch(state: AppState): Pick<AppState, 'goalWatchWindows'> {
+  const window = state.goalWatchWindows.find((w) => w.goalRef === RELEASE_WATCH.from);
+  const check = window?.checks.find((c) => c.kind === 'signal');
+  if (window === undefined || check === undefined) return state;
+  const goalRef = RELEASE_WATCH.goal;
+  const reading = check.reading === null ? null : { ...check.reading, goalRef };
+  const watched = { ...window, goalRef, checks: [{ ...check, title: RELEASE_WATCH.check, reading }] };
+  return { goalWatchWindows: [...state.goalWatchWindows, watched] };
+}
+
 /** A few more cycles' decisions and each goal's unpicked menu, so the Orchestrator tab has something to show. */
 function orchestration(state: AppState, fixtures: DemoFixtures): Pick<AppState, 'decisions' | 'upcoming'> {
   const extra = fixtures.fixtureOrchestration(Date.now());
@@ -125,6 +138,7 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
     ...state,
     config: { ...state.config, discussions: true },
     ...partAgent(state),
+    ...releaseWatch(state),
     ...orchestration(state, fixtures),
     ...reviewerAsk({ ...state, ...watchedPr(state) }, asks),
   });
