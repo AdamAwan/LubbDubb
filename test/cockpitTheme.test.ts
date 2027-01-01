@@ -209,6 +209,30 @@ test('every preset answers every literal colour token', () => {
   }
 });
 
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+test('the filled button can be read in every preset', () => {
+  const faint: string[] = [];
+  let read = 0;
+  for (const block of withoutComments(readFileSync('web/src/theme.css', 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const accent = /--accent:\s*(#[0-9a-f]{6})/i.exec(block[2]!)?.[1];
+    const ink = /--on-warm:\s*(#[0-9a-f]{6})/i.exec(block[2]!)?.[1];
+    if (accent === undefined || ink === undefined) continue;
+    read += 1;
+    const [low, high] = [luminance(accent), luminance(ink)].sort((a, b) => a - b);
+    const ratio = (high! + 0.05) / (low! + 0.05);
+    if (ratio < 4.5) faint.push(`${block[1]!.trim()} ${ratio.toFixed(2)}`);
+  }
+  assert.ok(read >= PRESETS.length - 1, `only ${read} presets were read`);
+  assert.deepEqual(faint, []);
+});
+
 test('every theme has one red, whichever family names it', () => {
   const split: string[] = [];
   for (const sheet of SHEETS) {

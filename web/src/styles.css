@@ -3640,7 +3640,7 @@ select:disabled {
   background: var(--cn-hover);
 }
 .tickets-fchip.on {
-  background: var(--cn-track);
+  background: var(--cn-hover);
   color: var(--cn-fg);
 }
 .tickets-gate {

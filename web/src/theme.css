@@ -64,7 +64,7 @@ html[data-theme='light'],
   --text: #1c1b1a;
   --muted: #5f5f5b;
   --border-lo: #b4b4ae;
-  --accent: #b96a00;
+  --accent: #ad6200;
   --blue: #2b6c94;
   --green: #3d7f2e;
   --amber: #8a6a12;
@@ -85,7 +85,7 @@ html[data-theme='light'],
   --accent-fill: #e0d2bd;
   --link-ink: #285a79;
   --on-light: #1c1b1a;
-  --on-warm: #1c1b1a;
+  --on-warm: #ffffff;
   --veil: #0000000d;
 
   --term-fg: #213745;
@@ -243,7 +243,7 @@ html[data-theme='solarized-dark'],
   --accent-fill: #182628;
   --link-ink: #4a92c2;
   --on-light: #002b36;
-  --on-warm: #002b36;
+  --on-warm: #ffffff;
   --veil: #ffffff0d;
 
   --term-fg: #6d99b2;
@@ -713,7 +713,7 @@ html[data-theme='nord'],
   --accent-fill: #3b3b44;
   --link-ink: #9cb5ce;
   --on-light: #2e3440;
-  --on-warm: #2e3440;
+  --on-warm: #272c36;
   --veil: #ffffff0f;
 
   --term-fg: #d8dee9;
@@ -1151,7 +1151,7 @@ html[data-theme='solarized-light'],
   --accent-fill: #f5dcc4;
   --link-ink: #207ab5;
   --on-light: #073642;
-  --on-warm: #073642;
+  --on-warm: #ffffff;
   --veil: #0000000d;
 
   --term-fg: #586e75;
@@ -1224,7 +1224,7 @@ html[data-theme='github-light'],
   --accent-fill: #f5e4d9;
   --link-ink: #0d5bb6;
   --on-light: #1f2328;
-  --on-warm: #1f2328;
+  --on-warm: #ffffff;
   --veil: #0000000d;
 
   --term-fg: #24292f;

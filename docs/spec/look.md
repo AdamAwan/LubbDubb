@@ -49,6 +49,9 @@ red on a page, in a dialog and in a list.
 
 Other presets keep their own colours and take the new shape.
 
+The filled button's lettering (`--on-warm` on `--accent`) reads at 4.5:1 or better in every preset, so it is
+white where a preset's accent is dark. A test holds it.
+
 ## The component library
 
 The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own colours.
