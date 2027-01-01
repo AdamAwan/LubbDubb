@@ -28,7 +28,7 @@ works against that.
 four questions the overseer would ask of the fleet: **Right work?** — is agent time going on goals
 that matter; **Done right?** — does what merges hold; **Your time well spent?** — is what reaches the
 overseer worth it; **Capacity going far?** — what does a shipped goal cost. Its landing answers each
-in one number with a Fine or Worse pill, sets the kinds of work side by side with the sign-offs each
+in one number with a Fine or Worse tag, sets the kinds of work side by side with the sign-offs each
 still asks for, and draws the three **findings** that cost most; each question opens a drill-down with
 everything behind its number, and each kind of work opens a page where the operator can let a
 sign-off go ([autonomy](autonomy.md)). Every number is counted by LubbDubb, every finding carries an
@@ -100,9 +100,16 @@ shipped as `InsightsPagePayload { page: InsightsPage; pool: PoolInsights | null 
 counts nothing itself.
 
 Each group (`InsightsGroup`, `web/src/components/insightsGroup.tsx`) has a heading and one line saying
-what question it answers; each section in it has a **how to read** line (`HowToRead`) under its
+what question it answers; each section in it has a **how to read** line under its
 heading, saying what its numbers show and what a high or low one means. A number dropped on the page
 with no account of what it is for is a number nobody acts on.
+
+A section is one card (`InsightsSection`) in [the cockpit's look](look.md#the-component-library): its
+name, a quiet note, the how-to-read line, then its rows, table or charts, all starting on the card's
+inset. What a section sets side by side is columns inside that card, never cards in a card. A number
+with a name over it and a line under it is a `Figure`, the same on a tile and inside a section; the
+Fine and Worse marks are outlined tags at the right of its name. Charts are drawn by hand in the
+tokens' colours on the card's own ground.
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -150,8 +157,8 @@ so it reads Fine and leaves the judgement to its drill-down.
 
 Top to bottom, in four groups:
 
-1. **Four questions** — a tile per question: the question, its headline number in large type (in the
-   attention tone when worse), what the number is, a second line, the Fine/Worse pill, and how many
+1. **Four questions** — a tile per question: the question, with a Fine or Worse tag at its right, its headline
+   number (in the attention tone when worse), what the number is, a second line, and how many
    findings it holds. A tile opens its drill-down.
 2. **Kinds of work** — a table, a row per kind ([kinds of work](#kinds-of-work)): shipped goals, cost
    per shipped goal, held first time (merged without a send-back), asks settled and the share taken as
@@ -159,7 +166,7 @@ Top to bottom, in four groups:
    **Earned** for those earned and still asked. Its name opens the kind's page. With no autonomy
    reading, the sign-offs read _not read_.
 3. **What to change** — the three findings that cost the most agent time, each drawn as on its
-   drill-down with the question it answers as a tag beside _The issue_; _Nothing to change this
+   drill-down with the question it answers in quiet text beside _The issue_; _Nothing to change this
    week._ with none.
 4. **Nothing to do here** — [checked and fine](#checked-and-fine) and the [records](#records), folded
    shut.
@@ -227,8 +234,8 @@ no kind.
 - **Sign-offs** — a row per sign-off the [autonomy](autonomy.md) reading carries for the kind: its
   state (_Asks you_ or _Let go_), since when and by whom (_by you_, or _taken back by LubbDubb_ with
   its reason), and what the record says of it — _Earned: N of M as suggested over six weeks_, or _Not
-  earned:_ and the reading's `short` line. An asking switch offers **Let it go** (primary when
-  earned), a let-go one **Ask me again**; each posts the switch and reads the autonomy again. Merge's
+  earned:_ and the reading's `short` line. An asking switch offers **Let it go** (filled on the
+  first one earned), a let-go one **Ask me again**; each posts the switch and reads the autonomy again. Merge's
   **Let it go** is disabled when the project declares no `release-gate` script, and says so. With no
   autonomy reading, the section says the sign-offs could not be read.
 - **Spot-check now** — every pass of this kind since the last spot-check, newest first: the goal as a
@@ -241,10 +248,10 @@ The findings of a kind are not drawn on its page: a finding's subject is often n
 ### What the page draws, as built
 
 - **The heading** carries the window's first and last day and how long ago it was counted.
-- **Each vital** is its number in large type, a line under it with the week before and the context
-  (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
-  _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
-  vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_. A drill-down
+- **Each vital** is its name, its number, a line under it with the week before and the context
+  (how many it is the median of, the oldest open ask, the reset, the cost per goal), and a
+  _Worse_ tag beside its name, with the number in the attention tone, when the payload marks it worse. A
+  vital with nothing to count reads _Nothing merged_, _None answered_ or _No reading_. A drill-down
   draws its question's vitals alone.
 - **Findings** are one card, a row each in ranked order (`FindingsSection`), each in two parts so it
   reads as a problem and its remedy. **The issue**: LubbDubb's lines, each sentence in bold with the
@@ -252,27 +259,28 @@ The findings of a kind are not drawn on its page: a finding's subject is often n
   beside, and the cost on the right (agent time with `agent time`, `parked` or `at risk`, and the
   money, or the note where there is no money, in smaller type under it). **What we can do**: each
   supervisor's line (its why, signed with the filer's name and reference), then the actions as
-  buttons, the first the primary one, each with the goal it acts on as a ref beside it, then
-  _Dismiss_ ([acting on a finding](#acting-on-a-finding)), and _filed by
-  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. A finding with no line of
+  buttons, each with the goal it acts on as a ref beside it. Several actions where one has a goal take
+  a line each, so a ref never stands between two buttons. Only the first finding's first action is
+  filled, so one act leads the page. At the right end stand _filed by LubbDubb_, after _acted …_ where
+  it was acted on, and _Dismiss_ ([acting on a finding](#acting-on-a-finding)). A finding with no line of
   LubbDubb's (a supervisor's own look) has its lines as the issue. With no finding it reads
-  _Nothing to change this week._ On the landing each carries its question as a tag.
-- **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
-  (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
+  _Nothing to change this week._ On the landing each names its question.
+- **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as code,
+  _proposed, used N times. Would fold into …_ or _not used for N days;
   proposed for removal_, and the proposer's line and name under it. A provisional label offers
   **Approve** and **Reject, fold into** its suggestion; an unused one **Remove, fold into other**; both
   a _Fold elsewhere…_ list of the question's other settled labels. Each posts to
   `POST /api/insights/labels/decide` and reads the page again. With nothing to decide but an
   [`other` finding](#findings) pointing here, it reads that no label is proposed yet.
-- **Where the effort went** is a card per bar (`web/src/components/insightsEffort.tsx`), by goal (each
+- **Where the effort went** is a column per split (`web/src/components/insightsEffort.tsx`), by goal (each
   goal drawn with `<Ref>`, its title, its rank as an ordinal and ★ where the operator put it first,
   then _N more_ for the rest), by module only when the payload carries one, and by kind. Each row is
   agent time with its cost under it in smaller type. Time counted from start and end rather than from
   spans is said in the section's head.
-- **Each trend** is a small chart with its verdict as a pill, drawn on its question's drill-down: a
+- **Each trend** is a small chart with its verdict as an outlined tag, drawn on its question's drill-down: a
   line (with the middle half as a band for agent time per goal) whose missing weeks break it, or
-  stacked bars (effort by kind as shares of each week). `too_early` reads _too early to say_; the
-  per-goal pill adds the spread verdict. The note under it gives the current week's figure and,
+  stacked bars (effort by kind as shares of each week). `too_early` reads _Too early to say_; the
+  per-goal tag adds the spread verdict. The note under it gives the current week's figure and,
   where the trend has a `since`, the date it is counted from.
 
 ## Home
@@ -434,7 +442,7 @@ rose by more than a quarter, the vitals' rule.
 
 What it draws, top to bottom: the average clock and the week before, the longest stage named with its
 change; **one bar** of the clock with a block per stage in the order a goal meets them, coloured by
-holder, the longest outlined; **four tiles**, one per holder, with its share; **the slowest stages**,
+holder, the longest outlined; **four figures**, one per holder, with its share; **the slowest stages**,
 largest first, the average solid and the slowest tenth faint; and **twelve weeks** of the per-goal
 average stacked by holder, a week with fewer than three goals shipped drawing no bar. With nothing
 shipped it says so in one line.
@@ -528,8 +536,8 @@ keeps both rulings and a pull request reviewed twice keeps both departures:
   `pr_reviews`, which keeps only each pull request's latest review.
 
 **Drawn** (`OwnersSection`, `web/src/components/insightsOwners.tsx`) first in its group: the goals
-under a feature in the heading, a line on what each layer does, then four tiles — each its headline
-number, the rest of its counts, the week before and how to read it — and a card, **Is the feature
+under a feature in the heading, a line on what each layer does, then four figures — each its headline
+number, the rest of its counts, the week before and how to read it — and, under them, **Is the feature
 layer worth it?**, with three fixed readings: high counts mean goals are guessing and the feature is
 catching it; all near zero means it added little beyond its cost (its row in [what the supervisors
 cost](#what-the-supervisors-cost)); most questions passed on to the operator means a missing source,
@@ -679,7 +687,7 @@ drawn by `web/src/components/insightsReview.tsx`):
 
 - **People: picky, or real value?** The share of a person's comments whose kind is picky —
   `naming`, `style`, `docs` (`PICKY_KINDS`, shipped as `pickyKinds`) — against the fortnight before.
-  Its top three kinds are listed; where the top one is picky, the card says it is worth a lint rule
+  Its top three kinds are listed; where the top one is picky, it says it is worth a lint rule
   or a line in a project skill.
 - **Bots: should the agent have known?** The number of a bot's comments whose
   [source](#where-it-should-have-come-from) is anything but `nowhere` — what the comment pointed out

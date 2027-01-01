@@ -117,6 +117,14 @@ function rootProperties(): Map<string, string> {
   return root;
 }
 
+test('every width a row grid names in a string is declared by a sheet', () => {
+  const sheets = SHEETS.map((sheet) => withoutComments(readFileSync(sheet, 'utf8'))).join('\n');
+  const named = [...readFileSync('web/src/console/PanelRow.tsx', 'utf8').matchAll(/--cn-w-[a-z]+/g)].map((m) => m[0]);
+  assert.ok(named.length > 0, 'the row grid still names its widths');
+  const missing = [...new Set(named)].filter((name) => !sheets.includes(`${name}:`));
+  assert.deepEqual(missing, [], 'an undeclared width makes the whole grid-template-columns invalid');
+});
+
 test('the registry and the :root blocks name the same tokens', () => {
   const root = rootProperties();
   const registry = new Set(THEME_TOKENS.map((t) => t.name));
@@ -201,6 +209,30 @@ test('every preset answers every literal colour token', () => {
   }
 });
 
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+test('the filled button can be read in every preset', () => {
+  const faint: string[] = [];
+  let read = 0;
+  for (const block of withoutComments(readFileSync('web/src/theme.css', 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const accent = /--accent:\s*(#[0-9a-f]{6})/i.exec(block[2]!)?.[1];
+    const ink = /--on-warm:\s*(#[0-9a-f]{6})/i.exec(block[2]!)?.[1];
+    if (accent === undefined || ink === undefined) continue;
+    read += 1;
+    const [low, high] = [luminance(accent), luminance(ink)].sort((a, b) => a - b);
+    const ratio = (high! + 0.05) / (low! + 0.05);
+    if (ratio < 4.5) faint.push(`${block[1]!.trim()} ${ratio.toFixed(2)}`);
+  }
+  assert.ok(read >= PRESETS.length - 1, `only ${read} presets were read`);
+  assert.deepEqual(faint, []);
+});
+
 test('every theme has one red, whichever family names it', () => {
   const split: string[] = [];
   for (const sheet of SHEETS) {
@@ -211,13 +243,6 @@ test('every theme has one red, whichever family names it', () => {
     }
   }
   assert.deepEqual(split, []);
-});
-
-test('a filled tag has a ground of its own', () => {
-  const css = withoutComments(readFileSync('web/src/styles.css', 'utf8'));
-  const ground = (rule: string) => new RegExp(`\\n\\.${rule} \\{[^}]*background: ([^;]+);`).exec(css)?.[1];
-  assert.ok(ground('tag') && ground('tag-fill'));
-  assert.notEqual(ground('tag-fill'), ground('tag'));
 });
 
 test('every preset sits in a picker row, and no row is empty', () => {
@@ -488,28 +513,26 @@ test('the unsaved-theme flag notifies on a change and only on a change', () => {
   setThemeUnsaved(false);
 });
 
-test('uppercase text outside a badge takes its size from the label ramp', () => {
+test('nothing in the cockpit is set in capitals', () => {
   const offenders: string[] = [];
-  let labels = 0;
-  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css']) {
+  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css'])
+    for (const { selector, declarations } of ruleBlocks(sheet))
+      if (declarations.get('text-transform') === 'uppercase' && !selector.includes('first-letter'))
+        offenders.push(`${sheet} ${selector}`);
+  assert.deepEqual(offenders, [], 'a label is written in sentence case');
+});
+
+test('a font size is one of the five the look names', () => {
+  const offenders: string[] = [];
+  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css'])
     for (const { selector, declarations } of ruleBlocks(sheet)) {
-      if (declarations.get('text-transform') !== 'uppercase') continue;
-      labels += 1;
-      const boxed = [...declarations.keys()].some((k) => /^(border|padding|background)/.test(k));
-      if (boxed) continue;
-      const shorthand = /(\d+(?:\.\d+)?(?:px|rem|em))/.exec(declarations.get('font') ?? '');
-      const size = declarations.get('font-size') ?? shorthand?.[1];
-      for (const [property, value] of [
-        ['font-size', size],
-        ['letter-spacing', declarations.get('letter-spacing')],
-      ] as const) {
-        if (value === undefined) continue;
-        if (!/^var\(--label-[a-z-]+\)$/.test(value)) offenders.push(`${sheet} ${selector} → ${property}: ${value}`);
-      }
+      const size = /(?:^|\s)(\d+(?:\.\d+)?)px/.exec(
+        declarations.get('font-size') ?? declarations.get('font') ?? '',
+      )?.[1];
+      if (size !== undefined && ![11, 12, 14, 16, 22].includes(Number(size)))
+        offenders.push(`${sheet} ${selector} → ${size}px`);
     }
-  }
-  assert.deepEqual(offenders, [], `a label size nobody chose:\n${offenders.join('\n')}`);
-  assert.ok(labels > 5, `only ${labels} uppercase rules found — the sweep is not reaching them`);
+  assert.deepEqual(offenders, [], 'a font size is 11, 12, 14, 16 or 22px');
 });
 
 test('a corner is a radius token, so the whole cockpit rounds as one', () => {

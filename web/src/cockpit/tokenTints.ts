@@ -128,13 +128,6 @@ export const DERIVED_TOKENS: readonly ThemeToken[] = [
     why: 'The ground of an open question on a Discussion tab',
   },
   {
-    name: '--cn-question-rule',
-    label: 'Open question rule',
-    group: 'tints',
-    kind: 'colour',
-    why: 'The bar down the side of an open question on a Discussion tab',
-  },
-  {
     name: '--cn-green-bg',
     label: 'Console green ground',
     group: 'tints',
@@ -275,7 +268,6 @@ export const DERIVED_TOKENS: readonly ThemeToken[] = [
     kind: 'colour',
     why: 'Words on a blue ground — leans cyan, not violet',
   },
-  { name: '--link-line', label: 'Reference border', group: 'refs', kind: 'colour', why: 'The edge of a reference box' },
   {
     name: '--tier-common-fill',
     label: 'Common tier ground',

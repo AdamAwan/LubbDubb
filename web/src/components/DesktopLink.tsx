@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { desktopDeepLink, listenPrompt } from '../cockpit/desktopLink.js';
-import { BareButton, BareLink, buttonClass, LinkButton, type OpenUsage } from './button.js';
+import { Button, BareButton, BareLink, LinkButton, type OpenUsage } from './button.js';
 import { CONTROL_CLASS, useInControlRow } from './controls.js';
 import { Icon } from './icons.js';
 import { flashClass, useAsyncAction } from './AsyncButton.js';
@@ -100,19 +100,28 @@ function OpenLink({ href, ...d }: Drawn & { href: string }): JSX.Element {
 
 function SendButton(d: Drawn): JSX.Element {
   const { phase, refusal, run } = d.press;
-  const look = classes(d.asControl ? CONTROL_CLASS : undefined, flashClass(phase), d.className);
   const act = d.act;
-  return (
-    <BareButton
-      usage={d.usage}
-      className={d.asControl ? look : buttonClass({ ghost: true, size: d.fullSize ? undefined : 'small' }, look)}
-      title={refusal ?? d.title}
-      disabled={phase === 'pending'}
-      onClick={() => void (act === undefined ? undefined : run(act))}
-    >
+  const press = {
+    usage: d.usage,
+    title: refusal ?? d.title,
+    disabled: phase === 'pending',
+    onClick: () => void (act === undefined ? undefined : run(act)),
+  };
+  const label = (
+    <>
       <Icon name="chat" />
       {d.label}
+    </>
+  );
+  const flash = classes(flashClass(phase), d.className);
+  return d.asControl ? (
+    <BareButton {...press} className={classes(CONTROL_CLASS, flash)}>
+      {label}
     </BareButton>
+  ) : (
+    <Button {...press} ghost size={d.fullSize ? undefined : 'small'} className={flash}>
+      {label}
+    </Button>
   );
 }
 

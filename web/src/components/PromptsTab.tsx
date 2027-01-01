@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import type { PromptTemplateView } from '../types.js';
 import { Modal } from './Modal.js';
-import { Button } from './button.js';
+import { BareButton } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { Tag } from './tag.js';
 
 // → docs/spec/cockpit.md
@@ -54,17 +55,20 @@ function PromptList({
     return <p className="empty">No prompt book to show — the harness returned none.</p>;
   }
   return (
-    <ul className="prompt-list">
-      {book.templates.map((t) => (
-        <li key={t.id}>
-          <Button usage="config.expand" ghost className="prompt-row" onClick={() => onShow(t)}>
-            <code className="prompt-id">{t.id}</code>
-            {t.overridden && <Tag tone="amber">overridden</Tag>}
-            <span className="muted prompt-doc">{firstSentence(t.doc)}</span>
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <Card>
+      <CardHead title="Prompt book" count={book.templates.length} />
+      <ul className="pn-list">
+        {book.templates.map((t) => (
+          <li key={t.id}>
+            <BareButton usage="config.expand" className="pn-row prompt-row" onClick={() => onShow(t)}>
+              <code className="cfg-key">{t.id}</code>
+              <span className="prompt-doc">{firstSentence(t.doc)}</span>
+              {t.overridden && <Tag tone="amber">Overridden</Tag>}
+            </BareButton>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -78,16 +82,16 @@ function PromptModal({
   onClose: () => void;
 }) {
   return (
-    <Modal face="prompt" label={prompt.id} closeUsage="config.close" onClose={onClose}>
-      <header>
-        <code className="prompt-id">{prompt.id}</code>
-        {prompt.overridden && <Tag tone="amber">overridden</Tag>}
-        <Button usage="config.close" ghost className="prompt-close" onClick={onClose} aria-label="Close">
-          ✕
-        </Button>
-      </header>
-      <p className="muted">{prompt.doc}</p>
-      <p className="muted prompts-note">
+    <Modal
+      face="prompt"
+      label={prompt.id}
+      title={<code>{prompt.id}</code>}
+      chips={prompt.overridden ? <Tag tone="amber">Overridden</Tag> : undefined}
+      closeUsage="config.close"
+      onClose={onClose}
+    >
+      <p className="prompt-note">{prompt.doc}</p>
+      <p className="prompt-note">
         {prompt.overridden ? 'Overridden by ' : 'Override it by creating '}
         <code>{overridePath(dir, prompt.id)}</code>
         {prompt.placeholders.length > 0 && (

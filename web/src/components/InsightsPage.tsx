@@ -109,7 +109,7 @@ function PoolPage({ page, pool, toggle }: { page: Reading; pool: PoolReadingData
   return (
     <Page
       title={TITLE}
-      className="cn-ins cn-plainrefs"
+      className="cn-ins"
       actions={toggle}
       blurb={
         pool === null
@@ -158,7 +158,7 @@ export function InsightsReading({
   return (
     <Page
       title={TITLE}
-      className="cn-ins cn-plainrefs"
+      className="cn-ins"
       actions={toggle}
       blurb={`${dayMonth(page.window.from)} – ${dayMonth(page.window.to)} · against the week before · counted ${relTime(page.countedAt, now)}`}
     >

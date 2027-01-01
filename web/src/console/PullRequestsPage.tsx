@@ -1,4 +1,5 @@
 import { useMemo, type JSX } from 'react';
+import { Text } from '@mantine/core';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ListenItem, OpenPullRequest } from '../types.js';
@@ -16,6 +17,8 @@ import { Track } from '../components/track.js';
 import { prHeadline } from '../view/prHeadline.js';
 import { plural } from '../view/plural.js';
 import { BareButton, Button } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
+import { Tag } from '../components/tag.js';
 import { classes } from '../components/classes.js';
 import { Ref, refLabel } from '../components/refs.js';
 import { waitedFor } from '../components/util.js';
@@ -47,7 +50,7 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
     <Page
       title="Pull requests"
       width="reading"
-      className="cn-prs cn-plainrefs"
+      className="cn-prs"
       count={`${String(stops.length)} waiting on you`}
       actions={
         <ListenerStatus asks={view.needsYou} listener={view.state.listener} folder={view.state.config.desktopFolder} />
@@ -55,28 +58,28 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
     >
       {stops.length === 0 && <p className="cn-empty">Nothing is waiting on you.</p>}
       {page.stacks.length > 0 && (
-        <section className="cn-card cn-prs-sec">
-          <SectionHead
+        <Card className="cn-prs-sec">
+          <CardHead
             title="Stacks waiting on you"
             note="asks on more than one pull request of a stack, worked together"
             count={page.stacks.length}
           />
           {page.stacks.map((block) => (
-            <StackBlockRows key={block.stack.ref} block={block} {...box} />
+            <StackBlockRows key={block.stack.ref} block={block} primary={block.stops[0] === stops[0]} {...box} />
           ))}
-        </section>
+        </Card>
       )}
       {page.sections.map((section) => (
-        <section key={section.verb} className="cn-card cn-prs-sec">
-          <SectionHead
+        <Card key={section.verb} className="cn-prs-sec">
+          <CardHead
             title={PR_SECTION[section.verb].title}
             note={PR_SECTION[section.verb].note}
             count={section.rows.length}
           />
           {section.rows.map((row) => (
-            <PrLine key={row.pr.number} row={row} {...box} />
+            <PrLine key={row.pr.number} row={row} first={row.pr.number === stops[0]} {...box} />
           ))}
-        </section>
+        </Card>
       ))}
       <Rest rows={page.rest} {...box} />
       {open !== undefined && (
@@ -92,15 +95,6 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
         </StepModal>
       )}
     </Page>
-  );
-}
-
-function SectionHead({ title, note, count }: { title: string; note: string; count: number }): JSX.Element {
-  return (
-    <h3 className="cn-prs-head">
-      {title} <i className="cn-n">{count}</i>
-      <span className="cn-prs-note">{note}</span>
-    </h3>
   );
 }
 
@@ -145,12 +139,15 @@ function PrLine({
   view,
   actions,
   rung,
+  first = false,
 }: {
   row: PrRow;
   view: CockpitView;
   actions: CockpitActions;
   /** Drawn inside a stack block: the rung's label leads and the goal is the block's. */
   rung?: string;
+  /** The page's first stop, whose button is the filled one. */
+  first?: boolean;
 }): JSX.Element {
   const { pr, verb } = row;
   const item: ListenItem = { kind: 'pr', number: pr.number };
@@ -165,7 +162,10 @@ function PrLine({
           {rung === undefined && row.goal !== null && <GoalRef goal={row.goal} />}
         </span>
         <span className="cn-prs-row-body">
-          <BareButton
+          <Text
+            component={BareButton}
+            fz="md"
+            fw={verb === null ? 400 : 600}
             usage={{ counted: 'pr.view' }}
             className="cn-prs-row-title"
             onClick={verb === null ? () => actions.selectPr(pr.number) : openStop}
@@ -176,8 +176,10 @@ function PrLine({
             }
           >
             {prHeadline(pr.title)}
-          </BareButton>
-          <span className="cn-prs-row-why">{row.why}</span>
+          </Text>
+          <Text span fz="sm" c="dimmed" truncate>
+            {row.why}
+          </Text>
         </span>
         <Marks pr={pr} view={view} actions={actions} />
         <span className="cn-prs-age">{since === undefined ? '' : waitedFor(since, view.now)}</span>
@@ -185,7 +187,13 @@ function PrLine({
           {verb !== null && (
             <>
               <ClaudeButton item={item} view={view} actions={actions} compact />
-              <Button size="small" usage={{ counted: 'pr.view' }} className="cn-prs-verb" onClick={openStop}>
+              <Button
+                tone={first ? 'primary' : undefined}
+                size="small"
+                usage={{ counted: 'pr.view' }}
+                className="cn-prs-verb"
+                onClick={openStop}
+              >
                 {PR_SECTION[verb].verb}
               </Button>
             </>
@@ -199,17 +207,19 @@ function PrLine({
 
 function StackBlockRows({
   block,
+  primary,
   view,
   actions,
 }: {
   block: PrStackBlock;
+  primary: boolean;
   view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
   const { stack } = block;
   return (
     <div className="cn-prs-stack">
-      <StackHead block={block} view={view} actions={actions} />
+      <StackHead block={block} primary={primary} view={view} actions={actions} />
       <ol className="cn-prs-rungs">
         {[...block.rungs].reverse().map(({ rung, row }) => (
           <li key={rung.prNumber} className={classes(block.landing?.blockedPr === rung.prNumber && 'cn-prs-blocking')}>
@@ -220,7 +230,9 @@ function StackBlockRows({
                   <Ref to={`pr:${rung.prNumber}`} />
                 </span>
                 <span className="cn-prs-row-body">
-                  <span className="cn-prs-row-title">{prHeadline(rung.title)}</span>
+                  <Text span fz="md" truncate>
+                    {prHeadline(rung.title)}
+                  </Text>
                 </span>
               </div>
             ) : (
@@ -239,10 +251,12 @@ function StackBlockRows({
 
 function StackHead({
   block,
+  primary,
   view,
   actions,
 }: {
   block: PrStackBlock;
+  primary: boolean;
   view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
@@ -252,19 +266,30 @@ function StackHead({
   return (
     <div className="cn-prs-stack-head">
       <span className="cn-refs">{goal !== null && <Ref to={goal} />}</span>
-      <b className="cn-prs-stack-title">{title ?? `Stack on ${stack.base}`}</b>
+      <Text span fz="md" fw={600}>
+        {title ?? `Stack on ${stack.base}`}
+      </Text>
       {track !== null && (
         <span className="cn-prs-note">
           <Track track={track} /> {track.merged} of {track.total} merged
         </span>
       )}
       <span className="cn-prs-note">
-        {plural(block.stops.length, 'pull request')} of {block.rungs.length} waiting on you
-        {landing?.blockedBy != null && ` · held: ${landing.blockedBy}`}
-        {landing?.offer === true && ' · ready to land'}
+        {block.stops.length} of {block.rungs.length} waiting on you
       </span>
+      {landing?.blockedBy != null && (
+        <Tag tone="red" fill>
+          Held: {landing.blockedBy}
+        </Tag>
+      )}
+      {landing?.offer === true && (
+        <Tag tone="green" fill>
+          Ready to land
+        </Tag>
+      )}
       {first !== undefined && (
         <Button
+          tone={primary ? 'primary' : undefined}
           size="small"
           usage={{ counted: 'pr.view' }}
           className="cn-prs-verb"
@@ -288,8 +313,8 @@ function Rest({
 }): JSX.Element {
   const count = rows.reduce((n, row) => n + (row.kind === 'pr' ? 1 : row.prs.length), 0);
   return (
-    <section className="cn-card cn-prs-sec">
-      <SectionHead title="Moving without you" note="each says what it waits on; a stack is one row" count={count} />
+    <Card className="cn-prs-sec">
+      <CardHead title="Moving without you" note="each says what it waits on; a stack is one row" count={count} />
       {rows.length === 0 ? (
         <p className="cn-empty">Nothing else is open.</p>
       ) : (
@@ -301,7 +326,7 @@ function Rest({
           ),
         )
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -318,23 +343,25 @@ function RestStack({
       <span className="cn-refs">{row.goal !== null && <Ref to={row.goal} />}</span>
       <span className="cn-prs-row-body">
         {bottom !== undefined && (
-          <BareButton
+          <Text
+            component={BareButton}
+            fz="md"
             usage={{ counted: 'pr.view' }}
             className="cn-prs-row-title"
             onClick={() => actions.selectPr(bottom.number)}
             title={`Open pull request #${String(bottom.number)}, the bottom of this stack`}
           >
             Stack of {row.prs.length}: {prHeadline(bottom.title)}
-          </BareButton>
+          </Text>
         )}
-        <span className="cn-prs-row-why">
+        <Text span fz="sm" c="dimmed" truncate className="cn-prs-row-why">
           <span className="cn-refs">
             {row.prs.map((pr) => (
               <Ref key={pr.number} to={`pr:${pr.number}`} />
             ))}
           </span>{' '}
           {row.why}
-        </span>
+        </Text>
       </span>
     </div>
   );

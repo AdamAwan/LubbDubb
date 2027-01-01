@@ -108,9 +108,9 @@ struck through, with **Redo**. Undo, redo and check are routes
 The `handled` tab of the cockpit (`?tab=handled`, `web/src/components/HandledPage.tsx`). No tab on the
 top bar and no line on Needs you leads to it ([feed](feed.md#navigation)); it opens from a link. It
 shows the last 24 hours, grouped by kind. Each row is one line: the issue as a reference in a column of its own,
-`before → after`, the reason and when, and **Undo**. Each group has **Mark checked**; the header has
-**Looks good, mark all checked**, the count still to check and the count undone. A checked group folds
-to its title.
+`before → after` with the reason and when under it, and **Undo**. Each group is a card with its count and
+**Mark checked**; the page's heading has **Looks good, mark all checked**, the count still to check and
+the count undone. A checked group folds to its title, which then says _Checked_.
 
 The state snapshot's `asks` section carries `handledOpen`, the count of open rows in the same 24 hours
 (`openHandledCount`). It is not an ask row and does not enter `buildAskQueue` (`src/asks/queue.ts`)

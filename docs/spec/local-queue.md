@@ -281,7 +281,8 @@ may not be this goal's, so the goal's supervisor decides.
 ## In the cockpit
 
 The queue page is a tab of its own, _Local_, always in the top nav; with the queue off it says so and
-names the key that turns it on. With the queue off, the tab's _Running locally_ button opens the running-locally panel instead. From top to bottom it shows:
+names the key that turns it on. With the queue off, the tab's _Running locally_ button opens the running-locally panel instead. Each part is a card of its own, _Recent_ and _Supervisor notes_ in a narrower column beside the
+rest. From top to bottom it shows:
 
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
   branch was merged in, the app's URL and whether it answers and whose answer it is, cost, the steps

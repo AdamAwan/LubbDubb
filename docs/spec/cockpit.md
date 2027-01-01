@@ -230,7 +230,8 @@ restates a ground, an edge or a radius.
 
 **The console draws its own fields with `.cn-in`**, the counterpart to `.cn-btn`. The base draws in
 the page's family, which is a step lighter and a different edge from a console card, so a control the
-console draws itself wears the `--cn-*` face instead — as `.cfg-in` and `.th-search` do.
+console draws itself wears the `--cn-*` face instead. The config page and the panels draw Mantine's inputs, which carry that
+face already ([look](look.md#the-component-library)).
 It is a class and **not `.cn input`**, and that is the [layering](#tokens) rule rather than a
 preference: the console _embeds_ shared components, so a descendant selector on the element reaches
 inside the escalation card and the launch composer at (0,1,1) and restyles a component that is
@@ -392,7 +393,8 @@ So there is no pick to make and no panel to point anywhere:
   operator is writing, and a field below the threads is one they reach after answering everything
   else.
 - **The plan board still says which parts want describing.** Each part with an open pull request
-  carries its standing on its own card — **`describe it →`** in amber, or **`described`** — because
+  carries its standing on its own card — **`Describe it →`** as an amber tag, or the plain words
+  **`Described`** on the dependency line, since only the one that wants something is a state — because
   the board is where the parts are told apart, and an operator reading a plan should not have to open
   five pages to find the one that wants a sentence. It is a reading, not a button: the card around it
   is the press, and a control inside a control is two presses one pixel apart.
@@ -915,10 +917,8 @@ is `yours` for that reason and against how much it stops: it holds a whole goal'
 agent is sitting in it. A limit park is `blocking` for the rule's own reason: the agent is stopped, its
 worktree and its slot are held, and the harness will not resume it on its own.
 
-**The group is drawn as weight within the kind's hue**: a `blocking` row takes `cn-parked`
-(`rowClass`, `web/src/console/askRows.ts`) — a full-strength stripe and a filled tag — against the
-softened stripe and outlined tag of a row nothing is waiting on. The hue is the kind's, so a queue of
-successes and a queue of faults read differently at a glance. A tone is five custom properties on the
+**An ask wears its kind's hue**, so a queue of successes and a queue of faults read differently at a
+glance. A tone is five custom properties on the
 row or the band — `--cn-tone`, `--cn-tone-fill`, `--cn-tone-bg`, `--cn-tone-line`, `--cn-tone-ink` —
 set by one `.cn-t-*` class and inherited by everything inside.
 
@@ -1309,18 +1309,14 @@ a button that appears to do nothing, which is the dead end this spec keeps namin
 keyed on the **card**, never on the pane, for the mirror-image reason: `close` draws the environments,
 the tail and the record, and an anchor keyed on the pane could only name one of them.
 
-#### The tabs and the panel are one object
+#### The tabs and the pane
 
-`TabbedPanel` (`web/src/console/TabbedPanel.tsx`) draws both. The tabs sit on a bar of their own and
-the selected one is **cut out of the panel below it** — the panel's ground, no bottom edge, its own top
-corners. A row of separate cards above a separate panel reads as two surfaces that happen to be
-stacked, and nothing about that arrangement says the row is what changes what is underneath. The bar is
-a _continuous_ surface rather than a gap between the tabs, because with the page showing through, each
-tab reads as its own card again and the bar it is supposed to sit on does not exist; the tabs are told
-apart by a hairline instead. Unselected tabs take the page's own ground, so the selected one is the tab
-that lifts — a tab lighter than the panel would read as selected wherever the eye landed. A card
-sitting directly on the panel drops its own border and ground, because a box inside a box is the other
-half of what made the two read as separate.
+`TabbedPanel` (`web/src/console/TabbedPanel.tsx`) draws both. The tabs are one row on the page's own
+ground, closed by a hairline, and the chosen one is underlined in the accent with its name in the
+page's ink. The chosen stage's cards stand on the page under it, each with its own border. There is no
+panel around them, because a card inside a panel is a box inside a box, and the underline already says
+which row the cards answer to. A tab's name, its qualifier and its reading are all in the page's type;
+the reading takes the colour of its state.
 
 **A stage is where you go, so the stage is the button.** There is no separate track strip stating the
 tabs' numbers a second time; `buildGoalNav` is the one function.
@@ -1685,16 +1681,14 @@ else in `npm run check` would see it.
 ### The button
 
 **One control that does something when pressed, drawn one way everywhere** — `Button` in
-`web/src/components/button.tsx`, dressed by the `.btn` block in `styles.css` and by nothing else.
+`web/src/components/button.tsx`, which is [Mantine's button in the cockpit's colours](look.md#the-component-library).
 `AsyncButton`, `SubmitButton` and `ConfirmButton` own the _lifecycle_ — the spinner, the settled
 flash, the two-step arm — and take the look through the same props. A primary button is the same act
 wherever it is pressed, so there is one family of buttons, not one per sheet.
 
-**`.btn.btn` answers a specificity fault at its source.** `console.css` resets its own markup with
-`:where(.cn button)`, which weighs nothing, but a surface's own `.row button` at (0,1,1) would still
-outrank a single `.btn` and take its ground and border. The doubled selector, as `.th-preset.th-preset` uses, is why
-**`buttonClass` writes the base twice** and one rule dresses a button anywhere. Every modifier below it
-is already (0,2,0) or higher and needs no doubling.
+**The sizes are variables.** `.btn` sets `--button-height`, `--button-padding-x` and `--button-fz` (36px, and
+28px when small), so a surface with a tighter bar, such as the top bar, changes those and not the button.
+`buttonClass` still writes `btn`, for a surface's own geometry to name.
 
 **Tone is a prop, never a class string**, the same rule the [tag](#the-tag) and the control kit keep:
 
@@ -1782,11 +1776,10 @@ blocks in `styles.css`. There is one, on every surface. A family per surface dri
 site can see: one state declared twice in two colours, a ground from one red and an ink from another,
 three ambers meaning the same thing at three weights, a tone class no sheet declares.
 
-**One shape.** Square, uppercase, mono — 10.5px/600 at 0.4px tracking, `--cn-r-sm`, a 1px border
-always drawn. There is no size prop: the shape is not a decision a call site gets to make. The one
-other face is `quiet`, sentence case in the cockpit's own font with no ground, for a tag that is read as
-a word beside a sentence rather than scanned down a column: what a plan's part does. Two axes on one row — a ticket's type and its state — are told apart by column and hue, not
-by a second shape.
+**One shape.** A soft pill at 11px/600 in sentence case, in the cockpit's own font: Mantine's badge, tinted
+from `--tone`. There is no size prop: the shape is not a decision a call site gets to make. `quiet` keeps the
+outline and drops the ground, for a tag read beside a sentence. Two axes on one row — a ticket's type and its
+state — are told apart by column and hue, not by a second shape.
 
 **Tone is a prop, never a class string**, the same rule the [control kit](#the-control-kit) keeps:
 
@@ -1809,11 +1802,10 @@ the drift the component exists to end, one layer further down.
 
 **Weight is `fill`, not a second hue.** The plain and the filled tag are the same box in the same
 hue: the plain one is softly tinted, the filled one has a stronger ground and brighter lettering, and
-that is what ranks them, the bargain an ask row makes with `cn-parked`
+that is what ranks them, the bargain an ask row makes
 ([urgency and group](#urgency-and-group)). **`dashed` is the box that is not the plain case** — a
 tracker's copy gone stale, a ticket whose tracking is frozen. **`lower` is an id that gets typed
-back**: those are lowercase kebab-case, and the tag's own uppercase would be a lie about the one string
-on the surface that has to be copied exactly.
+back**: monospace, in the case it was given, because it has to be copied exactly. A word is never `lower`.
 
 The tint is one alias block per tone — `.t-red`, `.t-amber` and the rest — each setting `--tone`,
 `--tone-line` and `--tone-fill` from `:root` and from nowhere else, for exactly the reason
@@ -1822,13 +1814,10 @@ unconditionally, so a tint written there is a tint no theme can reach _inside_ a
 
 **An ask row's tone is inherited, not passed.** `.cn-t-*` aliases `--tone*` beside its own
 `--cn-tone*`, so a tag inside a toned ask row takes the row's hue without the call site repeating the
-row's decision — and `.cn-parked .tag` reads the same triple for its fill. That is the only way a tag
-takes a tone nobody handed it.
+row's decision. That is the only way a tag takes a tone nobody handed it.
 
-**The alias is reusable without the component**, and a few surfaces take it that way: `.flag-chip` is
-a link, `.ci-urgent` and `.esc-expiry` add a margin and a numeric variant, and two chips carry a
-colour the operator chose in `stateColours`. Each wears `tag` and a `t-*` beside its own class and
-adds only what it owes.
+**A tracker state takes the operator's colour.** `StateTag` is a `Tag` whose `--tone` is the colour
+`stateColours` gives that word, or grey where it gives none.
 
 **What is not a tag.** `.rv-badge` is a count bubble — a number in a circle on the corner of a mark,
 not a verdict about a row — and `.tickets-fchip` is a filter _control_.
@@ -1869,7 +1858,7 @@ in `Page`, and the ask it opens is the modal's: a backdrop and three ways out ar
 second card.
 
 **`className` is a modifier, never a second face.** What makes a frame _that_ frame stays at the call
-site — `.cn-fb-wants` tinting a Feature that wants a person, `.cfg-pending` bordering staged edits,
+site — `.cfg-pending` bordering staged edits,
 `.tickets-card` clipping its rows — and every one of those weighs (0,1,0) just as the base does, so
 `.pl` sits high in the sheet and source order is what lets a card override its own frame.
 
@@ -1888,43 +1877,21 @@ whose whole content _is_ that declaration set is a hand-written head row, and a 
 radius or padding is anything but a `var()` naming a `:root` token is a frame no theme can reshape.
 
 **What keeps its own frame.** `.tb-card` carries a status bar in an asymmetric left inset;
-`.lrun-tile` is a reading in a grid at a tighter inset than the frame offers; `.build-panel` and
-`.qn-box` are not frames at all.
+`.lrun-tile` is a reading in a grid at a tighter inset than the frame offers; `.qn-box` is not a frame
+at all.
 
 ### The eyebrow
 
-**One uppercase caption** — `Label` in `web/src/components/label.tsx`, dressed by the `.lb` / `.cn-lb`
-block in `styles.css` and the four `--label-*` tokens on `:root`. It is [the tag](#the-tag)'s argument
+**One small caption** — `Label` in `web/src/components/label.tsx`, dressed by the `.lb` / `.cn-lb`
+block in `styles.css` and the two `--label-*` tokens on `:root`. It is [the tag](#the-tag)'s argument
 one property further down: not the tint this time, but the size and the tracking — the two things a
 reader notices last. A caption over a block, a table's column head, a tile's word above its figure: one
 thing, which left to the call sites becomes dozens of font-size/letter-spacing pairs nobody meant to
 differ, visible only to somebody holding two surfaces up together.
 
-**The ramp is two steps, and a third would be a size somebody picked.**
-
-| step    | token                    | what it is                                                                 |
-| ------- | ------------------------ | -------------------------------------------------------------------------- |
-| `lb`    | `--label-size` (11px)    | the section label: the caption over a block, a group, a panel              |
-| `lb-sm` | `--label-size-sm` (10px) | the dense one: a table's column heads, a stat tile's word above its figure |
-
-The dense step earns its place on one argument: those labels sit in a grid of many, over figures they
-must not compete with.
-
-**There is one tracking, and that is a decision rather than an omission.** `--label-track` is
-`0.08em` — em-relative, so it scales with the step and holds at both sizes. A second tracking token
-would put "how much tracking at this size" back in front of every call site. `--label-weight` is the
-fourth token, and it takes the choice away from the element, so a label written as a `<b>` and one
-written as a `<span>` weigh the same.
-
-**The ramp owns size, tracking, weight and case — never family, never colour.** Those are the two
-axes where the cockpit's registers genuinely differ:
-
-- **Family.** The species sheet and most of the console draw their labels in mono. That rule keeps
-  its own `font-family`, which is one line.
-- **Colour.** `--muted`/`--grey` against `--cn-fg-faint`/`--cn-fg-dim` is [the two
-  families](#tokens), not a namespace, so there are two faces — `.lb` and `.cn-lb` — and a label that
-  wants the brighter ink of its family says so on its own rule. `face` is a prop, never a class
-  string, the same rule [the modal](#the-modal) keeps.
+**It is 11px, 600 and in sentence case**, in the cockpit's own font, at no added tracking. The ramp owns size, weight and case, never colour: `--muted`/`--grey`
+against `--cn-fg-faint`/`--cn-fg-dim` is [the two families](#tokens), so there are two faces, `.lb` and
+`.cn-lb`. `face` is a prop, never a class string, the same rule [the modal](#the-modal) keeps.
 
 **Both faces are declared in `styles.css`, and `console.css` says nothing about them.** They are one
 decision with two answers, and splitting them across two files is how they drift apart — the same
@@ -1934,18 +1901,12 @@ for the same reason: a ramp is furniture, and furniture is drawn once for everyt
 **A label that is markup comes through `Label`; a label that is structure wears the class.** A `<th>`
 in a stats table, a `<dt>` in a detail list, an `<h4>` over a briefing — those are elements a surface
 already renders, and the class is what reaches them. The surface-named classes that draw a caption
-(`.pm-section-label`, `.tickets-thead`, `.cfg-railhead` and the rest) join the ramp's rule rather than
+(`.pm-section-label`, `.tickets-thead` and the rest) join the ramp's rule rather than
 being renamed; each keeps its own layout, family and colour.
 
-**What keeps its own size: a badge.** `.tag`, `.cls`, `.pet-rarity` and the others are boxes — a
-border, a padding, a ground — where the type is part of a shape rather than a caption over one.
-
-That is what makes the guard a shape rather than a list. `test/cockpitTheme.test.ts` asserts that
-**uppercase text that is not in a box takes its size and its tracking from `var(--label-*)` and from
-nowhere else** — no selectors and no allow-list, so it cannot rot as the sheets grow. The `--label-*`
-tokens are themeable like every other, so the ramp is also something an operator can move: they carry
-`kind: 'metric'`, the grammar for a decimal length or a bare weight, because `space`'s whole-number
-form would refuse the sheet's own `10.5px`.
+`test/cockpitTheme.test.ts` holds two shapes over both sheets, with no allow-list: nothing is set in capitals,
+and every font size is one of [the five](look.md#the-component-library). The `--label-*` tokens carry
+`kind: 'metric'`, so an operator can still move them.
 
 ### Something wrong on the goal
 
@@ -2101,7 +2062,7 @@ and `splitGoalAsks` decides which:
   is read from the same `GOAL_ASK_TAB` that puts the dot on the tab, so the card and the dot cannot
   disagree. `checksBelow` holds where the pane below owns the rows
   ([an ask that asks for work draws the work](#an-ask-that-asks-for-work-draws-the-work)).
-- **Every other ask stays a row**, and the row carries its own weight: a left rule in the kind's hue,
+- **Every other ask stays a row**, and the row carries its own weight: a ground and a line in the kind's hue,
   the ask at reading size, and the verb of the press that answers it — `KIND_VERB`, total over
   `NeedKind`. **The verb is not decoration and not an afterthought for the kinds with no pane.**
   `config`, `profile`, `intake`, `placement`, `limit` and the rest are about the goal as a whole or
@@ -2406,8 +2367,8 @@ gate, and the rows that are not any check's. A runner panel never re-lists the c
 three cards of the same shape would do to a reader.
 
 **The list bands on where an answer is coming from**, and on nothing else: _Running now_, _Ready for
-a run_, _Yours to check_, and _Done_. Each band is a `panel` [fold](#the-fold) of its own, open by
-default: a coloured dot and the name in sentence case, then its count, its runner, and one line saying
+a run_, _Yours to check_, and _Done_. Each band is a [fold](#the-fold) of its own, open by
+default and ruled off inside the `Checks` card rather than boxed again: a coloured dot and the name in sentence case, then its count, its runner, and one line saying
 what the band asks of the reader — _tick the ones the next run should take_, _no runner can answer these
 — open one and record what you saw_. Sentence case and a dot set the names apart from the card
 heading over them and from every control on the page, so they read as groups rather than presses.
@@ -2666,6 +2627,10 @@ alone. Four rather than eight statuses because the page is read as a sequence, a
 `pending` is a distinction the queue's own reason states better than a column heading can. `retired`
 folds to no group at all.
 
+A part is a tile with no border, on a raised ground: blue while it is in **Now**, red while it is
+**Held**. A merged, waiting or retired part's title is dimmed text, never a faded card, so it still
+reads.
+
 **Retired parts are carried on `retiredParts` and drawn in a column beside the four**, struck through
 and dashed. They are held off `parts` rather than made a fifth group because every count on the page and
 the PRs tab's segment track are reads of `parts`, and what a plan _proposed_ is not what the goal is
@@ -2704,13 +2669,13 @@ what happened, and the snapshot's newest-first order settles it when neither is 
 
 **The agent on a part is a door, not an id.** An id such as `agent_ab4sc` names nothing — agent ids
 are minted and an agent has no name — while the one thing an operator wants from it, that run's
-transcript, its cost and its controls, is on the drawer. It is drawn as `open the agent ↗`, on `select(agentId)`, the same seam every other way into the
+transcript, its cost and its controls, is on the drawer. It is drawn as `Open the agent ↗`, on `select(agentId)`, the same seam every other way into the
 drawer uses ([The agent drawer](#the-agent-drawer)). A control rather than a name because the row
 already says which part this is, and repeating the task's title beside it would name the same work
 twice. It sits **beside** the pull-request reference inside the dependency line and never around it:
 one click cannot have two destinations, which is why the row is not itself a button.
 
-**The card's header carries the way into the plan sheet** — `open the full plan ↗`, `viewPlan` on the
+**The card's header carries the way into the plan sheet** — `Open the full plan ↗`, `viewPlan` on the
 plan this goal's parts came from, drawn only when there is a plan to open. The waves are the shape of
 the work and nothing else: the diagnosis, the approach, the map, each part's `touches`, `rationale`
 and acceptance checklist, and the record of the decision that was made on it are all the sheet's
@@ -2763,12 +2728,12 @@ merely not started.
 
 ### The verdict, where the plan was read
 
-While the plan is `awaiting_approval`, **the plan card draws the plan's own approval ask in full**,
-above the waves: the summary the ask carries, the caveats it holds, the way into the full sheet, and
+While the plan is `awaiting_approval`, **the Plan pane draws the plan's own approval ask in full**,
+directly above the plan card: the summary the ask carries, the caveats it holds, the way into the full sheet, and
 **Approve** and **Refuse** beside them, so the operator who has just read the plan gives the verdict
 where they finished reading rather than scrolling back to the top of the page.
 
-**It is the ask itself, not a second spelling of it.** The card is the same `NeedsBand` body Needs you
+**It is the ask itself, not a second spelling of it.** It is the same `NeedsBand` body Needs you
 and the ask panel draw, so the caveat acknowledgements, a `validation_plan`'s rows and every refusal
 the routes can give are the ask's own. A verdict control written again on the plan card is a second
 implementation of the one decision on this page that cannot be taken twice.
@@ -2776,7 +2741,7 @@ implementation of the one decision on this page that cannot be taken twice.
 It is the ask for **this plan** — read off the escalation's `planId` and the plan's status, never off
 the row's kind, which a change to a running plan is raised under too (`planVerdictAsk`).
 
-**The plan card owns that ask.** It is not also drawn among this pane's own asks — a row saying go
+**The plan owns that ask.** It is not also drawn among this pane's own asks — a row saying go
 and find an ask, above the card already asking it, is the same ask twice
 ([an ask is the loudest thing on its page](#an-ask-is-the-loudest-thing-on-its-page)). The pane's own
 dot and the Needs you row stay, because what needs the operator has not moved.
@@ -2966,7 +2931,7 @@ are the goal's is `goalOfPr`'s three-way match, the same one the parts and the p
 drawn with, so a second reading cannot put an agent on a goal the page says the PR does not belong to.
 
 **Each agent keeps its own way in on the part it is working.** The part card carries `AgentOnIt` for a live agent and
-_open the agent ↗_ for a finished one ([the plan](#the-plan)), which is the row an operator is reading
+_Open the agent ↗_ for a finished one ([the plan](#the-plan)), which is the row an operator is reading
 when they want the transcript. The Fleet card and the escalation card are the other two ways in
 ([the agent drawer](#the-agent-drawer)).
 
@@ -3072,8 +3037,8 @@ What it draws:
 - **The masthead** — number, title, branch → base, head, author; then the state chips: open/merged/
   closed, the [checks mark](#the-checks-mark), approval, `mergeableState`, how many threads are on the
   fleet, and whose
-  court it is. The goal's reference sits at the far end of that line, and only the goal's: a ref onto
-  this pull request opens this very page, so the provider's own is a control of its own —
+  court it is. The goal's reference closes that line, and only the goal's: a ref onto
+  this pull request opens this very page, so the provider's own is a control at the right of the title —
   `Open pull request ↗`, the shape the goal page's `Open ticket ↗` already has.
 - **The review threads**, which is what the page is for — see below.
 - **The checks**, in the CI policy's own three categories: what the harness will fix, what it will
@@ -3088,18 +3053,16 @@ What it draws:
 
 ### The threads, and the one control
 
-Each thread is a **card**, and the conversation inside it is drawn as one: the root comment, then the
-replies indented under it on a single line, each message on its own ground and any reply the harness
-wrote tinted and marked. That mark matters more than it looks — on a single-operator deployment the
+Every thread is a row of one card, parted from the next by a hairline, with no box of its own and none
+around a message: a line of state, path and control, then the root comment, then the replies indented
+under it along one thin rule. A reply the harness wrote is marked **Fleet**. That mark matters more than it looks — on a single-operator deployment the
 fleet posts under the operator's own credential, so the name alone cannot say "the fleet has already
-answered this", which is the fact a reader needs before doing anything about it. A card rather than a
-row in a ruled list, because a thread is a conversation with a state: hairlines alone put one thread's
-reply hard against the next thread's question, and a flat run of messages makes a thread of three read
-as three threads.
+answered this", which is the fact a reader needs before doing anything about it. The indent is what
+makes a thread of three read as one thread rather than three.
 
-The state is a chip whose title says what the state _means_, and it is the card's **left edge** as
-well, so one glance down the edges says what is still owed. The two states that are still work tint
-the card's ground too, since "what is still on us" is what the page is for.
+The state is a tag at the head of the row, whose title says what the state _means_, and it is said
+once: the tags line up down the card, so one glance down them says what is still owed. The card's
+heading counts the threads and how many stand in each state.
 Threads are ordered by what is owed — reopened, open, answered, resolved — and within a state the
 provider's own order stands, which is the order the review was written in. A resolved thread is drawn
 back rather than hidden: it is the record of what was asked.
@@ -3153,6 +3116,10 @@ would make their record unreachable rather than relocated. They stay, drawn as r
 component picks the destination. What is left at full weight is what has nowhere else to be: operator
 jobs, and the work items filed for them.
 
+**It is two cards.** The first is the fold, headed by how many goals it holds; the second is _Work with
+no goal_, a row each with its title, its id and its state as a tag at the right edge. A row folds open to
+its subtree underneath.
+
 It is a **lens**: nothing here, and nothing in the dispatcher, decides anything from what it draws.
 → [http-api](http-api.md#get-apiwork)
 
@@ -3197,6 +3164,16 @@ not, live or frozen — and **the one surface triage happens on**. Where [the re
 **asked** to do, and what you are asking it to do next. It has two views — a table and a
 board of state columns — and the table is the default: the tracker id, the ticket, the readings, the cost and the date, each row taking the list's tracks by
 subgrid so the columns line up however long one title runs.
+
+**The tab is one filter card over the work.** The head says how many are live and kept. The card's rows
+share a label column: Watch, Tracking, Group and View on the first, then State, then Feature, with what is
+loaded and spent at the right. In a row the reference leads, as on the PRs tab, the type and the
+dispatcher's first reason are one dim line under the title, and only the state and an outcome are tags.
+
+**The Watch column is a reading with one press beside it.** It says _Watched_ or _Unwatched_. An unwatched
+row offers **Watch**; a watched one offers **Unwatch** when the row is pointed at or the button has the
+focus, and always on a touch screen. Where nothing can be written the press is absent and the word's title
+says why.
 
 **Two facts about state writes ride on the snapshot**, because neither is the cockpit's to infer.
 `canSetWorkItemState` is asked of the connector — `setWorkItemState` _throws_ where no integration
@@ -3301,7 +3278,7 @@ That the closed rows are _in_ the mirror with their own word on them at all is t
 → [store](store.md#the-ticket-mirror)
 
 The harness's own outcome for a goal — `delivered`, `fell short`, `concluded`, `abandoned` — rides on
-the row as a chip and is deliberately **not a filter**: it answers a different question from any axis.
+the row as a tag and is deliberately **not a filter**: it answers a different question from any axis.
 It is folded to one word on the server (`src/tickets/outcomes.ts`) from `resolveIssueConclusion` plus
 the delivery and run rows, because a precedence rule re-implemented in a component is a second opinion
 about it.
@@ -3364,8 +3341,8 @@ is about which reading wins, which no render can show. An **unwatched** item is 
 stale verdict says, exactly as in the list. A blank lane would read as a card that failed to draw,
 which is why the absence of any reading is itself a sentence.
 
-**The watch dot is the control.** The list's Watch/Unwatch pair does not fit a card and the lane has
-the space it would take, so the dot both reports the tag and writes it, carrying `cascadeNote`'s phrase
+**The watch dot is the control.** The list's word and press do not fit a card and the lane has
+the space they would take, so the dot both reports the tag and writes it, carrying `cascadeNote`'s phrase
 in its title — a click that writes eight tags says eight. It is refused in the three cases the list
 refuses it, each with its reason in the title. It is a button and the drag handle is the card body, so
 a drag beginning on the dot moves nothing.
@@ -3440,9 +3417,9 @@ separately would teach the same thing five times and explain it none.
 
 ### The type is tinted by family, never by name
 
-A row's work-item type is drawn as a chip tinted by **family** — bug, story, debt, container, task —
-by `issueTypeTone` (`web/src/issueGroups.ts`), which the goal page's header chip reads too, so a Bug
-is the same red on the row it was opened from.
+A work-item type is a plain fact, so a ticket's row and card say it in dim words. The goal page's header
+draws it as a tag tinted by **family** — bug, story, debt, container, task — by `issueTypeTone`
+(`web/src/issueGroups.ts`).
 
 The families are the stock vocabulary [`src/issueRelations.ts`](../../src/issueRelations.ts) states
 its own defaults in, and **a type outside them draws untinted** rather than being sorted into the
@@ -3454,15 +3431,14 @@ container name is uncoloured here while the dispatcher's gate still knows exactl
 
 ### The state is coloured by the operator, never by the harness
 
-A row's state chip is the tracker's own word (`workItemState`) where there is one, and it draws in
+A row's state tag (`StateTag`) is the tracker's own word (`workItemState`) where there is one, and it draws in
 whatever colour the operator gave that word — `issueStateColours`
 ([configuration](configuration.md#item-selection-labels-priority-states)), shipped on `CockpitConfig` and read
-through `stateColour` (`web/src/stateColour.ts`). The goal page's header chip reads the same map, and so
-does the **name of a board column**, so a state is one colour wherever it is drawn. On the board it
-letters the word itself rather than striping the header: a rule along the top edge reads as decoration,
-and the whole point of the setting is that the state is something you read.
+through `stateColour` (`web/src/stateColour.ts`). The goal page's header chip reads the same map, and a
+**board column** is headed by the same tag, so a state is one colour wherever it is drawn. The colour is
+given to the tag as `--tone`, so its ground and its lettering follow the theme.
 
-This is the opposite arrangement from the type chip above, and for the same reason. A type has
+This is the opposite arrangement from the type above, and for the same reason. A type has
 _families_ the harness genuinely knows, so it can tint one and fall through on the rest. A state has
 none: `New`, `Doing`, `Worthyable`, `Closed` is one board's vocabulary, the next board renames all four,
 and the cockpit has no reading of which of them matter — only the operator does. So there is no built-in
@@ -3926,10 +3902,16 @@ The panels open from the bar, and the ask panel opens from an ask row ([the ask 
   in flight, so it sits behind the recommended path and says what it will do. A deployment started
   without a supervisor gets the commands instead of the buttons, and a line saying what to run to get
   the button; the commit list says when it has been capped, since a truncated history with no note
-  reads as the whole of it.
+  reads as the whole of it. It is a card for where the build stands and a card for the commits waiting,
+  and **Pull** is the filled button only where the build cannot be taken from here.
 
 - **Record** — the durable work graph, `RecordPanel`. It is the one surface here that carries no count and no
   verdict: an archive, consulted when a question sends you to it. → [the record panel](#the-record-panel)
+
+**Every one of these is cards of rows.** A panel's page is a stack of `Card`s, each under a `CardHead`,
+and what is in a card is a row: the thing's name, its facts in small grey under it, and its actions at the
+right edge. On a phone the actions drop under the words rather than squeezing them. A refusal or a result
+is one tinted line, `Notice` (`web/src/components/notice.tsx`), drawn the same here and on the config page.
 
 ### Launching work
 
@@ -4187,7 +4169,10 @@ onward to people with no cockpit in front of them.
 So every card on the board **is a brief** and nothing more. The brief is five
 lines: the name, with who is on it and what is in the way counted beside it; the standing, quoted
 whole and stamped; **the account's other three fields** — usable now, needs a person, left to do; the
-bar and the reach; the movement. **The name is the control** that opens the Feature's page
+bar, the reach, the spend and the movement. Every card is the kit's `Card` under its `CardHead`, whether or not it wants a
+person: what does is said by the count in the heading, not by the frame. The last line is a strip of
+four fixed columns under a rule, so the bars, environments, spends and movements line up down the board.
+**The name is the control** that opens the Feature's page
 ([below](#the-feature-page)), and the reference sits beside it in its own group — a reference never
 goes inside a button ([links](#links)).
 
@@ -4218,7 +4203,7 @@ conversation rather than a job ([tool-channel](tool-channel.md#talking-about-a-f
 or because something is waiting on them. So the order is the order of those questions, and every
 section that has nothing to say says so in one quiet line rather than drawing an empty heading:
 
-1. **The headline.** The summariser's `headline` as the page's largest text. Above it is the page's own
+1. **The headline.** The summariser's `headline`, at 16px. Above it is the page's own
    heading: the page is a `Page` ([look](look.md#the-page)), one centred reading-width column like every
    tab, titled with the Feature's name, with its [colour](#the-feature-colour), reference and state beside it and its two standing
    marks as the page's actions. Without a headline it says
@@ -4232,11 +4217,14 @@ section that has nothing to say says so in one quiet line rather than drawing an
    (`featureRoute`, `web/src/view/featurePage.ts`); a wave is done when all its stories are, stuck
    when any is, being worked once any has started, and says how many of its stories are done
    (`featureWaves`). The line below a done wave is green. The story where the first change users see
-   lands wears _users see it here_; every ask on you about a story is a numbered red mark on its row.
+   lands wears a _Users see it here_ tag; every ask on you about a story is a numbered amber mark on its
+   row, and each row's state is a word in one column at its right.
    Under the line, the reach and the spend. Before the progress read arrives the stories are the
    board's children in one group, so the route is never blank while it loads.
-3. **Needs you.** The operator's holds, numbered as the route marks them, each with its own button; a
-   proposed order is one of them, because the answer is what moves it.
+3. **Needs you.** The operator's holds, numbered as the route marks them, one row each: the mark, its
+   references, what is asked over whose story it is, and its button. Only the first button is filled. A
+   proposed order is one of them, because the answer is what moves it, and its _Accept_ is filled only
+   when nothing is listed above it.
 4. **What users see first**, beside **slow, nothing for you to do** — the fleet's facts and the fleet's
    and the world's holds, the first three and a count of the rest.
 5. **Is what shipped working?** The Feature's standing reads off `/api/watch`, each with its reason,
@@ -4308,8 +4296,8 @@ unreadable for one of thirty: three screens of scrolling to find a name, and no 
 see two Features at once. So the board has a second shape — **rows**, one line each —
 and a control naming both, beside the sort.
 
-**A row is the name and the headline, and almost nothing else.** It keeps the hue, the
-bar, your own court's count and the two marks; it drops the lede, the three fields, the
+**A row is the name over the headline, and almost nothing else.** The rows share one card. Each
+keeps the hue, the bar, your own court's count and the two marks; it drops the lede, the three fields, the
 reach, the spend, the movement, the stamp and the fleet's and the world's counts. Every
 one of those is detail about a Feature the reader has not chosen yet, and the line they
 were taking is the headline's.
@@ -4362,14 +4350,14 @@ attention line already says so in the words that fit. `settled`, `done` and `unw
 are skipped for the same reason: nobody's court.
 
 The three **counts** on the brief are the lengths of these lists, drawn only when non-zero — a row that
-always shows three chips is one the eye learns to skip, and `world 0` on every card says nothing about
+always shows three counts is one the eye learns to skip, and `world 0` on every card says nothing about
 any of them. Your court is amber, and red where an agent is stopped against it (an escalation or a
 permission — Needs you's own split).
 
-**Only yours is a chip.** Fleet and world are drawn as plain dim mono beside it, because they are
-counts of work nobody is being asked to do anything about, and three boxes of equal weight would teach
+**Only yours is a tag.** Fleet and world are drawn as plain dim text beside it, because they are
+counts of work nobody is being asked to do anything about, and three tags of equal weight would teach
 the eye to skip all three — including the one that is asking. The distinction is the same one the
-[reference vocabulary](#how-a-reference-is-drawn) keeps: a box is spent on the thing you can act on.
+[reference vocabulary](#how-a-reference-is-drawn) keeps: a tag is spent on the thing you can act on.
 
 **One control per row, and it is Needs you's.** A row that is a needs-you row opens the same ask panel
 Needs you opens; anything else opens the page its reference names. No merge or answer button is drawn
@@ -4420,7 +4408,7 @@ on the story.
 
 ### Movement
 
-`3 landed in the last 7 days · last 3h ago`, or `never landed`. The lens ships **stamps**
+`3 landed in the last 7 days · last 3h ago`, or `Never landed`. The lens ships **stamps**
 (`FeatureRollup.landings`, newest first, bounded by `FEATURE_LANDINGS`) and the cockpit counts them
 inside a window it names on the label. Nothing says whether three is many: how much movement is enough
 is a policy nobody has stated, and a rate shipped from the server would be the board's own opinion.
@@ -4484,8 +4472,8 @@ up into the one field on the board that is supposed to be somebody's own words.
 
 #### The layout is the structure, so the prose does not have to be
 
-The headline is the brief's first line, at 16px and the only thing on the card set larger than body
-text; the lede follows it a shade dimmer, so the two do not read as one block of equal type. The
+The headline is the brief's first line, at body size in the card's strongest ink; the lede and its
+stamp follow it at detail size and dimmer, so the three do not read as one block of equal type. The
 three fields that are each a **question the reader is holding** —
 what can I use, what do you need from me, what is left — are drawn beside each other under it,
 bulleted, one line per thing. The row is `repeat(auto-fit, minmax(220px, 1fr))` and not three tracks:
@@ -4598,10 +4586,9 @@ and tabbable while faded, because the fade is ink and nothing else; focusing it 
 the click lands, which is what makes the keyboard path work. `focus-within` is not optional garnish
 here: without it the one control that undoes the state is unreadable to anybody not using a pointer.
 
-A paused card also drops the `cn-fb-wants` frame and its attention line. The amber border means _read
-this one first_, and the operator has just said the opposite; leaving it on would put the loudest ink
-on the page on the card they parked. What it does **not** drop is the count in the header — the frame
-is a ranking and the count is a fact.
+A paused card also drops its attention line. That line means _read this one first_, and the operator
+has just said the opposite. What it does **not** drop is the count in the header — the line is a
+ranking and the count is a fact.
 
 ### What it deliberately does not draw
 
@@ -4674,8 +4661,11 @@ Everything an operator configures is one page, `?tab=config`, with seven tabs
 The **prompt book's own modal nests inside the page**: `PromptModal` registers its own Escape, so
 Escape and a backdrop click close the template being read and nothing behind it.
 
-The prompt book lists the prompt ids (each with the opening sentence of its doc and an `overridden`
-badge), and a row opens a modal carrying the doc in full, the placeholders an override may use, the
+The tabs are Mantine's, one line that scrolls sideways where it does not fit, and what each opens is a
+stack of cards.
+
+The prompt book is one card listing the prompt ids (each with the opening sentence of its doc and an
+_Overridden_ tag), and a row opens a modal carrying the doc in full, the placeholders an override may use, the
 path of the override file, and the effective template text. It is read-only: the path is what makes it
 actionable, since overriding is a file drop ([http-api](http-api.md#get-apiprompts)).
 
@@ -4714,6 +4704,14 @@ second copy free to drift:
 | not editable                | `entry.env` (the environment beats the file), or `access: 'fileOnly'`       |
 | where the value came from   | `entry.env`, `entry.isDefault` and `entry.fromProject` — one of four words  |
 | what else requires it       | `entry.requiredWhen` — the declaration, judged here against the staged edit |
+
+**A row is the key and its one-line reason, the value, and where the value came from.** That last is small
+grey words — _Default · at restart_ — and it is a tag only where somebody did something: _File_ for a key
+the operator's file sets, _Staged_ for an edit not yet written, the variable's name where the environment
+holds it, and _Needed_ for a value that blocks the write. Two boxes on every row would make the handful
+that were changed impossible to find, and finding them is what the page is opened for. A yes-or-no value
+is a switch with _On_ or _Off_ beside it, a closed set of values is a list, and a locked value is drawn
+as text. The groups are a rail beside the card, and a strip above it on a phone.
 
 **Four words, because there are four layers.** `env`, `file`, `project` and `default`: a harness
 pointed at a repository carrying a `lubbdubb.project.json` is running a config assembled from two
@@ -5051,6 +5049,10 @@ Three things about the drawing that are decisions rather than details:
   the screen has made the page about choosing rather than tuning. The blurb is drawn once, beneath the
   rows, for the preset that is on — and stays on every tile as its `title` — because the question the
   picker answers is "which one", and the blurb is the answer to "what is it" about the one you chose.
+- **The tokens are a card per group**, a row each: the label, what moving it changes, the property's name,
+  the value and the reset. A moved row is tinted. A value is marked as refused only where the operator
+  typed it: a preset's own value may be a `color-mix(…)`, which the picker cannot express and which is
+  not a mistake.
 - **A preview card cannot lie about its preset.** Each preset block in `theme.css` carries a second
   selector, `[data-theme-swatch='x']`, and a card is a `<span>` with that attribute whose swatches read
   `var(--bg)` and friends — so a card's colours arrive through the same declaration block as the theme.
@@ -5074,7 +5076,8 @@ right. There are no WCAG assertions in the suite and no screenshot diffing, and 
 
 The ordered `ci.checks` rules as the running server has them: the glob, the **effective** `states`, the
 **effective** `onFailure`, its `guidance` and `urgent` flag, numbered so "first match wins" is
-readable. A rule that omitted `onFailure` is drawn as `ignore` and said to have **inherited** it — an
+readable. It is a table: states are words, and the routing is the one tag on the row. A rule that
+omitted `onFailure` is drawn as `ignore` and said to have **inherited** it — an
 operator reading the config file sees an absent field and has no way to know the omission means "leave
 it alone" rather than "fall through to the default". `states` is marked the same way, and a rule that
 watches `pending` without `failing` says so explicitly: a failure of that check falls through to a
@@ -5429,9 +5432,10 @@ agreed, not just the question that was asked: "show me the plan for #231" works 
 or after it is answered, not only while the approval card is up.
 
 **It is a page** ([How a surface opens](#how-a-surface-opens)), drawn in the console's place under a
-crumb back to the goal or tab it was opened from, opened through `viewPlan(planId: string | null)` on
+crumb back to the goal or tab it was opened from, as one centred card at reading width, opened through `viewPlan(planId: string | null)` on
 `CockpitActions`: one implementation, reachable from whichever surface mentions the plan. The head,
-the rail and the decision bar stay put while the plan scrolls between them.
+the rail and the decision bar stay put while the plan scrolls between them. Its sections are divided by
+a rule each and carry no frame of their own, and the page has one filled button: the approval.
 
 **One scroll with an anchor rail** (`PlanRail`), not tabs. A tab is a thing a reader has to know to
 click: the write-up behind one would make the most considered thing a planner wrote the part least
@@ -5440,9 +5444,9 @@ scrolling reaches all of them anyway. The head, the rail and the decision bar ar
 scrolls between them, because a plan is read _while_ deciding and the verdict buttons must not scroll
 away from the part being read.
 
-**A rail tab goes amber while its section is asking for something.** Two do: `Caveats`, which carries
-a ticked/total count and stays amber until the last box is ticked, and the `History` control on the
-right when a change is waiting on the operator. The rail is otherwise navigation, so the tint is the
+**The rail goes amber where something is being asked for.** Three do: `In short`, which counts the
+choices still to answer, `Caveats`, which carries a ticked/total count and stays amber until the last
+box is ticked, and the _What changed_ button on the right when a change is waiting on the operator. The rail is otherwise navigation, so the tint is the
 only thing on it that means "not done", and it is what a held Approve points back to — the checklist
 sits in the scroll, and an operator who has not scrolled that far would otherwise have a disabled
 button and nowhere on the sheet saying where the boxes are.
@@ -5485,7 +5489,7 @@ its rows — `manual` on the validation digest, `suite` on the parts, `watch` an
 digests — so a number on the band and the rows it stands for cannot disagree, which a second rendering
 of the same checks a screen higher would be free to do.
 
-**A cell with nothing declared still draws**, grey rather than in its own hue, and says which nothing:
+**A cell with nothing declared still draws**, its count in grey, and says which nothing:
 _no test part_, _no watch declared_, _no state query_. This is [post-merge](post-merge.md#declaring-nothing-is-a-legitimate-answer)'s
 rule one surface up — nothing declared is a third fact and not a synonym for clean — and drawing only
 the cells that had something would invert it, since a plan would read as a fuller proof the less its
@@ -5517,7 +5521,7 @@ from. It is the cockpit's only drawing.
 - **An edge that skips a wave is routed along a bus below the diagram.** Drawn directly it would pass
   through whatever sits between its ends, and a line crossing a node reads as an edge _to_ that node —
   exactly the wrong reading on the rejoin that needs it.
-- A **human step** has a dashed amber border and no status stripe. Status is a 3px stripe rather than a
+- A **human step** has a dashed accent border and no status stripe. Status is a 3px stripe rather than a
   fill: a fill dark enough to read on is a fill too dark to tell apart.
 - Clicking a node scrolls to that part's card and marks it, which is what makes the map a way _in_
   rather than a second place the same facts are stated.
@@ -5567,7 +5571,11 @@ different sittings, and the grouping is changed on [its own surface](#regrouping
 than half-offered here. A part with no atoms draws its card without the atoms block, which is every part
 of every plan written before atoms existed.
 
-**A part in review carries a restart**, beside its PR chip: a two-step `ConfirmButton` that closes the
+Its heading is two lines: the title, slug, status, pull request and queue state, then what it changes,
+its kind and size, and its model. Status and queue state are tags; kind and size are plain text, because
+they are facts and not states.
+
+**A part in review carries a restart**, on the second of those: a two-step `ConfirmButton` that closes the
 pull request, drops the branch and puts the part back to `ready`
 ([planning](planning.md#restarting-a-part)). Offered only on `in_review`, which is exactly the state that
 means an open pull request with no agent running — the other states are refusals the route would have
@@ -5592,7 +5600,8 @@ why it does nothing.
 
 It draws the parts, each with the atoms it carries, and one control per atom: **move to**, a select of
 the other parts. A part can be added — slug, title, what it achieves — and one that was added can be
-dropped, but only once it is empty, because dropping a part cannot decide where its work goes. Saving
+dropped, but only once it is empty, because dropping a part cannot decide where its work goes. Its
+save is outlined, since the page's filled button is the approval. Saving
 posts the grouping and the sheet goes back to the plan, which is then waiting on approval again.
 
 **Two things it must draw, and the first is the loud one.**
@@ -5753,8 +5762,8 @@ is not shown this plan ([planning](planning.md#replanning-from-scratch)).
 **Nothing asks for words until an answer that needs them is chosen.** There is no note box at rest.
 `Change something first` and `Close the ticket` each open a drawer under the row, focused, captioned
 with what happens to what is typed, and **held until there is something** — `disabled` rather than left
-to a 400, the same call the held Approve makes. The change drawer is tinted in the accent and the close
-drawer in the red family, because only one of them writes anything outside this harness.
+to a 400, the same call the held Approve makes. The change drawer has an ordinary border and the close
+drawer a red one, because only one of them writes anything outside this harness.
 
 **A part carries no verdict of its own.** A per-part control that looks like an act but composes a
 note reads as a plan that can be edited part by part, which it cannot. The one place to disagree with a plan is `Change something first`, in the
@@ -6012,44 +6021,18 @@ agent rather than the snapshot.
 
 ### How a reference is drawn
 
-**One vocabulary of three marks**, in `web/src/styles.css`:
+**Two marks**, in `web/src/styles.css`: the **link colour** means a thing you can go to, and an **arrow** means
+it leaves for the provider (`.ext-ref`, `.ref-out`, and the arm of a pair).
 
-- a **box** means this is a thing you can go to, not a number in a sentence;
-- a **solid** box means the destination is here, in the cockpit (`.ref-goal` — a goal's page, and a
-  pull request's), a **dashed** one that it leaves (`.ref-out`);
-- an **arrow** means it leaves for the provider (`.ext-ref`, and `.ref-out` where that leaves from a
-  standalone token).
+**No reference is boxed or filled.** A tinted ground means _selected_, and it means nothing else anywhere in
+the cockpit; and a row that carries a reference, a tag, marks and a button has shapes enough. So a reference
+is the number in the link colour, standing alone or inside prose, and the arrow is what says one leaves the
+cockpit. The arrow survives the print sheet and an operator who cannot separate hues.
 
-**No reference is filled, and that is a rule about tint rather than about references.** A tinted ground
-means _selected_, and it means nothing else anywhere in the cockpit. A [feature board](#the-feature-board)
-card's header carries a ref, a state tag, two court counts and a button; with the ref filled that line
-would read as six boxes of which several look pressed, while the sort control above it, the one thing
-on the board that _is_ selected, would be the quietest mark on screen. In and out is carried twice over
-by the dash and the arrow, both of which survive the print sheet and an operator who cannot separate
-hues.
-
-**Where a reference stands decides which of them it wears.** A reference standing on its own — a row's
-`cn-refs` group, a rack entry, a chip — is boxed; a reference _inside prose_ takes the arrow alone,
-because a boxed token per mention turns a sentence lumpy and prose refs all leave anyway, so the arrow
-is the whole distinction there. `<Ref>` always stands alone and so always boxes, through `ExtLink`'s
-`boxed`; `<RefText>`, `linkify` and `refLink` do not pass it. The one exception is a **branch name**,
-which `<Ref>` draws through `refLink` unboxed: `feature/context-budget` is already long, and a box round
-it is a shape rather than a signal.
-
-**Shape carries it, not hue or a line weight.** An underline, on a row that already carries lamps,
-chips and hairline rules, reads as _ruling_ rather than as a way somewhere, and a dotted/solid pair
-draws a distinction nobody is given a legend for. Shape survives the print sheet and an operator who
-cannot separate the colours. Hover keeps its meaning by strengthening: the edge goes to full `--blue`,
-and a dashed one goes solid.
-
-The two values are tokens of their own — `--link-line`, `--link-ink` — each restated once under
-`#print-sheet`, since a dark-theme token on white loses its edge and drops its lettering under AA. They
-are separate from `--blue-line-2` / `--blue-fill`, which mean "border and ground of a blue-filled
-surface" and are set against `--panel`; a reference has to hold at 12px on four different grounds. Both classes take a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
-is a `<button>` reset to look like a token and has no ring of its own. The treatment lives entirely in
-the shared classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
-Controls that already read as controls — `.esc-open`, `.pm-jump`, `.cn-tgl`, the chip anchors — are
-deliberately untouched: the failure this fixes is text that looks like text.
+`--link-ink` is a token of its own, restated under `#print-sheet`, since a dark-theme token on white drops its
+lettering under AA. Every reference takes a `:focus-visible` ring shaped like `.pm-jump`'s, since `.ref-goal`
+is a `<button>` reset to look like text and has no ring of its own. The treatment lives entirely in the shared
+classes, so every `<Ref>`, `ExtLink`, `refLink` and `linkify` site has it without knowing.
 
 **`cn-refs` is the other half, and the half no token style can do.** Anywhere but a list's rail it is
 the references in a row at their own width, with no rule and no reserved space, so one beside a title
@@ -6113,12 +6096,10 @@ is the provider's. Offering only the first would make the provider somewhere you
 and a row fixing that locally with a **second token with the same number in it** would read `#412`
 `#412` `#212`: two of the three a repeat, and all three the same mark.
 
-So it is **one token with two hit targets**, drawn by `RefDoors`: the number is the filled box that
-stays here, the arm is the arrow that leaves, and the dashed border between them is the joint. No new
-mark — the same three the vocabulary already has, arranged so a pair reads as one thing. The two halves
-share an outer edge (the button gives up its right border), so it is one shape at rest and two targets
-under the cursor, and the arm takes the same `:focus-visible` ring as the token, being the next tab
-stop along.
+So it is **one token with two hit targets**, drawn by `RefDoors`: the number
+stays here, and the arm is the arrow that leaves. The arm shows when the pair is hovered or focused, and
+always where there is no hover, so a list of references is a quiet column of numbers at rest. It holds its
+space either way, and takes the same `:focus-visible` ring as the number, being the next tab stop along.
 
 **The arm is absent, not inert, where the provider resolved nothing.** It stands against a token that
 _did_ resolve, so a dead second target reads as a broken link where a missing one reads as a token with

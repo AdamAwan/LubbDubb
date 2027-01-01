@@ -200,7 +200,7 @@ export function Labels({
 }): JSX.Element {
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
-    <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
+    <div className="cn-gl-labels" style={{ paddingTop: HEAD }}>
       {rows.map((row) => (
         <div key={row.goal.ref} className="cn-gl-tree">
           {row.heads.map((head) => (

@@ -15,20 +15,23 @@ else there (tokens only, presets, the print sheet, links) still holds.
 
 ## Invariants
 
+- **A surface draws with the cockpit's shared components and never adds a second one that does the same job.** → [§](#what-to-draw-with) · _no test_
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+- **A page on the component library takes its colours from the same tokens, and a filled tag has a stronger ground than a plain one.** → [§](#the-component-library) · `test/kit.test.ts`
 - **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
 - **The console's element reset has no weight, so a style written for a class is the style drawn.** → [§](#styles-that-apply) · `test/cockpitAlignment.test.ts`
 - **At 1440px every full-width page starts at the same left edge, the top bar is one line, and the PRs tab's columns line up.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
 - **Every theme has one red, and a filled tag never looks like a plain one.** → [§](#palette) · `test/cockpitTheme.test.ts`
+- **Nothing is set in capitals, and every font size is one of five.** → [§](#the-component-library) · `test/cockpitTheme.test.ts`
 - **Every control in a control bar is 28px tall.** → [§](#alignment) · `test/cockpitAlignment.test.ts`
 - **On a phone (720px or less) no page is wider than the screen, and no control or text is cut off at its edge.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
 
 - Corners are rounded everywhere. Cards take `--cn-r` (12px); buttons `--r-md` (10px); chips,
-  tags, inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; counts and
+  inputs `--r-sm` (6–8px); bars and marks `--r-xs`; tags, counts and
   pills `--r-pill`.
 - A literal radius in a sheet is refused by a test, so the whole cockpit rounds as one and a theme
   can change it in one place.
@@ -46,6 +49,68 @@ Red is one colour: `--red` and `--cn-red` hold the same value in every preset, s
 red on a page, in a dialog and in a list.
 
 Other presets keep their own colours and take the new shape.
+
+The filled button's lettering (`--on-warm` on `--accent`) reads at 4.5:1 or better in every preset, so it is
+white where a preset's accent is dark. A test holds it.
+
+## The component library
+
+The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own colours.
+
+- `web/src/components/kit.tsx` is the one place the library is set up. `App` mounts it; `Card` and
+  `CardHead` draw a card and its heading row. `Button`, `AsyncButton`, `ConfirmButton`, `LinkButton` and
+  `Tag` draw the library's button and badge, so no surface names those itself.
+- **The library takes its colours from the cockpit's tokens, never its own palette**, so all the presets
+  and a custom theme reach every page with nothing to map.
+- **Type is 11, 12, 14, 16 or 22px**: 22 a page's title, 16 a figure or the headline of an ask, 14 a card's
+  title and a row's title, 12 what sits under it, 11 a tag. A row's title is 600, its detail 400 and dimmed.
+- **Spacing is 4, 8, 12, 16, 24 or 32px.** Cards sit 16px apart.
+- **Monospace is for ids, code, paths and times on a clock**, never for a label, a count or a sentence.
+- **Everything is in sentence case**: headings, buttons, tags, column heads. Nothing is set in capitals.
+- **One filled button to a card, and one that leads the page.** It is the act most wanted there. The rest
+  are outlined, and a way out (Cancel, Dismiss, Ignore) is a ghost.
+- **A tag says a state, in its tone; it is not a label for a fact.** An id in a tag is `lower`.
+- **A reference is a plain link**, and its way out to the tracker shows on hover.
+- Claude's own controls are violet, tinted rather than solid.
+- `main.tsx` imports only the sheets of the components in use, before `styles.css`, so the cockpit's own
+  rules win a tie. The library's global and baseline sheets are never imported.
+
+### What to draw with
+
+**Look here before drawing anything new.** If a row fits, use it; if it nearly fits, extend that component
+rather than adding a second one beside it. A new shared piece gets a row here in the same change. All are
+in `web/src/components/`.
+
+| To draw                                       | Use                                                                         | In                              |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------- |
+| A page and its title                          | `Page`                                                                      | `Page.tsx`                      |
+| A card and its heading row                    | `Card`, `CardHead`                                                          | `kit.tsx`                       |
+| A button                                      | `Button`; `AsyncButton` if it waits; `ConfirmButton` if it cannot be undone | `button.tsx`, and one file each |
+| A form's submit                               | `SubmitButton`                                                              | `AsyncButton.tsx`               |
+| A link that looks like a button               | `LinkButton`                                                                | `button.tsx`                    |
+| A press with a look of its own, such as a row | `BareButton`; `SvgButton` inside an `<svg>`                                 | `button.tsx`                    |
+| A state                                       | `Tag`; `StateTag` for a tracker's state; `RarityTag` for a pet's tier       | `tag.tsx`, and one file each    |
+| A goal, ticket or pull request                | `Ref`                                                                       | `refs.tsx`                      |
+| A choice of one from a few                    | `Segmented`                                                                 | `segmented.tsx`                 |
+| Something that folds                          | `Collapsible`, `FoldToggle`                                                 | `collapsible.tsx`               |
+| A dialog                                      | `Modal`                                                                     | `Modal.tsx`                     |
+| A line saying what was saved or refused       | `Notice`                                                                    | `notice.tsx`                    |
+| A small heading over a field or a figure      | `Label`                                                                     | `label.tsx`                     |
+| Tabs                                          | the library's `Tabs`, its list wearing `kit-tabs`                           | `@mantine/core`                 |
+| A field, switch, checkbox, table or progress  | the library's own                                                           | `@mantine/core`                 |
+
+Lint refuses the library's own button, badge, card, dialog and the like outside the files that wrap them.
+It cannot see a card or a tag drawn by hand from a `<div>` and a new class; that is for the author and the
+reviewer to catch.
+
+### Frames
+
+- A dialog, whatever its `face`, has the card's corner and inset, its title at 14px, and a ghost Close at the
+  top right. Its foot holds a ghost Cancel and the filled act, on the right.
+- A row of tabs is words over one line, the open one underlined in the accent.
+- A field is the raised ground with one line round it, whether the library draws it or the page does.
+- A set of exclusive choices is one track with the chosen one raised, in every bar. Blue means a switch is on,
+  not that a choice is made.
 
 ## Styles that apply
 
@@ -74,8 +139,7 @@ called done. A mockup is a proposal; the screenshot of the demo is what shows th
 - The UI font is Inter first, at 14px.
 - Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
-- A tag is a soft tinted box: its tone's fill under its tone's border. The `quiet` one keeps the border and drops
-  the fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)). The `fill` one has a
+- A tag is a soft pill in its tone. The `quiet` one is an outline with no fill, for a tag read beside a sentence ([cockpit](cockpit.md#the-plan-card)). The `fill` one has a
   stronger ground and brighter lettering, for the tag that ranks first.
 - A box with its own ground or border is rounded too: a note, a refusal, a code block, a table inside a dialog.
 
@@ -145,7 +209,7 @@ runs there.
 ## The ask in front
 
 On Needs you ([needs-you](needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
-the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
+the page: its headline is 22px and wraps rather than cutting off, its body 14px.
 That holds in the modal an ask opens in.
 
 ## The goal page
@@ -158,4 +222,11 @@ and `#who-is-on-the-goal`.
 - Under it, one row: Give instructions, Open in Claude Code, Open ticket, and More.
 - More shows the rest: the run state (working, done, abandon), watch, prioritise, the profile pin,
   and filing a bug.
-- The asks, the stage tabs and their panes are unchanged.
+- Every control on that row is an ordinary one. Give instructions is not filled: the page's one filled
+  button belongs to the ask that is waiting.
+- The stage tabs are an underlined row on the page's ground, with the chosen stage's cards on the page
+  under it ([the tabs and the pane](cockpit.md#the-tabs-and-the-pane)).
+- Every card on a pane is the library's card: its heading, a count as a tag where it is a number, a
+  dim line where it is a sentence ("0 of 3 done", "never run"), and its controls at the right end.
+- The environments of a stage that has more than one are a segmented control above the cards, each with
+  its standing as a tag.

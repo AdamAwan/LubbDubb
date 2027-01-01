@@ -1,9 +1,11 @@
 import { useId, type JSX } from 'react';
+import { Radio } from '@mantine/core';
 import type { Plan, PlanCard as Card, PlanCaveat, PlanPart } from '../types.js';
 import { isPick, picksAgainst, SENT_BACK } from '../planCaveats.js';
 import { liveParts } from '../view/partGroups.js';
 import type { useAcknowledgements } from './CaveatChecklist.js';
 import { Collapsible } from './collapsible.js';
+import { Kit } from './kit.js';
 import { PlanPicture } from './PlanPicture.js';
 import { Tag, type TagTone } from './tag.js';
 
@@ -83,22 +85,24 @@ function Picks({
             {c.label}
           </legend>
           {c.detail !== null && <p className="pc-why">{c.detail}</p>}
-          <div className="pc-options">
-            {(c.options ?? []).map((o) => (
-              <label key={o.label} className={ack.written[c.id] === o.label ? 'pc-option on' : 'pc-option'}>
-                <input
-                  type="radio"
-                  name={`${group}:${c.id}`}
-                  checked={ack.written[c.id] === o.label}
-                  onChange={() => ack.answer(c.id, o.label)}
-                />
-                <span>
-                  <b>{o.label}</b>
-                  <OptionDetail pick={c} option={o} />
-                </span>
-              </label>
-            ))}
-          </div>
+          <Kit>
+            <div className="pc-options">
+              {(c.options ?? []).map((o) => (
+                <label key={o.label} className={ack.written[c.id] === o.label ? 'pc-option on' : 'pc-option'}>
+                  <Radio
+                    size="xs"
+                    name={`${group}:${c.id}`}
+                    checked={ack.written[c.id] === o.label}
+                    onChange={() => ack.answer(c.id, o.label)}
+                  />
+                  <span>
+                    <b>{o.label}</b>
+                    <OptionDetail pick={c} option={o} />
+                  </span>
+                </label>
+              ))}
+            </div>
+          </Kit>
           {picksAgainst(c, ack.written[c.id]) && (
             <p className="pc-again">This plan isn’t built that way, so it will be replanned with your answer.</p>
           )}

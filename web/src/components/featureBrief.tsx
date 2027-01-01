@@ -12,9 +12,9 @@ import type {
 } from '../types.js';
 import { AgentOnIt } from './AgentOnIt.js';
 import { BareButton } from './button.js';
-import { HeadRow } from './panel.js';
+import { CardHead } from './kit.js';
 import { Ref } from './refs.js';
-import { Tag } from './tag.js';
+import { Tag, type TagTone } from './tag.js';
 import { relAge } from './util.js';
 import { Courts } from './featureHoldList.js';
 import { money, STANDING_WORD } from './featureStories.js';
@@ -43,8 +43,7 @@ export function Brief({
   number: number;
   state: string | null;
   holds: FeatureHolds;
-  /** Opens the Feature's page; null on the page itself, where the name is a heading. */
-  onOpen: (() => void) | null;
+  onOpen: () => void;
   actions: CockpitActions;
   headline?: string | null;
   standing: ReactNode;
@@ -58,41 +57,40 @@ export function Brief({
   children?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="cn-fb-brief">
-      {hue}
-      <div className="cn-fb-brief-body">
-        <div className="cn-fb-top">
-          {onOpen === null ? (
-            <h3>{title}</h3>
-          ) : (
-            <BareButton usage="feature.filter" className="cn-fb-toggle" onClick={onOpen}>
-              <h3>{title}</h3>
-            </BareButton>
-          )}
-          <span className="cn-refs">
-            <Ref to={`issue:${number}`} />
+    <>
+      <CardHead
+        title={
+          <BareButton usage="feature.filter" className="cn-fb-toggle" onClick={onOpen}>
+            {title}
+          </BareButton>
+        }
+        note={
+          <span className="cn-fb-top">
+            {hue}
+            <span className="cn-refs">
+              <Ref to={`issue:${number}`} />
+            </span>
+            {state !== null && <Tag>{state}</Tag>}
+            <Presence agents={holds.agents} actions={actions} />
           </span>
-          {state !== null && <Tag>{state}</Tag>}
-          <Presence agents={holds.agents} actions={actions} />
-          <Courts holds={holds} />
-          {pause}
-        </div>
+        }
+      >
+        <Courts holds={holds} />
+        {pause}
+      </CardHead>
+      <div className="cn-fb-words">
         {headline !== null && headline !== undefined && <p className="cn-fb-headline">{headline}</p>}
         {standing}
         {account}
-        <div className="cn-fb-grid">
-          <div className="cn-fb-progress">
-            <Bar counts={counts} />
-          </div>
-          <HeadRow className="cn-fb-where">
-            {reach}
-            <span className="cn-fb-reading">{money(costUsd)}</span>
-          </HeadRow>
-          <Movement landings={landings} now={now} />
-        </div>
         {children}
       </div>
-    </div>
+      <div className="cn-fb-facts">
+        <Bar counts={counts} />
+        {reach}
+        <span>{money(costUsd)}</span>
+        <Movement landings={landings} now={now} />
+      </div>
+    </>
   );
 }
 
@@ -139,7 +137,7 @@ export function Standing({ feature, view }: { feature: FeatureRollup; view: Cock
     <>
       <p className="cn-fb-standing">{summary.standing}</p>
       <p className="cn-fb-quiet cn-fb-stamp">
-        written {relAge(summary.updatedAt, view.now)}
+        Written {relAge(summary.updatedAt, view.now)}
         {moved && (
           <>
             {' · '}
@@ -165,11 +163,7 @@ const MOVEMENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 function Movement({ landings, now }: { landings: readonly FeatureLandingRow[]; now: number }): JSX.Element {
   const newest = landings[0];
   if (newest === undefined) {
-    return (
-      <span className="cn-fb-move">
-        <i className="cn-fb-never">never landed</i>
-      </span>
-    );
+    return <span className="cn-fb-move">Never landed</span>;
   }
   const recent = landings.filter((l) => now - Date.parse(l.at) <= MOVEMENT_WINDOW_MS).length;
   return (
@@ -265,16 +259,27 @@ function barLabel(counts: FeatureCounts): string {
   return `${parts.join(', ')} — ${counts.total} in all`;
 }
 
-export function Reach({ reach }: { reach: readonly FeatureReach[] }): JSX.Element | null {
-  if (reach.length === 0) return null;
+const REACH_TONE: Record<GoalReachStatus, TagTone | undefined> = {
+  reached: 'green',
+  partial: 'blue',
+  absent: undefined,
+  unknown: 'amber',
+};
+
+export function Reach({ reach }: { reach: readonly FeatureReach[] }): JSX.Element {
   return (
     <span className="cn-fb-reach">
       {reach.map((env) => (
-        <i key={env.environment} className={`cn-fb-env cn-fb-r-${env.status}`} title={reachTitle(env)}>
+        <Tag
+          key={env.environment}
+          tone={REACH_TONE[env.status]}
+          dashed={env.status === 'unknown'}
+          title={reachTitle(env)}
+        >
           {env.environment}
           {env.total > 0 && env.status !== 'unknown' ? ` ${env.goals}/${env.total}` : ''}
           {env.status === 'unknown' ? ' ?' : ''}
-        </i>
+        </Tag>
       ))}
     </span>
   );

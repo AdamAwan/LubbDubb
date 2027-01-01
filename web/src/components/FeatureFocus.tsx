@@ -9,9 +9,12 @@ import { featureHolds } from '../view/featureHolds.js';
 import { needBody } from '../console/NeedsBand.js';
 import { holdingLabel } from '../console/askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
+import { Tag } from './tag.js';
 import { BareButton, Button } from './button.js';
 import { relTime } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 import { FeatureAccount, FeatureMarks } from './featureAccount.js';
 
 // → docs/spec/cockpit.md#the-feature-board
@@ -64,17 +67,18 @@ export function FeatureFocus({
           to the board. */}
       <nav className="cn-ff-pick" aria-label="Features">
         {ordered.map(({ rollup, holds }) => (
-          <BareButton
+          <Button
             key={rollup.number}
+            size="small"
+            ghost={rollup.number !== picked.rollup.number}
             usage="feature.filter"
             logs={rollup.number !== picked.rollup.number}
             aria-current={rollup.number === picked.rollup.number}
-            className={rollup.number === picked.rollup.number ? 'cn-ff-on' : ''}
             onClick={() => actions.setFeatureQuery({ featureCard: rollup.number })}
           >
             {rollup.title}
-            {holds.you.length > 0 && <i className="cn-ff-n">{holds.you.length}</i>}
-          </BareButton>
+            {holds.you.length > 0 && <Tag>{holds.you.length}</Tag>}
+          </Button>
         ))}
       </nav>
 
@@ -108,21 +112,25 @@ function Context({
 }): JSX.Element {
   const c = rollup.counts;
   return (
-    <header className="cn-ff-head">
-      <h2>
-        {rollup.title} <Ref to={`issue:${rollup.number}`} />
-        <span className="cn-ff-marks">
-          <FeatureMarks feature={rollup} onChanged={onChanged} />
-        </span>
-      </h2>
+    <Card>
+      <CardHead
+        title={rollup.title}
+        note={
+          <span className="cn-refs">
+            <Ref to={`issue:${rollup.number}`} />
+          </span>
+        }
+      >
+        <FeatureMarks feature={rollup} onChanged={onChanged} />
+      </CardHead>
       {rollup.summary === null ? (
-        summaries && <p className="cn-psub">Not yet summarised.</p>
+        summaries && <p className="cn-fpg-body cn-fb-quiet">Not yet summarised.</p>
       ) : (
-        <>
+        <div className="cn-fb-words">
           {rollup.summary.headline !== null && <p className="cn-ff-headline">{rollup.summary.headline}</p>}
           <p className="cn-ff-lede">{rollup.summary.standing}</p>
           <FeatureAccount summary={rollup.summary} />
-        </>
+        </div>
       )}
       <div className="cn-ff-counts">
         <span>
@@ -141,11 +149,11 @@ function Context({
         )}
         <span className="cn-ff-of">{c.total} in all</span>
         <span className="cn-ff-courts">
-          <b className={holds.you.length > 0 ? 'cn-ff-you' : ''}>{holds.you.length}</b> yours ·{' '}
-          <b>{holds.fleet.length}</b> the fleet&apos;s · <b>{holds.world.length}</b> the world&apos;s
+          <b>{holds.you.length}</b> yours · <b>{holds.fleet.length}</b> the fleet&apos;s · <b>{holds.world.length}</b>{' '}
+          the world&apos;s
         </span>
       </div>
-    </header>
+    </Card>
   );
 }
 
@@ -174,49 +182,53 @@ function YourMove({
 
   if (rows.length === 0) {
     return (
-      <section className="cn-ff-move cn-ff-move-clear">
-        <h3>Nothing here is waiting on you</h3>
-        <p className="cn-psub">
+      <Card>
+        <CardHead title="Nothing here is waiting on you" />
+        <p className="cn-fpg-body cn-fb-quiet">
           {holds.fleet.length > 0
             ? `The fleet is holding ${holds.fleet.length} of these itself.`
             : 'The work on this Feature is with the fleet.'}
         </p>
-      </section>
+      </Card>
     );
   }
 
   if (here === undefined) {
     return (
-      <section className="cn-ff-move cn-ff-move-clear">
-        <h3>That is all of them, for now</h3>
-        <p className="cn-psub">{skipped.length} set aside in this sitting.</p>
-        <Button tone="secondary" usage="feature.undo" onClick={() => setSkipped([])}>
-          Bring them back
-        </Button>
-      </section>
+      <Card>
+        <CardHead title="That is all of them, for now" note={`${skipped.length} set aside in this sitting.`}>
+          <Button size="small" usage="feature.undo" onClick={() => setSkipped([])}>
+            Bring them back
+          </Button>
+        </CardHead>
+      </Card>
     );
   }
 
   const body = needBody(here.row, view, actions);
 
   return (
-    <section className={`cn-ff-move cn-t-${KIND_TONE[here.row.kind]}`}>
-      <h3>
-        Your move
-        <span className="cn-ff-progress">
-          {rows.length - live.length + 1} of {rows.length} on this Feature
-        </span>
-      </h3>
+    <Card>
+      <CardHead
+        title="Your move"
+        note={`${rows.length - live.length + 1} of ${rows.length} on this Feature${
+          live.length > 1 ? ` · ${live.length - 1} more here` : ''
+        }`}
+      >
+        <Button ghost size="small" usage="feature.defer" onClick={() => setSkipped([...skipped, here.row.id])}>
+          Skip for now
+        </Button>
+      </CardHead>
 
       <div className="cn-ff-ask">
         <div className="cn-ff-ask-head">
-          <span className="cn-sym" aria-hidden="true">
+          <span className={`cn-sym cn-t-${KIND_TONE[here.row.kind]}`} aria-hidden="true">
             {KIND_SYMBOL[here.row.kind]}
           </span>
           <span className="cn-ff-ask-title">{here.row.title}</span>
         </div>
         <div className="cn-ff-ask-meta">
-          <span className="cn-ff-kind">{KIND_LABEL[here.row.kind]}</span>
+          <span>{KIND_LABEL[here.row.kind]}</span>
           {here.row.goalRef !== null && <Ref to={here.row.goalRef} />}
           {here.row.originRef !== null && here.row.originRef !== here.row.goalRef && <Ref to={here.row.originRef} />}
           {here.row.raisedAt !== '' && <span>{relTime(here.row.raisedAt, view.now)}</span>}
@@ -226,15 +238,8 @@ function YourMove({
         <div className="cn-ff-ask-body" onClickCapture={() => queueMicrotask(onAnswered)}>
           {body}
         </div>
-
-        <footer className="cn-ff-ask-foot">
-          <Button tone="secondary" ghost usage="feature.defer" onClick={() => setSkipped([...skipped, here.row.id])}>
-            Skip for now
-          </Button>
-          {live.length > 1 && <span className="cn-psub">{live.length - 1} more here</span>}
-        </footer>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -253,12 +258,12 @@ function Goals({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <section className="cn-ff-goals">
-      <h3>The goals</h3>
+    <Card>
+      <CardHead title="The goals" count={rollup.children.length} />
       {rollup.children.map((child) => (
         <GoalLane key={child.number} child={child} holds={holds} actions={actions} />
       ))}
-    </section>
+    </Card>
   );
 }
 
@@ -277,8 +282,11 @@ function GoalLane({
   const top = yours[0];
 
   return (
-    <article className={`cn-ff-lane ${yours.length > 0 ? 'cn-ff-lane-mine' : ''}`}>
+    <article className="cn-ff-lane">
       <span className={`cn-ff-standing cn-fb-${child.standing}`} />
+      <span className="cn-refs">
+        <Ref to={`issue:${child.number}`} />
+      </span>
       <BareButton
         usage={{ counted: 'goal.view' }}
         className="cn-ff-lane-name"
@@ -286,18 +294,20 @@ function GoalLane({
       >
         {child.title}
       </BareButton>
-      <Ref to={`issue:${child.number}`} />
       <span className="cn-ff-lane-move">
         {top !== undefined ? (
-          <b className="cn-ff-you">
-            your move{yours.length > 1 ? ` · ${yours.length}` : ''} — {top.kind}
-          </b>
+          <>
+            {capitalise(top.kind === 'pr' ? 'pull request' : top.kind.replaceAll('_', ' '))}
+            <Tag tone="amber" fill>
+              Your move{yours.length > 1 ? ` · ${yours.length}` : ''}
+            </Tag>
+          </>
         ) : onIt ? (
-          <span>an agent is on it</span>
+          'An agent is on it'
         ) : fleet.length > 0 ? (
-          <span>the fleet · {fleet[0]?.kind}</span>
+          `The fleet · ${fleet[0]?.kind.replaceAll('_', ' ')}`
         ) : (
-          <span className="cn-psub">{STANDING_WORD[child.standing] ?? child.standing}</span>
+          capitalise(STANDING_WORD[child.standing] ?? child.standing)
         )}
       </span>
     </article>

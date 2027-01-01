@@ -1,14 +1,20 @@
 import { useState, type JSX } from 'react';
+import { Progress } from '@mantine/core';
 import { api } from '../api.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { usePolled, useNow } from '../hooks.js';
 import type { WatchFilter } from '../cockpit/place.js';
-import type { GoalEvidence, ProofItem, WatchFeature, WatchFeatureRead, WatchGoal, WatchPayload } from '../types.js';
+import type { GoalEvidence, ProofItem, WatchFeature, WatchGoal, WatchPayload } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
+import { capitalise } from '../view/capitalise.js';
 import { Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { Page } from './Page.js';
+import { FeatureHead, type Mark } from './WatchFeature.js';
 import { WatchItemControls } from './WatchItemControls.js';
 import { Ref } from './refs.js';
+import { Segmented } from './segmented.js';
+import { Tag, type TagTone } from './tag.js';
 import { absDate, copyText, relTime } from './util.js';
 
 // → docs/spec/post-merge.md
@@ -16,9 +22,6 @@ import { absDate, copyText, relTime } from './util.js';
 const REFRESH_MS = 60_000;
 const DAY = 86_400_000;
 const DEFAULT_WATCH_MS = 14 * DAY;
-
-type Mark = 'pass' | 'fail' | 'unseen' | 'none';
-type Tone = 'green' | 'red' | 'amber' | 'blue' | 'grey';
 
 interface Dot {
   key: string;
@@ -40,7 +43,7 @@ export interface Row {
   title: string;
   group: 'wants' | 'watching' | 'waiting';
   state: string;
-  tone: Tone;
+  tone: TagTone;
   where: string;
   next: string;
   elapsed: number;
@@ -115,7 +118,12 @@ export function WatchPage({ view, actions }: { view: CockpitView; actions: Cockp
       ))}
       {loose.length > 0 && (
         <section className="wt-feature">
-          <h2 className="wt-loose">In no feature · {loose.length}</h2>
+          <div className="wt-fname">
+            <h2>In no feature</h2>
+            <span className="wt-fnote">
+              {loose.length} {loose.length === 1 ? 'goal' : 'goals'}
+            </span>
+          </div>
           {loose.map((row) => (
             <WatchCard key={row.goal.goal} row={row} actions={actions} controls={controls} />
           ))}
@@ -150,23 +158,16 @@ function WatchFilters({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className="wt-filters" role="group" aria-label="Show">
-      {FILTERS.map((f) => {
-        const n = f.id === 'all' ? rows.length : rows.filter((r) => r.group === f.id).length;
-        return (
-          <Button
-            key={f.id}
-            size="small"
-            ghost={filter !== f.id}
-            aria-pressed={filter === f.id}
-            usage="watch-tab.filter"
-            onClick={() => actions.setWatchFilter(f.id)}
-          >
-            {f.name} {n}
-          </Button>
-        );
-      })}
-    </div>
+    <Segmented
+      label="Show"
+      segments={FILTERS.map((f) => ({
+        value: f.id,
+        label: `${f.name} ${f.id === 'all' ? rows.length : rows.filter((r) => r.group === f.id).length}`,
+      }))}
+      value={filter}
+      usage="watch-tab.filter"
+      onPick={actions.setWatchFilter}
+    />
   );
 }
 
@@ -237,74 +238,6 @@ function shareDetail(row: Row): string {
     .join(' · ');
 }
 
-function FeatureHead({
-  feature,
-  title,
-  window,
-  now,
-}: {
-  feature: WatchFeature;
-  title: string;
-  window: number;
-  now: number;
-}): JSX.Element {
-  return (
-    <div className="wt-fhead">
-      <div className="wt-fname">
-        <span className="wt-flabel">Feature</span>
-        <span className="cn-refs">
-          <Ref to={`issue:${feature.feature}`} />
-        </span>
-        <strong>{title}</strong>
-        <span className="wt-fnote">
-          {feature.reads.length === 0
-            ? 'no ongoing checks'
-            : `${feature.reads.length} ongoing ${feature.reads.length === 1 ? 'check' : 'checks'} · last ${Math.round(window / DAY)} days`}
-        </span>
-      </div>
-      {feature.reads.map((read) => (
-        <FeatureReadRow key={read.id} read={read} window={window} now={now} />
-      ))}
-    </div>
-  );
-}
-
-function FeatureReadRow({ read, window, now }: { read: WatchFeatureRead; window: number; now: number }): JSX.Element {
-  const newest = read.readings[read.readings.length - 1];
-  const mark: Mark =
-    newest === undefined ? 'none' : newest.verdict === 'fail' ? 'fail' : newest.verdict === 'pass' ? 'pass' : 'unseen';
-  const from = now - window;
-  return (
-    <div className="wt-fread">
-      <div className="wt-fread-name">
-        <i className={`wt-dot m-${mark}`} />
-        <code>{read.label}</code>
-        <span className="wt-fread-from">
-          {read.handedFrom === null ? (
-            'the feature’s own'
-          ) : (
-            <>
-              handed up from <Ref to={`issue:${read.handedFrom}`} />
-            </>
-          )}
-        </span>
-      </div>
-      <div className="wt-lane" aria-label={`${read.label} readings, last ${Math.round(window / DAY)} days`}>
-        <div className="wt-lane-line" />
-        {read.readings.map((r) => (
-          <i
-            key={r.id}
-            title={`${relTime(r.at, now)}: ${r.summary}`}
-            className={`wt-dot wt-lane-dot m-${r.verdict === 'fail' ? 'fail' : r.verdict === 'pass' ? 'pass' : 'unseen'}`}
-            style={{ left: `${(Math.min(1, Math.max(0, (Date.parse(r.at) - from) / window)) * 100).toFixed(1)}%` }}
-          />
-        ))}
-      </div>
-      <div className="wt-fread-last">{newest === undefined ? 'no reading yet' : newest.summary}</div>
-    </div>
-  );
-}
-
 function WatchKey(): JSX.Element {
   return (
     <div className="wt-key">
@@ -352,14 +285,23 @@ function WatchCard({
   const ref = `issue:${row.goal.goal}`;
   const pct = `${(row.elapsed * 100).toFixed(1)}%`;
   return (
-    <article className={`wt-card t-${row.tone}`}>
-      <div className="wt-head">
-        <span className="cn-refs">
-          <Ref to={ref} />
-        </span>
-        <strong>{row.title}</strong>
-        <span className="wt-state">{row.state}</span>
-        <span className="wt-where">{row.where}</span>
+    <Card className={`wt-card t-${row.tone}`}>
+      <CardHead
+        title={
+          <span className="wt-name">
+            <span className="cn-refs">
+              <Ref to={ref} />
+            </span>
+            {row.title}
+          </span>
+        }
+        note={
+          <span className="wt-note">
+            <Tag tone={row.tone}>{row.state}</Tag>
+            {row.where}
+          </span>
+        }
+      >
         {row.cta !== null && (
           <Button
             size="small"
@@ -370,12 +312,16 @@ function WatchCard({
             {row.cta === 'sign' ? 'Sign off' : 'Open goal'}
           </Button>
         )}
-      </div>
+      </CardHead>
       <div className="wt-bar">
         <span>{row.day > 0 ? `Day ${row.day} of ${row.days}` : 'Not started'}</span>
-        <div className="wt-track">
-          <div className="wt-fill" style={{ width: pct }} />
-        </div>
+        <Progress
+          className="wt-track"
+          value={row.elapsed * 100}
+          size={6}
+          color="var(--tone, var(--cn-fg-faint))"
+          aria-label={`${row.title}, how far through its watch`}
+        />
         <span className="wt-next">{row.next}</span>
       </div>
       {row.items.length === 0 ? (
@@ -383,38 +329,55 @@ function WatchCard({
       ) : (
         <div className="wt-items">
           {row.items.map((it) => (
-            <div key={it.item.id} className="wt-item">
-              <div className="wt-item-head">
-                <i className={`wt-dot m-${it.mark}`} />
-                <span className="wt-kind">
-                  {it.item.looksFor ?? 'harm'} · {it.item.kind}
-                </span>
-                <span className={`wt-said m-${it.mark}`}>{it.said}</span>
-              </div>
-              <div className="wt-what">{it.item.what}</div>
-              {featureRead(it.item) !== null && (
-                <div className="wt-uses">uses its feature’s standing read #{featureRead(it.item)}</div>
-              )}
-              <div className="wt-lane" aria-label={`${it.item.id} readings over the watch`}>
-                <div className="wt-lane-line" />
-                <div className="wt-lane-past" style={{ width: pct }} />
-                <div className="wt-lane-now" style={{ left: pct }} />
-                {it.dots.map((d) => (
-                  <i
-                    key={d.key}
-                    title={d.title}
-                    className={`wt-dot wt-lane-dot m-${d.mark}`}
-                    style={{ left: `${(d.at * 100).toFixed(1)}%` }}
-                  />
-                ))}
-              </div>
-              <div className="wt-seen">{it.seen}</div>
-              {editable && <WatchItemControls goal={row.goal.goal} item={it.item} {...controls} />}
-            </div>
+            <WatchItem key={it.item.id} goal={row.goal.goal} it={it} pct={pct} controls={editable ? controls : null} />
           ))}
         </div>
       )}
-    </article>
+    </Card>
+  );
+}
+
+function WatchItem({
+  goal,
+  it,
+  pct,
+  controls,
+}: {
+  goal: number;
+  it: ItemRow;
+  pct: string;
+  /** Null where the plan is not accepted, so its items take no edit. */
+  controls: ItemControls | null;
+}): JSX.Element {
+  return (
+    <div className="wt-item">
+      <div className="wt-item-head">
+        <i className={`wt-dot m-${it.mark}`} />
+        <span className="wt-kind">
+          {capitalise(it.item.looksFor ?? 'harm')} · {it.item.kind}
+        </span>
+        <span className={`wt-said m-${it.mark}`}>{capitalise(it.said)}</span>
+      </div>
+      <div className="wt-what">{it.item.what}</div>
+      {featureRead(it.item) !== null && (
+        <div className="wt-seen">Uses its feature’s standing read #{featureRead(it.item)}</div>
+      )}
+      <div className="wt-lane" aria-label={`${it.item.id} readings over the watch`}>
+        <div className="wt-lane-line" />
+        <div className="wt-lane-past" style={{ width: pct }} />
+        <div className="wt-lane-now" style={{ left: pct }} />
+        {it.dots.map((d) => (
+          <i
+            key={d.key}
+            title={d.title}
+            className={`wt-dot wt-lane-dot m-${d.mark}`}
+            style={{ left: `${(d.at * 100).toFixed(1)}%` }}
+          />
+        ))}
+      </div>
+      <div className="wt-seen">{capitalise(it.seen)}</div>
+      {controls !== null && <WatchItemControls goal={goal} item={it.item} {...controls} />}
+    </div>
   );
 }
 
@@ -472,7 +435,7 @@ function ctaOf(outcome: string | null, failing: boolean): Row['cta'] {
   return outcome !== null || failing ? 'open' : null;
 }
 
-function stateOf(outcome: string | null, failing: boolean, started: boolean): [string, Tone] {
+function stateOf(outcome: string | null, failing: boolean, started: boolean): [string, TagTone] {
   if (outcome === 'proven') return ['Proven — sign off', 'green'];
   if (outcome === 'regressed') return ['Regressed', 'red'];
   if (outcome === 'not_proven') return ['Not proven', 'amber'];

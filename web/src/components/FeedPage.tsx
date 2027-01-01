@@ -5,6 +5,7 @@ import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/superviso
 import { AsyncButton } from './AsyncButton.js';
 import { BareButton } from './button.js';
 import { FeedList, SupervisorLineView } from './FeedRows.js';
+import { Card } from './kit.js';
 import { Ref } from './refs.js';
 
 // → docs/spec/feed.md#in-the-cockpit
@@ -20,16 +21,18 @@ function Strip({
 }): JSX.Element | null {
   if (section.supervisors.length === 0) return null;
   return (
-    <ul className="sf-strip">
-      {section.supervisors.map((line) => (
-        <li key={line.goal} className={line.failedWakes > 0 ? 'sf-failing' : undefined}>
-          <SupervisorLineView line={line} now={now} />
-          <BareButton usage="feed.filter" className="sf-only" onClick={() => onFilter(line.goal)}>
-            only this goal
-          </BareButton>
-        </li>
-      ))}
-    </ul>
+    <Card className="sf-rows">
+      <ul>
+        {section.supervisors.map((line) => (
+          <li key={line.goal} className="sf-sup">
+            <SupervisorLineView line={line} now={now} />
+            <BareButton usage="feed.filter" className="sf-only" onClick={() => onFilter(line.goal)}>
+              Only this goal
+            </BareButton>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -67,11 +70,11 @@ export function FeedPage({
     if (!page.more) setExhausted(key);
   };
   return (
-    <div className="bp sf">
-      {!embedded && <p className="bp-blurb">Every supervisor decision as it is written, newest first.</p>}
+    <div className="sf-page">
+      {!embedded && <p className="orc-dim">Every supervisor decision as it is written, newest first.</p>}
       {!embedded && <Strip section={section} now={now} onFilter={onFilter} />}
       {!embedded && goal !== null && (
-        <div className="bp-strip sf-filter">
+        <Card className="sf-sup">
           <span>
             Showing one goal:{' '}
             <span className="cn-refs">
@@ -79,9 +82,9 @@ export function FeedPage({
             </span>
           </span>
           <BareButton usage="feed.filter" className="sf-only" onClick={() => onFilter(null)}>
-            show every goal
+            Show every goal
           </BareButton>
-        </div>
+        </Card>
       )}
       {rows.length === 0 ? <Empty goal={goal} /> : <FeedList rows={rows} now={now} hold />}
       {rows.length > 0 && exhausted !== key && (goal === null || goal > 0) && (

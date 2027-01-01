@@ -132,12 +132,10 @@ export function ReviewDetail({ review, now }: { review: PrReviewState; now?: num
     <div className="rv-detail">
       <dl>
         <dt>Verdict</dt>
-        <dd>
-          {/* The same tone the mark takes, `addressed` included: the card and the
-              glyph are one record, and a verdict drawn red beside a green mark is
-              the two surfaces disagreeing in the smallest possible way. */}
-          <span className={`rv-word ${tone(review)}`}>{reviewSaid(review)}</span>
-        </dd>
+        {/* The same tone the mark takes, `addressed` included: the card and the
+            glyph are one record, and a verdict drawn red beside a green mark is
+            the two surfaces disagreeing in the smallest possible way. */}
+        <dd className={`rv-word ${tone(review)}`}>{reviewSaid(review)}</dd>
         {review.mode !== null && (
           <>
             <dt>Mode</dt>
@@ -147,30 +145,54 @@ export function ReviewDetail({ review, now }: { review: PrReviewState; now?: num
         {review.routeReason !== null && (
           <>
             <dt>Why</dt>
-            <dd className="rv-quiet">{review.routeReason}</dd>
+            <dd>{review.routeReason}</dd>
           </>
         )}
-        {more !== null && (
+        {more !== null && more !== review.routeReason && (
           <>
             <dt>Read</dt>
-            <dd className="rv-quiet">{more}</dd>
+            <dd>{more}</dd>
           </>
         )}
       </dl>
       {review.findings.length > 0 && (
-        <ul className={`rv-found${review.addressed ? ' rv-found-done' : ''}`}>
+        <ul className={`rv-found ${review.addressed ? 't-green' : 't-red'}`}>
           {review.findings.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
       )}
-      <p className="rv-detail-foot">
-        {review.reviewedAt !== null && `reviewed ${relTime(review.reviewedAt, now)}`}
-        {review.reviewedAt !== null && review.headSha !== null && ` at ${review.headSha.slice(0, 7)}`}
-        {review.agentId !== null && ` · ${review.agentId}`}
-        {review.routedAt !== null && ` · routed ${relTime(review.routedAt, now)}`}
-        {review.routeAgentId !== null && ` by ${review.routeAgentId}`}
-      </p>
+      <ReviewTrail review={review} now={now} />
     </div>
+  );
+}
+
+function ReviewTrail({ review, now }: { review: PrReviewState; now?: number }): JSX.Element | null {
+  const { reviewedAt, headSha, agentId, routedAt, routeAgentId } = review;
+  const read = reviewedAt !== null || agentId !== null;
+  if (!read && routedAt === null) return null;
+  return (
+    <p className="rv-detail-foot">
+      {reviewedAt !== null && `reviewed ${relTime(reviewedAt, now)}`}
+      {reviewedAt !== null && headSha !== null && (
+        <>
+          {' at '}
+          <code>{headSha.slice(0, 7)}</code>
+        </>
+      )}
+      {agentId !== null && (
+        <>
+          {reviewedAt !== null && ' · '}
+          <code>{agentId}</code>
+        </>
+      )}
+      {routedAt !== null && `${read ? ' · ' : ''}routed ${relTime(routedAt, now)}`}
+      {routedAt !== null && routeAgentId !== null && (
+        <>
+          {' by '}
+          <code>{routeAgentId}</code>
+        </>
+      )}
+    </p>
   );
 }

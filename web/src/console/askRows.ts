@@ -3,8 +3,7 @@ import type { NeedRow } from '../view/needsYou.js';
 import type { Destination } from '../components/button.js';
 import type { SetupCheck } from '../types.js';
 import { refLabel } from '../components/refs.js';
-import { KIND_TONE, KIND_VERB } from '../view/askKinds.js';
-import { classes } from '../components/classes.js';
+import { KIND_VERB } from '../view/askKinds.js';
 import { panelUsage } from '../cockpit/usage.js';
 
 // → docs/spec/cockpit.md
@@ -64,10 +63,4 @@ export function configDestination(check: SetupCheck, actions: CockpitActions): D
     usage: { counted: 'config.view' },
     go: () => actions.openConfig({ configTab: 'values', configGroup: group }),
   };
-}
-
-export function rowClass(row: NeedRow, focus: string | null, current: boolean, extra = ''): string {
-  const parked = row.group === 'blocking';
-  const dim = focus !== null && !current && row.kind !== 'recovery';
-  return classes('cn-q', extra, `cn-t-${KIND_TONE[row.kind]}`, parked && 'cn-parked', dim && 'cn-dim');
 }

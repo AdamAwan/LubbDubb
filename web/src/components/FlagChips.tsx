@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import type { AgentFlag } from '../types.js';
+import { Tag } from './tag.js';
 import { artifactHref } from './util.js';
 
 // → docs/spec/cockpit.md
@@ -17,7 +18,7 @@ export function FlagChips({
       {flags.map((f) => (
         <a
           key={f.id}
-          className="tag t-blue flag-chip"
+          className="flag-chip"
           href={artifactHref(f, artifactUrls)}
           target="_blank"
           rel="noopener noreferrer"
@@ -25,8 +26,9 @@ export function FlagChips({
           // eslint-disable-next-line no-restricted-syntax -- a plain link; this only keeps the press off the row under it
           onClick={(e) => e.stopPropagation()}
         >
-          <span className="flag-chip-kind">{f.kind}</span>
-          {f.label}
+          <Tag tone="blue">
+            {f.kind} · {f.label}
+          </Tag>
         </a>
       ))}
     </div>

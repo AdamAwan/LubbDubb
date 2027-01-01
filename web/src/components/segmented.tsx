@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
 import type { ControlUsage } from '../types.js';
@@ -6,8 +6,9 @@ import { BareButton, Button } from './button.js';
 
 export interface Segment<T extends string> {
   value: T;
-  label: string;
+  label: ReactNode;
   title?: string;
+  disabled?: boolean;
 }
 
 /** A row of mutually exclusive views, the chosen one pressed. */
@@ -30,9 +31,11 @@ export function Segmented<T extends string>({
         <BareButton
           key={s.value}
           usage={usage}
+          logs={s.value !== value}
           className={s.value === value ? 'cn-on' : undefined}
           aria-pressed={s.value === value}
           title={s.title}
+          disabled={s.disabled}
           onClick={() => onPick(s.value)}
         >
           {s.label}

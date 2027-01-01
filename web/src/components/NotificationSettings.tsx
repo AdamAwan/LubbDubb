@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Switch } from '@mantine/core';
 import {
   loadNotifyPrefs,
   notifyPermission,
@@ -10,6 +11,7 @@ import {
   type NotifyTestResult,
 } from '../cockpit/notify.js';
 import { Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 
 // → docs/spec/cockpit.md
 
@@ -47,30 +49,30 @@ export function NotificationSettings() {
 
   if (permission === 'unsupported') {
     return (
-      <div className="settings-section">
-        <span className="pm-section-label">Notifications</span>
-        <p className="muted settings-hint">This browser has no Notification API, so the cockpit cannot raise one.</p>
-      </div>
+      <Card>
+        <CardHead title="Notifications" />
+        <p className="pn-note">This browser has no Notification API, so the cockpit cannot raise one.</p>
+      </Card>
     );
   }
 
   return (
-    <div className="settings-section">
-      <span className="pm-section-label">Notifications</span>
-      <p className="muted settings-hint">
+    <Card>
+      <CardHead title="Notifications" />
+      <p className="pn-note">
         Raised while the cockpit is open but not in front of you — a backgrounded tab or another window counts, a closed
         one does not. Nothing leaves this machine.
       </p>
 
       {permission === 'denied' && (
-        <p className="muted settings-hint">
+        <p className="pn-note">
           This browser is blocking notifications for the cockpit. Allow them in its site settings; the harness cannot
           ask again once refused.
         </p>
       )}
 
       {asked && permission === 'default' && (
-        <p className="muted settings-hint">
+        <p className="pn-note">
           The browser closed the request without answering it, so nothing is granted and nothing is blocked. Firefox
           does this with no prompt at all when <em>Block new requests asking to allow notifications</em> is ticked under
           Settings → Privacy &amp; Security → Permissions → Notifications; clear it, or add this site there by hand, and
@@ -81,13 +83,21 @@ export function NotificationSettings() {
       {permission === 'granted' ? (
         <GrantedControls prefs={prefs} write={write} onTest={runTest} />
       ) : (
-        <Button size="small" usage="notification.edit" disabled={permission === 'denied'} onClick={() => void turnOn()}>
-          Enable notifications
-        </Button>
+        <div className="pn-foot">
+          <Button
+            tone="primary"
+            size="small"
+            usage="notification.edit"
+            disabled={permission === 'denied'}
+            onClick={() => void turnOn()}
+          >
+            Enable notifications
+          </Button>
+        </div>
       )}
 
-      {test !== null && <p className="muted settings-hint">{NOTIFY_TEST_WORDING[test]}</p>}
-    </div>
+      {test !== null && <p className="pn-note">{NOTIFY_TEST_WORDING[test]}</p>}
+    </Card>
   );
 }
 
@@ -102,30 +112,34 @@ function GrantedControls({
 }) {
   return (
     <>
-      <label className="settings-toggle">
-        <input
-          type="checkbox"
+      <div className="pn-row">
+        <Switch
+          color="blue"
+          label={<b>Notify me</b>}
           checked={prefs.enabled}
           onChange={(e) => write({ ...prefs, enabled: e.target.checked })}
         />
-        <span>Notify me</span>
-      </label>
+      </div>
       {prefs.enabled &&
         NOTIFY_CATEGORIES.map((cat) => (
-          <label className="settings-toggle settings-toggle-child" key={cat.id}>
-            <input
-              type="checkbox"
+          <div className="pn-row" key={cat.id}>
+            <Switch
+              color="blue"
+              label={
+                <>
+                  <b>{cat.label}</b> — {cat.blurb}
+                </>
+              }
               checked={prefs.categories[cat.id]}
               onChange={(e) => write({ ...prefs, categories: { ...prefs.categories, [cat.id]: e.target.checked } })}
             />
-            <span>
-              {cat.label} <span className="muted">— {cat.blurb}</span>
-            </span>
-          </label>
+          </div>
         ))}
-      <Button size="small" usage="notification.send" className="settings-test" onClick={onTest}>
-        Send a test notification
-      </Button>
+      <div className="pn-foot">
+        <Button size="small" usage="notification.send" onClick={onTest}>
+          Send a test notification
+        </Button>
+      </div>
     </>
   );
 }

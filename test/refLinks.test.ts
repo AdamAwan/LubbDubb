@@ -159,7 +159,7 @@ test('the pull request rack is a way onto each pull request’s own page', () =>
   assert.notEqual(named, -1, 'the rack must name the pull request');
   assert.match(
     rack.slice(rack.lastIndexOf('<button', named), named),
-    /class="cn-prs-row-title"/,
+    /class="[^"]*\bcn-prs-row-title\b/,
     'the row’s headline is a control, and its ref opens the pull request’s page',
   );
   assert.match(rack, new RegExp(`<button[^>]*class="ref-goal"[^>]*>PR ${pr.number}<`), 'and so does its ref');
@@ -189,7 +189,7 @@ test('a part row links the pull request that carries it', () => {
   assert.ok(html.includes(`>PR ${withParts.prNumber}<`), 'the plan wave named the PR in text and offered no way to it');
 });
 
-test('a reference is drawn as a token at rest, and shows a ring when it takes focus', () => {
+test('a reference is plain at rest, and shows a ring when it takes focus', () => {
   const css = repoText('web/src/styles.css');
   const rule = (selector: string): string => {
     const at = css.indexOf(`\n${selector} {`);
@@ -199,20 +199,9 @@ test('a reference is drawn as a token at rest, and shows a ring when it takes fo
 
   assert.match(
     css,
-    /\.ref-goal\.ref-goal,\s*\.ref-out\.ref-out \{[^}]*border: 1px solid var\(--link-line\)/,
-    'a standalone reference rests inside a box',
+    /\.ref-arm\.ref-arm,\s*\.ref-goal\.ref-goal,\s*\.ref-out\.ref-out \{[^}]*border: 0;\s*background: none/,
+    'no reference is boxed or filled: a tinted ground means selected, and a reference is never a selection',
   );
-  assert.match(
-    rule('.ref-goal.ref-goal'),
-    /background: none/,
-    'no reference is filled — a tinted ground means selected, and a reference is never a selection',
-  );
-  assert.doesNotMatch(
-    css,
-    /--link-fill\s*[:)]/,
-    'the fill token went with the fill it was the only use of — neither declared nor read',
-  );
-  assert.match(css, /\n\.ref-out\.ref-out \{[^}]*border-style: dashed/, 'a reference that leaves is dashed');
 
   assert.match(rule('.ext-ref.ext-ref::before'), /content: '↗'/, 'a reference that leaves says so in prose too');
 
@@ -227,17 +216,19 @@ test('a reference is drawn as a token at rest, and shows a ring when it takes fo
     assert.doesNotMatch(css, single, 'a single-class reference selector loses to the console’s own reset');
   }
 
-  for (const token of ['--link-line:', '--link-ink:']) {
-    assert.equal(css.split(token).length - 1, 2, `${token} is one token, restated once for #print-sheet`);
-  }
+  assert.equal(css.split('--link-ink:').length - 1, 2, '--link-ink is one token, restated once for #print-sheet');
   assert.match(
     css,
     /\.ext-ref\.ext-ref:focus-visible,\s*\.ref-arm\.ref-arm:focus-visible,\s*\.ref-goal\.ref-goal:focus-visible \{[^}]*outline: 1px solid var\(--blue\)/,
     '`.ref-goal` is a reset <button> — without this, tab moves the ring nowhere visible, and the arm is the next stop along',
   );
 
-  assert.match(rule('.ref-pair.ref-pair > .ref-goal.ref-goal'), /border-right: 0/, 'the pair is one shape at rest');
-  assert.match(rule('.ref-arm.ref-arm'), /border-left-style: dashed/, 'and the joint says the arm leaves');
+  assert.match(
+    css,
+    /\.ref-pair:hover \.ref-arm\.ref-arm,\s*\.ref-pair:focus-within \.ref-arm\.ref-arm \{\s*opacity: 1/,
+    'the way out shows to a pointer and to a keyboard',
+  );
+  assert.match(css, /@media \(hover: none\) \{\s*\.ref-arm\.ref-arm \{\s*opacity: 1/, 'and always on a touch screen');
 });
 
 test('a pair drawn in a group narrower than it wants gives way from its number, never from its arm', () => {

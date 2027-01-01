@@ -358,8 +358,8 @@ left out, so a busy script never pushes the last turn off the list, and are seen
 The Sources tab's **Signals** view (`web/src/components/SignalsView.tsx`,
 [inbox](inbox.md#the-sources-tab)) reads it every 30 seconds. It draws each signal's name, its
 summary, its entries each under its scope (the feature as a reference, the module by name, or
-_Everyone_), the script that keeps it where one does, how long ago it was fetched, and a **stale**
-badge or when it goes stale; above them, the newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
+_Everyone_), the script that keeps it where one does, how long ago it was fetched, and a **Stale**
+tag or when it goes stale; above them, the newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
 A **Refresh now** button asks for every signal ([above](#asking-for-a-refresh)); it reads
 _Refreshing…_ while a turn runs, and a refusal is shown beside it with the server's reason.
 

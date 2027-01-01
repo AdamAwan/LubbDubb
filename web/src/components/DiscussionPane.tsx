@@ -13,7 +13,8 @@ import type {
   WorldSnapshot,
 } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
-import { BareLink, Button } from './button.js';
+import { Button, LinkButton } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { DesktopLink } from './DesktopLink.js';
 import { renderMarkdown } from './markdown.js';
 import { Ref } from './refs.js';
@@ -76,21 +77,21 @@ export function DiscussionPane({
   const share = (id: string): Promise<void> => api.shareDiscussionEntry(number, id).then(reload);
   if (reading === null) {
     return (
-      <section className="cn-card cn-disc">
+      <Card className="cn-gcard cn-disc">
         <p className="muted">{failed ? 'The discussion could not be read.' : 'Reading the discussion…'}</p>
-      </section>
+      </Card>
     );
   }
   if (!reading.enabled) {
     return (
-      <section className="cn-card cn-disc">
-        <h3>Discussion</h3>
+      <Card className="cn-gcard cn-disc">
+        <CardHead title="Discussion" />
         <p className="muted">
           Discussions are off on this deployment. Set <code>discussionsDir</code> in <code>lubbdubb.config.json</code>{' '}
           to a folder — inside an Obsidian vault if you like — and this tab shows the notes, ideas, questions and
           decisions kept for each story and feature.
         </p>
-      </section>
+      </Card>
     );
   }
   const shown = reading.entries.filter(
@@ -100,15 +101,15 @@ export function DiscussionPane({
   );
   const open = reading.entries.filter((e) => e.kind === 'question' && e.state === 'open').length;
   return (
-    <section className="cn-card cn-disc">
-      <h3>
-        Discussion
-        <i className="cn-n">
-          {reading.entries.length === 0
+    <Card className="cn-gcard cn-disc">
+      <CardHead
+        title="Discussion"
+        note={`${
+          reading.entries.length === 0
             ? 'nothing written yet'
-            : `${reading.entries.length} ${reading.entries.length === 1 ? 'entry' : 'entries'}`}
-          {open > 0 && ` · ${open} open ${open === 1 ? 'question' : 'questions'}`}
-        </i>
+            : `${reading.entries.length} ${reading.entries.length === 1 ? 'entry' : 'entries'}`
+        }${open > 0 ? ` · ${open} open ${open === 1 ? 'question' : 'questions'}` : ''}`}
+      >
         <FileLink reading={reading} />
         <DesktopLink
           usage="discussion.open"
@@ -118,7 +119,7 @@ export function DiscussionPane({
           ready="ready for what is on your mind"
           explain="which reads this discussion first, talks it through with you, and writes down only what you agree."
         />
-      </h3>
+      </CardHead>
       <LaterMatches number={number} world={view.state.world} />
       {reading.related.length > 0 && <Related related={reading.related} refUrls={view.state.refUrls} />}
       {reading.entries.length > 0 && <Filters view={view} actions={actions} />}
@@ -132,7 +133,7 @@ export function DiscussionPane({
       ) : (
         <EntryList entries={shown} refUrls={view.state.refUrls} onShare={share} />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -140,9 +141,9 @@ function FileLink({ reading }: { reading: DiscussionReading }): JSX.Element | nu
   if (reading.path === null) return null;
   if (reading.obsidianUrl !== null) {
     return (
-      <BareLink usage="discussion.open" className="cn-linkish" href={reading.obsidianUrl} title={reading.path}>
+      <LinkButton ghost size="small" usage="discussion.open" href={reading.obsidianUrl} title={reading.path}>
         Open file in Obsidian ↗
-      </BareLink>
+      </LinkButton>
     );
   }
   return (

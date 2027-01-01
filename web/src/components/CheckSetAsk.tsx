@@ -63,7 +63,7 @@ export function CheckSetAsk({ set, declines }: { set: ProposedCheckSet; declines
         <div className="vp-side">
           {set.note !== null && (
             <div className="vp-note vp-prose">
-              <span className="lb lb-sm">What the planner says</span>
+              <span className="lb">What the planner says</span>
               {renderMarkdown(set.note)}
             </div>
           )}

@@ -50,7 +50,7 @@ test('nothing asks for words until an answer that needs them is chosen', () => {
 
 test('Approve is held while a caveat is unticked, and says how many', () => {
   const html = answers({ outstanding: [CAVEAT] });
-  const approve = /<button[^>]*>Approve — start 2 agents now<\/button>/.exec(html)?.[0] ?? '';
+  const approve = /<button[^>]*>(?:<span[^>]*>)*Approve — start 2 agents now/.exec(html)?.[0] ?? '';
   assert.ok(approve.includes('disabled'), 'Approve is offered with a caveat outstanding');
   assert.ok(approve.includes('One box left to tick'), 'the button does not say what is holding it');
 });

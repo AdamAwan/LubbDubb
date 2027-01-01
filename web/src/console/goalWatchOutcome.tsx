@@ -4,7 +4,9 @@ import type { WatchCheckVerdict, WatchOutcome, WatchOutcomeCheck } from '../type
 import { AsyncButton } from '../components/AsyncButton.js';
 import { DesktopLink } from '../components/DesktopLink.js';
 import { discussionPrompt } from '../cockpit/desktopLink.js';
+import { CardHead } from '../components/kit.js';
 import type { TagTone } from '../components/tag.js';
+import { GoalCard } from './goalFold.js';
 
 // → docs/spec/post-merge.md#the-outcome
 
@@ -44,13 +46,15 @@ export function WatchOutcomeCard({
   if (outcome === null) return null;
   const answer = outcome.outcome;
   return (
-    <section className={`cn-card cn-outcome cn-t-${TONE[answer]}`} id="cn-watch-outcome">
-      <h3>
-        {outcome.headline}
-        {outcome.watching.length > 0 && answer !== 'watching' && (
-          <span className="cn-more">still watching {outcome.watching.join(', ')}</span>
-        )}
-      </h3>
+    <GoalCard id="cn-watch-outcome" className={`cn-outcome cn-t-${TONE[answer]}`}>
+      <CardHead
+        title={outcome.headline}
+        note={
+          outcome.watching.length > 0 && answer !== 'watching'
+            ? `still watching ${outcome.watching.join(', ')}`
+            : undefined
+        }
+      />
       {answer === 'watching' && (
         <p className="cn-sub">
           No window has settled yet, so there is no answer — {outcome.watching.join(', ')} is still being read.
@@ -75,7 +79,7 @@ export function WatchOutcomeCard({
           <Acts outcome={outcome} {...acts} />
         </>
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -101,7 +105,7 @@ function Acts({ outcome, issueNumber, discussions, desktopFolder, actions }: Act
           onClick={() => actions.extendWatch(issueNumber, environment)}
           title={`Re-open ${environment}'s settled window and watch on from now. The readings it already took stay where they are.`}
         >
-          extend {environment}
+          Extend {environment}
         </AsyncButton>
       ))}
       {discussable && (

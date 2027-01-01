@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { money, share } from './insightsText.js';
 import { Ref } from './refs.js';
-import { HowToRead } from './insightsGroup.js';
+import { InsightsSection } from './insightsGroup.js';
 
 // → docs/spec/insights.md#spend-by-layer
 
@@ -29,22 +29,20 @@ export function LayersSection({ layers }: { layers: Layers }): JSX.Element | nul
   if (total === 0) return null;
   const workers = layers.layers.find((l) => l.layer === 'workers')?.costUsd ?? 0;
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Spend by layer{' '}
-        <small>
+    <InsightsSection
+      title="Spend by layer"
+      note={
+        <>
           {money(total)} this week · {share((total - workers) / total)} coordination · overhead{' '}
           <span className={layers.overhead !== null && layers.overhead > OVER ? 'cn-ins-attn' : undefined}>
             {ratio(layers.overhead)}
           </span>{' '}
           (week before {ratio(layers.overheadBefore)})
-        </small>
-      </h3>
-      <HowToRead>
-        Every dollar this week, by who spent it. Workers do the work; everything else is coordination. Overhead above 1×
-        means supervising cost more than the work itself.
-      </HowToRead>
-      <div className="cn-ins-card cn-ins-bars cn-ins-layers">
+        </>
+      }
+      read="Every dollar this week, by who spent it. Workers do the work; everything else is coordination. Overhead above 1× means supervising cost more than the work itself."
+    >
+      <div>
         <div className="cn-ins-track cn-ins-split cn-ins-layer-bar">
           {layers.layers
             .filter((l) => l.costUsd > 0)
@@ -57,7 +55,7 @@ export function LayersSection({ layers }: { layers: Layers }): JSX.Element | nul
               />
             ))}
         </div>
-        <div className="cn-ins-legend cn-ins-layer-legend">
+        <div className="cn-ins-layer-legend">
           {layers.layers.map((l) => (
             <span key={l.layer} className={`cn-ins-key cn-ins-k${LAYER_COPY[l.layer].tone}`}>
               {LAYER_COPY[l.layer].name} {money(l.costUsd)}
@@ -84,6 +82,6 @@ export function LayersSection({ layers }: { layers: Layers }): JSX.Element | nul
           </div>
         )}
       </div>
-    </section>
+    </InsightsSection>
   );
 }

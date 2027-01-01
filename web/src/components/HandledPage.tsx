@@ -1,11 +1,14 @@
 import type { JSX } from 'react';
+import { Text } from '@mantine/core';
 import type { HandledAction, HandledKind } from '../types.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
-import { Page } from '../components/Page.js';
+import { Page } from './Page.js';
+import { Card, CardHead } from './kit.js';
+import { Tag } from './tag.js';
 
 // → docs/spec/handled.md#the-page
 
@@ -27,16 +30,17 @@ function Row({ action, now, reload }: { action: HandledAction; now: number; relo
       <span className="cn-refs">
         <Ref to={`issue:${action.issueNumber}`} />
       </span>
-      <div className="hf-what">
-        <span className="hf-change">{change(action)}</span>
-        <div className="hf-why">
+      <span className="hf-what">
+        <Text span fz="md" fw={600} className="hf-change">
+          {change(action)}
+        </Text>
+        <Text span fz="sm" c="dimmed">
           {action.reason} · {relTime(action.createdAt, now)}
-        </div>
-      </div>
+        </Text>
+      </span>
       <AsyncButton
         usage="handled.undo"
         size="small"
-        tone="secondary"
         onClick={() => api.revertHandled(action.id, undone ? 'redo' : 'undo').then(reload)}
       >
         {undone ? 'Redo' : 'Undo'}
@@ -60,7 +64,7 @@ function CheckButton({
     <AsyncButton
       usage="handled.accept"
       size="small"
-      {...(primary ? { tone: 'primary' as const, className: 'hf-all' } : { ghost: true })}
+      tone={primary ? 'primary' : undefined}
       onClick={() => api.checkHandled(open.map((a) => a.id)).then(reload)}
     >
       {children}
@@ -82,18 +86,16 @@ function Group({
   const open = actions.filter((a) => a.state === 'open');
   const visible = actions.filter((a) => a.state !== 'checked');
   return (
-    <section className="hf-group">
-      <div className="hf-ghead">
-        <h3>{label}</h3>
-        <i className="tickets-n">{actions.length}</i>
+    <Card>
+      <CardHead title={label} count={actions.length}>
         {open.length === 0 ? (
-          <span className="hf-checked">checked</span>
+          <Tag tone="green">Checked</Tag>
         ) : (
           <CheckButton open={open} reload={reload}>
             Mark checked
           </CheckButton>
         )}
-      </div>
+      </CardHead>
       {visible.length > 0 ? (
         <ul className="hf-rows">
           {visible.map((a) => (
@@ -101,7 +103,7 @@ function Group({
           ))}
         </ul>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -127,22 +129,16 @@ export function HandledPage({ now }: { now: number }): JSX.Element {
     <Page
       title="Handled for you"
       width="reading"
-      className="hf"
-      blurb="Small asks the harness answered itself in the last 24 hours. Undo anything that looks wrong, then mark the group checked."
-    >
-      <div className="bp-strip">
-        <span>
-          <b>{open.length}</b> to check
-        </span>
-        <span>
-          <b>{undone}</b> undone
-        </span>
-        {open.length > 0 && (
+      count={`${String(open.length)} to check · ${String(undone)} undone`}
+      actions={
+        open.length > 0 && (
           <CheckButton open={open} reload={reload} primary>
             Looks good, mark all checked
           </CheckButton>
-        )}
-      </div>
+        )
+      }
+      blurb="Small asks the harness answered itself in the last 24 hours. Undo anything that looks wrong, then mark the group checked."
+    >
       {all.length === 0 ? (
         <p className="empty">Nothing was handled in the last 24 hours.</p>
       ) : (

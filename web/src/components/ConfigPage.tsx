@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Tabs } from '@mantine/core';
 import { api } from '../api.js';
 import { useThemeUnsaved } from '../hooks.js';
+import { logControl } from '../cockpit/usage.js';
 import type { CockpitActions, ConfigTab } from '../cockpit/actions.js';
 import type { CockpitView } from '../view/viewModel.js';
 import type { ConfigChange, RunningConfigPayload } from '../types.js';
@@ -12,7 +14,7 @@ import { PromptsTab } from './PromptsTab.js';
 import { RawConfigTab } from './RawConfigTab.js';
 import { ReviewWrite } from './ReviewWrite.js';
 import { ThemeSettings } from './ThemeSettings.js';
-import { BareButton, Button } from './button.js';
+import { Button } from './button.js';
 import { Page } from './Page.js';
 
 // → docs/spec/cockpit.md
@@ -60,7 +62,7 @@ export function ConfigPage({ view, actions }: { view: CockpitView; actions: Cock
 
   if (!payload)
     return (
-      <Page title="Config" className="cfg">
+      <Page title="Config">
         <p className="muted">Loading…</p>
       </Page>
     );
@@ -70,7 +72,7 @@ export function ConfigPage({ view, actions }: { view: CockpitView; actions: Cock
   return (
     <Page
       title="Config"
-      className="cfg"
+
       count={<ConfigWhere payload={payload} />}
       actions={
         <Button ghost size="small" usage="config.refresh" onClick={load}>
@@ -124,14 +126,14 @@ export function ConfigPage({ view, actions }: { view: CockpitView; actions: Cock
 function ConfigWhere({ payload }: { payload: RunningConfigPayload }): React.JSX.Element {
   return (
     <span className="cfg-where">
-      <b>{payload.file}</b> · read at boot
+      <code>{payload.file}</code> · read at boot
       {/* The team's file, named here rather than only on the rows it sets:
         an operator whose harness is behaving unlike their config says has
         to be able to see that a second file is in play at all. */}
       {payload.projectFile !== null && (
         <>
           {' · under '}
-          <b>{payload.projectFile}</b>
+          <code>{payload.projectFile}</code>
         </>
       )}
     </span>
@@ -150,29 +152,31 @@ function ConfigTabs({
   onGo: (id: ConfigTab) => void;
 }): React.JSX.Element {
   return (
-    <div className="cfg-tabs" role="tablist">
-      {TABS.map((entry) => (
-        <BareButton
-          key={entry.id}
-          usage="config.filter"
-          logs={tab !== entry.id}
-          role="tab"
-          aria-selected={tab === entry.id}
-          className={`cfg-tab${tab === entry.id ? ' on' : ''}`}
-          onClick={() => onGo(entry.id)}
-        >
-          {entry.label}
-          {entry.id === 'values' && dirty > 0 && <i className="cfg-tabn">{dirty}</i>}
-          {/* A dot rather than a count: what the theme is holding is one pending
-            edit, however many tokens it moved. It is what the cog's dot leads
-            to (issue #680). */}
-          {entry.id === 'theme' && themeEdit && (
-            <i className="cfg-tabn" title="An unsaved theme edit is pending">
-              &#9679;
-            </i>
-          )}
-        </BareButton>
-      ))}
-    </div>
+    <Tabs
+      value={tab}
+      onChange={(id) => {
+        const entry = TABS.find((t) => t.id === id);
+        if (entry === undefined || entry.id === tab) return;
+        logControl('config.filter');
+        onGo(entry.id);
+      }}
+    >
+      <Tabs.List className="kit-tabs">
+        {TABS.map((entry) => (
+          <Tabs.Tab key={entry.id} value={entry.id}>
+            {entry.label}
+            {entry.id === 'values' && dirty > 0 && <i className="cfg-tabn">{dirty}</i>}
+            {/* A dot rather than a count: what the theme is holding is one pending
+              edit, however many tokens it moved. It is what the cog's dot leads
+              to (issue #680). */}
+            {entry.id === 'theme' && themeEdit && (
+              <i className="cfg-tabn" title="An unsaved theme edit is pending">
+                &#9679;
+              </i>
+            )}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+    </Tabs>
   );
 }

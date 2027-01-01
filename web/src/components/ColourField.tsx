@@ -1,3 +1,6 @@
+import { Input } from '@mantine/core';
+import { Kit } from './kit.js';
+
 // → docs/spec/cockpit.md
 
 function pickerHex(value: string): string {
@@ -26,22 +29,25 @@ export function ColourField({
   onChange: (next: string) => void;
 }): React.JSX.Element {
   return (
-    <span className="cf">
-      <input
-        type="color"
-        className="cf-col"
-        aria-label={label}
-        value={pickerHex(value)}
-        onInput={(e) => onChange(withAlphaOf(value, e.currentTarget.value))}
-      />
-      <input
-        type="text"
-        className={`cf-hex${valid === false ? ' bad' : ''}`}
-        aria-label={`${label}, as hex`}
-        value={value}
-        spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </span>
+    <Kit>
+      <span className="cf">
+        <input
+          type="color"
+          className="cf-col"
+          aria-label={label}
+          value={pickerHex(value)}
+          onInput={(e) => onChange(withAlphaOf(value, e.currentTarget.value))}
+        />
+        <Input
+          size="xs"
+          className="cf-hex"
+          error={valid === false}
+          aria-label={`${label}, as hex`}
+          value={value}
+          spellCheck={false}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </span>
+    </Kit>
   );
 }

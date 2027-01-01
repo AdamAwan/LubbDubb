@@ -5,6 +5,7 @@ import { usePolled } from '../hooks.js';
 import type { Basis, Guidance } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button, ButtonRow } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 import { relTime } from './util.js';
@@ -126,16 +127,13 @@ export function GuidanceList({ goal, now }: { goal: number | null; now: number }
   if (reading.guidance.length === 0)
     return goal === null ? <p className="empty">No supervisor has told an agent anything yet.</p> : null;
   return (
-    <section className="hf-group">
-      <div className="hf-ghead">
-        <h3>What supervisors decided</h3>
-        <span className="sf-faint">Newest first</span>
-      </div>
+    <Card>
+      <CardHead title="What supervisors decided" count={reading.guidance.length} note="newest first" />
       <ul className="gd-rows">
         {reading.guidance.map((said) => (
           <Row key={said.id} said={said} now={now} reload={reload} />
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

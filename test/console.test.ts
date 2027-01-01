@@ -400,7 +400,11 @@ test('a thread is drawn with its state, its conversation and where it hangs', ()
     assert.ok(html.includes(`cn-th-${state}`), `the demo's ${state} thread must be drawn as one`);
   }
   assert.ok(html.includes('the ids alone lose which field matched'), 'a reply is part of the thread');
-  assert.match(html, /class="tag t-violet[^"]*"[^>]*>fleet</, 'and a reply the fleet wrote says so');
+  assert.match(
+    html,
+    /class="[^"]*tag t-violet[^"]*"[^>]*>(?:<span[^>]*>)?Fleet</,
+    'and a reply the fleet wrote says so',
+  );
   assert.ok(html.includes('src/search/rank.ts'), 'a thread names the place it hangs');
 });
 
@@ -527,7 +531,7 @@ test('the ask rows are tiles, so the answer sits under the question on any width
   assert.doesNotMatch(rule('.cn-needs-what'), /nowrap/, 'the question wraps inside its tile');
 });
 
-test('the plan’s verdict is asked on the plan card, and its row stays as the way down to it', () => {
+test('the plan’s verdict is asked above the plan card, and its row stays as the way down to it', () => {
   const ref = goalRef();
   const plan = goalView(() => {}, ref, [], [], 'plan');
   const row = plan.needsYou.find((n) => n.goalRef === ref && n.kind === 'plan');
@@ -541,7 +545,11 @@ test('the plan’s verdict is asked on the plan card, and its row stays as the w
       .map((chunk) => decode(chunk.slice(0, chunk.indexOf('</button>'))));
 
   const html = render(plan);
-  assert.ok(html.includes('cn-plan-verdict'), 'the ask is drawn in full where the plan is read');
+  assert.match(
+    html,
+    /<div class="cn-stack" id="[^"]*plan[^"]*"><div class="cn-needs cn-t-/,
+    'the ask is drawn in full where the plan is read',
+  );
   const kept = linesOf(html).filter((line) => line.includes(oneLine(row.title)));
   assert.equal(kept.length, 1, 'the row stays, so pressing the tab moves nothing under it');
   assert.match(kept[0]!, /Below/, 'and it reads as the way down to the card, not a second way to answer');
@@ -550,7 +558,7 @@ test('the plan’s verdict is asked on the plan card, and its row stays as the w
   /* Every other pane draws no plan card, so the row is the only thing there that
      says a verdict is waiting. */
   const elsewhere = render(goalView(() => {}, ref, [], [], 'ask'));
-  assert.ok(!elsewhere.includes('cn-plan-verdict'), 'no plan card where the plan is not drawn');
+  assert.ok(!elsewhere.includes('class="cn-needs cn-t-'), 'the ask is not drawn in full where the plan is not');
   assert.ok(
     linesOf(elsewhere).some((line) => line.includes(oneLine(row.title))),
     'the row is kept on a pane the card is not drawn in',
@@ -639,8 +647,8 @@ test('the plan card is a way into the whole plan, not only its shape', () => {
   assert.ok(v.goalPage?.plan, 'the plan must reach the page of the goal it hangs off');
 
   const html = decode(render(v));
-  assert.ok(html.includes('open the full plan'), 'the plan card must offer the sheet');
-  assert.ok(html.indexOf('open the full plan') < html.indexOf('cn-waves'), 'the way in belongs in the header');
+  assert.ok(html.includes('Open the full plan'), 'the plan card must offer the sheet');
+  assert.ok(html.indexOf('Open the full plan') < html.indexOf('cn-waves'), 'the way in belongs in the header');
 });
 
 test('a goal with no plan draws no way into one', () => {
@@ -648,7 +656,7 @@ test('a goal with no plan draws no way into one', () => {
   const page = v.goalPage;
   assert.ok(page, 'the fixture goal must resolve to a page');
   const html = decode(render({ ...v, goalPage: { ...page, plan: null } }));
-  assert.ok(!html.includes('open the full plan'), 'a control onto a plan that does not exist is a dead end');
+  assert.ok(!html.includes('Open the full plan'), 'a control onto a plan that does not exist is a dead end');
 });
 
 test('the ticket is drawn as HTML when the tracker wrote HTML', () => {
@@ -852,17 +860,17 @@ test('a key the staged config requires is marked, offered a value, and blocks th
       onReloaded: () => undefined,
     }),
   );
-  assert.ok(html.includes('cfg-need'), 'the row is marked as needed');
+  assert.match(html, /class="[^"]*\bt-red\b[^"]*"[^>]*>(?:<span[^>]*>)*Needed</, 'the row is marked as needed');
   assert.ok(html.includes('cfg-suggest'), 'the suggestion is offered as a control');
   assert.ok(html.includes('adam@lubbdubb'), 'and it is userId@pool.project');
   assert.match(
     html,
-    /<button[^>]*\bdisabled=""[^>]*>Review &amp; write<\/button>/,
+    /<button[^>]*\bdisabled=""[^>]*>(?:<span[^>]*>)*Review &amp; write(?:<\/span>)*<\/button>/,
     'the write is refused while the requirement is unmet',
   );
   assert.match(
     html,
-    /<button[^>]*class="btn btn primary small"[^>]*>Review &amp; write<\/button>/,
+    /<button[^>]*class="[^"]*btn btn primary small[^"]*"[^>]*>(?:<span[^>]*>)*Review &amp; write(?:<\/span>)*<\/button>/,
     'and it is still the surface\u2019s primary control',
   );
   assert.ok(html.includes('fleetId is needed while'), 'and the save bar says which key and why');
@@ -920,7 +928,7 @@ test('a required key that is filled in does not block the write', () => {
       onReloaded: () => undefined,
     }),
   );
-  assert.ok(!html.includes('cfg-need'), 'nothing is marked as needed');
+  assert.doesNotMatch(html, />Needed</, 'nothing is marked as needed');
   assert.ok(!html.includes('cfg-suggest'), 'and the offer is gone');
 });
 
@@ -938,7 +946,7 @@ test('a refused colour is marked and still shown', () => {
   const html = renderToStaticMarkup(
     createElement(ColourField, { value: '#no', label: 'Border', valid: false, onChange: () => undefined }),
   );
-  assert.match(html, /class="cf-hex bad"/, 'the field is marked');
+  assert.match(html, /<input[^>]*aria-invalid="true"/, 'the field is marked');
   assert.ok(html.includes('value="#no"'), 'and what was typed is left on screen rather than swallowed');
 });
 
@@ -1097,7 +1105,7 @@ test('the local run panel names the parts a branch leaves out, and calls no othe
   const localRunTargets = v.state.localRunTargets.map((t) => ({ ...t, target: { ...t.target, leftOut } }));
   const html = decode(render({ ...v, state: { ...v.state, localRunTargets } })).replaceAll('<!-- -->', '');
   assert.ok(html.includes('Not on this branch: part 2 · Second lane, part 4 · Docs (not started)'));
-  assert.ok(html.includes('run another part ('));
+  assert.ok(html.includes('Run another part ('));
   assert.ok(!html.includes('run an earlier part'));
 });
 
@@ -1122,12 +1130,12 @@ test('the local run panel offers its filter when the filter is what is hiding th
   });
 
   const held = decode(render(withState(base.state.localRunTargets.map((t) => ({ ...t, runnable: false })))));
-  assert.ok(held.includes('show every goal'), 'the control that would reveal them must be on screen');
+  assert.ok(held.includes('Show every goal'), 'the control that would reveal them must be on screen');
   assert.ok(held.includes('would run the integration branch'), 'and the message must say what ticking it does');
 
   const nothing = decode(render(withState([])));
   assert.ok(nothing.includes('nowhere to run yet') || nothing.includes('anywhere to run yet'));
-  assert.ok(!nothing.includes('show every goal'), 'a filter that can reveal nothing must not be drawn');
+  assert.ok(!nothing.includes('Show every goal'), 'a filter that can reveal nothing must not be drawn');
 });
 
 test('the local run panel draws the readings and offers Refresh only while behind the tip', () => {
@@ -1160,7 +1168,7 @@ test('the local run panel offers the message box only while something holds an i
   assert.ok(!withRun({ ...run, holdsSession: false }).includes('Tell the session something'));
   const busy = withRun({ ...run, turn: 'message' });
   assert.ok(!busy.includes('Tell the session something'), 'one turn at a time');
-  assert.ok(busy.includes('replying'), 'and the stage line says which turn is in flight');
+  assert.ok(busy.includes('Replying'), 'and the stage line says which turn is in flight');
 });
 
 function orphanAsk(): { v: CockpitView; row: CockpitView['needsYou'][number] } {
@@ -1531,7 +1539,7 @@ test('the checks band into panels the Checks card owns, each saying what it asks
   assert.ok(html.includes('no runner can answer these'), 'and the residue says why it is the reader’s');
   assert.match(
     html,
-    /<h3><button type="button" class="fold-toggle" aria-expanded="true"[^>]*>.*?<span class="fold-label">Checks<\/span><span class="fold-hint">hide<\/span>/,
+    /<h3[^>]*><button type="button" class="fold-toggle" aria-expanded="true"[^>]*>.*?<span class="fold-label">Checks<\/span><span class="fold-hint">hide<\/span>/,
     'the card heading is the fold the bands hang from',
   );
 });
@@ -1636,7 +1644,7 @@ test('a pull request no part carries is drawn as a part with nothing known about
   const html = render(goalView(() => {}, 'issue:390', [], [], 'plan'));
   assert.ok(html.includes('Not in the plan'), 'the board carries a column for what the plan does not account for');
   assert.ok(html.includes('class="cn-part cn-loose"'), 'and each is a card on the board rather than a list below it');
-  assert.ok(html.includes('no part of the plan names this'), 'which says why it is standing on its own');
+  assert.ok(html.includes('No part of the plan names this'), 'which says why it is standing on its own');
 });
 
 test('every tab is drawn in the one centred page, under one heading', () => {

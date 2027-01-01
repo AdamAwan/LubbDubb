@@ -1,6 +1,5 @@
 import type { JSX, ReactNode } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
-import type { FeaturePrFilter } from '../cockpit/place.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { goalPullRequests, type GoalPullRequest } from '../view/featureHolds.js';
 import { waitsOn, wavesOf } from '../view/sequence.js';
@@ -12,13 +11,15 @@ import type {
   OpenPullRequest,
 } from '../types.js';
 import { AgentOnIt } from './AgentOnIt.js';
-import { BareButton, Button } from './button.js';
+import { BareButton } from './button.js';
+import { Segmented } from './segmented.js';
 import { CiMark } from './CiMark.js';
 import { CommentsMark } from './CommentsMark.js';
 import { ReviewMark } from './ReviewMark.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { fmtUsd, relAge } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 
 export function Delivered({
   rows,
@@ -112,31 +113,22 @@ export function Children({
           shown.map((r) => r.number),
           sequence.edges,
         ).flatMap((wave) => shown.filter((r) => wave.issues.includes(r.number)));
-  const chip = (f: FeaturePrFilter, label: string, n: number): JSX.Element => (
-    <Button
-      key={f}
-      size="small"
-      ghost={f !== filter}
-      aria-pressed={f === filter}
-      usage="feature.filter"
-      onClick={() => actions.setFeatureQuery({ featurePrs: f })}
-    >
-      {label} {n}
-    </Button>
-  );
   return (
     <div className="cn-fb-kids">
       <div className="cn-fb-kids-head">
-        <h4 className="cn-fb-colhead">Its stories &amp; PRs</h4>
-        <span className="cn-fb-kids-filter" role="group" aria-label="Which stories">
-          {chip('open', 'open', openRows.length)}
-          {chip('done', 'done', doneRows.length)}
-          {chip('all', 'all', rows.length)}
-        </span>
+        <Segmented
+          label="Which stories"
+          usage="feature.filter"
+          segments={[
+            { value: 'open', label: `Open ${openRows.length}` },
+            { value: 'done', label: `Done ${doneRows.length}` },
+            { value: 'all', label: `All ${rows.length}` },
+          ]}
+          value={filter}
+          onPick={(featurePrs) => actions.setFeatureQuery({ featurePrs })}
+        />
       </div>
-      {shown.length === 0 && (
-        <p className="cn-fb-quiet cn-fb-empty">Nothing {filter === 'open' ? 'open' : 'done'} here.</p>
-      )}
+      {shown.length === 0 && <p className="cn-fb-quiet">Nothing {filter === 'open' ? 'open' : 'done'} here.</p>}
       <div className="cn-fb-stories">
         {ordered.map((row) => (
           <Story key={row.number} row={row} view={view} actions={actions} sequence={sequence} />
@@ -177,15 +169,15 @@ function Story({
       <div className="cn-fb-story-main">
         <div className="cn-fb-story-head">
           <GoalLink number={row.number} title={row.title} actions={actions} />
-          {/* The harness's own outcome word, beside the standing rather than instead
-              of it: a re-picked goal is in flight and still carries `fell short`. */}
-          {row.outcome !== null && row.outcome !== STANDING_WORD[row.standing] && (
-            <span className="cn-fb-quiet"> · {row.outcome}</span>
-          )}
         </div>
+        {/* The harness's own outcome word, beside the standing rather than instead
+            of it: a re-picked goal is in flight and still carries `fell short`. */}
+        {row.outcome !== null && row.outcome !== STANDING_WORD[row.standing] && (
+          <div className="cn-fb-quiet">{capitalise(row.outcome)}</div>
+        )}
         {waiting.length > 0 && (
           <div className="cn-fb-waits cn-fb-quiet">
-            waits on{' '}
+            Waits on{' '}
             <span className="cn-refs">
               {waiting.map((n) => (
                 <Ref key={n} to={`issue:${n}`} />
@@ -194,7 +186,7 @@ function Story({
           </div>
         )}
         {prs.length === 0 && !isDone(row) && row.standing !== 'unwatched' && (
-          <div className="cn-fb-quiet">no PR yet</div>
+          <div className="cn-fb-quiet">No PR yet</div>
         )}
         {prs.length > 0 && (
           <div className="cn-fb-prs">
@@ -206,7 +198,7 @@ function Story({
       </div>
       <span className="cn-fb-story-end">
         {issue?.pickup.status === 'blocked' && issue.pickup.reasons[0] !== undefined && (
-          <Tag title={issue.pickup.reasons.join(' · ')}>held</Tag>
+          <Tag title={issue.pickup.reasons.join(' · ')}>Held</Tag>
         )}
         <span className="cn-fb-num">{money(row.costUsd)}</span>
       </span>
@@ -243,7 +235,7 @@ function PrRow({
         </span>
       )}
       <span className="cn-fb-pr-said">
-        {openPr !== null ? (openPr.attention.reasons[0] ?? pr.title) : pr.merged ? 'merged' : 'closed'}
+        {openPr !== null ? (openPr.attention.reasons[0] ?? pr.title) : pr.merged ? 'Merged' : 'Closed'}
         {!open && pr.closedAt !== undefined && <span className="cn-fb-quiet"> {relAge(pr.closedAt, view.now)}</span>}
       </span>
       {openPr !== null && (
@@ -282,5 +274,5 @@ function PrAgent({
 }
 
 export function money(usd: number | null): ReactNode {
-  return usd === null ? <i className="cn-fb-never">not measured</i> : fmtUsd(usd);
+  return usd === null ? 'Not measured' : fmtUsd(usd);
 }

@@ -43,7 +43,7 @@ export function InstructionModal({
         <>
           <span className="spacer" />
           <Button ghost usage="goal.close" onClick={onClose}>
-            cancel
+            Cancel
           </Button>
           <AsyncButton
             tone="primary"
@@ -51,7 +51,7 @@ export function InstructionModal({
             disabled={text.trim().length === 0}
             onClick={submit}
           >
-            send to the fleet
+            Send to the fleet
           </AsyncButton>
         </>
       }

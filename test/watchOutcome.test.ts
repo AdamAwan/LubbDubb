@@ -587,7 +587,7 @@ test('the outcome card draws no Discuss button without discussionsDir, rather th
   const on = draw(true);
   assert.match(on, /Couldn’t tell/);
   assert.match(on, /window settled without ever reading it/);
-  assert.match(on, /extend liveUk/);
+  assert.match(on, /Extend liveUk/);
   assert.match(on, /Discuss in Claude/);
   assert.match(
     on,

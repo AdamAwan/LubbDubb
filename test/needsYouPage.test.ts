@@ -71,7 +71,7 @@ function render(v: CockpitView): string {
 const firstOpen = (): { needsAsk: string | null } => ({ needsAsk: view('needs').needsYou[0]?.id ?? null });
 
 const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
-const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs '));
+const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs'));
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
@@ -96,10 +96,10 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
   const html = render(v);
   assert.ok(html.includes('fleet-control'), 'the controls stay on the bar');
   const cols = page(html);
-  assert.ok(cols.includes('cn-ny-fleet"'));
-  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('cn-ny-fleet"'), 'the fleet sits below the line');
+  assert.ok(cols.includes('"cn-ny-fleet '));
+  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('"cn-ny-fleet '), 'the fleet sits below the line');
   assert.ok(!cols.includes('cn-ny-prbox'), 'the pull requests are on their own tab');
-  assert.ok(cols.includes(`<b>${v.live.length}</b> of ${v.state.control.cap} out`));
+  assert.ok(cols.includes(`>${v.live.length} of ${v.state.control.cap} out<`));
   assert.ok(cols.includes(`${v.upNext.length} queued`));
   assert.ok(v.live.length > 0, 'the fixture world has agents out');
   assert.equal(cols.split(/class="cn-ny-agent[ "]/).length - 1, v.live.length, 'every live agent is a card');
@@ -107,7 +107,7 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
     state.agents = [];
   });
   assert.ok(page(render(idle)).includes('No agents out.'));
-  assert.ok(!render(view('home')).includes('cn-ny-fleet"'));
+  assert.ok(!render(view('home')).includes('"cn-ny-fleet '));
 });
 
 test('a fleet tile with an open question opens that question, not the agent', async () => {
@@ -278,7 +278,7 @@ test('each pull request waiting on the operator is one line, under the section o
   const html = prsPage(render(v));
   const sectionOf = (n: number): string => {
     const at = html.indexOf(`>PR ${String(n)}<`);
-    const heads = [...html.slice(0, at).matchAll(/<h3 class="cn-prs-head">([^<]*)/g)];
+    const heads = [...html.slice(0, at).matchAll(/<h3[^>]*>([^<]*)/g)];
     return (heads[heads.length - 1]?.[1] ?? '').trim();
   };
   for (const { pr } of prsOnYou(v.state.world.pullRequests)) {
@@ -289,7 +289,7 @@ test('each pull request waiting on the operator is one line, under the section o
   assert.ok(comments, 'the fixtures carry a pull request with an open thread');
   assert.ok(['Your call', 'Answer comments'].includes(sectionOf(comments.number)));
   const order = ['Your call', 'Answer comments', 'Say what it does', 'Needs a reviewer', 'Review for someone']
-    .map((t) => html.indexOf(`<h3 class="cn-prs-head">${t} `))
+    .map((t) => html.search(new RegExp(`<h3[^>]*>${t}<`)))
     .filter((at) => at >= 0);
   assert.deepEqual(
     order,
@@ -522,7 +522,8 @@ test('an opened ask draws the ask panel’s own body in place of its summary and
   const opened = card(true);
   assert.match(opened, /aria-expanded="true"/);
   assert.match(opened, /cn-ny-ask-open/);
-  assert.ok(opened.includes(draw(needBody(row, v, actions))), 'the body is the panel’s, verbatim');
+  const anyId = (html: string): string => html.replace(/id="[^"]*"/g, 'id=""');
+  assert.ok(anyId(opened).includes(anyId(draw(needBody(row, v, actions)))), 'the body is the panel’s, verbatim');
   assert.doesNotMatch(opened, /class="cn-ny-body"/);
   assert.doesNotMatch(opened, />Pick a parent</);
 });

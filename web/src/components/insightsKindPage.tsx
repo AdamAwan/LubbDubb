@@ -3,7 +3,7 @@ import type { InsightsKind } from '../cockpit/place.js';
 import type { AutonomyPayload, InsightsPagePayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { InsightsTabs } from './insightsDrill.js';
-import { HowToRead, InsightsGroup } from './insightsGroup.js';
+import { InsightsGroup, InsightsSection } from './insightsGroup.js';
 import { asksTaken, costPerShipped, heldFirstTime } from './insightsKinds.js';
 import {
   KIND_TITLES,
@@ -37,10 +37,12 @@ function StatsTable({ stats }: { stats: KindStats }): JSX.Element {
     ['Asks settled', asksTaken],
   ];
   return (
-    <section>
-      <h3 className="cn-ins-h">This week</h3>
-      <HowToRead>Goals of this kind merged this week against the week before, and the asks they raised.</HowToRead>
-      <div className="cn-ins-card cn-ins-scroll">
+    <InsightsSection
+      title="This week"
+      read="Goals of this kind merged this week against the week before, and the asks they raised."
+      flush
+    >
+      <div className="cn-ins-scroll">
         <table className="cn-ins-table">
           <thead>
             <tr>
@@ -60,7 +62,7 @@ function StatsTable({ stats }: { stats: KindStats }): JSX.Element {
           </tbody>
         </table>
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 
@@ -81,29 +83,32 @@ function SwitchRow({
   kind,
   sw,
   earned,
+  leads,
   releaseGate,
   handlers,
 }: {
   kind: InsightsKind;
   sw: Switch;
   earned: Earned | undefined;
+  /** The card's first earned sign-off still asked for, whose button is the filled one. */
+  leads: boolean;
   releaseGate: boolean;
   handlers: AutonomyHandlers;
 }): JSX.Element {
   const blocked = sw.signOff === 'merge' && !releaseGate;
   return (
-    <div className="cn-ins-label cn-ins-switch">
+    <div className="cn-ins-label">
       <div className="hdr">
         <b>{SIGN_OFF_TITLES[sw.signOff]}</b>
-        <span className={sw.state === 'let_go' ? 'cn-ins-tag' : 'cn-ins-quiet'}>{switchLine(sw)}</span>
+        <span className="cn-ins-quiet">{switchLine(sw)}</span>
       </div>
       <div className={earned?.earned === true ? 'cn-ins-good' : 'cn-ins-quiet'}>{earnedLine(earned)}</div>
       {blocked && sw.state === 'ask' && <div className="cn-ins-quiet">{NO_GATE}</div>}
-      <div className="hdr cn-ins-acts">
+      <div className="hdr">
         {sw.state === 'ask' ? (
           <AsyncButton
             size="small"
-            tone={earned?.earned === true ? 'primary' : undefined}
+            tone={leads ? 'primary' : undefined}
             usage="autonomy.edit"
             disabled={blocked}
             title={blocked ? NO_GATE : 'Only you can let it go; LubbDubb can only take it back'}
@@ -137,7 +142,7 @@ function PassRow({ pass, now, handlers }: { pass: Pass; now: number; handlers: A
       {pass.sentBackAt !== null ? (
         <div className="cn-ins-quiet">Sent back {relTime(pass.sentBackAt, now)}.</div>
       ) : (
-        <div className="hdr cn-ins-acts">
+        <div className="hdr">
           <input
             className="cn-ins-note-in"
             placeholder="Why it goes back"
@@ -171,36 +176,33 @@ function SpotCheck({
 }): JSX.Element {
   const passes = autonomy.sinceSpotCheck.filter((p) => p.kind === kind);
   return (
-    <section>
-      <h3 className="cn-ins-h">
-        Spot-check now{' '}
-        <small>
+    <InsightsSection
+      title="Spot-check now"
+      note={
+        <>
           {autonomy.lastSpotCheckAt === null
             ? 'never spot-checked'
             : `since the last spot-check, ${relTime(autonomy.lastSpotCheckAt, now)}`}
-        </small>
-      </h3>
-      <HowToRead>
-        What went through for this kind without a click. Leave a row, or send it back: the same send-back a click on the
-        original would have been, and the switch goes back to asking.
-      </HowToRead>
-      <div className="cn-ins-card">
-        {passes.length === 0 && <p className="cn-ins-none">Nothing went through without a click.</p>}
-        {passes.map((pass) => (
-          <PassRow key={pass.id} pass={pass} now={now} handlers={handlers} />
-        ))}
-        <div className="hdr cn-ins-acts cn-ins-label">
-          <AsyncButton
-            size="small"
-            usage="autonomy.accept"
-            title="Marks what went through for every kind as read, as the daily card does"
-            onClick={() => handlers.spotChecked(newestPass(autonomy))}
-          >
-            Mark checked
-          </AsyncButton>
-        </div>
+        </>
+      }
+      read="What went through for this kind without a click. Leave a row, or send it back: the same send-back a click on the original would have been, and the switch goes back to asking."
+      flush
+    >
+      {passes.length === 0 && <p className="cn-ins-none">Nothing went through without a click.</p>}
+      {passes.map((pass) => (
+        <PassRow key={pass.id} pass={pass} now={now} handlers={handlers} />
+      ))}
+      <div className="hdr cn-ins-foot">
+        <AsyncButton
+          size="small"
+          usage="autonomy.accept"
+          title="Marks what went through for every kind as read, as the daily card does"
+          onClick={() => handlers.spotChecked(newestPass(autonomy))}
+        >
+          Mark checked
+        </AsyncButton>
       </div>
-    </section>
+    </InsightsSection>
   );
 }
 
@@ -214,28 +216,29 @@ function SignOffs({
   handlers: AutonomyHandlers;
 }): JSX.Element {
   const mine = autonomy?.kinds.find((k) => k.kind === kind) ?? null;
+  const first = mine?.switches.find(
+    (sw) => sw.state === 'ask' && mine.earned.some((e) => e.signOff === sw.signOff && e.earned),
+  );
   return (
-    <section>
-      <h3 className="cn-ins-h">Sign-offs</h3>
-      <HowToRead>
-        Each sign-off this kind can let go, with what the record says of it. Earned is a suggestion: only you let one
-        go. LubbDubb takes one back on its own when work of this kind is sent back, and tells you why.
-      </HowToRead>
-      <div className="cn-ins-card">
-        {mine === null && <p className="cn-ins-none">The sign-offs could not be read.</p>}
-        {autonomy !== null &&
-          mine?.switches.map((sw) => (
-            <SwitchRow
-              key={sw.signOff}
-              kind={kind}
-              sw={sw}
-              earned={mine.earned.find((e) => e.signOff === sw.signOff)}
-              releaseGate={autonomy.releaseGate}
-              handlers={handlers}
-            />
-          ))}
-      </div>
-    </section>
+    <InsightsSection
+      title="Sign-offs"
+      read="Each sign-off this kind can let go, with what the record says of it. Earned is a suggestion: only you let one go. LubbDubb takes one back on its own when work of this kind is sent back, and tells you why."
+      flush
+    >
+      {mine === null && <p className="cn-ins-none">The sign-offs could not be read.</p>}
+      {autonomy !== null &&
+        mine?.switches.map((sw) => (
+          <SwitchRow
+            key={sw.signOff}
+            kind={kind}
+            sw={sw}
+            earned={mine.earned.find((e) => e.signOff === sw.signOff)}
+            leads={sw === first}
+            releaseGate={autonomy.releaseGate}
+            handlers={handlers}
+          />
+        ))}
+    </InsightsSection>
   );
 }
 

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { NativeSelect, Switch, Text, Textarea, TextInput } from '@mantine/core';
 import { isStateColour } from '../stateColour.js';
 import { ColourField } from './ColourField.js';
 import type { RunningConfigEntry } from '../types.js';
 import { Button } from './button.js';
+import { HeadRow } from './panel.js';
+import { Tag } from './tag.js';
 import { rawOf, readColourMap } from './configEntries.js';
 
 export interface Draft {
@@ -33,11 +36,19 @@ export function Row({
   const raw = draft?.raw ?? rawOf(entry.value);
 
   return (
-    <div className={`cfg-row${entry.isDefault ? '' : ' set'}${staged ? ' staged' : ''}${required ? ' needed' : ''}`}>
-      <div className="cfg-key">
-        {entry.path}
-        {required && <span className="cfg-need">needed</span>}
-        <span className="cfg-why">{entry.why}</span>
+    <div className="cfg-row">
+      <div className="pn-body">
+        <span className="cfg-name">
+          <code className="cfg-key">{entry.path}</code>
+          {required && (
+            <Tag tone="red" fill>
+              Needed
+            </Tag>
+          )}
+        </span>
+        <Text span fz="sm" c="dimmed">
+          {entry.why}
+        </Text>
       </div>
 
       <RowInput
@@ -51,7 +62,7 @@ export function Row({
         onEdit={onEdit}
       />
 
-      <RowSource entry={entry} />
+      <RowSource entry={entry} staged={staged !== null} />
 
       <div className="cfg-act">
         {staged ? (
@@ -93,9 +104,9 @@ function RowInput({
   return (
     <div className="cfg-inwrap">
       {staged === 'cleared' ? (
-        <span className="muted">
+        <Text span fz="sm" c="dimmed">
           {entry.fromProject ? 'will fall back to the project’s value' : 'will fall back to its default'}
-        </span>
+        </Text>
       ) : (
         <Widget entry={entry} raw={raw} locked={locked} states={states} onEdit={onEdit} />
       )}
@@ -141,34 +152,36 @@ function RowNotes({
       )}
       {draft?.error && <span className="cfg-bad">{draft.error}</span>}
       {entry.ms && !draft?.error && staged !== 'cleared' && Number.isFinite(Number(raw)) && (
-        <span className="cfg-unit">{humanizeMs(Number(raw))}</span>
+        <Text span fz="sm" c="dimmed">
+          {humanizeMs(Number(raw))}
+        </Text>
       )}
     </>
   );
 }
 
-function RowSource({ entry }: { entry: RunningConfigEntry }): React.JSX.Element {
+/** Where the value came from, and when a change to it takes effect. Only a value somebody set is a tag. */
+function RowSource({ entry, staged }: { entry: RunningConfigEntry; staged: boolean }): React.JSX.Element {
+  const inherited = !staged && entry.env === null && entry.isDefault;
+  const effect =
+    entry.access === 'fileOnly' ? 'file only' : entry.env !== null ? 'locked' : entry.live ? 'now' : 'at restart';
   return (
-    <div>
-      {/* Four layers, four words. "project" is the one an operator cannot act
-          on from here — it is committed in the repository the fleet works on —
-          so a row that drew it as "default" would send them looking for a key
-          their own file does not have. */}
-      {entry.env !== null ? (
-        <span className="cfg-src env">env {entry.env}</span>
-      ) : !entry.isDefault ? (
-        <span className="cfg-src file">file</span>
-      ) : entry.fromProject ? (
-        <span className="cfg-src project">project</span>
+    <div className="cfg-from">
+      {staged ? (
+        <Tag tone="amber" fill>
+          Staged
+        </Tag>
+      ) : entry.env !== null ? (
+        <Tag>env {entry.env}</Tag>
       ) : (
-        <span className="cfg-src">default</span>
+        !entry.isDefault && <Tag tone="blue">File</Tag>
       )}
-      <div className={`cfg-effect${entry.live ? ' now' : ''}`}>
-        {entry.access === 'fileOnly' ? 'file only' : entry.env !== null ? 'locked' : entry.live ? 'now' : 'at restart'}
-      </div>
+      <span>{inherited ? `${entry.fromProject ? 'Project' : 'Default'} · ${effect}` : effect}</span>
     </div>
   );
 }
+
+const MULTILINE: ReadonlySet<string> = new Set(['stringList', 'json', 'colourMap', 'text']);
 
 function Widget({
   entry,
@@ -183,34 +196,50 @@ function Widget({
   states: readonly string[];
   onEdit: (raw: string) => void;
 }): React.JSX.Element {
-  if (locked) return <input className="cfg-in locked" value={raw} readOnly />;
+  const mono = { input: { fontFamily: 'var(--cn-mono)' } };
+  if (locked)
+    return (
+      <TextInput
+        className="cfg-in"
+        variant="unstyled"
+        styles={MULTILINE.has(entry.type) ? mono : undefined}
+        aria-label={entry.path}
+        value={raw}
+        readOnly
+      />
+    );
   if (entry.type === 'colourMap') {
     const map = readColourMap(raw);
     if (map) return <ColourMap map={map} states={states} onEdit={onEdit} />;
   }
   if (entry.type === 'boolean') {
     return (
-      <label className="cfg-toggle">
-        <input type="checkbox" checked={raw === 'true'} onChange={(e) => onEdit(String(e.target.checked))} />
-        <span className="muted">{raw}</span>
-      </label>
+      <Switch
+        color="blue"
+        aria-label={entry.path}
+        label={raw === 'true' ? 'On' : 'Off'}
+        checked={raw === 'true'}
+        onChange={(e) => onEdit(String(e.target.checked))}
+      />
     );
   }
   if (entry.type === 'enum') {
     return (
-      <select className="cfg-in" value={raw} onChange={(e) => onEdit(e.target.value)}>
-        {(entry.options ?? []).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NativeSelect
+        className="cfg-in"
+        aria-label={entry.path}
+        value={raw}
+        data={entry.options ?? []}
+        onChange={(e) => onEdit(e.target.value)}
+      />
     );
   }
-  if (entry.type === 'stringList' || entry.type === 'json' || entry.type === 'colourMap' || entry.type === 'text') {
+  if (MULTILINE.has(entry.type)) {
     return (
-      <textarea
-        className="cfg-in cfg-in-tall"
+      <Textarea
+        className="cfg-in-tall"
+        styles={mono}
+        aria-label={entry.path}
         value={raw}
         rows={entry.type === 'json' || entry.type === 'text' ? 4 : 3}
         onChange={(e) => onEdit(e.target.value)}
@@ -218,8 +247,9 @@ function Widget({
     );
   }
   return (
-    <input
+    <TextInput
       className="cfg-in"
+      aria-label={entry.path}
       inputMode={entry.type === 'number' ? 'numeric' : 'text'}
       value={raw}
       placeholder={entry.suggestion ?? ''}
@@ -254,16 +284,16 @@ function ColourMap({
   return (
     <div className="cfg-colours">
       {Object.entries(map).map(([state, colour]) => (
-        <div className="cfg-colour" key={state}>
+        <HeadRow key={state}>
           <ColourField
             value={colour}
             label={`Colour for ${state}`}
             valid={isStateColour(colour)}
             onChange={(next) => write({ ...map, [state]: next })}
           />
-          <i className="tag" style={{ color: colour, borderColor: colour }}>
-            {state}
-          </i>
+          <span className="cfg-state" style={{ '--tone': colour } as CSSProperties}>
+            <Tag>{state}</Tag>
+          </span>
           <Button
             ghost
             size="small"
@@ -276,12 +306,13 @@ function ColourMap({
           >
             Remove
           </Button>
-        </div>
+        </HeadRow>
       ))}
 
-      <div className="cfg-colouradd">
-        <input
+      <HeadRow className="cfg-colouradd">
+        <TextInput
           className="cfg-in"
+          aria-label="A state to colour"
           list="cfg-states"
           placeholder={known.length > 0 ? 'A state to colour…' : 'A state to colour'}
           value={adding}
@@ -299,9 +330,11 @@ function ColourMap({
           Add
         </Button>
         {Object.keys(map).length === 0 && (
-          <span className="muted">Nothing is coloured — every state draws as it always has.</span>
+          <Text span fz="sm" c="dimmed">
+            Nothing is coloured — every state draws as it always has.
+          </Text>
         )}
-      </div>
+      </HeadRow>
     </div>
   );
 }

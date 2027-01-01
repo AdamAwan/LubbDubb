@@ -65,7 +65,7 @@ export function closedPrRow(pr: PullRequest, view: CockpitView, actions: Cockpit
     reading: <ReviewMark review={pr.review} now={view.now} reserve onOpen={() => actions.selectPr(pr.number)} />,
     chips: (
       <Tag tone={pr.merged ? 'green' : undefined} fill={pr.merged}>
-        {pr.merged ? 'merged' : 'closed'}
+        {pr.merged ? 'Merged' : 'Closed'}
       </Tag>
     ),
     spent: true,

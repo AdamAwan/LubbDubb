@@ -4,6 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { smallPlans } from '../view/smallPlans.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { Button } from '../components/button.js';
+import { CardHead } from '../components/kit.js';
 import { PartChange } from '../components/PlanCard.js';
 import { Ref } from '../components/refs.js';
 
@@ -14,13 +15,12 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
   if (rows.length === 0) return null;
   return (
     <section className="cn-card" aria-label="Small plans">
-      <h3>
-        Small plans
-        <span className="cn-more">
-          one small pull request each, on what is already there. Easy to change at review.
-        </span>
-      </h3>
-      {rows.map(({ plan, part, proposalId, unlooked, noCriteria }) => (
+      <CardHead
+        title="Small plans"
+        count={rows.length}
+        note="one small pull request each, on what is already there. Easy to change at review."
+      />
+      {rows.map(({ plan, part, proposalId, unlooked, noCriteria }, i) => (
         <div key={plan.id} className="cn-small-plan">
           <span className="cn-refs">
             <Ref to={plan.originRef} />
@@ -29,9 +29,9 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
             <b>{part.title}</b>
             <span className="cn-small-plan-why">
               <PartChange part={part} />
-              {noCriteria && <span className="muted small">no criteria on the ticket</span>}
+              {noCriteria && <span className="cn-small-plan-note">no criteria on the ticket</span>}
               {unlooked.map((label) => (
-                <span key={label} className="muted small">
+                <span key={label} className="cn-small-plan-note">
                   {label}
                 </span>
               ))}
@@ -42,7 +42,7 @@ export function SmallPlans({ view, actions }: { view: CockpitView; actions: Cock
               Plan
             </Button>
             <AsyncButton
-              tone="primary"
+              tone={i === 0 ? 'primary' : undefined}
               size="small"
               usage={{ counted: 'plan.accept' }}
               title="Release the plan: one agent, one branch, one pull request"

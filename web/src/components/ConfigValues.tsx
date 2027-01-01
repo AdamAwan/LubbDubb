@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Checkbox, Text } from '@mantine/core';
 import { api } from '../api.js';
 import type { ConfigChange, RunningConfigEntry, RunningConfigGroup, RunningConfigPayload } from '../types.js';
-import { Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
+import { Notice } from './notice.js';
 import { BareButton, Button } from './button.js';
 import { Tag } from './tag.js';
 import { Row, type Draft } from './ConfigRow.js';
@@ -85,7 +87,7 @@ export function ConfigValues({
 
         <LiveCard payload={payload} control={control} />
 
-        {refusal && <p className="cfg-refusal">{refusal}</p>}
+        {refusal && <Notice tone="red">{refusal}</Notice>}
       </div>
 
       {dirty > 0 && (
@@ -212,7 +214,7 @@ function GroupRail({
 }): React.JSX.Element {
   return (
     <aside className="cfg-rail">
-      <div className="cfg-railhead">Groups</div>
+      <span className="cfg-railhead">Groups</span>
       {groups.map((entry) => (
         <BareButton
           key={entry.title}
@@ -222,7 +224,7 @@ function GroupRail({
           onClick={() => onGroup(entry.title)}
         >
           {entry.title}
-          <span className={`cfg-count${chosenIn(entry) > 0 ? ' set' : ''}`}>
+          <span className="cfg-count">
             {chosenIn(entry)}/{entry.entries.length}
           </span>
         </BareButton>
@@ -249,36 +251,33 @@ function GroupCard({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <h3>
-        {shown?.title ?? 'Config'}
-        <span className="cfg-more">
-          {chosenIn(shown)} of {shown?.entries.length ?? 0} configured
-          {dirty > 0 ? ` · ${dirty} staged` : ''}
-        </span>
-      </h3>
-      <p className="cfg-hint">
-        Editing a row stages a change to <code>{payload.file}</code> — nothing else stores it. A value in <b>bold</b> is
-        one the file sets; the rest are inherited, shown as they resolve.
+    <Card>
+      <CardHead
+        title={shown?.title ?? 'Config'}
+        note={`${chosenIn(shown)} of ${shown?.entries.length ?? 0} configured${dirty > 0 ? ` · ${dirty} staged` : ''}`}
+      />
+      <p className="pn-note">
+        Editing a row stages a change to <code>{payload.file}</code> — nothing else stores it. A value tagged{' '}
+        <b>File</b> is one the file sets; the rest are inherited, shown as they resolve.
         {payload.projectFile !== null && (
           <>
             {' '}
-            Rows marked <span className="cfg-src project">project</span> come from <code>{payload.projectFile}</code>,
-            which your team commits — saving here overrides one for you alone.
+            Rows marked <b>Project</b> come from <code>{payload.projectFile}</code>, which your team commits — saving
+            here overrides one for you alone.
           </>
         )}
       </p>
       {children}
-    </Panel>
+    </Card>
   );
 }
 
 function SavedNote({ saved, file }: { saved: readonly ConfigChange[]; file: string }): React.JSX.Element {
   return (
-    <p className="cfg-saved">
+    <Notice tone="green">
       Written to <code>{file}</code>. {saved.filter((change) => change.applied).length} applied now,{' '}
       {saved.filter((change) => !change.applied).length} waiting for a restart.
-    </p>
+    </Notice>
   );
 }
 
@@ -294,21 +293,21 @@ function AdvancedCard({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <div className="cfg-advhead">
-        <FoldToggle subject="config" open={open} onToggle={onToggle} label="Advanced" />
-        <Tag tone="amber">{count} keys that can lock you out</Tag>
-      </div>
+    <Card>
+      <CardHead
+        title={<FoldToggle subject="config" open={open} onToggle={onToggle} label="Advanced" />}
+        note={`${count} keys that can lock you out`}
+      />
       {open && (
         <>
-          <p className="cfg-advwarn">
+          <p className="pn-note pn-warn">
             These decide where the fleet works and how you reach this cockpit. Every one of them is read once, at boot,
             and a wrong value here is one you fix in the file rather than in here.
           </p>
           {children}
         </>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -324,27 +323,23 @@ function LiveCard({
   control: { cap: number; paused: boolean };
 }): React.JSX.Element {
   return (
-    <Panel density="flush" className="cfg-card">
-      <h3>Live now</h3>
-      <div className="cfg-liverow">
-        <span className="cfg-key">Agent cap</span>
-        <span className="cfg-value">
-          <b>{control.cap}</b>
-          {configured(payload, 'maxConcurrentAgents') !== String(control.cap) && (
-            <span className="muted"> — overriding the configured {configured(payload, 'maxConcurrentAgents')}</span>
-          )}
-        </span>
-      </div>
-      <div className="cfg-liverow">
-        <span className="cfg-key">Paused</span>
-        <span className="cfg-value">
-          <b>{String(control.paused)}</b>
-          {configured(payload, 'startPaused') !== String(control.paused) && (
-            <span className="muted"> — overriding the configured {configured(payload, 'startPaused')}</span>
-          )}
-        </span>
-      </div>
-    </Panel>
+    <Card>
+      <CardHead title="Live now" />
+      <LiveRow label="Agent cap" live={String(control.cap)} filed={configured(payload, 'maxConcurrentAgents')} />
+      <LiveRow label="Paused" live={String(control.paused)} filed={configured(payload, 'startPaused')} />
+    </Card>
+  );
+}
+
+function LiveRow({ label, live, filed }: { label: string; live: string; filed: string }): React.JSX.Element {
+  return (
+    <div className="pn-row">
+      <span className="cfg-live">{label}</span>
+      <Text span fz="sm" c="dimmed">
+        <b>{live}</b>
+        {filed !== live && ` — overriding the configured ${filed}`}
+      </Text>
+    </div>
   );
 }
 
@@ -369,15 +364,17 @@ function DirtyBar({
 }): React.JSX.Element {
   return (
     <div className="cfg-dirty">
-      <span className="cfg-dirtyn">{dirty} staged</span>
-      <span className="cfg-dirtywhat">
+      <Tag tone="amber" fill>
+        {dirty} staged
+      </Tag>
+      <span>
         {broken
           ? 'one of them is not a value this field takes'
           : unmet.length > 0
             ? `${unmet[0]?.entry.path ?? ''} is needed while ${unmet[0]?.because ?? ''}`
             : `nothing has been written to ${file} yet`}
       </span>
-      <div className="cfg-dirtyacts">
+      <div className="pn-acts">
         {unmet.length > 0 && unmet[0] && unmet[0].group !== shownTitle && (
           <Button ghost size="small" usage="config.filter" onClick={() => onGroup(unmet[0]?.group ?? null)}>
             Show it
@@ -413,37 +410,40 @@ function PendingCard({
 }): React.JSX.Element {
   const [interrupt, setInterrupt] = useState(false);
   return (
-    <Panel density="flush" className="cfg-card cfg-pending">
-      <h3>
-        Waiting for a restart
+    <Card className="cfg-pending">
+      <CardHead title="Waiting for a restart" count={pending.length}>
         {canRestart ? (
-          <span className="cfg-more">
-            <label className="cfg-toggle">
-              <input type="checkbox" checked={interrupt} onChange={(e) => setInterrupt(e.target.checked)} />
-              stop running agents
-            </label>
+          <>
+            <Checkbox
+              size="xs"
+              color="blue"
+              radius="var(--r-xs)"
+              label="Stop running agents"
+              checked={interrupt}
+              onChange={(e) => setInterrupt(e.target.checked)}
+            />
             <Button size="small" usage="config.accept" disabled={busy} onClick={() => onRestart(interrupt)}>
               Apply and restart
             </Button>
-          </span>
+          </>
         ) : (
-          <span className="cfg-more tag">no supervisor</span>
+          <span className="kit-note">No supervisor</span>
         )}
-      </h3>
-      {pending.map((change) => (
-        <div className="cfg-liverow" key={change.path}>
-          <span className="cfg-key">{change.path}</span>
-          <span className="cfg-value">
-            {render(change.from)} → <b>{render(change.to)}</b>
-          </span>
-        </div>
-      ))}
+      </CardHead>
       {!canRestart && (
-        <p className="cfg-hint">
+        <p className="pn-note">
           This harness was not started by the supervisor, so nothing here can restart it. Restart it the way you started
           it — these are what it will come back on.
         </p>
       )}
-    </Panel>
+      {pending.map((change) => (
+        <div className="pn-row" key={change.path}>
+          <code className="cfg-key">{change.path}</code>
+          <Text span fz="sm" c="dimmed">
+            {render(change.from)} → <b>{render(change.to)}</b>
+          </Text>
+        </div>
+      ))}
+    </Card>
   );
 }

@@ -1,6 +1,8 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, JSX, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import { Button as KitLook } from '@mantine/core';
 import type { ControlUsage } from '../types.js';
 import { logControl } from '../cockpit/usage.js';
+import { Kit } from './kit.js';
 
 // → docs/spec/cockpit.md
 
@@ -130,14 +132,48 @@ export function BareLink({
   );
 }
 
+/** The library's button face over whichever element presses. The classes stay, for the surface's own geometry. */
+export function ButtonFace<P extends object>({
+  as,
+  look,
+  extra = [],
+  armed = false,
+  children,
+  ...rest
+}: { as: (props: P) => JSX.Element; look: ButtonLook; extra?: string[]; armed?: boolean; children: ReactNode } & Omit<
+  P,
+  'className' | 'children'
+>): JSX.Element {
+  const danger = look.tone === 'danger';
+  const variant = armed || look.tone === 'primary' ? 'filled' : look.ghost === true ? 'subtle' : 'default';
+  return (
+    <Kit>
+      <KitLook
+        {...(rest as object)}
+        component={as as (props: object) => JSX.Element}
+        variant={danger && !armed ? 'outline' : variant}
+        color={danger ? 'red' : 'accent'}
+        className={buttonClass(look, ...extra)}
+      >
+        {children}
+      </KitLook>
+    </Kit>
+  );
+}
+
 export function LinkButton({
   tone,
   ghost,
   size,
   className,
+  children,
   ...rest
 }: ButtonLook & { usage: OpenUsage } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'>): JSX.Element {
-  return <BareLink className={buttonClass({ tone, ghost, size, className })} {...rest} />;
+  return (
+    <ButtonFace as={BareLink} look={{ tone, ghost, size, className }} {...rest}>
+      {children}
+    </ButtonFace>
+  );
 }
 
 /**
@@ -185,9 +221,9 @@ export function Button({
     'className' | 'children' | 'type'
   >): JSX.Element {
   return (
-    <BareButton {...rest} className={buttonClass({ tone, ghost, size, className })}>
+    <ButtonFace as={BareButton} look={{ tone, ghost, size, className }} {...rest}>
       {children}
-    </BareButton>
+    </ButtonFace>
   );
 }
 

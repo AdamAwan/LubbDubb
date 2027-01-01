@@ -79,7 +79,9 @@ button.
 ## Home
 
 Home (`web/src/components/HomePage.tsx`) answers "what deserves my attention today?" across every
-tab, each line one press from where it is dealt with.
+tab, each line one press from where it is dealt with. Each part is a card whose lines are rows and whose
+readings are cells split by a hairline, never boxes inside it
+([the component library](look.md#the-component-library)).
 
 - **Look at these first** (`homeAttention`, `web/src/view/home.ts`): urgent asks (each opens in
   front on Needs you), supervisors whose wakes fail (each opens that supervisor on the Orchestrator
@@ -108,7 +110,7 @@ feel heavier than it is. So Home splits them (`quickAsks`, `web/src/view/home.ts
   ask as a row answered in place ([cockpit](cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row)):
   a profile or area-path ask with a proposal, or an assign ask with its shortlist. Quickness is read
   off the ask, never declared by its author, so an ask cannot be called quick and then need a form.
-- Each is drawn as that row (`NeedsBand` with `line`): its text opens the ask panel, its buttons
+- Each is drawn as that row (`NeedsBand` with `line`), flat in its card: its text opens the ask panel, its buttons
   answer it. Answered, it leaves the queue and the list. There is no new way to answer: the row's
   buttons are the ones the goal page already draws.
 - Every other ask stays in the attention list's last line and on Needs you, where the train line
@@ -344,8 +346,8 @@ reduced motion; the gold stays.
 Each ask is a card (`AskCard`, `web/src/console/askCard.tsx`) of three parts, so the eye finds what it
 is about before reading what it asks:
 
-1. **A small top line**: the kind in its tone's colour (`Escalation`, `Plan`, …), the age on the right,
-   and a red dot after it when the ask is `urgency: 'now'`.
+1. **A small top line**: the kind in its tone's colour (`Escalation`, `Plan`, …), the age after it,
+   a red dot when the ask is `urgency: 'now'`, and the card's two controls at the right.
 2. **The headline**, bold: what the ask is about — its goal's title, else the run it came from
    (`agentLabel`) — with its `<Ref>` beside it as a plain link. An ask with neither has its own text
    as the headline and no body.
@@ -357,8 +359,9 @@ body is `summary`, falling back to `title` on a row without one. The headline re
 title off the world, never out of the joined string. The ask's `note` (or a setup check's remedy) is a
 faint line only when it says something the headline does not.
 
-There are no boxes on the card: references are plain links, and the two controls — the Claude button
-and the kind's verb — sit in the card's corner. The urgency tier, `Blocking`, the holding count and the
+The card has no frame of its own, because the modal it is drawn in is one: a hairline sets it off from
+what is above, and a body that is a card elsewhere loses its frame here. References are plain links, and
+the two controls are the Claude button and the kind's verb. The urgency tier, `Blocking`, the holding count and the
 agent's name are not drawn: the dot carries the first and the rest are one press away.
 
 **Opened**, the card draws `needBody` (`web/src/console/NeedsBand.tsx`) — the very body the ask panel
@@ -370,7 +373,7 @@ request) has nothing to draw in place; it opens to its full text and keeps the v
 where it always went.
 
 The press lands on one button laid under the card's text (`cn-ny-askfold`); the text lets clicks
-through to it except on the references, the corner controls and the opened body, so a link or a
+through to it except on the references, the two controls and the opened body, so a link or a
 control inside the card never also folds it. Anything new on the card that must take a press or a
 hover joins that list (`console.css`), or it silently stops answering.
 
@@ -385,7 +388,7 @@ A declared watch check that read regressed ([post-merge](post-merge.md#the-bench
 error put on a goal ([app-errors](app-errors.md#on-the-goal)) are the same thing to the operator —
 _something on an environment is not working as it should, and it is probably this work_ — so they
 share a family, **Something's wrong** (`FAMILY_LABEL.wrong`, `web/src/view/askFamilies.ts`), listed
-under the line.
+under the line: one card with its count, each error a row of it.
 
 - **Watch findings** are the queue's own `watch` asks, drawn as every ask is, with **Raise a bug** and
   **It's fine** in their body.
@@ -394,9 +397,9 @@ under the line.
   (`useAppErrors`) — only where `CockpitConfig.appErrors` is true — and draws `needsYouProblems`
   (`web/src/view/appErrors.ts`): the moved errors put on a goal with no bug open, linked or guessed at
   `medium` confidence or above, **one per key** since filing is per key. A `low` guess stays on the
-  goal and the Errors tab. Each says first how the error was put on the goal — the link's `how` in red,
-  or _agent's guess · high_ in amber and dashed, with the agent's reason under _Is this goal the
-  cause?_ — then where, the goal, and the presses ([app-errors](app-errors.md#on-the-goal)): **File
+  goal and the Errors tab. Each says what broke, where, the goal and how the error was put on it — the link's
+  `how` as words, or an amber _Agent's guess · high_ tag, with the agent's reason under _Is this goal the
+  cause?_ — then the presses ([app-errors](app-errors.md#on-the-goal)): **File
   bug** or **Yes, file bug**, **Not it**, and **Open errors**. A filed bug or a Not it takes it off on
   the poll that follows the press.
 - Being off the queue, an app error is not an ask: `ask_next`, `attention_read` and the listen loop
@@ -422,13 +425,13 @@ the card goes up or the amendment is settled.
 
 ### The fleet panel
 
-Below the ask, a full-width card (`FleetPanel`, `web/src/console/NeedsYouPage.tsx`). Its top line is
+Below the ask, a full-width card (`FleetPanel`, `web/src/console/NeedsYouPage.tsx`). Its heading is
 `n of cap out`, `n queued`, and a thin bar for how full the cap is. Under that, **one tile per live
 agent**, in a grid that fills the width and wraps: its status lamp (the fleet's own, from
 `agentLamp`), its task title, how long it has been out, and a second line — a state chip where the
 agent is stopped (`question` red, `limit` or `waiting` amber) and its latest note, or `running`.
-Agents with an open ask come first, then waiting or limit-parked ones; an agent with an open ask also
-carries a red left edge. Pressing a tile opens that agent's drawer — except a tile with a question
+Agents with an open ask come first, then waiting or limit-parked ones. A tile has no frame: its lamp
+and its chip carry the state. Pressing a tile opens that agent's drawer — except a tile with a question
 in the queue, which opens that question in [the modal](#the-modal) (`tileAsk`): the red chip is
 what the operator sees, and the answer is what they came for. Every agent out is listed, and the
 grid shows two rows and scrolls past that, so a big fleet never pushes the page below the screen. With
@@ -480,7 +483,7 @@ on the line has nothing beside it.
   Build. A goal past
   the line's last station says nothing.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
-- The strip sits above the card, full width, so the card keeps the page's whole width for the ask
+- The strip sits above the card, unframed and full width, so the card keeps the page's whole width for the ask
   itself. Its two parts sit side by side where there is room and stack where there is not. It is
   drawn only while the ask is open.
 
@@ -622,7 +625,7 @@ the timer's note — with a way to the Orchestrator tab.
 
 Under the orchestrator strip, the plans with nothing in them to decide, one line each
 (`web/src/console/smallPlans.tsx`): the goal, the part's title and its tag, **Plan** to read it and
-**Build** to approve it. A plan whose whole content is one small change was asked about on the same card as
+**Build** to approve it. The first line's Build is the card's filled button. A plan whose whole content is one small change was asked about on the same card as
 one that sets a direction, and the size of the card taught people to approve both alike.
 
 `smallPlans` (`web/src/view/smallPlans.ts`) reads a waiting plan as small when all of these hold:
@@ -769,7 +772,7 @@ of its own:
   `queue` holds what is waiting behind it.
 - **`off`** — neither. A closed chat, a sleeping laptop and a restarted harness all land here.
 
-The status draws on the Needs you and PRs headings: a filled pill **Claude is listening**; **Claude is
+The status draws on the Needs you and PRs headings: a soft violet pill **Claude is listening**; **Claude is
 on #212 · 1 queued**; or a dashed **No Claude chat listening** with **Start listen loop ↗** — a deep
 link opening a new chat with `/lubbdubb:listen` typed in — and **Copy**, which puts the same command
 on the clipboard for a chat already open. The prompts are `listenPrompt`, `prPrompt` and

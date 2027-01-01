@@ -38,17 +38,17 @@ export function GateReleaseModal({
     <Modal
       face="modal"
       title="Not waiting on an environment"
-      lead={<Tag>#{issueNumber}</Tag>}
+      lead={<Tag lower>#{issueNumber}</Tag>}
       closeUsage="goal.close"
       onClose={onClose}
       foot={
         <>
           <span className="spacer" />
           <Button ghost usage="goal.close" onClick={onClose}>
-            cancel
+            Cancel
           </Button>
           <AsyncButton tone="primary" usage="goal.waive" disabled={note.trim().length === 0} onClick={submit}>
-            stop waiting
+            Stop waiting
           </AsyncButton>
         </>
       }

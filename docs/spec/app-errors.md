@@ -1006,10 +1006,10 @@ every goal header's line make one request between them: the route is too heavy f
 
 - **One tab per band**, from `bands`: a declared group is named with its members (`prod: liveEu,
 liveUs`), and an environment in no group is a band of one under its own name. Each tab carries its
-  moved count, and an `unknown` chip when any member could not answer. Which band is open is
+  moved count, and an _Unknown_ tag when any member could not answer. Which band is open is
   `Place.errorsBand` (`band=`), so a link from a goal card lands on the right one; a band the payload
   does not hold reads as the first.
-- **Three cards over the table**: the deploy window per member (the head's `previousSha → sha` and when
+- **One card of three facts over the table**: the deploy window per member (the head's `previousSha → sha` and when
   the harness noticed it; the first build read says it has no deploy time, which is why `new` means
   the last day there), the last read per member, and the project — the key's middle segment. Under each
   member's last read, **Open query** off `reading.queryLink` and a **Found by this query** fold
@@ -1019,7 +1019,8 @@ liveUs`), and an environment in no group is a band of one under its own name. Ea
   chip, the sentence _this is not "no errors"_, when it last answered, and the reading's `detail`. A
   table of no rows under an unanswered read would be exactly the confident wrong answer the
   [two-valued reading](#the-output-contract) exists to refuse.
-- **Counts per state**: new, spiking, returned, then _N steady, N gone (hidden)_. `steady` and `gone`
+- **The table's card is headed by its counts**: new, spiking and returned, each a tag in its tone when there is one and
+  dim text at none, then _N steady, N gone (hidden)_. `steady` and `gone`
   are folded away by default — the panel is "watch for what moved", not an error list — and **Show
   steady and gone** is `Place.errorsSteady` (`steady=1`), never a `useState`. The counts are the
   band's, before any filter below.
@@ -1046,30 +1047,34 @@ liveUs`), and an environment in no group is a band of one under its own name. Ea
   the state's hue, the count, the link and the tracker. The roll-up carries state, count and members;
   everything else is taken from the member whose state the band reports (`bandRows`,
   `web/src/view/appErrors.ts`), with the members' days summed.
-- **The link column** draws `link.goalRef` through `<Ref>` and each `how` as a pill (`frame match`,
-  `test arrival`, `route hint`); the `why` and _candidates: N_ ride on the cell's hover, so the column
-  stays narrow. A link with **no goal** draws a grey _no link_ pill, the `tied` goals through `<Ref>`
+- **The link column** draws `link.goalRef` through `<Ref>` and how it was made as words (_by frame match_,
+  _test arrival_, _route hint_); the `why` and _candidates: N_ ride on the cell's hover, so the column
+  stays narrow. A link with **no goal** says _No link_, the `tied` goals through `<Ref>`
   when the frames narrowed to several, and its `why` and candidates **in the cell** — the only account
   of why there is no goal, so never on hover alone — with _candidates: unknown_ when the window could
   not be decided, never `0`, which would say the deploy shipped nothing. **The tracker column** draws the status, the ticket through `<Ref>` and the note.
+  A tag is kept for what is a state (_Closed_, a failed search); the rest is dim text.
   Each is a dash while its field is null — a blank there would read as a stage that ran and found
   nothing.
-- **Under the link, the triage agent's word** (`TriageNote`, `web/src/components/AppErrorsTriage.tsx`),
-  never merged into it: _Agent: probably_ and the goal through `<Ref>`, or _Agent: pre-existing_ /
-  _unclear_, a confidence pill and the reason; _The triage agent has this group_ while a run holds it;
+- **A second row under each error holds what was said of it and everything to press.** It starts under the
+  title and runs the table's width: the triage agent's word, one line of buttons, then the fold. So
+  every error's buttons sit on one line, and the columns above hold facts only.
+- **The triage agent's word** (`AgentNote`, `web/src/components/AppErrorsTriage.tsx`) is
+  never merged into the link: _Agent: probably_ and the goal through `<Ref>`, or _Agent: pre-existing_ /
+  _unclear_, its confidence and the reason, then its note; _The triage agent has this group_ while a run holds it;
   _The triage agent read the stack_ when `detailReadAt` is set; _The triage agent ran the detail query_
   (_…, and it failed_) when `detailQuery` is. A **Triage** press (**Triage again**
-  once answered) sits there on every moved row no open run already holds (`canTriage`). Colours are the
+  once answered) is offered on every moved row no open run already holds (`canTriage`). Colours are the
   existing tokens; nothing here is a literal.
-- **The tracker column carries the presses**, by what the search found (`trackerPresses`,
+- **The tracker's presses lead that line of buttons**, by what the search found (`trackerPresses`,
   `web/src/view/appErrors.ts`), each pressing for the member whose state the band reports:
 
-  | Found     | Drawn                                                                                 |
-  | --------- | ------------------------------------------------------------------------------------- |
-  | `none`    | **File bug** (primary), and **Investigate** when the group's link names no goal       |
-  | `open`    | _Filed:_ and the ticket — no File bug, no Investigate                                 |
-  | `closed`  | the ticket, _fixed <date>, error is back_, **Reopen** and **File new**                |
-  | `unknown` | _search failed — not 'no bug'_, the failure, **File bug anyway** and **Retry search** |
+  | Found     | Drawn                                                                                                             |
+  | --------- | ----------------------------------------------------------------------------------------------------------------- |
+  | `none`    | **File bug** (filled on the table's first such row only), and **Investigate** when the group's link names no goal |
+  | `open`    | _Filed:_ and the ticket — no File bug, no Investigate                                                             |
+  | `closed`  | the ticket, _fixed <date>, error is back_, **Reopen** and **File new**                                            |
+  | `unknown` | _Search failed — not 'no bug'_, the failure, **File bug anyway** and **Retry search**                             |
 
   The ticket is a `<Ref>` **beside** the buttons, in its own `cn-refs` group, never inside one
   ([cockpit](cockpit.md#links)). A refused press says why on the button. Investigate is offered only where the
@@ -1115,14 +1120,15 @@ caused the error. A link with `goalRef: null` carries no `how` and is counted on
 its `tied` goals either, since a tie is exactly the evidence not choosing. It counts per environment
 rather than per band, so a fault seen in two regions is two rows here and one row on the tab.
 
-Each row says first **how the error was put on the goal** — the link's `how` (_frame match_) in red, or
-_agent's guess · high_ in amber — because a stack trace and a guess are not the same evidence, then
-its title and count, and the presses its tracker search answers (`problemPresses`):
+Each row leads with its title, and under it its count, state and environment and **how the error was put
+on the goal**: the link's `how` (_frame match_) as words, where a guess is instead an amber tag beside the title,
+_Agent's guess · high_, because a stack trace and a guess are not the same evidence. Then
+the presses its tracker search answers (`problemPresses`), none of them filled, since the page it is drawn on has its own leading act:
 
 | Found          | Linked                               | Guessed                       |
 | -------------- | ------------------------------------ | ----------------------------- |
 | `none`         | **File bug**, **Not it**             | **Yes, file bug**, **Not it** |
-| `open`         | _handled_, the bug, nothing to press | the same                      |
+| `open`         | _Handled_, the bug, nothing to press | the same                      |
 | `closed`       | **Reopen**, **Not it**               | the same                      |
 | `unknown`      | **File bug anyway**, **Not it**      | the same                      |
 | never searched | **Not it**                           | the same                      |

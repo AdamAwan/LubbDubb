@@ -50,7 +50,7 @@ export const TOKEN_GROUPS: Record<TokenGroup, { label: string; blurb: string; ad
   type: {
     label: 'Typefaces and labels',
     blurb:
-      'A face the machine lacks falls through to the next in the stack. The two label sizes are the whole ramp every uppercase caption reads through.',
+      'A face the machine lacks falls through to the next in the stack. The label size is the one every small caption reads through.',
     advanced: true,
   },
 };
@@ -354,21 +354,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
     label: 'Label size',
     group: 'type',
     kind: 'metric',
-    why: 'Every uppercase caption over a block',
-  },
-  {
-    name: '--label-size-sm',
-    label: 'Label size, dense',
-    group: 'type',
-    kind: 'metric',
-    why: 'The same, in a column head or a tile',
-  },
-  {
-    name: '--label-track',
-    label: 'Label tracking',
-    group: 'type',
-    kind: 'metric',
-    why: 'How far apart a label sets its letters',
+    why: 'Every small caption over a block',
   },
   {
     name: '--label-weight',

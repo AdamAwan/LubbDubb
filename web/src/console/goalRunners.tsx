@@ -5,7 +5,6 @@ import type { GoalPageView } from '../view/goalPage.js';
 import type { Agent, Issue, WatchSourceDeclaration } from '../types.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { Icon } from '../components/icons.js';
-import { CONTROL_CLASS } from '../components/controls.js';
 import {
   pressableRows,
   remoteRunGaps,
@@ -25,8 +24,9 @@ import {
   STATUS_WORD,
   validateLocallyQuestion,
 } from '../view/localValidation.js';
-import { Disclosure, type Fold } from './goalFold.js';
-import { BareButton } from '../components/button.js';
+import { Disclosure, GoalCard, type Fold } from './goalFold.js';
+import { Button } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
 import { awaitingAccept } from '../view/goalStages.js';
 import { plural } from '../view/plural.js';
 
@@ -52,23 +52,26 @@ export function LocalValidation({
   const liveAgents = new Set(page.agents.filter((a) => LIVE_AGENT.has(a.agent.status)).map((a) => a.agent.id));
 
   return (
-    <section className="cn-card" id={LOCAL_VALIDATION_ANCHOR}>
-      <h3>
-        <Disclosure subject="local-run" open={fold.open} onToggle={fold.onToggle} label="Runs on your machine" />
-        <i className="cn-n">
-          {validation === null
+    <GoalCard id={LOCAL_VALIDATION_ANCHOR}>
+      <CardHead
+        title={
+          <Disclosure subject="local-run" open={fold.open} onToggle={fold.onToggle} label="Runs on your machine" />
+        }
+        note={
+          validation === null
             ? 'never run'
             : inFlight(validation)
               ? localValidationSaid(validation)
-              : STATUS_WORD[validation.status]}
-        </i>
+              : STATUS_WORD[validation.status]
+        }
+      >
         {/* What tells this apart from the check set above it: that one is the set, this is an
             agent's run at the machine in front of them — and what it does not do, which is answer
             any of them. → docs/spec/validation.md#local-validation */}
-        <span className="cn-more">
+        <span className="kit-note">
           one agent, in your own dev environment — it writes no reading on the checks above
         </span>
-      </h3>
+      </CardHead>
       {fold.open && (
         <div className="cn-vin">
           {/* The press is on the strip at the top of the pane, with every other runner's: a run is
@@ -85,7 +88,7 @@ export function LocalValidation({
           />
         </div>
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -129,7 +132,7 @@ export function RunStrip({
     await actions.validateLocally(issue.number);
   };
   return (
-    <section className="cn-runstrip">
+    <Card className="cn-gcard cn-runstrip">
       <LocalRunRow issue={issue} offer={offer} onValidate={onValidate} onRefused={setRefusal} />
       {/* One line per environment with a page: where it stands, and the one answer it asks for.
           → docs/spec/remote-validation.md#the-ok */}
@@ -167,7 +170,7 @@ export function RunStrip({
           onClose={() => setValidating(null)}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -185,14 +188,14 @@ function LocalRunRow({
   const flight = inFlight(issue.localValidation) ? issue.localValidation : null;
   return (
     <div className="cn-runstrip-row">
-      <span className="cn-runstrip-who">your machine</span>
+      <span className="cn-runstrip-who">Your machine</span>
       {flight !== null ? (
         <span className="cn-sub">{localValidationSaid(flight)} — its panel on the Validate tab follows it</span>
       ) : offer.offered ? (
         <>
           <AsyncButton
             usage="validation.create"
-            className={`${CONTROL_CLASS} primary`}
+            size="small"
             onClick={onValidate}
             onRefused={onRefused}
             pendingLabel={
@@ -227,11 +230,11 @@ function GapRow({
   const { environment } = gap;
   return (
     <div className="cn-runstrip-row">
-      <span className="cn-runstrip-who">{environment ?? 'remote'}</span>
+      <span className="cn-runstrip-who">{environment ?? 'Remote'}</span>
       {gap.setUp === true && environment !== null && (
         <AsyncButton
           usage="validation.create"
-          className={CONTROL_CLASS}
+          size="small"
           onClick={() => onSetUp(environment)}
           onRefused={onRefused}
           title={`Set up the run on ${environment} that was not set up automatically, from this goal's accepted checks`}
@@ -321,27 +324,22 @@ export function Signals({
   const pending = awaitingAccept(signals, watchPlan);
   const asked = new Set(page.watchAsks.filter((a) => a.ask === 'baseline').map((a) => a.checkId));
   return (
-    <section className="cn-card" id="cn-signals">
-      <h3>
-        <Disclosure subject="watch" open={fold.open} onToggle={fold.onToggle} label="Signals" />
-        <i className="cn-n">
-          {plural(signals.length, 'reading')}
-          {pending > 0 && ` · ${pending} awaiting you`}
-          {asked.size > 0 && ` · ${asked.size} waiting on you to run`}
-        </i>
-        <span className="cn-more">
-          asked of a live environment after this ships
-          {plan !== null && (
-            <BareButton
-              usage={{ counted: 'plan.view' }}
-              className="cn-linkish"
-              onClick={() => actions.viewPlan(plan.id)}
-            >
-              see the plan ↗
-            </BareButton>
-          )}
-        </span>
-      </h3>
+    <GoalCard id="cn-signals">
+      <CardHead
+        title={<Disclosure subject="watch" open={fold.open} onToggle={fold.onToggle} label="Signals" />}
+        note={[
+          plural(signals.length, 'reading'),
+          ...(pending > 0 ? [`${pending} awaiting you`] : []),
+          ...(asked.size > 0 ? [`${asked.size} waiting on you to run`] : []),
+        ].join(' · ')}
+      >
+        <span className="kit-note">asked of a live environment after this ships</span>
+        {plan !== null && (
+          <Button ghost size="small" usage={{ counted: 'plan.view' }} onClick={() => actions.viewPlan(plan.id)}>
+            See the plan ↗
+          </Button>
+        )}
+      </CardHead>
       {fold.open && (
         <SignalsSection
           signals={signals}
@@ -355,7 +353,7 @@ export function Signals({
           onSendBack={(words) => actions.sendBackWatch(issue.number, words)}
         />
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -379,18 +377,15 @@ export function RemoteValidation({
   if (open === undefined) {
     const gaps = remoteRunGaps(view.state.config.environments, sheets, page.environments, showing);
     return (
-      <section className="cn-card" id="cn-remote-validation">
-        <h3>
-          <span>{showing === null ? 'Runs remotely' : `Runs on ${showing}`}</span>
-          <i className="cn-n">no run offered</i>
-        </h3>
+      <GoalCard id="cn-remote-validation">
+        <CardHead title={showing === null ? 'Runs remotely' : `Runs on ${showing}`} note="no run offered" />
         {gaps.map((gap) => (
-          <p key={gap.environment ?? ''} className="cn-sub">
+          <p key={gap.environment ?? ''} className="cn-empty">
             {gap.environment !== null && showing === null && <b>{gap.environment}: </b>}
             {gap.why}
           </p>
         ))}
-      </section>
+      </GoalCard>
     );
   }
   const waiting = open.rows.filter((r) => r.awaitingApproval).length;
@@ -398,20 +393,22 @@ export function RemoteValidation({
      pane knows a press is waiting without opening it. → docs/spec/remote-validation.md */
   const pressable = pressableRows(open);
   return (
-    <section className="cn-card" id="cn-remote-validation">
-      <h3>
-        <Disclosure
-          subject="validation"
-          open={fold.open}
-          onToggle={fold.onToggle}
-          label={`Runs on ${open.environment}`}
-        />
-        <i className="cn-n">
-          {pressable === 1 ? '1 row a press would read' : `${pressable} rows a press would read`}
-          {waiting > 0 && ` · ${waiting} waiting on an approval`}
-        </i>
-        <span className="cn-more">where this goal&rsquo;s work has arrived</span>
-      </h3>
+    <GoalCard id="cn-remote-validation">
+      <CardHead
+        title={
+          <Disclosure
+            subject="validation"
+            open={fold.open}
+            onToggle={fold.onToggle}
+            label={`Runs on ${open.environment}`}
+          />
+        }
+        note={`${pressable === 1 ? '1 row a press would read' : `${pressable} rows a press would read`}${
+          waiting > 0 ? ` · ${waiting} waiting on an approval` : ''
+        }`}
+      >
+        <span className="kit-note">where this goal&rsquo;s work has arrived</span>
+      </CardHead>
       {fold.open && (
         <RemoteValidationSection
           sheets={sheets}
@@ -431,6 +428,6 @@ export function RemoteValidation({
           }}
         />
       )}
-    </section>
+    </GoalCard>
   );
 }

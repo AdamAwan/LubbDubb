@@ -116,7 +116,7 @@ test('a hand-off inside a control row wears the control kit, not the button', ()
   const props = { folder: '/home/you/shop', prompt: askPrompt(284), explain: 'which answers it.' };
 
   const alone = desktop(props);
-  assert.match(alone, /class="btn btn ghost small"/, 'on its own it is the shared button');
+  assert.match(alone, /class="[^"]*btn btn ghost small[^"]*"/, 'on its own it is the shared button');
 
   const inRow = renderToStaticMarkup(
     createElement(

@@ -9,6 +9,8 @@ import type {
 import { statePick } from '../cockpit/place.js';
 import { fmtUsd } from './util.js';
 import { BareButton } from './button.js';
+import { classes } from './classes.js';
+import { Segmented, type Segment as View } from './segmented.js';
 
 export interface TicketQueryPlace {
   watch: TicketWatchFilter;
@@ -71,7 +73,7 @@ export function TicketsFilterBar({
   onClearedState: (state: string) => void;
 }): JSX.Element {
   return (
-    <div className="tickets-filters">
+    <div className="tickets-axes">
       <Segment
         label="Watch"
         options={WATCH_OPTIONS}
@@ -79,7 +81,6 @@ export function TicketsFilterBar({
         onPick={(watch) => onQuery({ watch })}
         hint="What the harness has been told about it"
       />
-      <i className="tickets-fdiv" />
       <Segment
         label="Tracking"
         options={TRACKING_OPTIONS}
@@ -87,7 +88,6 @@ export function TicketsFilterBar({
         onPick={(tracking) => onQuery({ tracking })}
         hint="What the harness is doing about it"
       />
-      <i className="tickets-fdiv" />
       {/* A flat board has no headings to indent under, so the arrangement control
           is the table's alone; the ordering takes its place, because the table
           sorts from its column headers and the board has none. */}
@@ -108,7 +108,6 @@ export function TicketsFilterBar({
           hint="How each column is ordered"
         />
       )}
-      <i className="tickets-fdiv" />
       <ViewSwitch query={query} onQuery={onQuery} states={states} onClearedState={onClearedState} />
       <span className="tickets-sum">
         {/* Loaded of total, because an infinite list with no total says nothing
@@ -136,41 +135,31 @@ function ViewSwitch({
   states: readonly TicketStateFacet[];
   onClearedState: (state: string) => void;
 }): JSX.Element {
+  const noStates = states.length === 0;
   return (
-    <div className="tickets-fgroup">
-      <span className="tickets-flabel" title="How the work is laid out">
-        View
-      </span>
-      <div className="tickets-seg">
-        {VIEW_OPTIONS.map((option) => (
-          <BareButton
-            key={option.value}
-            usage="ticket.filter"
-            logs={option.value !== query.view}
-            className={option.value === query.view ? 'on' : ''}
-            disabled={states.length === 0 && option.value === 'card'}
-            aria-pressed={option.value === query.view}
-            title={
-              states.length === 0 && option.value === 'card'
-                ? 'This tracker reports no native states, so there are no columns to draw'
-                : option.title
+    <Segment
+      label="View"
+      hint="How the work is laid out"
+      options={VIEW_OPTIONS.map((option) =>
+        noStates && option.value === 'card'
+          ? {
+              ...option,
+              disabled: true,
+              title: 'This tracker reports no native states, so there are no columns to draw',
             }
-            onClick={() => {
-              if (option.value === query.view) return;
-              if (option.value === 'card') {
-                onClearedState(query.state === 'any' ? '' : query.state);
-                onQuery({ view: 'card', state: 'any' });
-              } else {
-                onClearedState('');
-                onQuery({ view: 'table' });
-              }
-            }}
-          >
-            {option.label}
-          </BareButton>
-        ))}
-      </div>
-    </div>
+          : option,
+      )}
+      value={query.view}
+      onPick={(next) => {
+        if (next === 'card') {
+          onClearedState(query.state === 'any' ? '' : query.state);
+          onQuery({ view: 'card', state: 'any' });
+        } else {
+          onClearedState('');
+          onQuery({ view: 'table' });
+        }
+      }}
+    />
   );
 }
 
@@ -231,7 +220,7 @@ function StateTier(
 ): JSX.Element {
   const columns = 'onToggle' in props;
   return (
-    <div className="tickets-states">
+    <div className="tickets-facets">
       <span
         className="tickets-flabel"
         title={columns ? 'Which columns the board draws' : 'What the tracker itself calls it'}
@@ -242,7 +231,7 @@ function StateTier(
         <BareButton
           usage="ticket.filter"
           logs={props.value !== 'any'}
-          className={props.value === 'any' ? 'on' : ''}
+          className={classes('tickets-fchip', props.value === 'any' && 'on')}
           onClick={() => props.onPick(null)}
           aria-pressed={props.value === 'any'}
         >
@@ -255,7 +244,7 @@ function StateTier(
           <BareButton
             key={facet.state}
             usage="ticket.filter"
-            className={`${on ? 'on' : ''} ${facet.pickup ? 'gate' : ''}`}
+            className={classes('tickets-fchip', on && 'on')}
             aria-pressed={on}
             onClick={() => (columns ? props.onToggle(facet.state) : props.onPick(facet))}
             title={
@@ -270,7 +259,7 @@ function StateTier(
           </BareButton>
         );
       })}
-      <span className="tickets-why">
+      <span className="tickets-gate-key">
         <i className="tickets-gate">▲</i> a state <code>pickupStates</code> lets through
       </span>
     </div>
@@ -298,13 +287,13 @@ function FeatureLegend({
   onPick: (next: number | 'none' | null) => void;
 }): JSX.Element {
   return (
-    <div className="tickets-legend">
+    <div className="tickets-facets">
       <span className="tickets-flabel">Feature</span>
       {features.map((f) => (
         <BareButton
           key={f.number}
           usage="ticket.filter"
-          className={`tickets-fchip ${value === f.number ? 'on' : ''}`}
+          className={classes('tickets-fchip', value === f.number && 'on')}
           aria-pressed={value === f.number}
           onClick={() => onPick(value === f.number ? null : f.number)}
           title={`#${f.number} · ${f.count} item${f.count === 1 ? '' : 's'}`}
@@ -317,7 +306,7 @@ function FeatureLegend({
       {orphanCount > 0 && (
         <BareButton
           usage="ticket.filter"
-          className={`tickets-fchip orphan ${value === 'none' ? 'on' : ''}`}
+          className={classes('tickets-fchip', value === 'none' && 'on')}
           aria-pressed={value === 'none'}
           onClick={() => onPick(value === 'none' ? null : 'none')}
           title="The tracker says these hang off no feature — not the same as a parent we could not read"
@@ -339,7 +328,7 @@ function Segment<T extends string>({
   hint,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: T; label: string; title: string }>;
+  options: readonly View<T>[];
   value: T;
   onPick: (next: T) => void;
   hint: string;
@@ -349,21 +338,7 @@ function Segment<T extends string>({
       <span className="tickets-flabel" title={hint}>
         {label}
       </span>
-      <div className="tickets-seg">
-        {options.map((option) => (
-          <BareButton
-            key={option.value}
-            usage="ticket.filter"
-            logs={option.value !== value}
-            className={option.value === value ? 'on' : ''}
-            title={option.title}
-            aria-pressed={option.value === value}
-            onClick={() => onPick(option.value)}
-          >
-            {option.label}
-          </BareButton>
-        ))}
-      </div>
+      <Segmented label={label} usage="ticket.filter" segments={options} value={value} onPick={onPick} />
     </div>
   );
 }

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Table, TextInput } from '@mantine/core';
 import { api } from '../api.js';
 import type { ConfigChange, SetupPayload, SetupResolvePayload } from '../types.js';
 import { Button } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
 import { Tag } from './tag.js';
+import { Card, CardHead } from './kit.js';
+import { Notice } from './notice.js';
 
 // → docs/spec/cockpit.md
 
@@ -81,37 +84,39 @@ export function SetupPanel({ onClose }: { onClose: () => void }): React.JSX.Elem
   if (saved !== null) return <Done changes={saved} onClose={onClose} />;
 
   return (
-    <div className="cn-setup">
-      <p className="cn-setup-sub">
-        <b>{reading.configFile}</b>
-        {reading.configFileExists ? ' · will be edited in place' : ' · will be created'}
-      </p>
-
-      <div className="cn-setup-body">
+    <>
+      <Card>
+        <CardHead
+          title="Point the fleet at a project"
+          note={
+            <>
+              <code>{reading.configFile}</code>
+              {reading.configFileExists ? ' · will be edited in place' : ' · will be created'}
+            </>
+          }
+        />
         {reading.setupSkill !== null && <GuidedSetup skill={reading.setupSkill} />}
         <SetupFields email={email} onEmail={setEmail} repoRoot={repoRoot} onRepoRoot={setRepoRoot} />
         <SetupNote isSelf={resolved?.repoRootIsSelf === true} />
-
         {resolved !== null && <Derived resolved={resolved} />}
         {preview !== null && <Preview preview={preview} />}
-      </div>
-
-      <SetupFoot
-        previewed={preview !== null}
-        busy={busy}
-        canReview={resolved !== null}
-        onClose={onClose}
-        onReview={() => void review()}
-        onWrite={() => void write()}
-      />
-      {error !== null && <p className="cn-setup-err">{error}</p>}
-    </div>
+        <SetupFoot
+          previewed={preview !== null}
+          busy={busy}
+          canReview={resolved !== null}
+          onClose={onClose}
+          onReview={() => void review()}
+          onWrite={() => void write()}
+        />
+      </Card>
+      {error !== null && <Notice tone="red">{error}</Notice>}
+    </>
   );
 }
 
 function GuidedSetup({ skill }: { skill: NonNullable<SetupPayload['setupSkill']> }): React.JSX.Element {
   return (
-    <p className="cn-setup-note">
+    <p className="pn-note">
       Rather be walked through it? Claude Code can find or create the repository, ask how your team works, and write
       this file and your project’s skills with you.{' '}
       <DesktopLink
@@ -135,14 +140,13 @@ function SetupFields(props: {
   const { email, onEmail, repoRoot, onRepoRoot } = props;
   return (
     <div className="cn-setup-ins">
-      <label className="cn-setup-field">
-        <span className="cn-setup-label">Your email</span>
-        <input className="cn-setup-in" value={email} onChange={(e) => onEmail(e.target.value)} />
-      </label>
-      <label className="cn-setup-field">
-        <span className="cn-setup-label">The project the fleet works on</span>
-        <input className="cn-setup-in" value={repoRoot} onChange={(e) => onRepoRoot(e.target.value)} />
-      </label>
+      <TextInput label="Your email" value={email} onChange={(e) => onEmail(e.target.value)} />
+      <TextInput
+        label="The project the fleet works on"
+        styles={{ input: { fontFamily: 'var(--cn-mono)' } }}
+        value={repoRoot}
+        onChange={(e) => onRepoRoot(e.target.value)}
+      />
     </div>
   );
 }
@@ -150,14 +154,14 @@ function SetupFields(props: {
 function SetupNote({ isSelf }: { isSelf: boolean }): React.JSX.Element {
   return (
     <>
-      <p className="cn-setup-note">
+      <p className="pn-note">
         Everything below is read off the repository you name — the provider, the target, your login on it, the
         integration branch and your team’s <code>lubbdubb.project.json</code> if they committed one. Nothing is written
         until you have seen the file. Your email is not stored: it resolves to your login, and <b>that</b> is what gets
         written, as <code>userId</code>.
       </p>
       {isSelf && (
-        <p className="cn-setup-warnline">
+        <p className="pn-note pn-warn">
           That is LubbDubb’s <b>own</b> checkout, not a project it works on. Supported — it is how LubbDubb works on
           itself — but it is also what this box starts at on any default start, so point it elsewhere if you meant a
           different project. The harness’s own build is watched separately, from the Build reading.
@@ -177,15 +181,7 @@ function SetupFoot(props: {
 }): React.JSX.Element {
   const { previewed, busy, canReview, onClose, onReview, onWrite } = props;
   return (
-    <div className="cn-setup-foot">
-      <Button usage="config.abandon" onClick={onClose}>
-        Cancel
-      </Button>
-      <span className="cn-setup-hint">
-        {!previewed
-          ? 'Nothing is written until you have seen the file.'
-          : 'Keys your team’s project file already sets are absent on purpose.'}
-      </span>
+    <div className="pn-foot">
       {!previewed ? (
         <Button tone="primary" usage="config.expand" disabled={busy || !canReview} onClick={onReview}>
           {busy ? 'Preparing…' : 'Show me the file'}
@@ -195,78 +191,90 @@ function SetupFoot(props: {
           {busy ? 'Writing…' : 'Write the file'}
         </Button>
       )}
+      <Button ghost usage="config.abandon" onClick={onClose}>
+        Cancel
+      </Button>
+      <p>
+        {!previewed
+          ? 'Nothing is written until you have seen the file.'
+          : 'Keys your team’s project file already sets are absent on purpose.'}
+      </p>
     </div>
   );
 }
 
 function Derived({ resolved }: { resolved: SetupResolvePayload }): React.JSX.Element {
   return (
-    <table className="cn-setup-tbl">
-      <thead>
-        <tr>
-          <th>What</th>
-          <th>Value</th>
-          <th>From</th>
-        </tr>
-      </thead>
-      <tbody>
-        <Row
-          what="Project"
-          value={resolved.isRepo ? resolved.repoRoot : `${resolved.repoRoot} — not a git worktree`}
-          from={resolved.originUrl ?? 'no origin remote'}
-          bad={!resolved.isRepo}
-        />
-        <Row
-          what="Provider"
-          value={resolved.target === null ? 'could not be read' : resolved.target.provider}
-          from={resolved.target === null ? 'the origin URL names no provider this harness speaks' : 'the origin remote'}
-          bad={resolved.target === null}
-        />
-        <Row
-          what="Target"
-          value={resolved.target === null ? '—' : resolved.target.parts.join(' / ')}
-          from="the same remote"
-          bad={resolved.target === null}
-        />
-        <Row
-          what="You"
-          value={resolved.identity.userId ?? 'unresolved'}
-          from={resolved.identity.why}
-          bad={resolved.identity.confidence === 'unknown'}
-        />
-        <Row
-          what="Credential"
-          value={credentialValue(resolved.credential)}
-          from="the environment, or the signed-in az CLI; never a config key"
-          bad={resolved.credential.variable !== null && !resolved.credential.present}
-        />
-        <Row
-          what="Integration branch"
-          value={
-            resolved.defaultBranch === null
-              ? '—'
-              : `${resolved.defaultBranch.name}${resolved.defaultBranch.commit ? ` at ${resolved.defaultBranch.commit.slice(0, 7)}` : ' — resolves to nothing'}`
-          }
-          from="the clone’s recorded remote head"
-          bad={resolved.defaultBranch?.commit === null}
-        />
-        <Row
-          what="Your team"
-          value={
-            resolved.project.file === null
-              ? 'no project file in that repository'
-              : `${resolved.project.keys.length} key(s)`
-          }
-          from={resolved.project.file ?? 'nothing to fold in'}
-        />
-        <Row
-          what="Watch tag"
-          value={resolved.watch.label}
-          from={resolved.watch.fromProject ? 'your team’s prefix' : 'the default prefix'}
-        />
-        <Row what="Agents" value="stream, one at a time" from="a starting posture — raise it in Config" />
-      </tbody>
-    </table>
+    <div className="pn-scroll">
+      <Table className="pn-table setup-facts">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>What</Table.Th>
+            <Table.Th>Value</Table.Th>
+            <Table.Th>From</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          <Row
+            what="Project"
+            value={resolved.isRepo ? resolved.repoRoot : `${resolved.repoRoot} — not a git worktree`}
+            from={resolved.originUrl ?? 'no origin remote'}
+            bad={!resolved.isRepo}
+          />
+          <Row
+            what="Provider"
+            value={resolved.target === null ? 'could not be read' : resolved.target.provider}
+            from={
+              resolved.target === null ? 'the origin URL names no provider this harness speaks' : 'the origin remote'
+            }
+            bad={resolved.target === null}
+          />
+          <Row
+            what="Target"
+            value={resolved.target === null ? '—' : resolved.target.parts.join(' / ')}
+            from="the same remote"
+            bad={resolved.target === null}
+          />
+          <Row
+            what="You"
+            value={resolved.identity.userId ?? 'unresolved'}
+            from={resolved.identity.why}
+            bad={resolved.identity.confidence === 'unknown'}
+          />
+          <Row
+            what="Credential"
+            value={credentialValue(resolved.credential)}
+            from="the environment, or the signed-in az CLI; never a config key"
+            bad={resolved.credential.variable !== null && !resolved.credential.present}
+          />
+          <Row
+            what="Integration branch"
+            value={
+              resolved.defaultBranch === null
+                ? '—'
+                : `${resolved.defaultBranch.name}${resolved.defaultBranch.commit ? ` at ${resolved.defaultBranch.commit.slice(0, 7)}` : ' — resolves to nothing'}`
+            }
+            from="the clone’s recorded remote head"
+            bad={resolved.defaultBranch?.commit === null}
+          />
+          <Row
+            what="Your team"
+            value={
+              resolved.project.file === null
+                ? 'no project file in that repository'
+                : `${resolved.project.keys.length} key(s)`
+            }
+            from={resolved.project.file ?? 'nothing to fold in'}
+          />
+          <Row
+            what="Watch tag"
+            value={resolved.watch.label}
+            from={resolved.watch.fromProject ? 'your team’s prefix' : 'the default prefix'}
+          />
+          <Row what="Agents" value="stream, one at a time" from="a starting posture — raise it in Config" />
+        </Table.Tbody>
+      </Table>
+    </div>
   );
 }
 
@@ -279,56 +287,61 @@ function credentialValue(credential: SetupResolvePayload['credential']): string 
 function Preview({ preview }: { preview: { text: string; changes: readonly ConfigChange[] } }): React.JSX.Element {
   return (
     <>
-      <pre className="cn-setup-pre">{preview.text}</pre>
-      <table className="cn-setup-tbl">
-        <thead>
-          <tr>
-            <th>Key</th>
-            <th>Takes effect</th>
-          </tr>
-        </thead>
-        <tbody>
-          {preview.changes.map((change) => (
-            <tr key={change.path}>
-              <td className="cn-setup-val">{change.path}</td>
-              <td>
-                <Tag tone={change.applied ? 'green' : 'amber'} fill>
-                  {change.applied ? 'now' : 'at restart'}
-                </Tag>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <pre className="pn-pre">{preview.text}</pre>
+      <div className="pn-scroll">
+        <Table className="pn-table">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Key</Table.Th>
+              <Table.Th>Takes effect</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {preview.changes.map((change) => (
+              <Table.Tr key={change.path}>
+                <Table.Td>
+                  <code>{change.path}</code>
+                </Table.Td>
+                <Table.Td>
+                  <Tag tone={change.applied ? 'green' : 'amber'}>{change.applied ? 'Now' : 'At restart'}</Tag>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </div>
     </>
   );
 }
 
 function Row(props: { what: string; value: string; from: string; bad?: boolean }): React.JSX.Element {
   return (
-    <tr>
-      <td>{props.what}</td>
-      <td className={props.bad === true ? 'cn-setup-val cn-bad' : 'cn-setup-val'}>{props.value}</td>
-      <td className="cn-setup-from">{props.from}</td>
-    </tr>
+    <Table.Tr>
+      <Table.Td>{props.what}</Table.Td>
+      <Table.Td className={props.bad === true ? 'pn-bad' : undefined}>
+        <b>{props.value}</b>
+      </Table.Td>
+      <Table.Td>{props.from}</Table.Td>
+    </Table.Tr>
   );
 }
 
 function Done(props: { changes: readonly ConfigChange[]; onClose: () => void }): React.JSX.Element {
   const waiting = props.changes.filter((change) => !change.applied);
   return (
-    <div className="cn-setup">
-      <p className="cn-setup-note">
-        Written. {props.changes.length} key(s) saved
+    <Card>
+      <CardHead title="Written" />
+      <p className="pn-note">
+        {props.changes.length} key(s) saved
         {waiting.length > 0 && `, ${waiting.length} of them waiting for a restart`}. Anything still outstanding is a row
         on Needs you.
       </p>
-      <div className="cn-setup-foot">
-        <span className="cn-setup-hint">Restart the harness to bring the rest in.</span>
+      <div className="pn-foot">
         <Button tone="primary" usage="config.accept" onClick={props.onClose}>
           Done
         </Button>
+        <p>Restart the harness to bring the rest in.</p>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import type { LocalQueueCaptureView } from '../types.js';
-import { BareButton } from './button.js';
+import { Button } from './button.js';
 
 // → docs/spec/local-queue.md#in-the-cockpit
 
@@ -30,7 +30,7 @@ export function CaptureGallery({ captures }: { captures: readonly LocalQueueCapt
               <img src={c.url} alt={`Screenshot ${c.name}`} loading="lazy" />
             </a>
           )}
-          <span className="lq-dim lq-mono">{c.item ?? c.name}</span>
+          <span className="lq-dim">{c.item ?? <code>{c.name}</code>}</span>
         </li>
       ))}
     </ul>
@@ -44,9 +44,16 @@ export function FoldedCaptures({ captures }: { captures: readonly LocalQueueCapt
   if (line === null) return null;
   return (
     <div className="lq-folded">
-      <BareButton usage="local-run.expand" className="lq-fold" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <Button
+        usage="local-run.expand"
+        ghost
+        size="small"
+        className="lq-fold"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
         {open ? 'Hide' : 'Show'} {line}
-      </BareButton>
+      </Button>
       {open && <CaptureGallery captures={captures} />}
     </div>
   );

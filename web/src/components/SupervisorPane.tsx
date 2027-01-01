@@ -26,7 +26,8 @@ import { HeadRow } from './panel.js';
 import { HistoryView } from './HistoryView.js';
 import { Ref } from './refs.js';
 import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
-import { BareButton } from './button.js';
+import { Button } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
 import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
@@ -51,9 +52,9 @@ const VERDICT_TONE: Record<EvidenceVerdict, TagTone> = { pass: 'green', fail: 'r
 const PLAN_TONE: Record<ProofPlan['status'], TagTone> = { proposed: 'amber', accepted: 'green', sent_back: 'red' };
 
 function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
-  if (plan === null) return <p className="muted">No proof plan written yet.</p>;
+  if (plan === null) return <p className="cn-empty">No proof plan written yet.</p>;
   return (
-    <>
+    <div className="sf-plan">
       <p className="sf-planhead">
         <Tag tone={PLAN_TONE[plan.status]}>{plan.status.replace('_', ' ')}</Tag> version {plan.version} · done when{' '}
         {plan.doneWhen}
@@ -87,7 +88,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
           ))}
         </tbody>
       </table>
-    </>
+    </div>
   );
 }
 
@@ -108,7 +109,7 @@ function Capture({ e }: { e: GoalEvidenceView & { captureUrl: string } }): JSX.E
 }
 
 function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: number }): JSX.Element {
-  if (rows.length === 0) return <p className="muted">No evidence recorded yet.</p>;
+  if (rows.length === 0) return <p className="cn-empty">No evidence recorded yet.</p>;
   return (
     <ul className="sf-evidence">
       {[...rows].reverse().map((e) => (
@@ -127,7 +128,7 @@ function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: numbe
             </span>
           </HeadRow>
           {e.captureUrl !== null && <Capture e={{ ...e, captureUrl: e.captureUrl }} />}
-          <Collapsible subject="feed" title="raw output">
+          <Collapsible subject="feed" title="Raw output">
             <pre className="sf-raw">{e.detail}</pre>
           </Collapsible>
         </li>
@@ -191,7 +192,7 @@ function PreviewRun({ run }: { run: NonNullable<PreviewView['run']> }): JSX.Elem
 
 /** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/previews.md#in-the-cockpit */
 function Previews({ rows, now }: { rows: readonly PreviewView[]; now: number }): JSX.Element {
-  if (rows.length === 0) return <p className="muted">No pull request to preview yet.</p>;
+  if (rows.length === 0) return <p className="cn-empty">No pull request to preview yet.</p>;
   return (
     <ul className="sf-evidence">
       {rows.map((row) => (
@@ -212,7 +213,7 @@ function Waiting({
   now: number;
   onTrace: (of: string) => void;
 }): JSX.Element {
-  if (picks.length === 0 && timers.length === 0) return <p className="muted">Nothing picked and no timer set.</p>;
+  if (picks.length === 0 && timers.length === 0) return <p className="cn-empty">Nothing picked and no timer set.</p>;
   return (
     <ul className="sf-waiting">
       {picks.map((p) => (
@@ -220,9 +221,9 @@ function Waiting({
           <Tag tone="accent">picked</Tag> <span className="sf-mono">{p.key ?? 'a move of its own'}</span> — {p.reason}
           {p.note !== null && <span className="sf-faint"> · note: {p.note}</span>}
           <span className="sf-faint"> · {relTime(p.createdAt, now)}</span>{' '}
-          <BareButton usage="orchestrator.open" onClick={() => onTrace(`pick:${p.id}`)}>
+          <Button ghost size="small" usage="orchestrator.open" onClick={() => onTrace(`pick:${p.id}`)}>
             Trace
-          </BareButton>
+          </Button>
         </li>
       ))}
       {timers.map((t) => (
@@ -314,10 +315,10 @@ function Wakes({
   const groups = wakeGroups(rows, reading.wakes);
   return (
     <div className="orc-split">
-      <section>
-        <h3>Wakes</h3>
+      <Card className="cn-gcard">
+        <CardHead title="Wakes" count={groups.length > 0 ? groups.length : undefined} />
         {groups.length === 0 ? (
-          <p className="muted">Nothing written for this goal yet.</p>
+          <p className="cn-empty">Nothing written for this goal yet.</p>
         ) : (
           <ol className="orc-wakes">
             {groups.map((g, i) => (
@@ -325,24 +326,24 @@ function Wakes({
             ))}
           </ol>
         )}
-      </section>
+      </Card>
       <div className="orc-col">
-        <section>
-          <h3>Waiting</h3>
+        <Card className="cn-gcard">
+          <CardHead title="Waiting" />
           <Waiting picks={reading.picks} timers={reading.timers} now={now} onTrace={onTrace} />
-        </section>
-        <section>
-          <h3>Proof plan</h3>
+        </Card>
+        <Card className="cn-gcard">
+          <CardHead title="Proof plan" />
           <Plan plan={reading.proofPlan} />
-        </section>
-        <section>
-          <h3>Evidence</h3>
+        </Card>
+        <Card className="cn-gcard">
+          <CardHead title="Evidence" />
           <Evidence rows={reading.evidence} now={now} />
-        </section>
-        <section>
-          <h3>Previews</h3>
+        </Card>
+        <Card className="cn-gcard">
+          <CardHead title="Previews" />
           <Previews rows={reading.previews} now={now} />
-        </section>
+        </Card>
       </div>
     </div>
   );
@@ -351,23 +352,22 @@ function Wakes({
 function Notes({ reading, now }: { reading: SupervisorGoalPayload; now: number }): JSX.Element {
   return (
     <div className="orc-split">
-      <section>
-        <h3>Notes</h3>
-        <p className="sf-faint">
-          The supervisor’s own memory of the goal, replaced whole when it writes them. A renewed session starts from
-          these.
-        </p>
-        {reading.notes === '' ? (
-          <p className="muted">It has written no notes yet.</p>
-        ) : (
-          <pre className="sf-raw orc-notes">{reading.notes}</pre>
-        )}
-      </section>
-      <section className="cn-card orc-card">
-        <header className="orc-card-head">
-          <h3>Sessions</h3>
-          <span className="sf-faint">Newest first</span>
-        </header>
+      <Card className="cn-gcard">
+        <CardHead title="Notes" />
+        <div className="sf-plan">
+          <p className="sf-note">
+            The supervisor’s own memory of the goal, replaced whole when it writes them. A renewed session starts from
+            these.
+          </p>
+          {reading.notes === '' ? (
+            <p className="sf-note">It has written no notes yet.</p>
+          ) : (
+            <pre className="sf-raw orc-notes">{reading.notes}</pre>
+          )}
+        </div>
+      </Card>
+      <Card className="cn-gcard">
+        <CardHead title="Sessions" note="Newest first" />
         <ul className="orc-list">
           {reading.sessions.map((s, i) => (
             <li key={s.sessionId}>
@@ -379,7 +379,7 @@ function Notes({ reading, now }: { reading: SupervisorGoalPayload; now: number }
           ))}
           {reading.sessions.length === 0 && <li className="sf-faint">No session yet.</li>}
         </ul>
-      </section>
+      </Card>
     </div>
   );
 }

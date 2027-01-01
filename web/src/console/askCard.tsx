@@ -10,7 +10,7 @@ import { goalIssue } from '../view/goalRefs.js';
 import { openRow } from './queueRailOpens.js';
 import { needBody } from './NeedsBand.js';
 import { classes } from '../components/classes.js';
-import { configDestination, KIND_VERB, rowClass, subjectRef } from './askRows.js';
+import { configDestination, KIND_VERB, subjectRef } from './askRows.js';
 import { AskFrameLines } from './askFrame.js';
 
 function askOpen(row: NeedRow, actions: CockpitActions): Destination | null {
@@ -34,8 +34,6 @@ function askWords(
   const says = note !== undefined && (about === null || !note.includes(about));
   return { about, ask, ...(says ? { why: note } : {}) };
 }
-
-const askCardClass = (expanded: boolean): string => classes('cn-ny-ask cn-plainrefs', expanded && 'cn-ny-ask-open');
 
 /** An opened task's body leads with the task's own title, so a headline that is the ask would say it twice. */
 const bodyLeads = (row: NeedRow, view: CockpitView, inGoal: boolean, body: ReactNode): boolean =>
@@ -66,8 +64,7 @@ export function AskCard({
   const body = expanded ? needBody(row, view, actions) : null;
   const open = body === null ? askOpen(row, actions) : null;
   return (
-    <div className={rowClass(row, null, false, askCardClass(expanded))}>
-      <i className="cn-stripe" />
+    <div className={classes('cn-ny-ask', expanded && 'cn-ny-ask-open')}>
       <BareButton
         usage={expanded ? 'escalation.close' : 'escalation.expand'}
         className="cn-ny-askfold"
@@ -75,8 +72,15 @@ export function AskCard({
         aria-label={`${expanded ? 'Fold' : 'Open'}: ${about ?? ask}`}
         onClick={onExpand}
       />
-      <div className="cn-qin">
-        <AskTop row={row} now={view.now} open={expanded} />
+      <div className="cn-ny-askin">
+        <AskTop row={row} now={view.now} open={expanded}>
+          {claude}
+          {open !== null && (
+            <Button size="small" usage={open.usage} onClick={open.go}>
+              {row.verb ?? KIND_VERB[row.kind]}
+            </Button>
+          )}
+        </AskTop>
         <AskHeadline row={row} view={view} about={about} ask={ask} body={body} inGoal={inGoal} />
         {about !== null && body === null && <p className="cn-ny-body">{ask}</p>}
         <AskFrameLines frame={row.frame} subject={ask} />
@@ -86,14 +90,6 @@ export function AskCard({
         ) : (
           <div className="cn-ny-askmore">{body}</div>
         )}
-        <span className="cn-ny-acts">
-          {claude}
-          {open !== null && (
-            <Button size="small" usage={open.usage} onClick={open.go}>
-              {row.verb ?? KIND_VERB[row.kind]}
-            </Button>
-          )}
-        </span>
       </div>
     </div>
   );
@@ -128,17 +124,29 @@ function AskHeadline({
   );
 }
 
-function AskTop({ row, now, open }: { row: NeedRow; now: number; open: boolean }): JSX.Element {
+function AskTop({
+  row,
+  now,
+  open,
+  children,
+}: {
+  row: NeedRow;
+  now: number;
+  open: boolean;
+  /** The ask's two controls, at the right. */
+  children: ReactNode;
+}): JSX.Element {
   return (
     <div className="cn-ny-asktop">
       <i className={open ? 'fold-caret open' : 'fold-caret'} aria-hidden="true">
         ›
       </i>
       <span className={`cn-ny-kind cn-ink-${KIND_TONE[row.kind]}`}>{KIND_LABEL[row.kind]}</span>
-      {row.raisedAt !== '' && <i className="cn-qage">{relTime(row.raisedAt, now)}</i>}
+      {row.raisedAt !== '' && <span>{relTime(row.raisedAt, now)}</span>}
       {row.urgency === 'now' && (
         <i className="cn-ny-nowdot" title="Answer now — the fleet is stopped on this" aria-label="Answer now" />
       )}
+      <span className="cn-ny-acts">{children}</span>
     </div>
   );
 }

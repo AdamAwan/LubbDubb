@@ -3,51 +3,45 @@ import { api } from '../api.js';
 import { type ErrorRow, type ErrorTracker, type TrackerPress, trackerPresses } from '../view/appErrors.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Ref } from './refs.js';
-import { Tag, type TagTone } from './tag.js';
+import { Tag } from './tag.js';
 
 // → docs/spec/app-errors.md#in-the-cockpit
 
-const TRACKER_TONE: Record<ErrorTracker['status'], TagTone> = {
-  none: 'grey',
-  open: 'amber',
-  closed: 'green',
-  unknown: 'amber',
-};
-
-const TRACKER_SAID: Record<ErrorTracker['status'], string> = {
-  none: 'no ticket',
-  open: 'open',
-  closed: 'closed',
-  unknown: "search failed — not 'no bug'",
-};
-
-export function TrackerCell({ row, onPressed }: { row: ErrorRow; onPressed: () => void }): JSX.Element {
-  const { tracker } = row;
+export function TrackerCell({ tracker }: { tracker: ErrorTracker | null }): JSX.Element {
   if (tracker === null) return <span className="ae-none">—</span>;
-  const presses = trackerPresses(tracker, row.link);
   return (
     <div className="ae-link">
-      {tracker.status === 'open' ? (
-        <span className="ae-filed">Filed:</span>
-      ) : (
-        <Tag tone={TRACKER_TONE[tracker.status]} lower>
-          {TRACKER_SAID[tracker.status]}
-        </Tag>
-      )}
+      {tracker.status === 'open' && <span>Filed:</span>}
+      {tracker.status === 'none' && <span>No ticket</span>}
+      {tracker.status === 'closed' && <Tag tone="green">Closed</Tag>}
+      {tracker.status === 'unknown' && <Tag tone="amber">{"Search failed — not 'no bug'"}</Tag>}
       {tracker.ticketRef !== null && (
         <span className="cn-refs">
           <Ref to={tracker.ticketRef} />
         </span>
       )}
       {tracker.note !== null && <span className="ae-note">{tracker.note}</span>}
-      {presses.length > 0 && (
-        <span className="ae-acts">
-          {presses.map((press) => (
-            <TrackerButton key={press} press={press} row={row} onPressed={onPressed} />
-          ))}
-        </span>
-      )}
     </div>
+  );
+}
+
+/** What the tracker search leaves to press. `first` fills File bug, which one row of the table does. */
+export function TrackerPresses({
+  row,
+  first,
+  onPressed,
+}: {
+  row: ErrorRow;
+  first: boolean;
+  onPressed: () => void;
+}): JSX.Element | null {
+  if (row.tracker === null) return null;
+  return (
+    <>
+      {trackerPresses(row.tracker, row.link).map((press) => (
+        <TrackerButton key={press} press={press} primary={first && press === 'file'} row={row} onPressed={onPressed} />
+      ))}
+    </>
   );
 }
 
@@ -62,10 +56,12 @@ const PRESS_LABEL: Record<TrackerPress, string> = {
 
 function TrackerButton({
   press,
+  primary,
   row,
   onPressed,
 }: {
   press: TrackerPress;
+  primary: boolean;
   row: ErrorRow;
   onPressed: () => void;
 }): JSX.Element {
@@ -80,7 +76,7 @@ function TrackerButton({
     onPressed();
   };
   return (
-    <AsyncButton usage={PRESS_USAGE[press]} tone={press === 'file' ? 'primary' : undefined} size="small" onClick={act}>
+    <AsyncButton usage={PRESS_USAGE[press]} tone={primary ? 'primary' : undefined} size="small" onClick={act}>
       {PRESS_LABEL[press]}
     </AsyncButton>
   );

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefOb
 import { api } from '../api.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { boardColumns, dropWarning, type BoardColumn } from '../ticketBoard.js';
-import { stateColour } from '../stateColour.js';
 import type {
   Issue,
   TicketOrder,
@@ -13,6 +12,7 @@ import type {
 } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { RefLinksExtended } from './refs.js';
+import { StateTag } from './StateTag.js';
 import { TicketCard } from './TicketCard.js';
 
 // → docs/spec/cockpit.md
@@ -197,7 +197,7 @@ function Column({
     >
       <ColumnHead
         column={column}
-        colour={stateColour(view.state.config.stateColours, column.state)}
+        colours={view.state.config.stateColours}
         loaded={rows.length}
         total={total}
         warning={draggable ? warning : null}
@@ -231,24 +231,20 @@ function Column({
 
 function ColumnHead({
   column,
-  colour,
+  colours,
   loaded,
   total,
   warning,
 }: {
   column: BoardColumn;
-  colour: string | null;
+  colours: Readonly<Record<string, string>>;
   loaded: number;
   total: number | null;
   warning: ReturnType<typeof dropWarning> | null;
 }): JSX.Element {
   return (
     <header className="tb-head">
-      {/* The operator's colour letters the state's own name. It was a strip along the
-          top of the header and that read as decoration; on the word it is the same
-          reading the table's state chips carry. Absent leaves the name in the
-          default ink, exactly as a chip with no colour draws. */}
-      <b style={colour === null ? undefined : { color: colour }}>{column.state}</b>
+      <StateTag state={column.state} colours={colours} />
       {column.pickup && <i className="tickets-gate">▲</i>}
       <i className="tb-k">
         {loaded} of {(total ?? column.count).toLocaleString()}

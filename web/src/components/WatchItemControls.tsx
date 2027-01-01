@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { Textarea } from '@mantine/core';
 import { proofItemsApi } from '../apiProofItems.js';
 import { discussionPrompt } from '../cockpit/desktopLink.js';
 import type { ProofItem } from '../types.js';
@@ -52,18 +53,18 @@ function ItemForm({
       }}
     >
       {FIELDS.filter((f) => f.key !== 'seenWhen' || item.kind === 'watch').map((f) => (
-        <label key={f.key} className="wt-edit-field">
-          <span>{f.label}</span>
-          <textarea
-            rows={f.rows}
-            value={draft[f.key]}
-            spellCheck={f.key !== 'how'}
-            onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-          />
-        </label>
+        <Textarea
+          key={f.key}
+          size="xs"
+          label={f.label}
+          rows={f.rows}
+          value={draft[f.key]}
+          spellCheck={f.key !== 'how'}
+          onChange={(e) => setDraft({ ...draft, [f.key]: e.currentTarget.value })}
+        />
       ))}
       {error !== null && <p className="ib-problem">{error}</p>}
-      <div className="wt-edit-acts">
+      <div className="wt-item-acts">
         <SubmitButton phase={submit.phase} tone="primary" size="small" usage="watch-tab.accept">
           Save
         </SubmitButton>
@@ -71,7 +72,7 @@ function ItemForm({
           Cancel
         </Button>
       </div>
-      <p className="wt-edit-note">
+      <p className="wt-seen">
         Saving writes a new version of the proof plan, accepted, and tells the goal’s supervisor what changed. Readings
         already taken stay.
       </p>
@@ -138,7 +139,7 @@ export function WatchItemControls({
           onOpen={() => proofItemsApi.discuss(goal, item.id)}
         />
       )}
-      {said !== null && <span className="wt-item-said">{said}</span>}
+      {said !== null && <span className="wt-seen">{said}</span>}
     </div>
   );
 }

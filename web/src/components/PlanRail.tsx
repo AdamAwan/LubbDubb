@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { PlanHistory } from '../types.js';
 import { proofCounts } from './ProofBand.js';
 import { isPick, isTick } from '../planCaveats.js';
-import { BareButton } from './button.js';
+import { BareButton, Button } from './button.js';
 import type { Derived, PlanModalProps, SheetView } from './planModalShared.js';
 
 export function PlanRail({
@@ -130,19 +130,24 @@ function ViewToggles({
             control. Absent until there is a second revision to be a change from,
             or a change waiting on the operator to be asked about. */}
       {regroupable && (
-        <BareButton
+        <Button
+          size="small"
+          ghost={!regroup}
           usage="plan.filter"
-          className={`pm-jump history${regroup ? ' on' : ''}`}
+          aria-pressed={regroup}
           title="Move an atom from one part to another — the work is the same, the merge boundaries are not"
           onClick={() => onRegroupView?.(!regroup)}
         >
           {regroup ? 'Back to the plan' : 'Regroup'}
-        </BareButton>
+        </Button>
       )}
       {history !== null && (history.revisions.length > 1 || history.pending !== null) && (
-        <BareButton
+        <Button
+          size="small"
+          ghost={view !== 'history'}
           usage={view === 'history' ? 'plan.close' : 'plan.expand'}
-          className={`pm-jump history${view === 'history' ? ' on' : ''}${history.pending ? ' waiting' : ''}`}
+          aria-pressed={view === 'history'}
+          className={history.pending ? 'pm-waiting' : undefined}
           onClick={() => setView(view === 'history' ? 'plan' : 'history')}
         >
           {/* A change waiting on the operator outranks the history it would
@@ -150,8 +155,8 @@ function ViewToggles({
                 something, and it is why the control is offered at all on a plan
                 with a single revision. */}
           {history.pending ? 'Change waiting' : history.diff === null ? 'History' : 'What changed'}{' '}
-          <i className="k">v{history.revisions.length}</i>
-        </BareButton>
+          <span className="k">v{history.revisions.length}</span>
+        </Button>
       )}
     </>
   );

@@ -1,4 +1,5 @@
 import { useMemo, useState, type JSX } from 'react';
+import { Progress } from '@mantine/core';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
@@ -12,6 +13,7 @@ import { GoalLineStrip } from './GoalLine.js';
 import { isOwnerFold } from './goalLineOwners.js';
 import { plural } from '../view/plural.js';
 import { BareButton } from '../components/button.js';
+import { Card, CardHead } from '../components/kit.js';
 import { Tag } from '../components/tag.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
@@ -59,9 +61,9 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
 const agentName = (agent: Agent, view: CockpitView): string => view.taskFor(agent)?.title ?? agent.id;
 
 function agentState(agent: Agent, view: CockpitView): { word: string; tone: 'red' | 'amber' } | null {
-  if (view.escalationByAgent.has(agent.id)) return { word: 'question', tone: 'red' };
-  if (view.limitParked.has(agent.id)) return { word: 'limit', tone: 'amber' };
-  if (agent.status === 'waiting') return { word: 'waiting', tone: 'amber' };
+  if (view.escalationByAgent.has(agent.id)) return { word: 'Question', tone: 'red' };
+  if (view.limitParked.has(agent.id)) return { word: 'Limit', tone: 'amber' };
+  if (agent.status === 'waiting') return { word: 'Waiting', tone: 'amber' };
   return null;
 }
 
@@ -80,16 +82,13 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
   const cap = view.state.control.cap;
   const fill = cap > 0 ? Math.min(100, Math.round((view.live.length / cap) * 100)) : 0;
   return (
-    <section className="cn-card cn-ny-fleet">
-      <div className="cn-ny-fleet-sum">
-        <span>
-          <b>{view.live.length}</b> of {cap} out
-        </span>
-        <span>{view.upNext.length} queued</span>
-        <div className="cn-ny-fleet-cap" aria-hidden="true">
-          <i style={{ width: `${String(fill)}%` }} />
-        </div>
-      </div>
+    <Card className="cn-ny-fleet">
+      <CardHead
+        title={`${String(view.live.length)} of ${String(cap)} out`}
+        note={`${String(view.upNext.length)} queued`}
+      >
+        <Progress value={fill} size={4} color="blue" className="cn-ny-fleet-cap" aria-hidden="true" />
+      </CardHead>
       {sorted.length === 0 ? (
         <p className="cn-empty">No agents out.</p>
       ) : (
@@ -103,7 +102,7 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
               <BareButton
                 key={agent.id}
                 usage={ask === null ? { counted: 'agent.view' } : 'escalation.expand'}
-                className={state?.tone === 'red' ? 'cn-ny-agent cn-ny-agent-ask' : 'cn-ny-agent'}
+                className="cn-ny-agent"
                 onClick={() => (ask === null ? actions.select(agent.id) : actions.openAsk(ask))}
                 title={ask === null ? `${title} — open the agent` : `${title} — answer its question`}
               >
@@ -121,7 +120,7 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
           })}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -261,16 +260,18 @@ function Wrong({
 }): JSX.Element | null {
   if (problems.length === 0) return null;
   return (
-    <section className="cn-card cn-ny-focus">
-      <div className="cn-ny-list">
-        <h4 className="cn-ny-wrong">{FAMILY_LABEL.wrong}</h4>
-        {problems.map((p) => (
-          <div key={`${p.environment}/${p.key}`} className="cn-ny-item">
-            <ErrorProblemItem problem={p} compact={false} onPressed={onPressed} actions={actions} />
-          </div>
-        ))}
-      </div>
-    </section>
+    <Card className="cn-ny-wrong">
+      <CardHead title={FAMILY_LABEL.wrong} count={problems.length} />
+      {problems.map((p) => (
+        <ErrorProblemItem
+          key={`${p.environment}/${p.key}`}
+          problem={p}
+          compact={false}
+          onPressed={onPressed}
+          actions={actions}
+        />
+      ))}
+    </Card>
   );
 }
 
@@ -336,9 +337,9 @@ function FocusedAsk({
 }): JSX.Element {
   const item: ListenItem = { kind: 'ask', id: row.id };
   return (
-    <div className="cn-ny-item cn-ny-front">
+    <div className="cn-ny-front">
       {!folded && <IfYes context={context} />}
-      <div className="cn-ny-front-card">
+      <div>
         <AskCard
           row={row}
           view={view}

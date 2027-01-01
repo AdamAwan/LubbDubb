@@ -1,8 +1,9 @@
+import { Text } from '@mantine/core';
 import type { OrphanedWork, RecoveryVerdict } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { refLink, relTime } from './util.js';
 import { Ref } from './refs.js';
-import { HeadRow, Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
 import { Tag, type TagTone } from './tag.js';
 
 // → docs/spec/cockpit.md
@@ -37,80 +38,95 @@ export function RecoveryPanel({
   onDecide: (taskId: string, verdict: RecoveryVerdict) => Promise<unknown> | unknown;
 }) {
   return (
-    <section className="recovery-banner">
-      <header>
-        <h2>
-          <span className="recovery-mark">⏻</span> {crashed.length} task{crashed.length === 1 ? '' : 's'} did not
-          survive the last run
-        </h2>
-        <p>
-          The heartbeat is <strong>held</strong> until each of these is decided — nothing new is dispatched, merged or
-          reconciled in front of work that was already in flight.
-        </p>
-      </header>
-      {crashed.map((c) => (
-        <CrashedCard key={c.taskId} crashed={c} now={now} refUrls={refUrls} onDecide={onDecide} />
+    <Card className="recovery-banner">
+      <CardHead
+        title={`${crashed.length} task${crashed.length === 1 ? '' : 's'} did not survive the last run`}
+        note={
+          <>
+            The heartbeat is <strong>held</strong> until each of these is decided — nothing new is dispatched, merged or
+            reconciled in front of work that was already in flight.
+          </>
+        }
+      />
+      {crashed.map((c, i) => (
+        <CrashedCard key={c.taskId} lead={i === 0} crashed={c} now={now} refUrls={refUrls} onDecide={onDecide} />
       ))}
-    </section>
+    </Card>
   );
 }
 
 function CrashedCard({
+  lead,
   crashed,
   now,
   refUrls,
   onDecide,
 }: {
+  lead: boolean;
   crashed: OrphanedWork;
   now: number;
   refUrls: Record<string, string>;
   onDecide: (taskId: string, verdict: RecoveryVerdict) => Promise<unknown> | unknown;
 }) {
   return (
-    <Panel density="padded" className="card crashed">
-      <HeadRow className="crashed-head">
-        <Tag
-          tone={DIED_TONE[crashed.died]}
-          fill={DIED_TONE[crashed.died] !== undefined}
-          title={VERDICT_CAUSE[crashed.died]}
-        >
-          {DIED_LABEL[crashed.died]}
-        </Tag>
-        <strong className="crashed-title">{crashed.title}</strong>
-        {crashed.originRef && (
-          <span className="muted">
-            <Ref to={crashed.originRef} />
-          </span>
-        )}
-        {crashed.branch && <code className="branch">{refLink(crashed.branch, refUrls)}</code>}
-      </HeadRow>
+    <div className="pn-row">
+      <div className="pn-body">
+        <span className="crashed-head">
+          <Text span fz="md" fw={600}>
+            {crashed.title}
+          </Text>
+          <Tag
+            tone={DIED_TONE[crashed.died]}
+            fill={DIED_TONE[crashed.died] !== undefined}
+            title={VERDICT_CAUSE[crashed.died]}
+          >
+            {DIED_LABEL[crashed.died]}
+          </Tag>
+          {crashed.originRef && <Ref to={crashed.originRef} />}
+        </span>
 
-      <div className="crashed-meta muted">
-        {crashed.died === 'never_started' ? 'queued' : 'started'} {relTime(crashed.startedAt, now)}
-        {crashed.detectedAt && ` · found ${relTime(crashed.detectedAt, now)}`}
+        <Text span fz="sm" c="dimmed">
+          {crashed.died === 'never_started' ? 'queued' : 'started'} {relTime(crashed.startedAt, now)}
+          {crashed.detectedAt && ` · found ${relTime(crashed.detectedAt, now)}`}
+          {crashed.branch && (
+            <>
+              {' '}
+              · <code>{refLink(crashed.branch, refUrls)}</code>
+            </>
+          )}
+        </Text>
+
+        {/* The one thing an agentless orphan needs said outright: this is not a lost
+            conversation, it is a claim on an origin and a branch that nothing was ever
+            doing anything about — which is why the fleet has been idle. */}
+        {crashed.died === 'never_started' && (
+          <Text span fz="sm">
+            No agent was ever started for this task, so no work was done — but while it stands, nothing else can be
+            dispatched for its origin{crashed.branch ? ' or its branch' : ''}.
+          </Text>
+        )}
+
+        {/* The two things that say how far it got: its own last account of itself,
+            and the question it was parked on. A restore returns to both. */}
+        {crashed.note && (
+          <Text span fz="sm" c="dimmed">
+            “{crashed.note}”
+          </Text>
+        )}
+        {crashed.waitingReason && (
+          <Text span fz="sm">
+            Was waiting on you: <em>{crashed.waitingReason}</em>
+          </Text>
+        )}
+        {!crashed.restorable && (
+          <Text span fz="sm" c="dimmed" title={crashed.restoreBlocked ?? undefined}>
+            Can’t restore — {crashed.restoreBlocked}
+          </Text>
+        )}
       </div>
 
-      {/* The one thing an agentless orphan needs said outright: this is not a lost
-          conversation, it is a claim on an origin and a branch that nothing was ever
-          doing anything about — which is why the fleet has been idle. */}
-      {crashed.died === 'never_started' && (
-        <p className="crashed-parked">
-          No agent was ever started for this task, so no work was done — but while it stands, nothing else can be
-          dispatched for its origin{crashed.branch ? ' or its branch' : ''}.
-        </p>
-      )}
-
-      {/* The two things that say how far it got: its own last account of itself,
-          and the question it was parked on. A restore returns to both. */}
-      {crashed.note && <p className="crashed-note">“{crashed.note}”</p>}
-      {crashed.waitingReason && (
-        <p className="crashed-parked">
-          Was waiting on you: <em>{crashed.waitingReason}</em>
-        </p>
-      )}
-
-      <CrashedActions crashed={crashed} onDecide={onDecide} />
-    </Panel>
+      <CrashedActions lead={lead} crashed={crashed} onDecide={onDecide} />
+    </div>
   );
 }
 
@@ -122,29 +138,29 @@ const VERDICT_CAUSE: Record<OrphanedWork['died'], string> = {
 };
 
 function CrashedActions({
+  lead,
   crashed,
   onDecide,
 }: {
+  lead: boolean;
   crashed: OrphanedWork;
   onDecide: (taskId: string, verdict: RecoveryVerdict) => Promise<unknown> | unknown;
 }) {
   return (
-    <div className="crashed-actions">
-      {crashed.restorable ? (
+    <div className="pn-acts">
+      {crashed.restorable && (
         <AsyncButton
+          size="small"
           usage="agent.accept"
-          tone="primary"
+          tone={lead ? 'primary' : undefined}
           title={VERDICT_HELP.restore}
           onClick={() => onDecide(crashed.taskId, 'restore')}
         >
           Restore
         </AsyncButton>
-      ) : (
-        <span className="muted restore-blocked" title={crashed.restoreBlocked ?? undefined}>
-          Can’t restore — {crashed.restoreBlocked}
-        </span>
       )}
       <AsyncButton
+        size="small"
         usage="agent.reject"
         title={VERDICT_HELP.requeue}
         onClick={() => onDecide(crashed.taskId, 'requeue')}
@@ -152,6 +168,7 @@ function CrashedActions({
         Requeue
       </AsyncButton>
       <AsyncButton
+        size="small"
         usage="agent.abandon"
         tone="danger"
         title={VERDICT_HELP.remove}

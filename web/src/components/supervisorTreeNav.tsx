@@ -9,11 +9,11 @@ import { Ref } from './refs.js';
 // → docs/spec/feed.md#the-orchestrator-tab
 
 const STATE_WORD: Record<WakeState, string> = {
-  waking: 'waking',
-  failing: 'failing',
-  'over-budget': 'over budget',
-  queued: 'news waiting',
-  idle: 'idle',
+  waking: 'Waking',
+  failing: 'Failing',
+  'over-budget': 'Over budget',
+  queued: 'News waiting',
+  idle: 'Idle',
 };
 
 function nodeName(n: SupervisorNode, view: CockpitView): string {

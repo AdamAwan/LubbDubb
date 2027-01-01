@@ -87,15 +87,19 @@ test('the landing asks four questions, each tile with its number, its pill and i
   assert.match(html, /counted 2m ago/);
   assert.deepEqual(groups(html), ['Four questions', 'Kinds of work', 'What to change', 'Nothing to do here']);
   assert.equal((html.match(/class="cn-ins-gwhy"/g) ?? []).length, 4, 'every group says why');
-  const tiles = [...html.matchAll(/<span class="cn-ins-q-title">([^<]+)<\/span>/g)].map((m) => m[1]);
+  const tiles = [...html.matchAll(/<span class="cn-ins-lb"><span>([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(tiles, ['Right work?', 'Done right?', 'Your time well spent?', 'Capacity going far?']);
   assert.match(html, /62%<\/span><span class="cn-ins-was">of agent time on goals that trace to an opportunity/);
   assert.match(html, /64%<\/span><span class="cn-ins-was">merged without a send-back/);
   assert.match(html, /5 of 8 shipped with proof/);
   assert.match(html, /3h 10m<\/span><span class="cn-ins-was">median wait of an ask on you/);
   assert.match(html, /\$11<\/span><span class="cn-ins-was">cost per shipped goal/);
-  assert.equal(html.match(/cn-ins-v-worse">Worse/g)?.length, 3, 'done right, your time and capacity slipped');
-  assert.match(html, /cn-ins-v-better">Fine/, 'right work has no vital that slipped');
+  assert.equal(
+    html.match(/t-amber tag-quiet[^>]*><span[^>]*>Worse</g)?.length,
+    3,
+    'done right, your time and capacity slipped',
+  );
+  assert.match(html, /t-green tag-quiet[^>]*><span[^>]*>Fine</, 'right work has no vital that slipped');
   assert.doesNotMatch(html, /cn-ins-vitals/, 'the vitals are on the drill-downs');
 });
 
@@ -109,7 +113,7 @@ test('right work never reads 0% when the tree is off or unread: it falls back to
     const drill = draw((page) => {
       page.rightWork = { ...page.rightWork, trace, readAt: null, traced: null, untraced: [] };
     }, RIGHT);
-    assert.match(drill, trace === 'off' ? /cn-ins-vl">off</ : /cn-ins-vl">no reading</);
+    assert.match(drill, trace === 'off' ? /cn-ins-vl">Off</ : /cn-ins-vl">No reading</);
     assert.doesNotMatch(drill, /No why/);
   }
   const read = draw(() => {}, RIGHT);
@@ -131,7 +135,7 @@ test('the kinds of work table: a row per kind, what it ships and holds, and its 
 
 test('the landing draws the top three findings, ranked, each tagged with its question', () => {
   const html = draw();
-  const findings = html.slice(html.indexOf('Findings <small>'), html.indexOf('Nothing to do here'));
+  const findings = html.slice(html.indexOf('cn-ins-findings'), html.indexOf('Nothing to do here'));
   const order = ['The weekly allowance runs out', 'Asks wait on you 1.9 times', 'Holds 31% of agent time'];
   const at = order.map((sentence) => findings.indexOf(sentence));
   assert.ok(
@@ -144,10 +148,19 @@ test('the landing draws the top three findings, ranked, each tagged with its que
   assert.match(findings, /43h at risk/);
   assert.match(findings, /9h parked<\/div><div class="cn-ins-cost-m">5 asks open/);
   assert.match(findings, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
-  assert.match(findings, /Answer 5 asks<\/button>/);
+  assert.equal(
+    findings.match(/data-variant="filled"/g)?.length,
+    1,
+    'only the first finding leads with a filled button',
+  );
+  assert.match(findings, /Answer 5 asks(?:<\/span>)*<\/button>/);
   assert.equal(findings.match(/filed by LubbDubb/g)?.length, 3);
   assert.doesNotMatch(findings, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
-  assert.match(findings, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
+  assert.match(
+    findings,
+    />Put first(?:<\/span>)*<\/button><span class="cn-refs"><button[^>]*>#405</,
+    'the reference beside it',
+  );
 });
 
 test('a drill-down shares the tab bar, draws its own vitals and only its own findings', () => {
@@ -157,10 +170,10 @@ test('a drill-down shares the tab bar, draws its own vitals and only its own fin
     assert.ok(tabs.includes(tab), tab);
   assert.match(tabs, /aria-current="page" class="cn-ins-tab is-on">Done right\?/);
   assert.deepEqual(groups(html), ['Done right?']);
-  const vitals = html.slice(html.indexOf('cn-ins-vitals'), html.indexOf('Findings <small>'));
+  const vitals = html.slice(html.indexOf('cn-ins-vitals'), html.indexOf('cn-ins-findings'));
   assert.ok(vitals.includes('Merged without a send-back') && vitals.includes('Shipped with proof'));
   assert.doesNotMatch(vitals, /Asks wait on you/);
-  assert.equal(vitals.match(/class="cn-ins-worse"/g)?.length, 1, 'shipped with proof slipped');
+  assert.equal(vitals.match(/>Worse</g)?.length, 1, 'shipped with proof slipped');
   assert.match(html, /Bug fixes in billing/);
   assert.match(html, /3 shipped goals have nothing to show they work/);
   assert.doesNotMatch(html, /The weekly allowance runs out/);
@@ -172,11 +185,11 @@ test('a vital with nothing to count says so rather than drawing a zero', () => {
     page.vitals.mergedClean = { now: null, before: null, worse: false, clean: 0, merged: 0 };
     page.vitals.agentMsPerShippedGoal = { now: null, before: null, worse: false, costUsd: null, shipped: 0 };
   });
-  assert.equal(html.match(/nothing merged/g)?.length, 2, 'done right and capacity');
+  assert.equal(html.match(/Nothing merged/g)?.length, 2, 'done right and capacity');
   const done = draw((page) => {
     page.vitals.mergedClean = { now: null, before: null, worse: false, clean: 0, merged: 0 };
   }, DONE);
-  assert.match(done.slice(done.indexOf('cn-ins-vitals')), /nothing merged/);
+  assert.match(done.slice(done.indexOf('cn-ins-vitals')), /Nothing merged/);
 });
 
 test('effort by goal carries rank and flag, the rest as one row, and agent time before cost', () => {
@@ -214,13 +227,13 @@ test('a trend with too few weeks reads too early to say', () => {
   const html = draw((page) => {
     page.trends.askWaitMs.verdict = 'too_early';
   }, TIME);
-  assert.match(card(html, 'Asks wait on you'), /too early to say/);
+  assert.match(card(html, 'Asks wait on you'), /Too early to say/);
   assert.match(
     card(
       draw(() => {}, CAPACITY),
       'Agent time per shipped goal',
     ),
-    /better · converging/,
+    /Better · converging/,
   );
 });
 
@@ -264,7 +277,7 @@ test('a week with nothing to change says so in one line', () => {
     page.findings = [];
   });
   assert.match(html, /Nothing to change this week\./);
-  assert.match(html, /no finding ›/);
+  assert.match(html, /No finding ›/);
 });
 
 test('a finding acted on says when', () => {
@@ -278,12 +291,12 @@ test('labels to decide sit on your time: approve or fold a provisional one, remo
   const html = draw(() => {}, TIME);
   const labels = html.indexOf('Labels to decide');
   assert.ok(html.indexOf('By kind of ask') < labels, 'after the asks');
-  assert.match(html, /copy-text<\/span> proposed, used 4 times\. Would fold into <span class="cn-ins-tag">incomplete/);
-  assert.match(html, />Approve<\/button>/);
-  assert.match(html, />Reject, fold into incomplete<\/button>/);
+  assert.match(html, /copy-text<\/code> proposed, used 4 times\. Would fold into <code>incomplete/);
+  assert.match(html, />Approve(?:<\/span>)*<\/button>/);
+  assert.match(html, />Reject, fold into incomplete(?:<\/span>)*<\/button>/);
   assert.match(html, /Fold elsewhere…/);
-  assert.match(html, /pricing<\/span> not used for 41 days; proposed for removal/);
-  assert.match(html, />Remove, fold into other<\/button>/);
+  assert.match(html, /pricing<\/code> not used for 41 days; proposed for removal/);
+  assert.match(html, />Remove, fold into other(?:<\/span>)*<\/button>/);
 });
 
 test('with no label to decide and nothing asking, the section is not drawn', () => {
@@ -373,7 +386,7 @@ test('your time: the asks by kind, the longest waits, and what the feature layer
 test('every section on a drill-down says how to read it', () => {
   for (const where of [RIGHT, DONE, TIME, CAPACITY]) {
     const html = draw(() => {}, where);
-    const sections = (html.match(/<h3 class="cn-ins-h">/g) ?? []).length;
+    const sections = (html.match(/cn-ins-sec[ "]/g) ?? []).length;
     const reads = (html.match(/class="cn-ins-read"/g) ?? []).length;
     assert.ok(reads >= sections - 1, `${where.question}: ${reads} how-to-reads for ${sections} sections`);
   }
@@ -385,17 +398,17 @@ test('a kind page: its week, its switches with their state, and the spot-check s
   assert.match(html, /← Insights/);
   assert.match(html, /<td>Held first time<\/td><td class="num">100% \(1 of 1\)<\/td><td class="num">100% \(2 of 2\)/);
   assert.match(html, /Let go since \d+ \w+, by you/);
-  assert.match(html, />Ask me again<\/button>/);
-  assert.equal(html.match(/>Let it go<\/button>/g)?.length, 2, 'merge and verdict still ask');
+  assert.match(html, />Ask me again(?:<\/span>)*<\/button>/);
+  assert.equal(html.match(/>Let it go(?:<\/span>)*<\/button>/g)?.length, 2, 'merge and verdict still ask');
   assert.match(
     html,
-    /title="Merge lets nothing through without a release-gate script[^"]*" class="btn btn small" disabled=""/,
+    /<button(?=[^>]*title="Merge lets nothing through without a release-gate script)(?=[^>]*disabled="")/,
   );
   assert.match(html, /Not earned: Needs a release-gate script\./);
   const spot = html.slice(html.indexOf('Spot-check now'));
-  assert.equal(spot.match(/>Send back<\/button>/g)?.length, 3, 'a row per pass of this kind');
+  assert.equal(spot.match(/>Send back(?:<\/span>)*<\/button>/g)?.length, 3, 'a row per pass of this kind');
   assert.match(spot, /#421/);
-  assert.match(spot, />Mark checked<\/button>/);
+  assert.match(spot, />Mark checked(?:<\/span>)*<\/button>/);
   assert.doesNotMatch(spot, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside a button');
 
   const bug = draw(() => {}, { kind: 'bug' });

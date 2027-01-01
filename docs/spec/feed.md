@@ -168,8 +168,10 @@ module's negative key ([module-supervisor](module-supervisor.md#one-more-supervi
   (`cycleSummaries`). A row of bars, one per recent cycle, is as
   tall as the cycle's decisions, outlined where one waited; pressing one opens that cycle
   (`Place.orchCycle`, `?oc=`), the newest otherwise. The open cycle is a table of what the executor
-  did with each action — ran, waited, refused or skipped — its subject as a reference, its rule and
-  the executor's detail, each row with a way into [its trace](#the-trace). Beside it stand Up next (the arbiter's ranked list, each item the priorities turn placed showing
+  did with each action — a tag that reads _Ran_, _Waited_, _Refused_ or _Skipped_ whole — why, with the
+  move under it, its subject as a reference, its rule and the executor's detail. A move and a rule are
+  drawn as words (`moveWords`: `dispatch_code_agent` reads _Dispatch code agent_), with the id on hover.
+  Each row has a way into [its trace](#the-trace). Beside it stand Up next (the arbiter's ranked list, each item the priorities turn placed showing
   its reason, [priorities](priorities.md#applying-the-order)), the moves offered and
   not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
   budget or with events waiting) and the supervisors' refused rows of the last hour.

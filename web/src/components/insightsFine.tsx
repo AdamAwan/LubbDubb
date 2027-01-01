@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { dayMonth } from './insightsText.js';
+import { InsightsSection } from './insightsGroup.js';
 
 type Page = InsightsPagePayload['page'];
 
@@ -12,9 +13,8 @@ export function FineSection({
   beforeAfter: Page['beforeAfter'];
 }): JSX.Element {
   return (
-    <section>
-      <h3 className="cn-ins-h">Checked and fine</h3>
-      <div className="cn-ins-card cn-ins-fine">
+    <InsightsSection title="Checked and fine" flush>
+      <div className="cn-ins-fine">
         {fine.length === 0 && beforeAfter.length === 0 && <div>Nothing was checked this week.</div>}
         {fine.map((check) => (
           <div key={check.key}>
@@ -23,7 +23,7 @@ export function FineSection({
           </div>
         ))}
         {beforeAfter.map((check) => (
-          <div key={`check:${check.id}`} className="cn-ins-check">
+          <div key={`check:${check.id}`}>
             <b aria-hidden="true">{check.status === 'held' ? '✓' : '◷'}</b>
             {check.line}
             {check.note !== null && <span className="cn-ins-note"> {check.note}</span>}
@@ -33,6 +33,6 @@ export function FineSection({
           </div>
         ))}
       </div>
-    </section>
+    </InsightsSection>
   );
 }

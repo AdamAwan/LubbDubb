@@ -1,3 +1,4 @@
+import { Kit } from '../components/kit.js';
 import type { JSX } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
@@ -38,33 +39,37 @@ import { PlanPage } from '../components/PlanPage.js';
 export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: CockpitActions }) {
   if (!view.connected) {
     return (
-      <div className="cn">
-        <TopBar view={view} actions={actions} />
-        <div className="cn-offline">
-          <h1>Off the air</h1>
-          <p>
-            The link to the harness dropped. The harness is unaffected; the console returns by itself when it
-            reconnects.
-          </p>
+      <Kit>
+        <div className="cn">
+          <TopBar view={view} actions={actions} />
+          <div className="cn-offline">
+            <h1>Off the air</h1>
+            <p>
+              The link to the harness dropped. The harness is unaffected; the console returns by itself when it
+              reconnects.
+            </p>
+          </div>
         </div>
-      </div>
+      </Kit>
     );
   }
 
   const page = planPage(view, actions) ?? panelPage(view, actions, hereLabel(view));
 
   return (
-    <div className="cn">
-      <TopBar view={view} actions={actions} />
-      <PluginBand actions={actions} />
-      <ListenBand view={view} />
-      {recoveryBand(view, actions)}
-      {/* No queue rail: Needs you is the queue. → docs/spec/feed.md#navigation */}
-      <div className="cn-body cn-body-railless">
-        <main className="cn-sit">{page ?? situationOf(view, actions)}</main>
+    <Kit>
+      <div className="cn">
+        <TopBar view={view} actions={actions} />
+        <PluginBand actions={actions} />
+        <ListenBand view={view} />
+        {recoveryBand(view, actions)}
+        {/* No queue rail: Needs you is the queue. → docs/spec/feed.md#navigation */}
+        <div className="cn-body cn-body-railless">
+          <main className="cn-sit">{page ?? situationOf(view, actions)}</main>
+        </div>
+        {askModal(view, actions)}
       </div>
-      {askModal(view, actions)}
-    </div>
+    </Kit>
   );
 }
 

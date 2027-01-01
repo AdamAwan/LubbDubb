@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
-import { HowToRead, InsightsGroup } from './insightsGroup.js';
+import { Figure, InsightsGroup, InsightsSection } from './insightsGroup.js';
 import { agentTime, dayAndTime, money, share } from './insightsText.js';
 import { parts } from './insightsVitals.js';
 
@@ -35,11 +35,9 @@ function shareLine(s: Share, noun: string): string {
 
 function Tile({ label, value, line }: { label: string; value: string; line: string }): JSX.Element {
   return (
-    <div className="cn-ins-card cn-ins-vital">
-      <div className="cn-ins-lb">{label}</div>
-      <div className="cn-ins-vl">{value}</div>
-      <div className="cn-ins-was">{line}</div>
-    </div>
+    <Figure className="cn-ins-card cn-ins-vital" label={label} value={value}>
+      {line}
+    </Figure>
   );
 }
 
@@ -49,12 +47,12 @@ function PoolVitals({ vitals }: { vitals: Pool['vitals'] }): JSX.Element {
     <div className="cn-ins-vitals">
       <Tile
         label="Asks wait on you"
-        value={vitals.askWaitMs.median === null ? 'none answered' : agentTime(vitals.askWaitMs.median)}
+        value={vitals.askWaitMs.median === null ? 'None answered' : agentTime(vitals.askWaitMs.median)}
         line={spreadLine(vitals.askWaitMs, agentTime)}
       />
       <Tile
         label="Allowance runs out first"
-        value={runsOut.whole === 0 ? 'no reading' : `${runsOut.part} of ${runsOut.whole}`}
+        value={runsOut.whole === 0 ? 'No reading' : `${runsOut.part} of ${runsOut.whole}`}
         line={parts(
           'fleets out before their reset',
           runsOut.you !== null && (runsOut.you.part === 1 ? 'you do' : 'you don’t'),
@@ -64,7 +62,7 @@ function PoolVitals({ vitals }: { vitals: Pool['vitals'] }): JSX.Element {
         label="Merged without a send-back"
         value={
           vitals.mergedClean.whole === 0
-            ? 'nothing merged'
+            ? 'Nothing merged'
             : fraction(vitals.mergedClean.part, vitals.mergedClean.whole)
         }
         line={shareLine(vitals.mergedClean, 'merged')}
@@ -73,7 +71,7 @@ function PoolVitals({ vitals }: { vitals: Pool['vitals'] }): JSX.Element {
         label="Agent time per shipped goal"
         value={
           vitals.agentMsPerShippedGoal.median === null
-            ? 'nothing merged'
+            ? 'Nothing merged'
             : agentTime(vitals.agentMsPerShippedGoal.median)
         }
         line={parts(
@@ -85,7 +83,7 @@ function PoolVitals({ vitals }: { vitals: Pool['vitals'] }): JSX.Element {
         label="Shipped with proof"
         value={
           vitals.shippedChecked.whole === 0
-            ? 'nothing due'
+            ? 'Nothing due'
             : fraction(vitals.shippedChecked.part, vitals.shippedChecked.whole)
         }
         line={shareLine(vitals.shippedChecked, 'due')}
@@ -95,7 +93,7 @@ function PoolVitals({ vitals }: { vitals: Pool['vitals'] }): JSX.Element {
 }
 
 function FaultsTable({ pool }: { pool: Pool }): JSX.Element {
-  if (pool.faults.length === 0) return <p className="cn-ins-quiet">No fleet recorded a fault this week.</p>;
+  if (pool.faults.length === 0) return <p className="cn-ins-none">No fleet recorded a fault this week.</p>;
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table">
@@ -158,7 +156,7 @@ function FeaturesTable({ pool }: { pool: Pool }): JSX.Element {
         </table>
       </div>
       {used.length > FEATURES_SHOWN && (
-        <p className="cn-ins-quiet">
+        <p className="cn-ins-none">
           Fewest fleets:{' '}
           {used
             .slice(FEATURES_SHOWN)
@@ -168,14 +166,14 @@ function FeaturesTable({ pool }: { pool: Pool }): JSX.Element {
         </p>
       )}
       {nobody.length > 0 && (
-        <p className="cn-ins-quiet">Used by nobody this week: {nobody.map((f) => f.label).join(', ')}.</p>
+        <p className="cn-ins-none">Used by nobody this week: {nobody.map((f) => f.label).join(', ')}.</p>
       )}
     </>
   );
 }
 
 function AsksTable({ pool }: { pool: Pool }): JSX.Element {
-  if (pool.asks.length === 0) return <p className="cn-ins-quiet">No fleet settled an ask this week.</p>;
+  if (pool.asks.length === 0) return <p className="cn-ins-none">No fleet settled an ask this week.</p>;
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table">
@@ -212,7 +210,7 @@ function AsksTable({ pool }: { pool: Pool }): JSX.Element {
 const LEVEL_NAME = { goal: 'Goal', feature: 'Feature', module: 'Module', fleet: 'Fleet' } as const;
 
 function SupervisorsTable({ pool }: { pool: Pool }): JSX.Element {
-  if (pool.supervisors.length === 0) return <p className="cn-ins-quiet">No supervisor woke anywhere this week.</p>;
+  if (pool.supervisors.length === 0) return <p className="cn-ins-none">No supervisor woke anywhere this week.</p>;
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table">
@@ -253,7 +251,7 @@ function SupervisorsTable({ pool }: { pool: Pool }): JSX.Element {
 }
 
 function SpendTable({ pool }: { pool: Pool }): JSX.Element {
-  if (pool.spend.length === 0) return <p className="cn-ins-quiet">Nothing spent anywhere this week.</p>;
+  if (pool.spend.length === 0) return <p className="cn-ins-none">Nothing spent anywhere this week.</p>;
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table">
@@ -299,51 +297,58 @@ export function PoolReading({ pool }: { pool: Pool }): JSX.Element {
       >
         <PoolVitals vitals={pool.vitals} />
       </InsightsGroup>
-      <InsightsGroup
+      <InsightsSection
         title="What keeps going wrong?"
-        why="Faults grouped by a fixed code rather than by their wording. Many fleets on one code is the product's problem; one fleet is probably its setup."
+        read="Faults grouped by a fixed code rather than by their wording. Many fleets on one code is the product's problem; one fleet is probably its setup."
+        flush
       >
         <FaultsTable pool={pool} />
-      </InsightsGroup>
-      <InsightsGroup
+      </InsightsSection>
+      <InsightsSection
         title="What are people using?"
-        why="How many people (fleets) reached for each feature this week. A feature nobody uses is ceremony, or hard to find."
+        read="How many people (fleets) reached for each feature this week. A feature nobody uses is ceremony, or hard to find."
+        flush
       >
         <FeaturesTable pool={pool} />
-      </InsightsGroup>
-      <InsightsGroup
+      </InsightsSection>
+      <InsightsSection
         title="Are the asks worth anyone's time?"
-        why="An ask every fleet settles as suggested may not need asking; one slow everywhere is how it is raised, not who reads it."
+        read="An ask every fleet settles as suggested may not need asking; one slow everywhere is how it is raised, not who reads it."
+        flush
       >
         <AsksTable pool={pool} />
-      </InsightsGroup>
-      <InsightsGroup
+      </InsightsSection>
+      <InsightsSection
         title="Are the supervisors worth it?"
-        why="What each level of supervisor cost across the pool, and how much of it went on wakes that did something. Numbers, not a verdict."
+        read="What each level of supervisor cost across the pool, and how much of it went on wakes that did something. Numbers, not a verdict."
+        flush
       >
         <SupervisorsTable pool={pool} />
-      </InsightsGroup>
-      <InsightsGroup title="Where the money went" why="Spend by phase, summed across the pool.">
-        <HowToRead>
-          {pool.unmeasured === 0
+      </InsightsSection>
+      <InsightsSection
+        title="Where the money went"
+        read={`Spend by phase, summed across the pool. ${
+          pool.unmeasured === 0
             ? 'Every run reported its usage.'
-            : `${pool.unmeasured} runs reported no usage and are not in these dollars.`}
-        </HowToRead>
+            : `${pool.unmeasured} runs reported no usage and are not in these dollars.`
+        }`}
+        flush
+      >
         <SpendTable pool={pool} />
-      </InsightsGroup>
-      <InsightsGroup title="Not shown across the pool" why="The exceptions, each with its reason.">
-        <p className="cn-ins-quiet">
+      </InsightsSection>
+      <InsightsSection title="Not shown across the pool" read="The exceptions, each with its reason." flush>
+        <p className="cn-ins-none">
           Findings and labels to decide act on this fleet&apos;s own records, and the records are its raw rows, so they
           stay per fleet. Switch to This fleet to see them.
         </p>
-      </InsightsGroup>
+      </InsightsSection>
     </>
   );
 }
 
 /** This fleet's faults by code, each with its newest message: what to look at, and the code the pool knows it by. */
 export function FaultsSection({ faults }: { faults: Page['faults'] }): JSX.Element {
-  if (faults.length === 0) return <p className="cn-ins-quiet">No fault recorded this week.</p>;
+  if (faults.length === 0) return <p className="cn-ins-none">No fault recorded this week.</p>;
   return (
     <div className="cn-ins-scroll">
       <table className="cn-ins-table">
@@ -380,7 +385,7 @@ export function UsageSection({ usage }: { usage: Page['usage'] }): JSX.Element {
   return (
     <>
       {used.length === 0 ? (
-        <p className="cn-ins-quiet">Nothing reached for this week.</p>
+        <p className="cn-ins-none">Nothing reached for this week.</p>
       ) : (
         <div className="cn-ins-scroll">
           <table className="cn-ins-table">
@@ -403,9 +408,7 @@ export function UsageSection({ usage }: { usage: Page['usage'] }): JSX.Element {
           </table>
         </div>
       )}
-      {unused.length > 0 && (
-        <p className="cn-ins-quiet">Not used this week: {unused.map((u) => u.label).join(', ')}.</p>
-      )}
+      {unused.length > 0 && <p className="cn-ins-none">Not used this week: {unused.map((u) => u.label).join(', ')}.</p>}
     </>
   );
 }

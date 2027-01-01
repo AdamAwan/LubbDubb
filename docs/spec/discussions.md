@@ -442,7 +442,7 @@ through `ticketFiler`, not in a prompt. → [jobs-and-tickets](jobs-and-tickets.
 A read-mostly **Discussion** tab on the story and feature views (`DiscussionPane`,
 `web/src/components/DiscussionPane.tsx`): the entries with a kind chip and a state chip, filters by kind
 and state, a link that opens the file, and a button that opens `/lubbdubb:discuss <n>` in Claude. Open
-questions are drawn on an amber ground (`--cn-question-fill`, `--cn-question-rule` — mixes of
+questions are drawn on an amber ground (`--cn-question-fill`, a mix of
 `--cn-amber`) because they are the entries that hold work. Every ref drawn with `<Ref>`. It writes
 nothing: every change is made in Claude or in the file.
 

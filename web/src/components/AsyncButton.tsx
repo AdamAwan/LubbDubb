@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { BareButton, buttonClass } from './button.js';
+import { BareButton, ButtonFace } from './button.js';
 import type { ButtonLook, Usage } from './button.js';
 import type { ControlUsage } from '../types.js';
 import { logControl, placeNow } from '../cockpit/usage.js';
@@ -102,13 +102,14 @@ export function AsyncButton({
   Usage &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'className' | 'disabled' | 'children' | 'type'>) {
   const { phase, refusal, run } = useAsyncAction();
-  const cls = buttonClass({ tone, ghost, size, className }, flashClass(phase));
   return (
-    <BareButton
+    <ButtonFace
+      as={BareButton}
+      look={{ tone, ghost, size, className }}
+      extra={[flashClass(phase)]}
       {...rest}
       usage={usage}
       logs={false}
-      className={cls}
       title={refusal ?? rest.title}
       disabled={disabled || phase === 'pending'}
       aria-busy={phase === 'pending'}
@@ -133,7 +134,7 @@ export function AsyncButton({
       ) : (
         <>{children}</>
       )}
-    </BareButton>
+    </ButtonFace>
   );
 }
 
@@ -152,18 +153,19 @@ export function SubmitButton({
   children: ReactNode;
 } & ButtonLook &
   Usage) {
-  const cls = buttonClass({ tone, ghost, size, className }, flashClass(phase));
   return (
-    <BareButton
+    <ButtonFace
+      as={BareButton}
+      look={{ tone, ghost, size, className }}
+      extra={[flashClass(phase)]}
       usage={usage}
       logs={logs}
       type="submit"
-      className={cls}
       disabled={phase === 'pending'}
       aria-busy={phase === 'pending'}
     >
       {phase === 'pending' && <span className="spinner" aria-hidden />}
       {children}
-    </BareButton>
+    </ButtonFace>
   );
 }

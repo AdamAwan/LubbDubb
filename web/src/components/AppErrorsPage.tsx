@@ -1,7 +1,9 @@
-import type { JSX, ReactNode } from 'react';
+import { Fragment, type JSX, type ReactNode } from 'react';
+import { Tabs } from '@mantine/core';
 import type { AppErrorBandView, AppErrorEnvironmentView, AppErrorsPayload } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ErrorsShow, ErrorsSort } from '../cockpit/place.js';
+import { logControl } from '../cockpit/usage.js';
 import type { CockpitView } from '../view/viewModel.js';
 import {
   bandLabel,
@@ -23,14 +25,16 @@ import {
 } from '../view/appErrors.js';
 import { AppErrorDetailFold } from './AppErrorDetail.js';
 import { AppErrorFilters, SortHead } from './AppErrorsFilters.js';
-import { TrackerCell } from './AppErrorsTracker.js';
+import { TrackerCell, TrackerPresses } from './AppErrorsTracker.js';
 import { SnoozeControl } from './AppErrorSnooze.js';
-import { TriageNote } from './AppErrorsTriage.js';
-import { BareButton, Button } from './button.js';
+import { AgentNote, TriagePress } from './AppErrorsTriage.js';
+import { Button } from './button.js';
 import { Collapsible } from './collapsible.js';
+import { Card, CardHead, Kit } from './kit.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { ExtLink, relTime } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 import { useAppErrors } from './useAppErrors.js';
 import { CopyButton } from './CopyButton.js';
 import { copyErrorReport } from './copyErrorReport.js';
@@ -115,21 +119,34 @@ export function AppErrorsView({
   }
   const rows = bandRows(payload, picked);
   const shown = shownRows(rows, steady);
+  const drawn = sortedRows(filteredRows(shown, show, text), sort);
   return (
     <ErrorsPage>
       <BandTabs payload={payload} picked={picked} actions={actions} />
       <Readings members={bandMembers(payload, picked)} project={payload.project} now={now} />
-      <Counts counts={stateCounts(rows)} steady={steady} actions={actions} />
-      <AppErrorFilters key={text ?? ''} show={show} text={text} actions={actions} />
-      <ErrorTable
-        rows={sortedRows(filteredRows(shown, show, text), sort)}
-        narrowed={shown.length > 0 && (show !== 'all' || text !== null)}
-        sort={sort}
-        multi={picked.environments.length > 1}
-        now={now}
-        actions={actions}
-        onPressed={onPressed}
-      />
+      <Card className="ae-list">
+        <CardHead title={`Errors on ${picked.band}`} note={<Counts counts={stateCounts(rows)} steady={steady} />}>
+          <Button
+            ghost
+            size="small"
+            usage="app-error.filter"
+            aria-pressed={steady}
+            onClick={() => actions.openErrors({ errorsSteady: !steady })}
+          >
+            {steady ? 'Hide steady and gone' : 'Show steady and gone'}
+          </Button>
+        </CardHead>
+        <AppErrorFilters key={text ?? ''} show={show} text={text} actions={actions} />
+        <ErrorTable
+          rows={drawn}
+          narrowed={shown.length > 0 && (show !== 'all' || text !== null)}
+          sort={sort}
+          multi={picked.environments.length > 1}
+          now={now}
+          actions={actions}
+          onPressed={onPressed}
+        />
+      </Card>
     </ErrorsPage>
   );
 }
@@ -156,32 +173,30 @@ function BandTabs({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className="insights-tabs" role="tablist" aria-label="Environments">
-      {payload.bands.map((b) => {
-        const moved = b.groups.filter((g) => isMoved(g.state)).length;
-        const on = b.band === picked.band;
-        return (
-          <BareButton
-            usage="app-error.filter"
-            logs={!on}
-            key={b.band}
-            role="tab"
-            aria-selected={on}
-            tabIndex={on ? 0 : -1}
-            className={on ? 'on' : ''}
-            onClick={() => actions.openErrors({ errorsBand: b.band })}
-          >
-            {bandLabel(b)}
-            {moved > 0 && <i className="ae-moved">{moved}</i>}
-            {b.status === 'unknown' && (
-              <Tag tone="amber" lower>
-                unknown
-              </Tag>
-            )}
-          </BareButton>
-        );
-      })}
-    </div>
+    <Kit>
+      <Tabs
+        value={picked.band}
+        onChange={(band) => {
+          logControl('app-error.filter');
+          actions.openErrors({ errorsBand: band });
+        }}
+      >
+        <Tabs.List className="kit-tabs" aria-label="Environments">
+          {payload.bands.map((b) => {
+            const moved = b.groups.filter((g) => isMoved(g.state)).length;
+            return (
+              <Tabs.Tab key={b.band} value={b.band}>
+                <span className="ae-tab">
+                  {bandLabel(b)}
+                  {moved > 0 && <span className="ae-moved">{moved}</span>}
+                  {b.status === 'unknown' && <Tag tone="amber">Unknown</Tag>}
+                </span>
+              </Tabs.Tab>
+            );
+          })}
+        </Tabs.List>
+      </Tabs>
+    </Kit>
   );
 }
 
@@ -195,27 +210,27 @@ function Readings({
   now: number;
 }): JSX.Element {
   return (
-    <div className="ae-cards">
-      <section className="cn-card ae-card">
+    <Card className="ae-facts">
+      <div>
         <h3>Deploy window</h3>
         {members.map((m) => (
           <DeployLine key={m.environment} env={m.environment} head={m.head} multi={members.length > 1} now={now} />
         ))}
-      </section>
-      <section className="cn-card ae-card">
+      </div>
+      <div>
         <h3>Last read</h3>
         {members.map((m) => (
           <ReadLine key={m.environment} env={m.environment} reading={m.reading} multi={members.length > 1} now={now} />
         ))}
-      </section>
-      <section className="cn-card ae-card">
+      </div>
+      <div>
         <h3>Project</h3>
         <p className="ae-line">
           <code>{project}</code>
         </p>
         <p className="ae-note">The middle of every key, so every fleet on this project names a fault the same way.</p>
-      </section>
-    </div>
+      </div>
+    </Card>
   );
 }
 
@@ -265,17 +280,20 @@ function ReadLine({
     return (
       <p className="ae-line">
         {multi && <b>{env} </b>}
-        <Tag lower>not read</Tag> <span className="ae-note">nothing has been read here yet</span>
+        <Tag>Not read</Tag> <span className="ae-note">nothing has been read here yet</span>
       </p>
     );
   }
   return (
     <div className="ae-line">
       {multi && <b>{env} </b>}
-      <Tag tone={reading.status === 'ok' ? 'green' : 'amber'} fill={reading.status === 'unknown'} lower>
-        {reading.status}
-      </Tag>{' '}
-      {relTime(reading.readAt, now)}
+      <span className="ae-read">
+        <Tag tone={reading.status === 'ok' ? 'green' : 'amber'} fill={reading.status === 'unknown'}>
+          {reading.status === 'ok' ? 'OK' : 'Unknown'}
+        </Tag>
+        {relTime(reading.readAt, now)}
+        {reading.queryLink !== null && <ExtLink href={reading.queryLink}>Open query</ExtLink>}
+      </span>
       {reading.status === 'unknown' && (
         <p className="ae-warn">
           Could not read the errors here — this is not “no errors”.
@@ -288,54 +306,36 @@ function ReadLine({
   );
 }
 
-/** The query the last answered read ran, as its script printed it, and a link that opens it there. */
+/** The query the last answered read ran, as its script printed it. */
 function ReadQuery({ reading }: { reading: ErrorReading }): JSX.Element | null {
-  if (reading.query === null && reading.queryLink === null) return null;
+  if (reading.query === null) return null;
   return (
-    <div className="ae-query">
-      {reading.queryLink !== null && <ExtLink href={reading.queryLink}>Open query</ExtLink>}
-      {reading.query !== null && (
-        <Collapsible subject="app-error" className="ae-detail" title="Found by this query">
-          <pre className="ae-stack ae-query-text">{reading.query}</pre>
-        </Collapsible>
-      )}
-    </div>
+    <Collapsible subject="app-error" title="Found by this query">
+      <pre className="ae-stack ae-query-text">{reading.query}</pre>
+    </Collapsible>
   );
 }
 
-function Counts({
-  counts,
-  steady,
-  actions,
-}: {
-  counts: StateCounts;
-  steady: boolean;
-  actions: CockpitActions;
-}): JSX.Element {
+const MOVED = ['new', 'spiking', 'returned'] as const;
+
+function Counts({ counts, steady }: { counts: StateCounts; steady: boolean }): JSX.Element {
   return (
-    <div className="ae-strip">
-      <Tag tone={STATE_TONE.new} fill={counts.new > 0}>
-        {counts.new} new
-      </Tag>
-      <Tag tone={STATE_TONE.spiking} fill={counts.spiking > 0}>
-        {counts.spiking} spiking
-      </Tag>
-      <Tag tone={STATE_TONE.returned} fill={counts.returned > 0}>
-        {counts.returned} returned
-      </Tag>
-      <span className="ae-folded">
+    <span className="ae-counts">
+      {MOVED.map((state) =>
+        counts[state] > 0 ? (
+          <Tag key={state} tone={STATE_TONE[state]} fill>
+            {counts[state]} {state}
+          </Tag>
+        ) : (
+          <span key={state}>
+            {counts[state]} {state}
+          </span>
+        ),
+      )}
+      <span>
         {counts.steady} steady, {counts.gone} gone{steady ? '' : ' (hidden)'}
       </span>
-      <Button
-        ghost
-        size="small"
-        usage="app-error.filter"
-        aria-pressed={steady}
-        onClick={() => actions.openErrors({ errorsSteady: !steady })}
-      >
-        {steady ? 'Hide steady and gone' : 'Show steady and gone'}
-      </Button>
-    </div>
+    </span>
   );
 }
 
@@ -357,9 +357,12 @@ function ErrorTable({
   onPressed: () => void;
 }): JSX.Element {
   if (rows.length === 0) {
-    return <p className="empty">{narrowed ? 'Nothing here matches the filter.' : 'Nothing has moved here.'}</p>;
+    return (
+      <p className="empty ae-empty">{narrowed ? 'Nothing here matches the filter.' : 'Nothing has moved here.'}</p>
+    );
   }
   const head = { sort, actions };
+  const lead = rows.find((row) => row.tracker?.status === 'none');
   return (
     <div className="ae-scroll">
       <table className="ae-tbl">
@@ -385,7 +388,7 @@ function ErrorTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <ErrorTableRow key={row.key} row={row} multi={multi} now={now} onPressed={onPressed} />
+            <ErrorTableRow key={row.key} row={row} first={row === lead} multi={multi} now={now} onPressed={onPressed} />
           ))}
         </tbody>
       </table>
@@ -393,63 +396,79 @@ function ErrorTable({
   );
 }
 
+/** Two rows: what is known, in columns, and under it what was said of it and every press, on one line. */
 function ErrorTableRow({
   row,
+  first,
   multi,
   now,
   onPressed,
 }: {
   row: ErrorRow;
+  /** The table's first error with no ticket, whose File bug is the filled one. */
+  first: boolean;
   multi: boolean;
   now: number;
   onPressed: () => void;
 }): JSX.Element {
+  const quiet = isMoved(row.state) ? '' : 'ae-quiet';
   return (
-    <tr className={isMoved(row.state) ? '' : 'ae-quiet'}>
-      <td>
-        <Tag tone={STATE_TONE[row.state]} fill={isMoved(row.state)} lower>
-          {row.state}
-        </Tag>
-        {row.state === 'spiking' && row.spike !== null && (
-          <span className="ae-rate">
-            {perDay(row.spike.perDay)}/day vs {perDay(row.spike.baselinePerDay)} usual
-            {multi && ` on ${row.environment}`}
+    <Fragment>
+      <tr className={quiet}>
+        <td>
+          <Tag tone={STATE_TONE[row.state]} fill={isMoved(row.state)}>
+            {capitalise(row.state)}
+          </Tag>
+          {row.state === 'spiking' && row.spike !== null && (
+            <span className="ae-rate">
+              {perDay(row.spike.perDay)}/day vs {perDay(row.spike.baselinePerDay)} usual
+              {multi && ` on ${row.environment}`}
+            </span>
+          )}
+        </td>
+        <td className="ae-title">
+          <b>{row.title}</b>
+          <span className="ae-meta">
+            <code>{row.key}</code>
+            {row.operation !== null && <code>{row.operation}</code>}
+            {row.frames[0] !== undefined && <code>{row.frames[0]}</code>}
+            {multi && <span>on {row.environments.join(', ')}</span>}
           </span>
-        )}
-      </td>
-      <td className="ae-title">
-        <b>{row.title}</b>
-        <span className="ae-meta">
-          <code>{row.key}</code>
-          {row.operation !== null && <span>{row.operation}</span>}
-          {row.frames[0] !== undefined && <code className="ae-frame">{row.frames[0]}</code>}
-          {multi && <span>on {row.environments.join(', ')}</span>}
-          {row.url !== null && <ExtLink href={row.url}>Open in telemetry</ExtLink>}
-          <CopyButton
-            usage="app-error.copy"
-            className="ae-copy"
-            title="Copy the error, its spike and its stack, to send to someone"
-            label="Copy details"
-            text={async () => (await copyErrorReport(row.key, row.environment)) ?? Promise.reject(new Error('gone'))}
-          />
-        </span>
-        <SnoozeControl errorKey={row.key} snooze={row.snooze} onPressed={onPressed} />
-        <AppErrorDetailFold row={row} />
-      </td>
-      <td className="ae-when">{relTime(row.firstSeen, now)}</td>
-      <td className="ae-when">{relTime(row.lastSeen, now)}</td>
-      <td>
-        <Spark daily={row.daily} state={row.state} />
-      </td>
-      <td className="ae-n">{row.count}</td>
-      <td>
-        <LinkCell link={row.link} />
-        <TriageNote row={row} now={now} onPressed={onPressed} />
-      </td>
-      <td>
-        <TrackerCell row={row} onPressed={onPressed} />
-      </td>
-    </tr>
+        </td>
+        <td className="ae-when">{relTime(row.firstSeen, now)}</td>
+        <td className="ae-when">{relTime(row.lastSeen, now)}</td>
+        <td>
+          <Spark daily={row.daily} state={row.state} />
+        </td>
+        <td className="ae-n">{row.count}</td>
+        <td>
+          <LinkCell link={row.link} />
+        </td>
+        <td>
+          <TrackerCell tracker={row.tracker} />
+        </td>
+      </tr>
+      <tr className={`ae-under ${quiet}`}>
+        <td />
+        <td colSpan={7}>
+          <AgentNote triage={row.triage} now={now} />
+          <div className="ae-acts">
+            <TrackerPresses row={row} first={first} onPressed={onPressed} />
+            <TriagePress row={row} onPressed={onPressed} />
+            <SnoozeControl errorKey={row.key} snooze={row.snooze} onPressed={onPressed} />
+            {row.url !== null && <ExtLink href={row.url}>Open in telemetry</ExtLink>}
+            <CopyButton
+              usage="app-error.copy"
+              className="ae-copy"
+              title="Copy the error, its spike and its stack, to send to someone"
+              label="Copy details"
+              text={async () => (await copyErrorReport(row.key, row.environment)) ?? Promise.reject(new Error('gone'))}
+            />
+          </div>
+          <AppErrorDetailFold row={row} />
+        </td>
+      </tr>
+    </Fragment>
   );
 }
 
@@ -474,11 +493,7 @@ function LinkCell({ link }: { link: ErrorLink | null }): JSX.Element {
   const candidates = link.candidates === null ? 'unknown' : String(link.candidates);
   return (
     <div className="ae-link" title={`${link.why} (candidates: ${candidates})`}>
-      {link.goalRef === null && (
-        <Tag tone="grey" lower>
-          no link
-        </Tag>
-      )}
+      {link.goalRef === null && <span>No link</span>}
       {refs.length > 0 && (
         <span className="cn-refs">
           {refs.map((goalRef) => (
@@ -486,11 +501,7 @@ function LinkCell({ link }: { link: ErrorLink | null }): JSX.Element {
           ))}
         </span>
       )}
-      {link.how.map((how) => (
-        <Tag key={how} tone="grey" lower>
-          {HOW_SAID[how]}
-        </Tag>
-      ))}
+      {link.how.length > 0 && <span>by {link.how.map((how) => HOW_SAID[how]).join(', ')}</span>}
       {link.goalRef === null && (
         <span className="ae-note">
           {link.why} (candidates: {candidates})

@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import type { WorkNodeView } from '../types.js';
 import { RefLinksExtended } from './refs.js';
 import { WorkRow } from './workTree.js';
+import { CardHead } from './kit.js';
 import { Disclosure } from '../console/goalFold.js';
 
 // → docs/spec/cockpit.md
@@ -42,11 +43,11 @@ export function WorkRecord({
   const nodes = record?.nodes.filter((n) => n.ref !== goalRef) ?? [];
   return (
     <>
-      <h3>
-        <Disclosure subject="goal" open={open} onToggle={onToggle} label="The record" />
-        {nodes.length > 0 && <i className="cn-n">{nodes.length}</i>}
-        <span className="cn-more">what happened, after the world forgot</span>
-      </h3>
+      <CardHead
+        title={<Disclosure subject="goal" open={open} onToggle={onToggle} label="The record" />}
+        count={nodes.length > 0 ? nodes.length : undefined}
+        note="what happened, after the world forgot"
+      />
       {open && (
         <div className="work-record">
           {missing && <p className="cn-empty">Nothing is recorded for this goal — the graph fills in from a pulse.</p>}

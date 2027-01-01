@@ -25,7 +25,8 @@ import {
 } from '../components/controls.js';
 import { watchBucket } from '../worldBuckets.js';
 import { coolingOrigins } from '../view/goalRefs.js';
-import { StaleChip, StateChip } from './goalChips.js';
+import { StaleChip } from './goalChips.js';
+import { StateTag } from '../components/StateTag.js';
 import { LIVE_AGENT } from './goalRunners.js';
 import { GoalProblems } from './goalProblems.js';
 
@@ -119,7 +120,7 @@ function GoalIdent({ page, view }: { page: GoalPageView; view: CockpitView }): J
           {issue.issueType}
         </Tag>
       )}
-      <StateChip state={issue.workItemState ?? issue.state} colours={config.stateColours} />
+      <StateTag state={issue.workItemState ?? issue.state} colours={config.stateColours} />
       {/* Beside the state chip, which on a retained run is the harness's copy and
           not the tracker's word: this is the chip that says so, and what the
           tracker says instead. */}
@@ -311,7 +312,7 @@ function MainRow({
         {issue.state === 'open' && (
           <ControlButton
             icon="pen"
-            tone={moreWork ? 'on' : 'primary'}
+            tone={moreWork ? 'on' : undefined}
             count={standing}
             usage="goal.expand"
             onClick={onInstruct}

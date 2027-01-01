@@ -1,4 +1,6 @@
 import { useState, type JSX } from 'react';
+import { TextInput } from '@mantine/core';
+import { Kit } from './kit.js';
 import type { LocalRunFreshness, LocalRunPorts, LocalRunRefFacts, LocalRunView } from '../types.js';
 import { SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { fmtUsd, relTime } from './util.js';
@@ -56,7 +58,7 @@ function Tile({
 }): JSX.Element {
   return (
     <div className={`lrun-tile${tone === undefined ? '' : ` ${tone}`}`}>
-      <Label dense>{label}</Label>
+      <Label>{label}</Label>
       <span className="lrun-tile-value">{children}</span>
       {sub !== undefined && <span className="lrun-tile-sub">{sub}</span>}
     </div>
@@ -125,12 +127,14 @@ export function MessageForm({ onMessage }: { onMessage: (text: string) => Promis
       }}
     >
       <div className="lrun-say-row">
-        <input
-          placeholder="Tell the session something — run the migrations, restart the API…"
-          aria-label="Message to the session holding the environment"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
+        <Kit>
+          <TextInput
+            placeholder="Tell the session something — run the migrations, restart the API…"
+            aria-label="Message to the session holding the environment"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Kit>
         <SubmitButton phase={send.phase} usage="agent.send" logs={text.trim() !== ''}>
           Send
         </SubmitButton>

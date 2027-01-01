@@ -2,24 +2,8 @@ import type { JSX } from 'react';
 import type { Issue, OpenPullRequest } from '../types.js';
 import { Tag, type TagTone } from '../components/tag.js';
 import { relTime, waitedFor } from '../components/util.js';
-import { stateColour } from '../stateColour.js';
 
 // → docs/spec/cockpit.md
-
-export function StateChip({
-  state,
-  colours,
-}: {
-  state: string;
-  colours: Readonly<Record<string, string>>;
-}): JSX.Element {
-  const colour = stateColour(colours, state);
-  return (
-    <span className="tag" style={colour === null ? undefined : { color: colour, borderColor: colour }}>
-      {state}
-    </span>
-  );
-}
 
 const COURT_TONE: Record<string, TagTone> = {
   you: 'red',

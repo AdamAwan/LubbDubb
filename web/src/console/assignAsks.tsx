@@ -236,7 +236,7 @@ function AssigneeSearch({
   return (
     <>
       <input
-        className="cn-inline"
+        className="cn-in"
         autoFocus
         placeholder="Search people"
         aria-label="Search people to assign"
