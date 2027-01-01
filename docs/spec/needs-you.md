@@ -9,10 +9,10 @@ owns:
   - src/types/listen.ts
   - src/server/routes/listen.ts
   - src/system/systemListen.ts
-  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,stepModal}.tsx
+  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,celebrations,confetti,taskAnswers,listenControls,stepModal}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
-  - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
+  - web/src/view/{home,celebrate,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
   - web/src/components/{HomePage,listenRoute,DesktopLink}.tsx
 ---
 
@@ -64,6 +64,9 @@ button.
 - **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`; one whose prompt the chat is on or has queued is the held mark instead. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
 - **Whether a chat is listening is a line under the wordmark on every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-mark) · `test/needsYouPage.test.ts`
 - **An ask opens with the same body the ask panel draws.** The opened card renders `needBody`, never a second copy of an ask's actions, so the card and the panel cannot disagree about how an ask is closed. → [§](#the-ask-card) · `test/needsYouPage.test.ts`
+- **A closed goal is celebrated once in a browser, the next time the page is in view, and never on a browser's first visit**: only a goal the harness worked, that the tracker says is closed and the harness judged done. → [§](#celebrations) · `test/celebrate.test.ts`
+- **The page says nothing needs the operator only after watching the last ask go and none come back**: never on a first load, a remount, a reconnection or a flicker. → [§](#celebrations) · `test/celebrate.test.ts`
+- **A celebration is drawn over the line's card and moves nothing in it**, covers no ask's number and no agent, and under reduced motion is a still card with the same words. → [§](#celebrations) · `test/celebrate.test.ts`
 - **Only the cockpit's Claude buttons and the harness's own sending send to the listening chat.** `listenSend` is called only from `listenControls.tsx`, and the shell hands it to every `DesktopLink`; the one server-side sender is `AutoSend`. → [§](#scope) · `test/needsYouPage.test.ts`
 - **Sending by itself is off by default, and needs every CI check passing.** Both `listen.autoSend*` keys default to false; a pull request with any check failing, pending, unread or withheld — advisory ones included — is never sent. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
 - **A pull request is sent by itself at most once per reason while it is open**, and never for what already qualified on the first pass after sending was turned on. → [§](#sending-by-itself) · `test/listenAutoSend.test.ts`
@@ -1033,6 +1036,54 @@ A number that is not open is refused with what the harness does hold, as `world_
 skill puts the pull request in front of the operator, reads the diff in the checkout or through a
 subagent where the conversation turns on it, and acts only on the operator's word through the tools
 that already exist (`pr_assign`, `description_read`, `description_check`).
+
+## Celebrations
+
+Two moments are marked, each once and then gone (`web/src/console/celebrations.tsx`). Both are drawn
+over the line's card, so no row is added and nothing on the line moves. What to celebrate is decided by
+pure functions in `web/src/view/celebrate.ts`.
+
+**A goal closed.** The operator is rarely watching when a goal closes, so it is kept until the page is
+next in view: the tab visible, the link up and no ask open over the page. Then a note at the card's top
+right says _Since you last looked: #364 closed_ with the goal's title, a robot in a party hat rides a
+small track to its end, and confetti bursts (`web/src/console/confetti.tsx`, its colours read from the
+theme's tokens). The note leaves by itself after ten seconds, or when dismissed, and stays while the
+pointer or the keyboard is on it. Several closures are one note, which lists the newest three and says
+how many more there are. Where a goal closed before the last look, or while the page was open, the note
+says _Good news_ instead, because "since you last looked" would be untrue.
+
+- **Closed is the ticket mirror's word**, read off a [retained run](http-api.md) (`retainedRuns`,
+  `stale.tracker.state`), never the `issue_closed` world event, which no real provider produces
+  ([world-model](world-model.md#world-events-the-activity-feed)). A retained run is by definition a goal
+  the harness worked, so a ticket it only saw is never celebrated. A reopened goal is open in the
+  tracker and is not either.
+- **Done is the harness's own judgement**: a standing delivery, or a conclusion of `done`, and never one
+  of `more_work`. The reason a tracker gives for a close is not read, so a goal judged done and then
+  closed as not planned is still celebrated.
+- **The last look is this browser's** (`localStorage`, `lubbdubb.needs.lastLook`): when the page was last
+  in view, and which closed goals it knew of then. It is written before the note plays, so a reload
+  does not replay it. The goals are kept as well as the time because the mirror is swept, and the
+  verdict lands, after the close: on the time alone, a goal that closed a minute before a look and was
+  read a minute after it would never be told. One that closed more than a day before the last look is
+  not news. With no last look, the mark is set and nothing plays. A browser that refuses storage
+  celebrates nothing, because it would do so on every reading.
+
+**Nothing needs you.** When the last ask on the page goes, and the app errors under the line with it,
+while the operator has the page in view, a light runs once along each goal's track as far as its train
+has run and no further, one rocket does a lap of the card, and a note says _Nothing needs you._
+`watchQueue` fires only after asks have stood in view for two seconds and then none has for two
+seconds. A first load with nothing waiting, a hidden tab, a dropped link and leaving the page each start
+the watch again, and an ask that arrives takes the note away. Afterwards the rail says _Nothing is
+waiting on you._, as it does whenever the queue is empty.
+
+The notes are a polite live region. They stand at the card's top right, or as near under it as covers
+no stop and no agent (`clearTop`); at phone width, where the card is a scroll away, they stand at the foot
+of the window. Everything else is hidden from assistive technology and takes no pointer. Under reduced
+motion there is no ride, light, lap or confetti: the robot stands at the end of its track.
+
+Neither is a score. Nothing is counted up, kept or compared, there is no streak, and nothing is said
+about an ask left waiting, for the reasons [pets](pets.md#what-it-is-not) gives: answering nothing today
+is often the right decision.
 
 ## Scope
 
