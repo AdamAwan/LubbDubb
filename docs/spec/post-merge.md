@@ -375,7 +375,9 @@ the page is `web/src/components/WatchPage.tsx`).
   [handed up](source-reads.md#handing-a-read-up), with the readings of the last 14 days, oldest
   first. A goal's watch ends; a feature's checks do not, so they are drawn over a sliding window
   rather than a watch.
-- **A card per goal.** Its state (proven, regressed, not proven, failing a reading, watching or
+- **A feature is a heading**, with its number and, where it has checks of its own, a card of them under
+  it; its goals' cards follow at the same left edge.
+- **A card per goal.** Its state, a tag in its tone (proven, regressed, not proven, failing a reading, watching or
   waiting to arrive), where it arrived, a bar from the watch's start to its limit, and one cell per
   item that is not `local`. Each cell draws its readings on that window: a pass, a fail, a reading
   that ran without seeing the changed path ([the verdict's third rule](#the-verdict), so a

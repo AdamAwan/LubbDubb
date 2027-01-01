@@ -4,26 +4,19 @@ import { getOutcomes, readOutcomesNow } from '../apiOutcomes.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
 import { relTime } from './util.js';
+import { capitalise } from '../view/capitalise.js';
 import { plural } from '../view/plural.js';
 import { Button } from './button.js';
 import { Ref } from './refs.js';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
-import { Tag, type TagTone } from './tag.js';
+import { Card, CardHead } from './kit.js';
+import { Tag } from './tag.js';
 import { Page } from './Page.js';
 
 // → docs/spec/outcomes.md#in-the-cockpit
 
 const REFRESH_MS = 5 * 60_000;
-
-const KIND_TONE: Record<OutcomeNode['kind'], TagTone> = {
-  outcome: 'accent',
-  group: 'grey',
-  opportunity: 'blue',
-  solution: 'amber',
-  assumption: 'violet',
-  experiment: 'green',
-};
 
 const KIND_LABEL: Record<OutcomeNode['kind'], string> = {
   outcome: 'Outcome',
@@ -89,8 +82,8 @@ function OutcomesReading({ view, actions }: { view: CockpitView; actions: Cockpi
           {tree !== null && byId.has(tree.outcome) && (
             <OutcomeHead outcome={byId.get(tree.outcome)!} modules={tree.modules} />
           )}
-          <section className="oc-card">
-            <h2 className="oc-card-head">Tree, as the vault keeps it</h2>
+          <Card className="oc-card">
+            <CardHead title="Tree, as the vault keeps it" />
             {tree === null || tree.rows.length <= 1 ? (
               <p className="empty">
                 {tree === null ? 'The vault names no outcome.' : 'Nothing hangs off this outcome yet.'}
@@ -104,7 +97,7 @@ function OutcomesReading({ view, actions }: { view: CockpitView; actions: Cockpi
                 <Rows rows={reading.loose} byId={byId} shift={0} />
               </>
             )}
-          </section>
+          </Card>
         </div>
         <Gaps gaps={reading.gaps} />
       </div>
@@ -161,20 +154,21 @@ function OutcomeChips({
 
 function Gaps({ gaps }: { gaps: Reading['gaps'] }): JSX.Element {
   return (
-    <section className="oc-card oc-gaps">
-      <h2 className="oc-card-head">Gaps</h2>
+    <Card className="oc-card oc-gaps">
+      <CardHead title="Gaps" count={gaps.length} />
       {gaps.length === 0 ? (
         <p className="empty">None: every outcome is read, every solution links work, and every Feature is reached.</p>
       ) : (
         <ul>
           {gaps.map((g) => (
             <li key={`${g.kind}:${g.node ?? ''}:${String(g.ticket ?? '')}`}>
-              <Tag tone="amber">{GAP_LABEL[g.kind]}</Tag> {g.text}
+              <Tag tone="amber">{GAP_LABEL[g.kind]}</Tag>
+              <span>{g.text}</span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -185,18 +179,16 @@ function OutcomeHead({ outcome, modules }: { outcome: OutcomeNode; modules: Outc
     outcome.updated === null ? null : `updated ${outcome.updated}`,
   ].filter((f) => f !== null);
   return (
-    <section className="oc-card oc-head" id={`outcome-${outcome.id}`}>
-      <div className="oc-line">
-        <Tag tone="accent">Outcome</Tag>
-        {facts.length > 0 && <span className="oc-meta">{facts.join(' · ')}</span>}
-      </div>
-      <h2 className="oc-title">{outcome.title}</h2>
+    <Card className="oc-card">
+      <CardHead title={outcome.title} note={['Outcome', ...facts].join(' · ')}>
+        {outcome.link === null ? undefined : <NoteLink href={outcome.link} />}
+      </CardHead>
       <p className="oc-meta">
         {outcome.metric === null
           ? 'No metric is written down.'
           : `Metric, as the team wrote it: “${outcome.metric.text}”.`}{' '}
         {outcome.metric?.script == null ? (
-          <Tag tone="amber">no reading</Tag>
+          <Tag tone="amber">No reading</Tag>
         ) : (
           <>
             Read by <code>{outcome.metric.script}</code>.
@@ -204,8 +196,7 @@ function OutcomeHead({ outcome, modules }: { outcome: OutcomeNode; modules: Outc
         )}
       </p>
       {modules !== null && <p className="oc-meta">{modulesText(modules)}</p>}
-      {outcome.link !== null && <NoteLink href={outcome.link} />}
-    </section>
+    </Card>
   );
 }
 
@@ -221,28 +212,26 @@ function Rows({
   return (
     <ol className="oc-rows">
       {rows.map((row, i) => {
-        const indent = { paddingLeft: `${String((row.depth - shift) * 22 + 8)}px` };
+        const indent = { paddingLeft: `${String((row.depth - shift) * 24)}px` };
         const node = row.id === null ? undefined : byId.get(row.id);
         if (node === undefined)
           return (
             <li key={`empty:${String(i)}`} className="oc-row" style={indent}>
-              <span className="oc-empty">{row.empty}</span>
+              <span className="oc-meta">{row.empty}</span>
             </li>
           );
         return (
           <li key={`${node.id}:${String(i)}`} className="oc-row" style={indent}>
-            <Tag tone={KIND_TONE[node.kind]} dashed={node.kind === 'group'}>
-              {KIND_LABEL[node.kind]}
-            </Tag>
+            <span className="oc-kind">{KIND_LABEL[node.kind]}</span>
             <div className="oc-node">
               <div className="oc-line">
                 <span className={node.kind === 'group' ? 'oc-name oc-quiet' : 'oc-name'}>{node.title}</span>
                 {node.label !== null && <span className="oc-meta">“{node.label}” in the vault</span>}
               </div>
-              <div className="oc-meta">{nodeFacts(node, row)}</div>
-              <div className="oc-line">
+              <div className="oc-meta">{capitalise(nodeFacts(node, row))}</div>
+              <div className="oc-line oc-meta">
                 {node.tickets.map((t) => (
-                  <span key={t.number} className="oc-ticket">
+                  <span key={t.number}>
                     <Ref to={`issue:${String(t.number)}`} />
                     {t.level !== null && ` ${t.level}`}
                     {t.title !== null && ` · ${t.title}`}
@@ -250,9 +239,9 @@ function Rows({
                     {t.module !== null && ` · ${moduleText(t.module)}`}
                   </span>
                 ))}
-                {node.files > 1 && <span className="oc-note">{node.files} files, counted once</span>}
+                {node.files > 1 && <span>{node.files} files, counted once</span>}
                 {row.alsoUnder.map((p) => (
-                  <span key={p.id} className="oc-note">
+                  <span key={p.id}>
                     also under “{p.title}”{p.fit === null ? '' : ` · fit: ${p.fit}`}
                   </span>
                 ))}

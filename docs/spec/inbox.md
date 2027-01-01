@@ -281,13 +281,14 @@ The Inbox view (`InboxPage`, `web/src/components/InboxPage.tsx`) has:
 
 - **Drop something in** — the text box, who it came from and what it is about. A screenshot pasted
   into the box, dropped on the card, is attached; each shows as a thumbnail that can be removed.
-- **Drops**, newest first. A drop's head is two lines: its headline (one line, cut short), status and
-  linked story on the first; where it came from, its Teams chat and when on the second. Each has its status (waiting, sorting, could not sort, check _n_,
+- **Drops**, newest first. A drop is a row: its headline (one line, cut short) over where it came from,
+  when, its Teams chat and its screenshots, with its linked story and status at the right.
+  An item's kind (work, feedback, decision, preference) is dim text beside its title. Each has its status (waiting, sorting, could not sort, check _n_,
   sorted), its text, its screenshots (read through `GET /api/inbox/:id/images/:file` with the
   operator's token), and its items with their presses.
 - **Later**, every parked item with Move, Make a ticket and Drop.
-- **A Teams line**, where Teams is set up: the chats, when they were last read, the last failure and
-  **Read Teams now**. A drop the scan saved is tagged with its chat.
+- **A Teams line** under the Drops heading, where Teams is set up: the chats, when they were last read, the last failure and
+  **Read Teams now**. A drop the scan saved names its chat.
 
 The page polls every ten seconds. The "From Later" box on the Discussion tab is `LaterMatches`
 (`web/src/components/LaterMatches.tsx`).

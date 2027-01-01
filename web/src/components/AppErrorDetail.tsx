@@ -17,7 +17,7 @@ export function AppErrorDetailFold({ row }: { row: ErrorRow }): JSX.Element | nu
     api.getAppErrorDetail(row.environment, row.fingerprint).then(setLoaded, () => setLoaded('failed'));
   };
   return (
-    <Collapsible subject="app-error" className="ae-detail" title="Error and stack" onToggle={onToggle}>
+    <Collapsible subject="app-error" title="Error and stack" onToggle={onToggle}>
       <DetailBody frames={row.frames} loaded={row.hasDetail ? loaded : { message: null, stack: null }} />
     </Collapsible>
   );

@@ -397,9 +397,9 @@ under the line: one card with its count, each error a row of it.
   (`useAppErrors`) — only where `CockpitConfig.appErrors` is true — and draws `needsYouProblems`
   (`web/src/view/appErrors.ts`): the moved errors put on a goal with no bug open, linked or guessed at
   `medium` confidence or above, **one per key** since filing is per key. A `low` guess stays on the
-  goal and the Errors tab. Each says first how the error was put on the goal — the link's `how` in red,
-  or _agent's guess · high_ in amber and dashed, with the agent's reason under _Is this goal the
-  cause?_ — then where, the goal, and the presses ([app-errors](app-errors.md#on-the-goal)): **File
+  goal and the Errors tab. Each says what broke, where, the goal and how the error was put on it — the link's
+  `how` as words, or an amber _Agent's guess · high_ tag, with the agent's reason under _Is this goal the
+  cause?_ — then the presses ([app-errors](app-errors.md#on-the-goal)): **File
   bug** or **Yes, file bug**, **Not it**, and **Open errors**. A filed bug or a Not it takes it off on
   the poll that follows the press.
 - Being off the queue, an app error is not an ask: `ask_next`, `attention_read` and the listen loop

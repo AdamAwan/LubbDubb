@@ -28,7 +28,7 @@ export function WatchSourceChip({
   if (declared === undefined)
     return source === null ? (
       <Tag tone="amber" title="This check names no source, and there is more than one — so it is read as unknown">
-        no source
+        No source
       </Tag>
     ) : (
       <Tag lower tone="amber" title="Nothing here declares this source, so the check is read as unknown">

@@ -2,6 +2,7 @@ import { useState, type FormEvent, type JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { ERRORS_SHOWS, type ErrorsShow, type ErrorsSort } from '../cockpit/place.js';
 import { BareButton, Button } from './button.js';
+import { Segmented } from './segmented.js';
 
 // → docs/spec/app-errors.md#in-the-cockpit
 
@@ -28,21 +29,13 @@ export function AppErrorFilters({
   };
   return (
     <div className="ae-filters">
-      <span className="ae-shows" role="group" aria-label="Show">
-        {ERRORS_SHOWS.map((value) => (
-          <Button
-            key={value}
-            ghost={value !== show}
-            size="small"
-            usage="app-error.filter"
-            logs={value !== show}
-            aria-pressed={value === show}
-            onClick={() => actions.openErrors({ errorsShow: value })}
-          >
-            {SHOW_LABEL[value]}
-          </Button>
-        ))}
-      </span>
+      <Segmented
+        label="Show"
+        segments={ERRORS_SHOWS.map((value) => ({ value, label: SHOW_LABEL[value] }))}
+        value={show}
+        usage="app-error.filter"
+        onPick={(value) => actions.openErrors({ errorsShow: value })}
+      />
       <form className="ae-search" role="search" onSubmit={submit}>
         <input
           type="search"

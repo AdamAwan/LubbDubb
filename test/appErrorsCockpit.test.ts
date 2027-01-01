@@ -278,7 +278,7 @@ test('a group the evidence could not pin draws why, the goals it tied, and never
     tied: ['issue:42', 'issue:7'],
   };
   const out = page({ data });
-  assert.match(out, /no link/);
+  assert.match(out, /No link/);
   assert.match(out, /nothing else separates them/);
   assert.match(out, /#42/);
   assert.match(out, /#7/);
@@ -348,7 +348,7 @@ test('each tracker status draws its buttons, with the ticket beside them and nev
   assert.match(closed, />File new</);
   assert.match(closed, /fixed 2026-10-01, error is back/);
   const unknown = draw({ status: 'unknown', ticketRef: null, note: 'the tracker search failed: 503' });
-  assert.match(unknown, /search failed — not 'no bug'/);
+  assert.match(unknown, /Search failed — not 'no bug'/);
   assert.match(unknown, />File bug anyway</);
   assert.match(unknown, />Retry search</);
 });
@@ -364,7 +364,7 @@ test('an unknown reading is a warning with its account, never "no errors"', () =
   const out = page({ data, band: 'test' });
   assert.match(out, /this is not “no errors”/);
   assert.match(out, /az: token expired/);
-  assert.match(out, /unknown/);
+  assert.match(out, /Unknown/);
 });
 
 test('a place naming a band nobody declares draws the first one', () => {

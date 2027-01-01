@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { TextInput } from '@mantine/core';
 import { api } from '../api.js';
 import { inboxTicketPrompt } from '../cockpit/desktopLink.js';
 import type { InboxItemKind, LaterItem } from '../types.js';
@@ -6,16 +7,29 @@ import { AsyncButton } from './AsyncButton.js';
 import { ButtonRow } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
 import { Ref } from './refs.js';
-import { Tag, type TagTone } from './tag.js';
 
 // → docs/spec/inbox.md#later
 
-export const INBOX_KIND: Record<InboxItemKind, { label: string; tone: TagTone }> = {
-  work: { label: 'Work', tone: 'blue' },
-  feedback: { label: 'Feedback', tone: 'amber' },
-  decision: { label: 'Decision', tone: 'green' },
-  preference: { label: 'Preference', tone: 'violet' },
+export const INBOX_KIND: Record<InboxItemKind, string> = {
+  work: 'Work',
+  feedback: 'Feedback',
+  decision: 'Decision',
+  preference: 'Preference',
 };
+
+/** The story or feature an item goes to, by number. */
+export function NumberField({ value, onChange }: { value: string; onChange: (value: string) => void }): JSX.Element {
+  return (
+    <TextInput
+      size="xs"
+      w={72}
+      aria-label="Story or feature number"
+      value={value}
+      placeholder="#"
+      onChange={(e) => onChange(e.currentTarget.value)}
+    />
+  );
+}
 
 export function wholeNumber(text: string): number | undefined {
   const n = Number(text.replace(/^#/, '').trim());
@@ -29,11 +43,12 @@ export function Later({ item, folder, reload }: { item: LaterItem; folder: strin
   return (
     <li className="ib-item">
       <div className="ib-item-head">
-        <Tag tone={INBOX_KIND[item.kind].tone}>{INBOX_KIND[item.kind].label}</Tag>
         <b>{item.title}</b>
-        <span className="muted">{[item.from, item.date].filter((s) => s !== null).join(' · ')}</span>
+        <span className="src-facts">
+          {[INBOX_KIND[item.kind], item.from, item.date].filter((s) => s !== null).join(' · ')}
+        </span>
         {item.about !== null && (
-          <span className="cn-refs ib-refs" title="What it was parked for">
+          <span className="cn-refs" title="What it was parked for">
             <Ref to={`issue:${item.about}`} />
           </span>
         )}
@@ -46,12 +61,7 @@ export function Later({ item, folder, reload }: { item: LaterItem; folder: strin
       )}
       <ButtonRow>
         <span className="ib-home">
-          <input
-            aria-label="Story or feature number"
-            value={to}
-            placeholder="#"
-            onChange={(e) => setTo(e.target.value)}
-          />
+          <NumberField value={to} onChange={setTo} />
           <AsyncButton
             size="small"
             usage="inbox.accept"

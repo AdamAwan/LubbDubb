@@ -141,8 +141,8 @@ a story linked under a Feature under an Epic reaches both.
 one at a time; with none picked, the first is. The page polls every five minutes; the desk decides whether that reads
 the vault.
 
-Each outcome's head shows its metric as written, who owns it, and "Read by `script`" or a `no
-reading` tag. Each row shows its kind (a group's tag is dashed), the vault's own word for it in
+Each outcome's head shows its metric as written, who owns it, and "Read by `script`" or a _No
+reading_ tag. Each row shows its kind in dim text before its title (a group's title is dim too), the vault's own word for it in
 quotes, its status and fit, its tickets as references with their level, title and how many stories
 a container covers, a note when the id is in more than one file, and a link to the note.
 
