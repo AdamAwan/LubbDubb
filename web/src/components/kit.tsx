@@ -130,10 +130,18 @@ export function Kit({ root = false, children }: { root?: boolean; children: Reac
 }
 
 /** A card: one ground, one line, one corner. */
-export function Card({ className, children }: { className?: string; children: ReactNode }): JSX.Element {
+export function Card({
+  className,
+  label,
+  children,
+}: {
+  className?: string;
+  label?: string;
+  children: ReactNode;
+}): JSX.Element {
   return (
     <Kit>
-      <Paper component="section" withBorder radius="lg" className={className}>
+      <Paper component="section" withBorder radius="lg" className={className} aria-label={label}>
         {children}
       </Paper>
     </Kit>

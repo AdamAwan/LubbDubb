@@ -68,7 +68,7 @@ export function WakeBudgetCard({
 }): JSX.Element {
   const refill = wakeRefill(budget, now);
   return (
-    <Card className="orc-card">
+    <Card className="orc-card" label="Supervisor wake budget">
       <CardHead
         title={`${refill.left} of ${refill.perHour} wakes left`}
         note={refill.nextInMin === null ? undefined : `next back in ${refill.nextInMin} min`}
