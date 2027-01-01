@@ -117,6 +117,14 @@ function rootProperties(): Map<string, string> {
   return root;
 }
 
+test('every width a row grid names in a string is declared by a sheet', () => {
+  const sheets = SHEETS.map((sheet) => withoutComments(readFileSync(sheet, 'utf8'))).join('\n');
+  const named = [...readFileSync('web/src/console/PanelRow.tsx', 'utf8').matchAll(/--cn-w-[a-z]+/g)].map((m) => m[0]);
+  assert.ok(named.length > 0, 'the row grid still names its widths');
+  const missing = [...new Set(named)].filter((name) => !sheets.includes(`${name}:`));
+  assert.deepEqual(missing, [], 'an undeclared width makes the whole grid-template-columns invalid');
+});
+
 test('the registry and the :root blocks name the same tokens', () => {
   const root = rootProperties();
   const registry = new Set(THEME_TOKENS.map((t) => t.name));
