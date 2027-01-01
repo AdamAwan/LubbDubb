@@ -522,7 +522,8 @@ card on [the Pets page](#the-pets-page).
 ## Your pets
 
 `web/src/components/PetsCollection.tsx` draws every pet as a card: sprite, name, rarity, the action it
-hatched from with its timestamp, a fed meter, and controls to feed, rename and place it. It is the
+hatched from with its timestamp, a fed meter, and controls to feed, rename and place it. Above them, one
+card says how many there are and how many beats there are to spend. It is the
 first section of [the Pets page](#the-pets-page) and is drawn nowhere else.
 
 `?panel=pets` is a `PANEL_ALIASES` entry pointing at the `pets` **tab**, so a link to the panel lands
@@ -570,7 +571,7 @@ would say nothing.
 
 **The sentence is clamped to two lines by `.pet-origin-said`, with the whole of it on the hover
 title.** The server clamps a label to one line of ninety characters, which is still four lines in a
-216px card, and a card that grew to fit its wordiest escalation would take its whole row of the grid
+232px card, and a card that grew to fit its wordiest escalation would take its whole row of the grid
 with it. Clamping in CSS rather than shortening in the component is deliberate: only the layout knows
 how wide the card came out.
 
@@ -607,6 +608,10 @@ pets long after it started working there is a visible history those rates did no
 reads as the feature being broken rather than as [the start](#the-vivariums-start) doing its job.
 `PetState.startedAt` exists on the wire for this line; it is null until the first enabled scan stamps
 one, and the page draws nothing rather than a placeholder.
+
+The page keeps its pixel art and is otherwise drawn like every other: the cards, buttons and type of the
+[component library](look.md#the-component-library). **A tier has one colour**, `--tier`, set where its
+class is and read by its tag (`RarityTag`), its band heading and its share of the bar.
 
 ### What it withholds
 

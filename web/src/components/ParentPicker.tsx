@@ -1,10 +1,12 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { NativeSelect } from '@mantine/core';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Issue } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { ButtonRow } from './button.js';
+import { Kit } from './kit.js';
 import { proposedParentTitle } from '../view/orphanGoal.js';
 
 // → docs/spec/cockpit.md
@@ -37,22 +39,23 @@ export function ParentPicker({
       )}
       {options.length > 0 && (
         <>
-          <select
-            className="cn-in"
-            value={chosen}
-            aria-label={proposed === null ? 'A parent for this goal' : 'A different parent'}
-            onChange={(e) => setChosen(e.currentTarget.value)}
-          >
-            {/* The list is the whole offer where nothing was proposed, so it says so:
+          <Kit>
+            <NativeSelect
+              value={chosen}
+              aria-label={proposed === null ? 'A parent for this goal' : 'A different parent'}
+              onChange={(e) => setChosen(e.currentTarget.value)}
+            >
+              {/* The list is the whole offer where nothing was proposed, so it says so:
                 "Choose another" beside no first choice names a comparison the
                 operator cannot make. */}
-            <option value="">{proposed === null ? 'Choose a Feature…' : 'Choose another…'}</option>
-            {options.map((o) => (
-              <option key={o.number} value={String(o.number)}>
-                {o.title} (#{o.number})
-              </option>
-            ))}
-          </select>
+              <option value="">{proposed === null ? 'Choose a Feature…' : 'Choose another…'}</option>
+              {options.map((o) => (
+                <option key={o.number} value={String(o.number)}>
+                  {o.title} (#{o.number})
+                </option>
+              ))}
+            </NativeSelect>
+          </Kit>
           <AsyncButton
             usage="placement.edit"
             tone={proposed === null ? 'primary' : undefined}

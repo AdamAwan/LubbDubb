@@ -324,13 +324,11 @@ body {
 .rv-detail dt,
 .species-odd dt,
 .species-table thead th,
-.flag-chip-kind,
 .cfg-effect,
 .species-band-head h4,
 .species-age b,
 .species-stat span,
 .species-landed,
-.pet-stage,
 .cn-read span,
 .cn-ctlcap,
 .cn-tkk,
@@ -368,8 +366,6 @@ body {
 .species-age b,
 .species-stat span,
 .species-landed,
-.flag-chip-kind,
-.pet-stage,
 .cn-ctlcap,
 .cn-tkk,
 .cn-sig-field > span,
@@ -1199,24 +1195,12 @@ select:disabled {
 .flag-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   margin-top: 8px;
 }
-/* A link that is a tag: it keeps the tag's box and adds only what a link owes —
-   an ellipsis for a long ref, and the pointer. The hue is the `t-blue` it wears
-   beside this and never a second copy of it here. */
 .flag-chip {
   max-width: 100%;
   text-decoration: none;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.flag-chip:hover {
-  border-color: var(--blue);
-}
-.flag-chip-kind {
-  color: var(--muted);
 }
 .drawer-flags {
   display: flex;
@@ -4786,72 +4770,92 @@ select:disabled {
   border-radius: var(--r-pill);
   font-style: normal;
 }
-.tickets-hint {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-}
 
-/* the filter row: two axes, drawn as two groups because that is what they are */
+/* One filter card: a label column, then what it narrows. */
 .tickets-filters {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px var(--cn-inset);
+}
+.tickets-axes,
+.tickets-facets {
+  display: flex;
   align-items: center;
-  gap: 14px;
   flex-wrap: wrap;
-  padding: 9px var(--cn-inset);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel);
+  gap: 4px;
+}
+.tickets-axes {
+  gap: 8px 24px;
 }
 .tickets-fgroup {
   display: flex;
   align-items: center;
-  gap: 7px;
   min-width: 0;
 }
 .tickets-flabel {
-  color: var(--cn-fg-faint);
+  margin-right: 12px;
+  color: var(--cn-fg-dim);
   white-space: nowrap;
 }
-.tickets-fdiv {
-  width: 1px;
-  height: 22px;
-  background: var(--cn-line);
+.tickets-fgroup:first-child > .tickets-flabel,
+.tickets-facets > .tickets-flabel {
+  width: 56px;
+}
+.tickets-facets {
+  padding-left: 68px;
+}
+.tickets-facets > .tickets-flabel {
+  margin-left: -68px;
+  margin-right: 8px;
 }
 .tickets-seg {
-  display: flex;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  overflow: hidden;
-  background: var(--cn-panel-2);
-}
-.tickets-seg button {
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-  border-right: 1px solid var(--cn-line);
-  white-space: nowrap;
-}
-.tickets-seg button:last-child {
-  border-right: 0;
-}
-.tickets-seg button:hover {
   color: var(--cn-fg-dim);
-  background: var(--cn-hover);
 }
-.tickets-seg button.on {
-  background: var(--cn-hover);
+.tickets-seg[data-active] {
   color: var(--cn-fg);
 }
-.tickets-sum {
+.tickets-seg-mark {
+  top: 0;
+  left: 0;
+}
+.tickets-sum,
+.tickets-gate-key {
   margin-left: auto;
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  white-space: nowrap;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .tickets-sum b {
-  color: var(--cn-fg-dim);
+  color: var(--cn-fg);
   font-weight: 600;
+}
+.tickets-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
+.tickets-fchip:hover {
+  background: var(--cn-hover);
+}
+.tickets-fchip.on {
+  background: var(--cn-track);
+  color: var(--cn-fg);
+}
+.tickets-gate {
+  color: var(--cn-green-ink);
+  font-size: 11px;
+  font-style: normal;
+}
+.tickets-k {
+  color: var(--cn-fg-faint);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .tickets-card {
@@ -4867,19 +4871,20 @@ select:disabled {
    which then outgrew its cell and sat under the state chip. */
 .tickets-rows {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr) max-content 96px 82px 84px auto;
+  grid-template-columns: 76px minmax(0, 1fr) max-content 96px 76px 76px;
 }
 /* Grouped by feature, the heading says which feature a row is under, so the column
    would be a third copy of it. Flat, there is no heading, so it comes back. */
 .tickets-rows:not(.grouped) {
-  grid-template-columns: 66px minmax(0, 1fr) 150px max-content 96px 82px 84px auto;
+  grid-template-columns: 76px minmax(0, 1fr) 168px max-content 96px 76px 76px;
 }
 .tickets-thead,
+.tickets-fhead,
 .tickets-row {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   min-width: 0;
 }
@@ -4920,21 +4925,37 @@ select:disabled {
 }
 
 .tickets-row {
-  padding: 9px var(--cn-inset);
+  padding: 12px var(--cn-inset);
   border-bottom: 1px solid var(--cn-line-soft);
 }
-.tickets-row:last-child {
-  border-bottom: 0;
-}
 .tickets-row:hover {
-  background: var(--cn-panel-2);
+  background: var(--cn-hover);
 }
-.tickets-id {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
+.tickets-row.held {
+  background: var(--cn-amber-bg);
+}
+.tickets-row.frozen {
+  opacity: 0.62;
+}
+.tickets-row.frozen:hover {
+  opacity: 0.86;
+}
+.tickets-rows .cn-refs {
+  justify-self: start;
 }
 .tickets-what {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
+}
+.tickets-what .tickets-lamp {
+  margin-top: 5px;
+}
+.tickets-name-btn {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
 }
 .tickets-name {
   display: block;
@@ -4942,21 +4963,25 @@ select:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 14px;
+  font-weight: 600;
 }
 .tickets-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  margin-top: 3px;
-}
-.tickets-row.closed .tickets-name {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
-/* Tabular figures, because this column is read as a column — and it is one of the
-   two the list can be ordered by. */
-.tickets-cost {
-  font: 12px var(--cn-mono);
+.tickets-sub > .tag {
+  margin-right: 8px;
+}
+.tickets-sub > span:not(.tag) + span:not(.tag)::before {
+  content: '·';
+  margin-inline: 6px;
+}
+/* Tabular figures, because these are read as columns. */
+.tickets-cost,
+.tickets-added {
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--cn-fg-dim);
   text-align: right;
@@ -4964,34 +4989,11 @@ select:disabled {
 .tickets-cost.none {
   color: var(--cn-inert);
 }
-.tickets-added {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  text-align: right;
-}
 /* The column the list is ordered by is lit: the sort key is a property of the
    data, so it is shown on the data and not only on the control. */
-.by-cost .tickets-cost {
+.by-cost .tickets-cost,
+.by-changed .tickets-added {
   color: var(--cn-fg);
-  font-weight: 600;
-}
-.by-added .tickets-added {
-  color: var(--cn-fg-dim);
-}
-
-.tickets-watch.watched {
-  background: var(--cn-blue-fill);
-  border-color: var(--cn-blue-line);
-  color: var(--cn-blue-ink);
-}
-.tickets-watch.unwatched {
-  background: transparent;
-  color: var(--cn-fg-faint);
-}
-.tickets-watch.ignored {
-  background: transparent;
-  border-style: dashed;
-  color: var(--cn-fg-faint);
 }
 
 /* The foot is a real state, not an absence: a list that simply stops reads as one
@@ -5001,12 +5003,11 @@ select:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 14px;
-  color: var(--cn-fg-faint);
+  gap: 8px;
+  padding: 16px;
+  color: var(--cn-fg-dim);
   font-size: 12px;
   text-align: center;
-  border-top: 1px solid var(--cn-line-soft);
 }
 .tickets-spin {
   width: 11px;
@@ -5035,16 +5036,6 @@ select:disabled {
    feature headings and its intake call-out, folded into the mirror's list.
    --------------------------------------------------------------------------- */
 
-.tickets-live {
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-green-ink);
-  background: var(--cn-green-fill);
-  border: 1px solid var(--cn-green-line);
-  padding: 2px 7px;
-  border-radius: var(--r-pill);
-  font-style: normal;
-}
-
 /* The mark on a row the appraisal is holding. The call-out above the list is gone —
    the hold is raised on the queue rail, where every other ask waiting on a person
    already is — so this is what is left of intake here: which rows are held, and
@@ -5064,94 +5055,25 @@ select:disabled {
 .tickets-widened {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 7px 11px;
-  margin-bottom: 8px;
-  border: 1px solid var(--cn-amber-line);
+  padding: 12px var(--cn-inset);
   border-radius: var(--cn-r);
   background: var(--cn-amber-bg);
   font-size: 12px;
   color: var(--cn-amber-ink);
-}
-.tickets-widened button {
-  margin-left: auto;
-  padding: 3px 9px;
-  border: 1px solid var(--cn-amber-line-hi);
-  border-radius: var(--r-pill);
-  background: var(--cn-panel-2);
-  font-size: 12px;
-  color: var(--cn-fg);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tickets-widened button:hover {
-  border-color: var(--cn-blue-line-hi);
-  background: var(--cn-blue-bg);
-}
-
-/* The tracker's own states, drawn only where the provider has any. */
-.tickets-states,
-.tickets-legend {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  padding: 9px var(--cn-inset);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel);
-}
-.tickets-states button,
-.tickets-fchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-pill);
-  background: var(--cn-panel-2);
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tickets-states button:hover,
-.tickets-fchip:hover {
-  color: var(--cn-fg);
-}
-.tickets-states button.on,
-.tickets-fchip.on {
-  border-color: var(--cn-blue-line-hi);
-  background: var(--cn-blue-bg);
-  color: var(--cn-fg);
-}
-.tickets-states button.gate {
-  border-color: var(--cn-green-line);
-}
-.tickets-gate {
-  color: var(--cn-green-ink);
-  font-size: 11px;
-  font-style: normal;
-}
-.tickets-k {
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  font-style: normal;
-}
-.tickets-why {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
 }
 
 /* The feature ladder: twelve hues at one lightness and one chroma, assigned
    least-used-first by the store and persisted, so the same feature is the same
    colour tomorrow. A fixed ladder rather than a random hue per feature — a random
    one can vanish against the panel, or land close enough to another to read as it. */
-.tickets-sw,
-.tickets-stripe {
+.tickets-sw {
   flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-xs);
   /* The unassigned case, and the orphan bucket: hatched rather than coloured, so
      "no feature" cannot be mistaken for a feature. */
   background: repeating-linear-gradient(
@@ -5161,16 +5083,6 @@ select:disabled {
     var(--cn-line) 2px,
     var(--cn-line) 4px
   );
-}
-.tickets-sw {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-xs);
-}
-.tickets-stripe {
-  width: 10px;
-  height: 16px;
-  border-radius: var(--r-xs);
 }
 .f0 {
   background: var(--feat-0);
@@ -5213,23 +5125,18 @@ select:disabled {
    so listing one among the items being triaged asks an operator to remember which
    is which on every read. */
 .tickets-fhead {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 22px 10px minmax(0, 1fr) auto auto;
-  gap: 9px;
-  align-items: center;
-  padding: 8px var(--cn-inset);
-  border-top: 1px solid var(--cn-line);
-  background: var(--cn-panel);
+  padding: 12px var(--cn-inset);
+  border-bottom: 1px solid var(--cn-line-soft);
+  background: var(--cn-panel-2);
 }
-.tickets-fhead.plain {
-  grid-template-columns: 22px minmax(0, 1fr);
-  opacity: 0.8;
+.tickets-fmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .fold-toggle.tickets-fold {
-  justify-self: center;
   margin: 0;
-  padding: 2px;
+  padding: 0;
   gap: 0;
 }
 .tickets-fname {
@@ -5239,70 +5146,16 @@ select:disabled {
   min-width: 0;
   font-size: 14px;
 }
-.tickets-fopen {
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-}
-.tickets-fnum,
 .tickets-fcount {
-  font: 600 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
   font-style: normal;
-}
-.tickets-fcount {
-  font-weight: 400;
-  font-family: inherit;
   font-size: 12px;
-}
-.tickets-row.nested .tickets-id {
-  padding-left: 8px;
-}
-.tickets-rows .cn-refs {
-  justify-self: end;
-}
-
-/* The row's name is the control and the refs sit beside it: a reference never goes
-   inside a button, because one click cannot have two destinations. */
-.tickets-name-btn {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-.tickets-what {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-.tickets-what .tickets-lamp {
-  margin-top: 5px;
-}
-.tickets-row.frozen {
-  opacity: 0.62;
-}
-.tickets-row.frozen:hover {
-  opacity: 0.86;
-}
-.tickets-row.held {
-  background: var(--cn-amber-bg);
-}
-.tickets-reason {
-  font-size: 12px;
-  color: var(--cn-fg-faint);
 }
 
 /* Expanded rather than hover-only: a tooltip nobody can select text out of is where
    a stack trace goes to die. */
 .tickets-why-b {
+  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5313,8 +5166,8 @@ select:disabled {
   border: 1px solid var(--cn-amber-line);
   background: var(--cn-amber-fill);
   color: var(--cn-amber);
-  font: 600 11px var(--cn-mono);
-  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
 }
 .tickets-why-b.quiet {
   border-color: var(--cn-line);
@@ -5324,9 +5177,8 @@ select:disabled {
 .tickets-rows .tickets-why {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 10px 12px 12px 46px;
-  border-top: 1px solid var(--cn-line-soft);
-  background: var(--cn-panel);
+  padding: 12px var(--cn-inset) 12px calc(var(--cn-inset) + 88px);
+  border-bottom: 1px solid var(--cn-line-soft);
 }
 .tickets-rows .tickets-why h4 {
   margin: 0 0 6px;
@@ -5342,84 +5194,46 @@ select:disabled {
   color: var(--cn-fg-dim);
 }
 .tickets-rows .tickets-why p {
-  margin: 7px 0 0;
-  font-size: 11px;
+  margin: 8px 0 0;
+  font-size: 12px;
   color: var(--cn-fg-faint);
 }
 
-/* Three-valued to display, two-valued to write: an untagged item shows as neither,
-   which is a state you can leave and never one you can select. */
-.tickets-switch {
-  display: inline-flex;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  overflow: hidden;
-  background: var(--cn-panel-2);
-}
-.tickets-switch .btn.btn {
-  min-height: 26px;
-  padding: 3px 10px;
-  border: 0;
-  border-right: 1px solid var(--cn-line);
-  border-radius: 0;
-  background: none;
+/* The reading, then the one press that changes it. Taking a tag off is rare, so it waits for the row. */
+.tickets-watch {
+  display: grid;
+  grid-template-columns: 64px 76px;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
-}
-.tickets-switch > .btn.btn:last-child {
-  border-right: 0;
-}
-.tickets-switch button:hover:not(:disabled) {
-  color: var(--cn-fg);
-  background: var(--cn-hover);
-}
-.tickets-switch .btn.on.w {
-  background: var(--cn-green-fill);
-  color: var(--cn-green-ink);
-}
-.tickets-switch .btn.on.u {
-  background: var(--cn-hover);
   color: var(--cn-fg-dim);
-  cursor: default;
 }
-.tickets-switch.off {
-  opacity: 0.45;
-}
-.tickets-switch button:disabled {
-  cursor: default;
+@media (hover: hover) {
+  .tickets-unwatch {
+    opacity: 0;
+  }
+  .tickets-row:hover .tickets-unwatch,
+  .tickets-fhead:hover .tickets-unwatch,
+  .tickets-unwatch:is(:focus-visible, [aria-busy='true'], .is-error) {
+    opacity: 1;
+  }
 }
 
 /* The feature cell, in the flat arrangement where there is no heading to say it. */
 .tickets-feat {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--cn-line);
-  background: var(--cn-panel-2);
-}
-.tickets-ft {
   font-size: 12px;
   color: var(--cn-fg-dim);
+}
+.tickets-ft {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-style: normal;
 }
-/* The two absences, drawn apart: the tracker saying there is no parent, and a link
-   that was never resolved. Drawing them the same would tell a reader an item
-   belongs to no feature when the truth is that we could not tell. */
-.tickets-feat.orphan {
-  border-style: dashed;
-}
-.tickets-feat.unknown {
-  border: 0;
-  background: none;
-  color: var(--cn-fg-faint);
-}
-
 /* -- The tickets board (card view) ---------------------------------------- */
 
 /* The board scrolls sideways and every column scrolls inside itself, which is the
@@ -5427,76 +5241,58 @@ select:disabled {
    column running long must not push its neighbours off the bottom. */
 .tb-cols {
   display: flex;
-  gap: 10px;
+  gap: 16px;
   align-items: flex-start;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
+/* A lane, not a card: the cards in it have the border. */
 .tb-col {
   flex: 0 0 300px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
+  border: 1px solid transparent;
   border-radius: var(--cn-r);
+  background: var(--cn-panel-2);
   /* Bounded here rather than by the situation area, because `.tb-body` below is the
      element that has to be the scroller — a column sized by its content would make
-     the page scroll instead, and the sticky heads would leave with it. */
+     the page scroll instead, and the heads would leave with it. */
   max-height: calc(100vh - 300px);
 }
 .tb-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 7px 9px;
-  background: var(--cn-panel-2);
-  border-bottom: 1px solid var(--cn-line);
-  border-radius: var(--cn-r) var(--cn-r) 0 0;
-}
-.tb-head b {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cn-fg);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 12px 4px;
 }
 .tb-k {
   margin-left: auto;
-  font-family: var(--cn-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
-  color: var(--cn-fg-faint);
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-fg-dim);
 }
+/* Vertical padding only: the horizontal inset is the cards' own margin, which puts the
+   scrollbar flush against the column's edge instead of inside the padding. */
 .tb-body {
   overflow-y: auto;
   min-height: 60px;
-  /* Vertical only. The horizontal inset is the cards' own margin, which puts the
-     scrollbar flush against the column's edge instead of inside the padding — where
-     it ate fifteen pixels off the right of any column long enough to scroll and
-     nothing off a short one. Reserving a gutter on both edges instead made every
-     column's sides three times its top. */
   padding: 8px 0 0;
-  /* The gap belongs to the container, not to the cards: a `margin-bottom` on each one
-     is also below the *last* one, where it stacked with the foot and the padding into
-     a bottom inset near three times the top's. No bottom padding here because the
-     gap and the sentinel below already come to 8 — the same as the top. */
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .tb-card {
-  position: relative;
   background: var(--cn-panel);
   border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
-  padding: 7px 9px 7px 11px;
+  border-radius: var(--r-md);
+  padding: 12px;
   overflow: hidden;
   /* A flex item with no explicit basis shrinks to fit a full column; the cards are
      content-sized and the column scrolls instead. */
   flex: 0 0 auto;
-  /* The column's horizontal inset lives here, not on its scroll box — see `.tb-body`. */
   margin: 0 8px;
 }
 /* Closed is a fact about the item, not a shade of its state — the table's frozen row
@@ -5514,22 +5310,14 @@ select:disabled {
 .tb-card[draggable='true'] {
   cursor: grab;
 }
-.tb-stripe {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-}
-.tb-top {
+.tb-top,
+.tb-meta,
+.tb-writing {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-.tb-id {
-  font-family: var(--cn-mono);
-  font-size: 11px;
+  gap: 4px 8px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .tb-gap {
@@ -5538,20 +5326,20 @@ select:disabled {
 /* The watch tag as a control: filled when the harness may pick this up, hollow when
    nobody has opted it in. A button, so a keyboard reaches it and a drag beginning
    here moves no card. */
-.tb-dot {
-  padding: 0;
+.tb-dot.btn.btn {
+  --button-height: 20px;
+  --button-padding-x: 6px;
   border: 0;
   background: none;
-  line-height: 0;
 }
-.tb-dot span {
+.tb-dot span[aria-hidden] {
   display: block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   border: 1px solid var(--cn-fg-faint);
 }
-.tb-dot.on span {
+.tb-dot.on span[aria-hidden] {
   background: var(--cn-green);
   border-color: var(--cn-green);
 }
@@ -5561,29 +5349,14 @@ select:disabled {
 .tb-name {
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
+  margin: 4px 0;
   text-align: left;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.4;
-  color: var(--cn-fg);
-  cursor: pointer;
 }
 .tb-name:hover {
   text-decoration: underline;
-}
-.tb-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 5px;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-}
-.tb-meta .money {
-  color: var(--cn-green-ink);
 }
 .tb-feat {
   display: inline-flex;
@@ -5593,11 +5366,11 @@ select:disabled {
 /* Always drawn, and that is the point: a column of cards answers "why is nothing on
    this?" without a click on any of them, and a blank lane would read as a card that
    failed to draw. */
-.tb-why {
-  margin: 6px 0 0;
-  padding-top: 5px;
-  border-top: 1px dotted var(--cn-line);
-  font-size: 11px;
+.tb-why,
+.tb-writing,
+.tb-refused {
+  margin: 8px 0 0;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--cn-fg-dim);
 }
@@ -5607,54 +5380,35 @@ select:disabled {
 .tb-why.outcome {
   color: var(--cn-fg);
 }
-.tb-writing {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 5px 0 0;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-}
 .tb-refused {
-  margin: 5px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
   color: var(--cn-red-ink);
 }
-/* The paging sentinel, and the column's own last word. No padding of its own — the
-   container's gap already separates it — but a floor, because it has to have a box for
-   the observer to intersect even when it says nothing. Two pixels rather than one so
-   the box is unambiguous, and with the 6px gap above it that is the column's whole
-   bottom inset: 8, matching the top. */
+/* The paging sentinel, and the column's own last word: a floor, because it has to have
+   a box for the observer to intersect even when it says nothing. */
 .tb-foot {
   min-height: 2px;
-  margin: 0 8px;
-  font-size: 11px;
+  margin: 0 12px 6px;
+  font-size: 12px;
   line-height: 1.4;
-  color: var(--cn-fg-faint);
-}
-.tb-note,
-.tb-unlisted {
-  margin: 0 0 10px;
-  font-size: 11px;
-  line-height: 1.5;
   color: var(--cn-fg-dim);
 }
 /* The states with no column, named with their counts. Work on no board at all and
    unreported is how a typo in `issueBoardStates` looks exactly like a quiet tracker. */
+.tb-note,
 .tb-unlisted {
-  margin: 10px 0 0;
-  color: var(--cn-fg-faint);
-}
-.tb-unlisted b {
+  margin: 0 0 12px;
+  font-size: 12px;
   color: var(--cn-fg-dim);
+}
+.tb-unlisted {
+  margin: 12px 0 0;
 }
 
 /* Every header speaks the moment a card is lifted, so the whole board's consequences
    are readable before a choice is made rather than after it. */
 .tb-say {
   flex-basis: 100%;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   font-style: normal;
   color: var(--cn-fg-faint);
@@ -5685,7 +5439,16 @@ select:disabled {
 .lrun {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+.lrun-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 var(--cn-inset) 16px;
+}
+.lrun-foldcard {
+  padding: 8px var(--cn-inset) 14px;
 }
 /* The environment card: the subject. Everything that moves while somebody watches
    is inside this border, and the two folds below it are what they reach for less. */
@@ -5728,8 +5491,10 @@ select:disabled {
    not work, muted is nothing or stopped — the same hues the rest of the cockpit means
    by them. */
 .lrun-dot {
-  width: 10px;
-  height: 10px;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
   border-radius: 50%;
   flex: 0 0 auto;
   background: var(--muted);
@@ -5742,15 +5507,6 @@ select:disabled {
 }
 .lrun-dot.bad {
   background: var(--red);
-}
-/* The controls, together and to the right: Refresh (primary, only while stale) and
-   Stop (danger, two clicks). Nothing here is ever disabled — a control that would be
-   is not drawn, and the stage line says why. */
-.lrun-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
 }
 .lrun-meta {
   margin: 4px 0 0;
@@ -5799,29 +5555,19 @@ select:disabled {
    panel used to have. */
 .lrun-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  margin-top: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 24px;
+  margin-block: 12px;
 }
 .lrun-tile {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  padding: 8px 10px;
-  border-radius: var(--r-md);
-  background: var(--well);
-  border: 1px solid transparent;
 }
 /* The one tile that asks for something: the checkout is behind its branch, and the
    Refresh above is what answers it. Amber, the hue for "needs a look". */
-.lrun-tile.stale {
-  background: var(--amber-fill);
-  border-color: var(--amber-line);
-}
-.lrun-tile.stale .lrun-tile-label,
-.lrun-tile.stale .lrun-tile-value,
-.lrun-tile.stale .lrun-tile-sub {
+.lrun-tile.stale > * {
   color: var(--amber);
 }
 .lrun-tile-value {
@@ -5834,7 +5580,7 @@ select:disabled {
   font-size: 12px;
 }
 .lrun-tile-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .lrun-tile-value .lrun-tile-sub {
@@ -5847,28 +5593,14 @@ select:disabled {
 .lrun-dim {
   color: var(--muted);
 }
-/* The reply box, the drawer's for the one session that is not an agent. Its own
-   class through tokens: the console sheet must not reach a shared component's input. */
-.lrun-say {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
+/* The reply box: the field takes the row and its button sits beside it. */
 .lrun-say-row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
-.lrun-say-row input {
+.lrun-say-row > :first-child {
   flex: 1;
   min-width: 0;
-  font: inherit;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--well);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 6px 10px;
 }
 /* The two folds: the output and the picker, each a heading with a hint beside it. */
 .lrun-fold > .fold-head .fold-label {
@@ -5894,48 +5626,32 @@ select:disabled {
   border-top: 1px solid var(--border);
   padding-top: 6px;
 }
-/* The picker. Rows rather than a `select`, because what a row has to say — the ref,
-   the part, the pull request on that branch — does not fit in an option's label, and
-   a choice you cannot see is the thing this panel got wrong first. */
-.lrun-pick {
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
-  font-size: 12px;
-}
 .lrun-pick-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 4px;
 }
 .lrun-filter {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  color: var(--muted);
-  cursor: pointer;
-  margin-bottom: 4px;
+  align-self: flex-end;
 }
 .lrun-row {
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  padding: 4px 6px;
+  margin-inline: calc(-1 * var(--cn-inset));
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
 /* The selected row, which is the answer to "what will that button do". */
 .lrun-row.on {
-  border-color: var(--border);
-  background: var(--well);
+  background: var(--cn-hover);
 }
 .lrun-row-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 /* Another part of the same goal, indented under its default. */
 .lrun-sub {
-  padding-left: 18px;
+  margin-top: 8px;
+  padding-left: 24px;
 }
 /* The row's name is the control; its refs sit outside it, because one click cannot
    have two destinations. */
@@ -5944,16 +5660,14 @@ select:disabled {
   min-width: 0;
   display: block;
   text-align: left;
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
 }
 .lrun-row-name {
   display: block;
-  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lrun-sub .lrun-row-name {
+  font-weight: 400;
 }
 .lrun-row-sub {
   display: block;
@@ -5975,20 +5689,11 @@ select:disabled {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding-top: 4px;
-  font-size: 12px;
 }
-.lrun-more {
-  background: none;
-  border: 0;
-  padding: 2px 0 2px 18px;
-  color: var(--muted);
-  font: inherit;
+.lrun-more.fold-toggle {
+  margin-top: 4px;
   font-size: 12px;
-  cursor: pointer;
-}
-.lrun-more:hover {
-  color: var(--text);
+  color: var(--cn-fg-dim);
 }
 .lrun-go {
   display: flex;
@@ -7061,37 +6766,29 @@ select:disabled {
   flex-direction: column;
   gap: 16px;
 }
-/* The way back to the pets already blended. Beside the count rather than over the
-   grid, because it is the answer to a question about the shelf rather than a
-   filter over the work. */
 .pets-gone {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+  display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 8px;
 }
-.pets-wallet {
-  border: 1px solid var(--border);
-  border-radius: var(--cn-r);
-  background: var(--panel-2);
-  padding: 14px var(--cn-inset);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pets-wallet b {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
+.pets-text {
+  margin: 0;
+  max-width: 90ch;
+  padding: 0 var(--cn-inset) 16px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .pets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 16px;
 }
 .pet-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px;
 }
 /* A blended pet keeps its card and its origin line — that record is the point of
    the panel — and reads as spent rather than absent. Opacity rather than a new
@@ -7104,6 +6801,8 @@ select:disabled {
 }
 .pet-blended {
   margin: 0;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 /* A pet that does not verify reads as *questioned*, not as failed: amber rather
    than red, because the likeliest cause is a restored database and not a forgery,
@@ -7114,12 +6813,9 @@ select:disabled {
 }
 .pet-flaw {
   margin: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--amber-line);
-  background: var(--amber-fill);
-  color: var(--text);
+  font-size: 12px;
   line-height: 1.45;
-  border-radius: var(--r-sm);
+  color: var(--cn-amber-ink);
 }
 .pet-frame {
   height: 96px;
@@ -7128,39 +6824,15 @@ select:disabled {
   justify-content: center;
   border-radius: var(--r-md);
   background: var(--well);
-  border: 1px solid var(--border);
 }
 .pet-name {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.pet-name input {
+.pet-name > :first-child {
   flex: 1;
   min-width: 0;
-  padding: 3px 6px;
-}
-.pet-rarity {
-  font: 11px/1 var(--cn-ui);
-  padding: 3px 5px;
-  border: 1px solid currentColor;
-  border-radius: var(--r-xs);
-  flex: none;
-}
-/* Semantic-by-tier rather than by the accent: rarity is a category, and drawing
-   all four in the one accent would make the mythic indistinguishable from the
-   commonest thing in the grid. */
-.pet-rarity.is-common {
-  color: var(--grey);
-}
-.pet-rarity.is-uncommon {
-  color: var(--green);
-}
-.pet-rarity.is-rare {
-  color: var(--blue);
-}
-.pet-rarity.is-mythic {
-  color: var(--accent);
 }
 .pet-origin {
   margin: 0;
@@ -7188,28 +6860,20 @@ select:disabled {
   font-size: 11px;
   opacity: 0.8;
 }
-.pet-meter {
-  height: 4px;
-  background: var(--border);
-  position: relative;
-}
-.pet-meter i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--accent);
-  display: block;
-}
 .pet-stage {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   color: var(--muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .pet-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 /* ---------- the Pets page ----------------------------------------------------
@@ -7218,192 +6882,137 @@ select:disabled {
    exists whether or not it is in the collection. Everything here is prefixed
    `species-` for that reason — a rule that reached a `.pet-card` would style a card
    on the other surface, and the two are only alike until one of them changes.
-
-   The one thing shared is `.pet-rarity`, because a tier chip is a tier chip.
    → docs/spec/pets.md#the-pets-page */
 .species {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
-.species-intro p {
-  margin: 0 0 4px;
-  max-width: 74ch;
-}
-.species-h {
-  margin: 12px 0 0;
-  font-size: 14px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 8px;
-}
-
-/* The rules, as four figures. The sentence that says what each one means is a
-   `title` rather than a paragraph: the page is scanned far more often than it is
-   read, and four explanations in the flow push the catalogue below the fold. */
-.species-odds {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
+.species-sheet {
   overflow: hidden;
 }
-.species-odd {
-  background: var(--panel);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.species-h {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.species-help,
+.species-tiers,
+.species-odd,
+.species-stat {
   cursor: help;
 }
+.species-odds {
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  padding: 0 var(--cn-inset) 16px;
+}
 .species-odd dt {
-  font-family: var(--font-mono);
-  color: var(--muted);
-  align-self: flex-start;
-  border-bottom: 1px dotted var(--muted);
-  padding-bottom: 2px;
+  color: var(--cn-fg-dim);
 }
 .species-odd dd {
   margin: 0;
-  font: 22px/1 var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-
 .species-tiers {
   display: flex;
-  height: 26px;
-  border: 1px solid var(--border);
+  height: 24px;
+  margin: 16px var(--cn-inset) 8px;
+  border-radius: var(--r-sm);
   overflow: hidden;
-  cursor: help;
 }
 .species-tiers i {
   display: flex;
   align-items: center;
   padding: 0 8px;
-  font: 11px/1 var(--cn-ui);
+  font-size: 11px;
   font-style: normal;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
-  color: var(--on-light);
-}
-.species-tiers i.is-common {
-  background: var(--grey);
-}
-.species-tiers i.is-uncommon {
-  background: var(--green);
-}
-.species-tiers i.is-rare {
-  background: var(--blue);
-}
-.species-tiers i.is-mythic {
-  background: var(--accent);
+  background: var(--tier);
+  color: var(--cn-on-accent);
 }
 .species-key {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  font-family: var(--font-mono);
+  gap: 16px;
+  padding: 0 var(--cn-inset) 16px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
   font-variant-numeric: tabular-nums;
 }
 .species-key span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .species-key i {
   width: 8px;
   height: 8px;
-}
-.species-key .is-common i {
-  background: var(--grey);
-}
-.species-key .is-uncommon i {
-  background: var(--green);
-}
-.species-key .is-rare i {
-  background: var(--blue);
-}
-.species-key .is-mythic i {
-  background: var(--accent);
+  border-radius: var(--r-xs);
+  background: var(--tier);
 }
 
 .species-band-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin: 6px 0 10px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .species-band-head h4 {
   margin: 0;
-  font-family: var(--font-mono);
-  line-height: 1;
-  color: var(--tier);
+  color: color-mix(in srgb, var(--tier) 66%, var(--cn-fg));
 }
 .species-band-head span {
-  font: 11px/1 var(--font-mono);
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
-.species-band-head hr {
-  flex: 1;
-  min-width: 20px;
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 0;
-}
-/* `--tier` and `--tier-fill` are aliases set on the band and the card, so anything
-   inside either inherits them — the same shape `.cn-t-*` uses in the console sheet,
-   and for the same reason: a declaration on a descendant would shadow an inherited
-   value unconditionally, so a theme could never reach inside a tier. */
-.species-band.is-common,
-.species-card.is-common {
+/* A tier's one colour, set where its class is and read by whatever is inside. */
+.pets-page .is-common {
   --tier: var(--grey);
   --tier-fill: var(--tier-common-fill);
 }
-.species-band.is-uncommon,
-.species-card.is-uncommon {
+.pets-page .is-uncommon {
   --tier: var(--green);
   --tier-fill: var(--tier-uncommon-fill);
 }
-.species-band.is-rare,
-.species-card.is-rare {
+.pets-page .is-rare {
   --tier: var(--blue);
   --tier-fill: var(--tier-rare-fill);
 }
-.species-band.is-mythic,
-.species-card.is-mythic {
+.pets-page .is-mythic {
   --tier: var(--accent);
   --tier-fill: var(--tier-mythic-fill);
 }
+.pets-page .pet-rarity {
+  --tone: var(--tier);
+}
 
-/* `align-items: start`, so a card with no colour strip — every species you have not
-   found — is simply shorter than its neighbours rather than stretching a blank
-   panel to match the row. The ragged edge is the reading. */
 .species-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  gap: 16px;
   align-items: start;
 }
 .species-card {
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
 }
 .species-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--tier-fill);
-  border-bottom: 1px solid var(--border);
 }
 .species-top h5 {
   margin: 0;
   font-size: 14px;
+  font-weight: 600;
 }
 .species-card.is-unknown .species-top h5 {
   color: var(--muted);
@@ -7411,17 +7020,10 @@ select:disabled {
 .species-spacer {
   flex: 1;
 }
-/* Its own chrome rather than a borrowed `.pet-rarity`: an hour gate is not a tier,
-   and a chip that reads as one would put a fifth rarity on the card. The shapes
-   match because both are chips, not because one is the other. */
 .species-night {
-  font: 11px/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  padding: 3px 5px;
-  border: 1px solid currentColor;
-  border-radius: var(--r-xs);
   flex: none;
-  color: var(--muted);
+  font: 11px var(--cn-mono);
+  color: var(--cn-fg-dim);
   cursor: help;
 }
 
@@ -7431,18 +7033,13 @@ select:disabled {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--well);
-  border-bottom: 1px solid var(--border);
 }
 .species-age {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px 4px 9px;
-  border-right: 1px solid var(--border);
-}
-.species-age:last-child {
-  border-right: 0;
+  gap: 8px;
+  padding: 12px 4px 8px;
 }
 .species-art {
   height: 72px;
@@ -7454,54 +7051,29 @@ select:disabled {
   display: block;
 }
 .species-age b {
-  font-family: var(--font-mono);
-  line-height: 1;
-  color: var(--muted);
+  color: var(--cn-fg-dim);
 }
 
 .species-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--border);
+  padding: 12px 12px 8px;
 }
 .species-stat {
-  padding: 9px 12px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  border-right: 1px solid var(--border);
-  cursor: help;
-}
-.species-stat:last-child {
-  border-right: 0;
 }
 .species-stat b {
-  font: 16px/1 var(--font-mono);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .species-stat span {
-  font-family: var(--font-mono);
-  line-height: 1;
-  color: var(--muted);
-  align-self: flex-start;
-  border-bottom: 1px dotted var(--muted);
-  padding-bottom: 2px;
+  color: var(--cn-fg-dim);
 }
-
 .species-srcs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 9px 12px;
-}
-.species-src {
-  font: 11px/1 var(--font-mono);
-  padding: 4px 6px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  white-space: nowrap;
-  border-radius: var(--r-sm);
+  padding: 0 12px 12px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .species-vary {
   display: flex;
@@ -7509,9 +7081,8 @@ select:disabled {
   align-items: flex-end;
   justify-content: space-between;
   overflow-x: auto;
-  padding: 10px 12px 12px;
-  background: var(--panel-2);
-  border-top: 1px solid var(--border);
+  padding: 12px;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .species-vary canvas {
   image-rendering: pixelated;
@@ -7520,68 +7091,40 @@ select:disabled {
 
 .species-scroll {
   overflow-x: auto;
-  border: 1px solid var(--border);
+  margin-bottom: 16px;
 }
 .species-table {
   border-collapse: collapse;
   width: 100%;
   min-width: 620px;
-  background: var(--panel);
+  font-size: 12px;
 }
 .species-table th,
 .species-table td {
   text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px var(--cn-inset);
+  border-bottom: 1px solid var(--cn-line-soft);
   vertical-align: top;
 }
 .species-table thead th {
-  font-family: var(--font-mono);
-  line-height: 1.3;
-  color: var(--muted);
-  background: var(--panel-2);
+  padding-block: 8px;
+  color: var(--cn-fg-dim);
+  background: var(--cn-panel-2);
   white-space: nowrap;
 }
-.species-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-/* The heading's own aside, so a legend for a column that is currently empty is
-   simply absent rather than drawn small. */
-.species-legend {
-  margin-left: 10px;
-  font: 11px/1 var(--font-mono);
-  font-weight: 400;
-  color: var(--muted);
-  cursor: help;
-}
 .species-figure {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .species-kind {
-  font: 12px/1.4 var(--font-mono);
+  font-size: 14px;
   white-space: nowrap;
   cursor: help;
 }
 .species-landed {
   display: block;
-  font-family: var(--font-mono);
-  line-height: 1;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--tier, var(--cn-fg-dim)) 66%, var(--cn-fg));
   margin-bottom: 4px;
-}
-.species-landed.is-common {
-  color: var(--grey);
-}
-.species-landed.is-uncommon {
-  color: var(--green);
-}
-.species-landed.is-rare {
-  color: var(--blue);
-}
-.species-landed.is-mythic {
-  color: var(--accent);
 }
 .species-landed.is-stepped {
   cursor: help;
@@ -7591,10 +7134,6 @@ select:disabled {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.4;
-}
-.species-foot {
-  margin: 0;
-  max-width: 78ch;
 }
 
 /* A row of tabs over a page's sections, drawn as folder tabs on the page's rule.

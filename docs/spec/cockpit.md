@@ -3167,6 +3167,16 @@ not, live or frozen — and **the one surface triage happens on**. Where [the re
 board of state columns — and the table is the default: the tracker id, the ticket, the readings, the cost and the date, each row taking the list's tracks by
 subgrid so the columns line up however long one title runs.
 
+**The tab is one filter card over the work.** The head says how many are live and kept. The card's rows
+share a label column: Watch, Tracking, Group and View on the first, then State, then Feature, with what is
+loaded and spent at the right. In a row the reference leads, as on the PRs tab, the type and the
+dispatcher's first reason are one dim line under the title, and only the state and an outcome are tags.
+
+**The Watch column is a reading with one press beside it.** It says _Watched_ or _Unwatched_. An unwatched
+row offers **Watch**; a watched one offers **Unwatch** when the row is pointed at or the button has the
+focus, and always on a touch screen. Where nothing can be written the press is absent and the word's title
+says why.
+
 **Two facts about state writes ride on the snapshot**, because neither is the cockpit's to infer.
 `canSetWorkItemState` is asked of the connector — `setWorkItemState` _throws_ where no integration
 implements it, so a surface that wants to **offer** the operation rather than attempt it has no other
@@ -3270,7 +3280,7 @@ That the closed rows are _in_ the mirror with their own word on them at all is t
 → [store](store.md#the-ticket-mirror)
 
 The harness's own outcome for a goal — `delivered`, `fell short`, `concluded`, `abandoned` — rides on
-the row as a chip and is deliberately **not a filter**: it answers a different question from any axis.
+the row as a tag and is deliberately **not a filter**: it answers a different question from any axis.
 It is folded to one word on the server (`src/tickets/outcomes.ts`) from `resolveIssueConclusion` plus
 the delivery and run rows, because a precedence rule re-implemented in a component is a second opinion
 about it.
@@ -3333,8 +3343,8 @@ is about which reading wins, which no render can show. An **unwatched** item is 
 stale verdict says, exactly as in the list. A blank lane would read as a card that failed to draw,
 which is why the absence of any reading is itself a sentence.
 
-**The watch dot is the control.** The list's Watch/Unwatch pair does not fit a card and the lane has
-the space it would take, so the dot both reports the tag and writes it, carrying `cascadeNote`'s phrase
+**The watch dot is the control.** The list's word and press do not fit a card and the lane has
+the space they would take, so the dot both reports the tag and writes it, carrying `cascadeNote`'s phrase
 in its title — a click that writes eight tags says eight. It is refused in the three cases the list
 refuses it, each with its reason in the title. It is a button and the drag handle is the card body, so
 a drag beginning on the dot moves nothing.
@@ -3409,9 +3419,9 @@ separately would teach the same thing five times and explain it none.
 
 ### The type is tinted by family, never by name
 
-A row's work-item type is drawn as a chip tinted by **family** — bug, story, debt, container, task —
-by `issueTypeTone` (`web/src/issueGroups.ts`), which the goal page's header chip reads too, so a Bug
-is the same red on the row it was opened from.
+A work-item type is a plain fact, so a ticket's row and card say it in dim words. The goal page's header
+draws it as a tag tinted by **family** — bug, story, debt, container, task — by `issueTypeTone`
+(`web/src/issueGroups.ts`).
 
 The families are the stock vocabulary [`src/issueRelations.ts`](../../src/issueRelations.ts) states
 its own defaults in, and **a type outside them draws untinted** rather than being sorted into the
@@ -3423,15 +3433,14 @@ container name is uncoloured here while the dispatcher's gate still knows exactl
 
 ### The state is coloured by the operator, never by the harness
 
-A row's state chip is the tracker's own word (`workItemState`) where there is one, and it draws in
+A row's state tag (`StateTag`) is the tracker's own word (`workItemState`) where there is one, and it draws in
 whatever colour the operator gave that word — `issueStateColours`
 ([configuration](configuration.md#item-selection-labels-priority-states)), shipped on `CockpitConfig` and read
-through `stateColour` (`web/src/stateColour.ts`). The goal page's header chip reads the same map, and so
-does the **name of a board column**, so a state is one colour wherever it is drawn. On the board it
-letters the word itself rather than striping the header: a rule along the top edge reads as decoration,
-and the whole point of the setting is that the state is something you read.
+through `stateColour` (`web/src/stateColour.ts`). The goal page's header chip reads the same map, and a
+**board column** is headed by the same tag, so a state is one colour wherever it is drawn. The colour is
+given to the tag as `--tone`, so its ground and its lettering follow the theme.
 
-This is the opposite arrangement from the type chip above, and for the same reason. A type has
+This is the opposite arrangement from the type above, and for the same reason. A type has
 _families_ the harness genuinely knows, so it can tint one and fall through on the rest. A state has
 none: `New`, `Doing`, `Worthyable`, `Closed` is one board's vocabulary, the next board renames all four,
 and the cockpit has no reading of which of them matter — only the operator does. So there is no built-in

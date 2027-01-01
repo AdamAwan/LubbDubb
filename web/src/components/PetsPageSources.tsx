@@ -1,17 +1,18 @@
 import type { JSX } from 'react';
 import type { PetActionKind, PetCatalogueEntry, PetCatalogueSource, PetRarity, PetSpecies } from '../types.js';
+import { capitalise } from '../view/capitalise.js';
 
 // → docs/spec/cockpit.md
 
 export const KIND_LABEL: Record<PetActionKind, string> = {
-  escalation: 'escalation',
-  'human-task': 'task',
-  plan: 'plan',
-  landing: 'landing',
-  job: 'job',
-  claim: 'claim',
-  finding: 'finding',
-  upgrade: 'upgrade',
+  escalation: 'Escalation',
+  'human-task': 'Task',
+  plan: 'Plan',
+  landing: 'Landing',
+  job: 'Job',
+  claim: 'Claim',
+  finding: 'Finding',
+  upgrade: 'Upgrade',
 };
 
 export const KIND_NOTE: Record<PetActionKind, string> = {
@@ -48,7 +49,7 @@ export function SourceTable({
           <tr>
             <th>What you did</th>
             {rarities.map((tier) => (
-              <th key={tier}>rolled {tier}</th>
+              <th key={tier}>Rolled {tier}</th>
             ))}
           </tr>
         </thead>
@@ -63,7 +64,7 @@ export function SourceTable({
                 if (row === undefined)
                   return (
                     <td key={tier}>
-                      <span className="species-landed">nothing</span>
+                      <span className="species-landed">Nothing</span>
                     </td>
                   );
                 const stepped = rarities.indexOf(row.landed) < rarities.indexOf(row.rolled);
@@ -73,7 +74,7 @@ export function SourceTable({
                       className={`species-landed is-${row.landed}${stepped ? ' is-stepped' : ''}`}
                       title={stepped ? `No ${row.rolled} here, so the roll steps down.` : undefined}
                     >
-                      {row.landed}
+                      {capitalise(row.landed)}
                       {stepped ? ' ↓' : ''}
                     </span>
                     <span className="species-members">

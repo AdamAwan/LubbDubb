@@ -10,6 +10,7 @@ import { MessageForm, Readings, RefLine, StatusLine } from './LocalRunReadings.j
 import { GoalPicker } from './LocalRunPicker.js';
 import { planIssueOf } from './util.js';
 import { Collapsible } from './collapsible.js';
+import { Card, CardHead } from './kit.js';
 import { useNow } from '../hooks.js';
 
 // → docs/spec/cockpit.md
@@ -17,10 +18,10 @@ import { useNow } from '../hooks.js';
 const POLL_MS = 2000;
 
 const TURN_LABEL: Record<LocalRunTurn, string> = {
-  start: 'starting',
-  stop: 'stopping',
-  refresh: 'refreshing',
-  message: 'replying',
+  start: 'Starting',
+  stop: 'Stopping',
+  refresh: 'Refreshing',
+  message: 'Replying',
 };
 
 type Act = () => Promise<unknown> | unknown;
@@ -200,41 +201,48 @@ function EnvSection({
   const [askRefresh, setAskRefresh] = useState(false);
   const { runNumber, goalTitle } = reading;
   return (
-    <section className="lrun-env" aria-label="The local environment">
-      <header className="lrun-head">
-        <div className="lrun-status">
-          <span className={`lrun-dot ${tone(run)}`} aria-hidden />
-          <h3>{run === null ? 'Nothing has been run locally' : <StatusLine run={run} now={now} />}</h3>
-        </div>
-        {run !== null && (
-          <RunActions
+    <div role="region" aria-label="The local environment">
+      <Card>
+        <CardHead
+          title={
+            <>
+              <span className={`lrun-dot ${tone(run)}`} aria-hidden />{' '}
+              {run === null ? 'Nothing has been run locally' : <StatusLine run={run} now={now} />}
+            </>
+          }
+        >
+          {run !== null && (
+            <RunActions
+              run={run}
+              reading={reading}
+              stopConfigured={stopConfigured}
+              refreshConfigured={refreshConfigured}
+              onRefresh={onRefresh}
+              onStop={onStop}
+              onValidate={(n) => (reading.stale ? setAskRefresh(true) : onValidate(n, {}))}
+            />
+          )}
+        </CardHead>
+
+        {askRefresh && run !== null && runNumber !== null && (
+          <ValidateLocallyModal
+            mode="refresh"
+            issueNumber={runNumber}
+            issueTitle={goalTitle ?? `#${String(runNumber)}`}
+            targetRef={run.ref}
             run={run}
-            reading={reading}
-            stopConfigured={stopConfigured}
-            refreshConfigured={refreshConfigured}
-            onRefresh={onRefresh}
-            onStop={onStop}
-            onValidate={(n) => (reading.stale ? setAskRefresh(true) : onValidate(n, {}))}
+            runTitle={goalTitle}
+            onSubmit={(opts) => Promise.resolve(onValidate(runNumber, opts))}
+            onClose={() => setAskRefresh(false)}
           />
         )}
-      </header>
-
-      {askRefresh && run !== null && runNumber !== null && (
-        <ValidateLocallyModal
-          mode="refresh"
-          issueNumber={runNumber}
-          issueTitle={goalTitle ?? `#${String(runNumber)}`}
-          targetRef={run.ref}
-          run={run}
-          runTitle={goalTitle}
-          onSubmit={(opts) => Promise.resolve(onValidate(runNumber, opts))}
-          onClose={() => setAskRefresh(false)}
-        />
-      )}
-      {run !== null && (
-        <RunDetails run={run} reading={reading} now={now} validation={validation} onMessage={onMessage} />
-      )}
-    </section>
+        {run !== null && (
+          <div className="lrun-body">
+            <RunDetails run={run} reading={reading} now={now} validation={validation} onMessage={onMessage} />
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
 
@@ -278,10 +286,11 @@ function RunActions({
   const canStop = live && run.status !== 'stopping';
   if (!canRefresh && !canValidate && !canStop) return null;
   return (
-    <div className="lrun-actions">
+    <>
       {canRefresh && (
         <AsyncButton
           tone="primary"
+          size="small"
           usage="local-run.edit"
           onClick={() => onRefresh()}
           title={
@@ -295,7 +304,8 @@ function RunActions({
       )}
       {canValidate && runNumber !== null && (
         <AsyncButton
-          className="primary"
+          tone={canRefresh ? undefined : 'primary'}
+          size="small"
           usage="validation.create"
           onClick={() => onValidate(runNumber)}
           title="Send one agent to write a test plan against what is running, drive it in a browser, and report on the goal's page"
@@ -305,6 +315,7 @@ function RunActions({
       )}
       {canStop && (
         <ConfirmButton
+          size="small"
           label="Stop"
           usage={{ counted: 'local-run.stop' }}
           confirmLabel="Stop it — really"
@@ -317,7 +328,7 @@ function RunActions({
           }
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -396,7 +407,7 @@ function RunStages({
         against rather than only on the goal's page. */}
       {validation !== null && inFlight(validation) && (
         <p className="lrun-stage">
-          <span className="lrun-stage-turn">validating</span>
+          <span className="lrun-stage-turn">Validating</span>
           {` · ${localValidationSaid(validation)}`}
         </p>
       )}
@@ -423,26 +434,28 @@ function OutputFold({
   onFlip: () => void;
 }): JSX.Element {
   return (
-    <Collapsible
-      subject="local-run"
-      className="lrun-fold lrun-out"
-      open={open}
-      onToggle={onFlip}
-      title="Output"
-      aside={lines.length > 0 ? <span className="lrun-fold-hint">{lines[lines.length - 1]}</span> : undefined}
-    >
-      {lines.length > 0 ? (
-        <TranscriptPane
-          text={lines.join('\n')}
-          streamId={run.id}
-          label="Local run output"
-          className="compact"
-          usage="local-run.expand"
-        />
-      ) : (
-        <p className="lrun-note">Nothing printed yet.</p>
-      )}
-    </Collapsible>
+    <Card className="lrun-foldcard">
+      <Collapsible
+        subject="local-run"
+        className="lrun-fold"
+        open={open}
+        onToggle={onFlip}
+        title="Output"
+        aside={lines.length > 0 ? <span className="lrun-fold-hint">{lines[lines.length - 1]}</span> : undefined}
+      >
+        {lines.length > 0 ? (
+          <TranscriptPane
+            text={lines.join('\n')}
+            streamId={run.id}
+            label="Local run output"
+            className="compact"
+            usage="local-run.expand"
+          />
+        ) : (
+          <p className="lrun-note">Nothing printed yet.</p>
+        )}
+      </Collapsible>
+    </Card>
   );
 }
 

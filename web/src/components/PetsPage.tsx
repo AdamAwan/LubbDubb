@@ -5,8 +5,10 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { PET_STAGES, speciesSeen } from '../pets/reveal.js';
 import { PetsCollection } from './PetsCollection.js';
 import { SpeciesSprite } from './SpeciesSprite.js';
+import { capitalise } from '../view/capitalise.js';
 import { absDate } from './util.js';
-import { Panel } from './panel.js';
+import { Card, CardHead } from './kit.js';
+import { RarityTag } from './RarityTag.js';
 import { KIND_LABEL, KIND_NOTE, SourceTable } from './PetsPageSources.js';
 import { Page } from './Page.js';
 
@@ -34,7 +36,6 @@ export function PetsPage({
 }): JSX.Element {
   return (
     <Page title="Pets" className="pets-page">
-      <h3 className="species-h">Your pets</h3>
       <PetsCollection
         pets={pets}
         now={now}
@@ -98,7 +99,6 @@ function Catalogue({ pets }: { pets: PetState }): JSX.Element {
 
   return (
     <div className="species">
-      <h3 className="species-h">The catalogue</h3>
       <CatalogueIntro found={found.size} total={species.length} startedAt={pets.startedAt} />
 
       <DropRates rules={rules} rarities={rarities} kinds={kinds} weighed={weighed} />
@@ -110,12 +110,11 @@ function Catalogue({ pets }: { pets: PetState }): JSX.Element {
         return (
           <section key={tier} className={`species-band is-${tier}`}>
             <div className="species-band-head">
-              <h4>{tier}</h4>
+              <h4>{capitalise(tier)}</h4>
               <span>
                 {members.filter((entry) => found.has(entry.species)).length} of {members.length} found ·{' '}
                 {pct(members.reduce((sum, entry) => sum + entry.share, 0))} of drops
               </span>
-              <hr />
             </div>
             <div className="species-grid">
               {members.map((entry) => (
@@ -134,26 +133,27 @@ function Catalogue({ pets }: { pets: PetState }): JSX.Element {
         );
       })}
 
-      <h3 className="species-h">
-        Where each pet comes from
-        {sources.some((row) => row.landed !== row.rolled) ? (
-          <span
-            className="species-legend"
-            title="If an action has no pet at the tier you rolled, the roll steps down a tier — never up."
-          >
-            ↓ = stepped down a tier
-          </span>
-        ) : null}
-      </h3>
-      <SourceTable sources={sources} rarities={rarities} species={species} found={found} kinds={kinds} />
+      <Card className="species-sheet">
+        <CardHead title="Where each pet comes from">
+          {sources.some((row) => row.landed !== row.rolled) ? (
+            <span
+              className="kit-note species-help"
+              title="If an action has no pet at the tier you rolled, the roll steps down a tier — never up."
+            >
+              ↓ = stepped down a tier
+            </span>
+          ) : undefined}
+        </CardHead>
+        <SourceTable sources={sources} rarities={rarities} species={species} found={found} kinds={kinds} />
 
-      <p className="muted small species-foot">
-        A pet&rsquo;s share of drops assumes you do all seven actions about equally often, and weighs each action by its
-        own drop chance — so an upgrade counts for more of the catalogue than a job launch does. The two tables are
-        exact per action. Every pet of a tier hatches as the same egg, so you find out what you got at the juvenile
-        stage — and each age is drawn once a pet of yours has grown that far. ☾ marks a pet that can only drop in
-        certain hours, going by the time of the action rather than the time you look.
-      </p>
+        <p className="pets-text">
+          A pet&rsquo;s share of drops assumes you do all seven actions about equally often, and weighs each action by
+          its own drop chance — so an upgrade counts for more of the catalogue than a job launch does. The two tables
+          are exact per action. Every pet of a tier hatches as the same egg, so you find out what you got at the
+          juvenile stage — and each age is drawn once a pet of yours has grown that far. ☾ marks a pet that can only
+          drop in certain hours, going by the time of the action rather than the time you look.
+        </p>
+      </Card>
     </div>
   );
 }
@@ -168,12 +168,13 @@ function CatalogueIntro({
   startedAt: PetState['startedAt'];
 }): JSX.Element {
   return (
-    <div className="species-intro">
-      <p>
+    <Card>
+      <CardHead title="The catalogue" note={`${String(found)} of ${String(total)} found`} />
+      <p className="pets-text">
         Every pet you can get, how often it drops, and what each one looks like as it grows. Rates are set in the code
         and cannot be changed.
       </p>
-      <p className="muted small">
+      <p className="pets-text">
         You have found <b>{found}</b> of {total}. A pet you have not found keeps its rate and its sources, and withholds
         its name, its forms and its colours. An egg you have not opened counts for none of them, and each age appears
         once one of yours has reached it.
@@ -187,13 +188,13 @@ function CatalogueIntro({
           start exists, because a sentence about a boundary nothing has decided
           yet would be worse than the silence. */}
       {startedAt === null ? null : (
-        <p className="muted small">
+        <p className="pets-text">
           This vivarium has been counting since <b>{absDate(startedAt)}</b>. Anything done before then is on record and
           pays nothing — otherwise a harness that took pets years in would roll all of it in one pass, and spend its
           first pet on something nobody remembers doing.
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -209,8 +210,8 @@ function DropRates({
   weighed: number;
 }): JSX.Element {
   return (
-    <>
-      <h3 className="species-h">Drop rates</h3>
+    <Card className="species-sheet">
+      <CardHead title="Drop rates" />
       <dl className="species-odds">
         <Odd
           label="Beats per $"
@@ -266,19 +267,19 @@ function DropRates({
       >
         {rarities.map((tier) => (
           <i key={tier} className={`is-${tier}`} style={{ flexGrow: rules.rarity[tier] }}>
-            {rules.rarity[tier] / weighed >= 0.06 ? tier : ''}
+            {rules.rarity[tier] / weighed >= 0.06 ? capitalise(tier) : ''}
           </i>
         ))}
       </div>
-      <p className="species-key muted small">
+      <p className="species-key">
         {rarities.map((tier) => (
           <span key={tier} className={`is-${tier}`}>
             <i />
-            {tier} {Math.round((rules.rarity[tier] / weighed) * 100)}%
+            {capitalise(tier)} {Math.round((rules.rarity[tier] / weighed) * 100)}%
           </span>
         ))}
       </p>
-    </>
+    </Card>
   );
 }
 
@@ -307,7 +308,7 @@ function SpeciesCard({
   meanDrop: number;
 }): JSX.Element {
   return (
-    <Panel density="flush" className={`species-card is-${entry.rarity}${known ? '' : ' is-unknown'}`}>
+    <Card className={`species-card is-${entry.rarity}${known ? '' : ' is-unknown'}`}>
       <SpeciesTop entry={entry} known={known} />
 
       <div className="species-ages">
@@ -325,7 +326,7 @@ function SpeciesCard({
                   blank={hidden}
                 />
               </span>
-              <b>{hidden ? '???' : stage}</b>
+              <b>{hidden ? '???' : capitalise(stage)}</b>
             </div>
           );
         })}
@@ -334,15 +335,7 @@ function SpeciesCard({
       <SpeciesStats entry={entry} rules={rules} meanDrop={meanDrop} />
 
       <div className="species-srcs" title="Actions that can drop this pet.">
-        {entry.kinds.length === everyKind ? (
-          <span className="species-src">every action</span>
-        ) : (
-          entry.kinds.map((kind) => (
-            <span key={kind} className="species-src">
-              {KIND_LABEL[kind]}
-            </span>
-          ))
-        )}
+        {entry.kinds.length === everyKind ? 'Every action' : entry.kinds.map((kind) => KIND_LABEL[kind]).join(' · ')}
       </div>
 
       {/* Only for a species you have: five of one animal is the point being made,
@@ -361,7 +354,7 @@ function SpeciesCard({
           ))}
         </div>
       ) : null}
-    </Panel>
+    </Card>
   );
 }
 
@@ -383,7 +376,7 @@ function SpeciesTop({ entry, known }: { entry: PetCatalogueEntry; known: boolean
           ☾ {window === null ? 'some hours' : `${clock(window.from)}–${clock(window.to)}`}
         </span>
       )}
-      <span className={`pet-rarity is-${entry.rarity}`}>{entry.rarity}</span>
+      <RarityTag rarity={entry.rarity} />
     </div>
   );
 }
@@ -405,18 +398,18 @@ function SpeciesStats({
         title={`Share of all pet drops — about 1 in ${oneIn} actions. Assumes you do the seven actions about equally often.`}
       >
         <b>{pct(entry.share)}</b>
-        <span>drop</span>
+        <span>Drop</span>
       </div>
       <div
         className="species-stat"
         title={`Beats to feed it from hatchling to adult — about $${Math.round(entry.adultAt / rules.beatsPerDollar).toLocaleString()} of fleet spend. Juvenile at ${entry.juvenileAt.toLocaleString()}.`}
       >
         <b>{entry.adultAt.toLocaleString()}</b>
-        <span>to adult</span>
+        <span>To adult</span>
       </div>
       <div className="species-stat" title="Beats returned for dissolving a spare. Only available if you have two.">
         <b>{entry.blend.toLocaleString()}</b>
-        <span>blend</span>
+        <span>Blend</span>
       </div>
     </div>
   );
