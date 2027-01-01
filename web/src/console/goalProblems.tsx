@@ -91,9 +91,7 @@ export function ProblemStrip({
       {watches.map((row) => (
         <div key={row.id} className="cn-prob cn-prob-row">
           <span className="cn-prob-tags">
-            <Tag tone="red" lower>
-              check failed
-            </Tag>
+            <Tag tone="red">check failed</Tag>
           </span>
           <span className="cn-prob-what">
             <span className="cn-prob-title">{row.summary ?? row.title}</span>

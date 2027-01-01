@@ -311,7 +311,7 @@ function MainRow({
         {issue.state === 'open' && (
           <ControlButton
             icon="pen"
-            tone={moreWork ? 'on' : 'primary'}
+            tone={moreWork ? 'on' : undefined}
             count={standing}
             usage="goal.expand"
             onClick={onInstruct}

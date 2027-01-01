@@ -17,7 +17,8 @@ import { Tag, type TagTone } from '../components/tag.js';
 import { WatchSourceChip } from '../components/WatchSourceChip.js';
 import { relTime } from '../components/util.js';
 import { Button } from '../components/button.js';
-import { Disclosure, type Fold } from './goalFold.js';
+import { CardHead } from '../components/kit.js';
+import { Disclosure, GoalCard, type Fold } from './goalFold.js';
 
 // → docs/spec/cockpit.md
 
@@ -44,16 +45,14 @@ export function Environments({
      the configuration instead of the deployment. */
   const reached = bands.filter((b) => b.status === 'reached').length;
   return (
-    <section className="cn-card" id={GOAL_ANCHOR.environments}>
-      <h3>
-        <Disclosure subject="environment" open={fold.open} onToggle={fold.onToggle} label="Environments" />
-        {/* The count folded away is the whole reading: a card shut on "0/3
-            reached" says what the rows would have, and one shut on "2/3" is the
-            reason to open it. */}
-        <i className="cn-n">
-          {reached}/{bands.length} reached
-        </i>
-      </h3>
+    <GoalCard id={GOAL_ANCHOR.environments}>
+      {/* The count folded away is the whole reading: a card shut on "0/3
+          reached" says what the rows would have, and one shut on "2/3" is the
+          reason to open it. */}
+      <CardHead
+        title={<Disclosure subject="environment" open={fold.open} onToggle={fold.onToggle} label="Environments" />}
+        note={`${reached}/${bands.length} reached`}
+      />
       {fold.open && <EnvironmentRows page={page} only={only} />}
       {/* The hold, said out loud. Drawn whether or not the card is folded, for the
           reason it is drawn at all: nothing is filed while a gate holds, so a
@@ -64,8 +63,8 @@ export function Environments({
       {page.gateHold !== null && (
         <div className="cn-criteria">
           <p>{page.gateHold}</p>
-          <Button ghost usage="goal.expand" onClick={() => setReleasing(true)}>
-            not waiting on an environment
+          <Button size="small" usage="goal.expand" onClick={() => setReleasing(true)}>
+            Not waiting on an environment
           </Button>
         </div>
       )}
@@ -75,8 +74,8 @@ export function Environments({
             Not waiting on an environment — “{page.gateRelease.note}”
             <span className="cn-sub"> · {relTime(page.gateRelease.releasedAt, now)}</span>
           </p>
-          <Button ghost usage="goal.undo" onClick={() => void actions.releaseEnvironmentGate(number, false)}>
-            wait for one after all
+          <Button size="small" usage="goal.undo" onClick={() => void actions.releaseEnvironmentGate(number, false)}>
+            Wait for one after all
           </Button>
         </div>
       )}
@@ -89,7 +88,7 @@ export function Environments({
           onClose={() => setReleasing(false)}
         />
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -115,9 +114,9 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
               </span>
             </span>
             {group.status !== 'reached' && (
-              <i className="cn-n">
+              <span className="kit-note">
                 {group.landed}/{group.total}
-              </i>
+              </span>
             )}
             <Tag tone={REACH_TONE[group.status]} fill={REACH_TONE[group.status] !== undefined}>
               {group.status}
@@ -142,7 +141,7 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
                 {env.sheet !== null && ` · ${env.sheet}`}
               </span>
             </span>
-            {(env.status !== 'reached' || env.unplaced > 0) && <i className="cn-n">{reachCount(env)}</i>}
+            {(env.status !== 'reached' || env.unplaced > 0) && <span className="kit-note">{reachCount(env)}</span>}
             <Tag tone={REACH_TONE[env.status]} fill={REACH_TONE[env.status] !== undefined}>
               {env.status}
             </Tag>
@@ -180,21 +179,19 @@ export function WatchWindow({
 }): JSX.Element | null {
   if (environment === null) return null;
   return (
-    <section className="cn-card" id="cn-watch">
-      <h3>
-        Watch · {environment}
-        <span className="cn-more">
-          asked of {environment} for as long as the window this goal&rsquo;s arrival opened
-        </span>
-      </h3>
+    <GoalCard id="cn-watch">
+      <CardHead
+        title={`Watch · ${environment}`}
+        note={`asked of ${environment} for as long as the window this goal’s arrival opened`}
+      />
       {watch === undefined || watch.checks.length === 0 ? (
         /* Not an empty list of readings: a window that never opened and one that opened and
            read nothing are different answers, and only the second is about the work. */
-        <p className="cn-sub">No window has opened here — nothing of this goal has arrived in {environment} yet.</p>
+        <p className="cn-empty">No window has opened here — nothing of this goal has arrived in {environment} yet.</p>
       ) : (
         <Watch watch={watch} sources={sources} issueNumber={issueNumber} now={now} actions={actions} />
       )}
-    </section>
+    </GoalCard>
   );
 }
 
@@ -212,8 +209,8 @@ function Watch({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className="cn-watch">
-      <span className="cn-watch-head">
+    <div className="cn-rows">
+      <div className="cn-watch-head">
         {watch.settledAt === null
           ? `watching until ${relTime(watch.settlesAt, now)}`
           : `settled ${relTime(watch.settledAt, now)}`}
@@ -226,7 +223,7 @@ function Watch({
             readings below stay where they are — and it is a click because putting
             a settled verdict back in play is not a thing the harness decides. */}
         <AsyncButton
-          className="cn-watch-more"
+          size="small"
           usage="watch.defer"
           onClick={() => actions.extendWatch(issueNumber, watch.environment)}
           title={
@@ -235,18 +232,18 @@ function Watch({
               : 'Re-open this settled window and watch on from now. The readings it already took stay where they are.'
           }
         >
-          extend
+          Extend
         </AsyncButton>
-      </span>
+      </div>
       {watch.checks.map((check) => (
-        <div className={`cn-watch-row ${check.reading?.verdict ?? 'unread'}`} key={check.checkId}>
+        <div className="cn-row" key={check.checkId}>
           <span className="cn-grow">
             <b className="cn-name">{check.title}</b>
             {/* An `unknown` says why, in words, and never in the vocabulary of a
                 clean one: a failed observation, a timeout and a presence query
                 answering zero are the watch failing to *read* the environment, and
                 only a reading that came back can say anything about the work. */}
-            <span className="cn-sub">{watchSaid(check)}</span>
+            <span className="cn-sub cn-wrap">{watchSaid(check)}</span>
           </span>
           <WatchSourceChip source={check.source} sources={sources} />
           {check.waitingOnYou ? (

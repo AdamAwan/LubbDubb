@@ -181,4 +181,11 @@ and `#who-is-on-the-goal`.
 - Under it, one row: Give instructions, Open in Claude Code, Open ticket, and More.
 - More shows the rest: the run state (working, done, abandon), watch, prioritise, the profile pin,
   and filing a bug.
-- The asks, the stage tabs and their panes are unchanged.
+- Every control on that row is an ordinary one. Give instructions is not filled: the page's one filled
+  button belongs to the ask that is waiting.
+- The stage tabs are an underlined row on the page's ground, with the chosen stage's cards on the page
+  under it ([the tabs and the pane](cockpit.md#the-tabs-and-the-pane)).
+- Every card on a pane is the library's card: its heading, a count as a tag where it is a number, a
+  dim line where it is a sentence ("0 of 3 done", "never run"), and its controls at the right end.
+- The environments of a stage that has more than one are a segmented control above the cards, each with
+  its standing as a tag.

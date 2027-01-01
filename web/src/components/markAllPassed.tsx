@@ -19,9 +19,8 @@ export function MarkAllPassed({
     <div className="vq-markall">
       <ConfirmButton
         usage={{ counted: 'validation.accept' }}
-        tone="primary"
+        tone="secondary"
         size="small"
-        ghost
         label="Mark all passed"
         confirmLabel={`Mark ${String(checks.length)} passed`}
         onConfirm={async () => {

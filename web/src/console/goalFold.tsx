@@ -1,9 +1,10 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { GoalPageView, GoalSection } from '../view/goalPage.js';
 import { goalSectionsOpen, GOAL_SECTIONS } from '../view/goalPage.js';
 import { FoldToggle, type FoldSubject } from '../components/collapsible.js';
+import { Card } from '../components/kit.js';
 
 // → docs/spec/cockpit.md
 
@@ -29,6 +30,20 @@ export function buildFolds(page: GoalPageView, view: CockpitView, actions: Cockp
     ];
   });
   return Object.fromEntries(entries) as Record<GoalSection, Fold>;
+}
+
+/** A card on a pane. The id is what a jump scrolls to. */
+export function GoalCard({
+  id,
+  className,
+  children,
+}: {
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}): JSX.Element {
+  const card = <Card className={className === undefined ? 'cn-gcard' : `cn-gcard ${className}`}>{children}</Card>;
+  return id === undefined ? card : <div id={id}>{card}</div>;
 }
 
 export function Disclosure({

@@ -392,7 +392,8 @@ So there is no pick to make and no panel to point anywhere:
   operator is writing, and a field below the threads is one they reach after answering everything
   else.
 - **The plan board still says which parts want describing.** Each part with an open pull request
-  carries its standing on its own card — **`describe it →`** in amber, or **`described`** — because
+  carries its standing on its own card — **`describe it →`** as an amber tag, or the plain words
+  **`Described`** on the dependency line, since only the one that wants something is a state — because
   the board is where the parts are told apart, and an operator reading a plan should not have to open
   five pages to find the one that wants a sentence. It is a reading, not a button: the card around it
   is the press, and a control inside a control is two presses one pixel apart.
@@ -1309,18 +1310,14 @@ a button that appears to do nothing, which is the dead end this spec keeps namin
 keyed on the **card**, never on the pane, for the mirror-image reason: `close` draws the environments,
 the tail and the record, and an anchor keyed on the pane could only name one of them.
 
-#### The tabs and the panel are one object
+#### The tabs and the pane
 
-`TabbedPanel` (`web/src/console/TabbedPanel.tsx`) draws both. The tabs sit on a bar of their own and
-the selected one is **cut out of the panel below it** — the panel's ground, no bottom edge, its own top
-corners. A row of separate cards above a separate panel reads as two surfaces that happen to be
-stacked, and nothing about that arrangement says the row is what changes what is underneath. The bar is
-a _continuous_ surface rather than a gap between the tabs, because with the page showing through, each
-tab reads as its own card again and the bar it is supposed to sit on does not exist; the tabs are told
-apart by a hairline instead. Unselected tabs take the page's own ground, so the selected one is the tab
-that lifts — a tab lighter than the panel would read as selected wherever the eye landed. A card
-sitting directly on the panel drops its own border and ground, because a box inside a box is the other
-half of what made the two read as separate.
+`TabbedPanel` (`web/src/console/TabbedPanel.tsx`) draws both. The tabs are one row on the page's own
+ground, closed by a hairline, and the chosen one is underlined in the accent with its name in the
+page's ink. The chosen stage's cards stand on the page under it, each with its own border. There is no
+panel around them, because a card inside a panel is a box inside a box, and the underline already says
+which row the cards answer to. A tab's name, its qualifier and its reading are all in the page's type;
+the reading takes the colour of its state.
 
 **A stage is where you go, so the stage is the button.** There is no separate track strip stating the
 tabs' numbers a second time; `buildGoalNav` is the one function.
@@ -2375,8 +2372,8 @@ gate, and the rows that are not any check's. A runner panel never re-lists the c
 three cards of the same shape would do to a reader.
 
 **The list bands on where an answer is coming from**, and on nothing else: _Running now_, _Ready for
-a run_, _Yours to check_, and _Done_. Each band is a `panel` [fold](#the-fold) of its own, open by
-default: a coloured dot and the name in sentence case, then its count, its runner, and one line saying
+a run_, _Yours to check_, and _Done_. Each band is a [fold](#the-fold) of its own, open by
+default and ruled off inside the `Checks` card rather than boxed again: a coloured dot and the name in sentence case, then its count, its runner, and one line saying
 what the band asks of the reader — _tick the ones the next run should take_, _no runner can answer these
 — open one and record what you saw_. Sentence case and a dot set the names apart from the card
 heading over them and from every control on the page, so they read as groups rather than presses.
@@ -2635,6 +2632,10 @@ alone. Four rather than eight statuses because the page is read as a sequence, a
 `pending` is a distinction the queue's own reason states better than a column heading can. `retired`
 folds to no group at all.
 
+A part is a tile with no border, on a raised ground: blue while it is in **Now**, red while it is
+**Held**. A merged, waiting or retired part's title is dimmed text, never a faded card, so it still
+reads.
+
 **Retired parts are carried on `retiredParts` and drawn in a column beside the four**, struck through
 and dashed. They are held off `parts` rather than made a fifth group because every count on the page and
 the PRs tab's segment track are reads of `parts`, and what a plan _proposed_ is not what the goal is
@@ -2673,13 +2674,13 @@ what happened, and the snapshot's newest-first order settles it when neither is 
 
 **The agent on a part is a door, not an id.** An id such as `agent_ab4sc` names nothing — agent ids
 are minted and an agent has no name — while the one thing an operator wants from it, that run's
-transcript, its cost and its controls, is on the drawer. It is drawn as `open the agent ↗`, on `select(agentId)`, the same seam every other way into the
+transcript, its cost and its controls, is on the drawer. It is drawn as `Open the agent ↗`, on `select(agentId)`, the same seam every other way into the
 drawer uses ([The agent drawer](#the-agent-drawer)). A control rather than a name because the row
 already says which part this is, and repeating the task's title beside it would name the same work
 twice. It sits **beside** the pull-request reference inside the dependency line and never around it:
 one click cannot have two destinations, which is why the row is not itself a button.
 
-**The card's header carries the way into the plan sheet** — `open the full plan ↗`, `viewPlan` on the
+**The card's header carries the way into the plan sheet** — `Open the full plan ↗`, `viewPlan` on the
 plan this goal's parts came from, drawn only when there is a plan to open. The waves are the shape of
 the work and nothing else: the diagnosis, the approach, the map, each part's `touches`, `rationale`
 and acceptance checklist, and the record of the decision that was made on it are all the sheet's
@@ -2732,12 +2733,12 @@ merely not started.
 
 ### The verdict, where the plan was read
 
-While the plan is `awaiting_approval`, **the plan card draws the plan's own approval ask in full**,
-above the waves: the summary the ask carries, the caveats it holds, the way into the full sheet, and
+While the plan is `awaiting_approval`, **the Plan pane draws the plan's own approval ask in full**,
+directly above the plan card: the summary the ask carries, the caveats it holds, the way into the full sheet, and
 **Approve** and **Refuse** beside them, so the operator who has just read the plan gives the verdict
 where they finished reading rather than scrolling back to the top of the page.
 
-**It is the ask itself, not a second spelling of it.** The card is the same `NeedsBand` body Needs you
+**It is the ask itself, not a second spelling of it.** It is the same `NeedsBand` body Needs you
 and the ask panel draw, so the caveat acknowledgements, a `validation_plan`'s rows and every refusal
 the routes can give are the ask's own. A verdict control written again on the plan card is a second
 implementation of the one decision on this page that cannot be taken twice.
@@ -2745,7 +2746,7 @@ implementation of the one decision on this page that cannot be taken twice.
 It is the ask for **this plan** — read off the escalation's `planId` and the plan's status, never off
 the row's kind, which a change to a running plan is raised under too (`planVerdictAsk`).
 
-**The plan card owns that ask.** It is not also drawn among this pane's own asks — a row saying go
+**The plan owns that ask.** It is not also drawn among this pane's own asks — a row saying go
 and find an ask, above the card already asking it, is the same ask twice
 ([an ask is the loudest thing on its page](#an-ask-is-the-loudest-thing-on-its-page)). The pane's own
 dot and the Needs you row stay, because what needs the operator has not moved.
@@ -2935,7 +2936,7 @@ are the goal's is `goalOfPr`'s three-way match, the same one the parts and the p
 drawn with, so a second reading cannot put an agent on a goal the page says the PR does not belong to.
 
 **Each agent keeps its own way in on the part it is working.** The part card carries `AgentOnIt` for a live agent and
-_open the agent ↗_ for a finished one ([the plan](#the-plan)), which is the row an operator is reading
+_Open the agent ↗_ for a finished one ([the plan](#the-plan)), which is the row an operator is reading
 when they want the transcript. The Fleet card and the escalation card are the other two ways in
 ([the agent drawer](#the-agent-drawer)).
 
