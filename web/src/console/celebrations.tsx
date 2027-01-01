@@ -1,5 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type JSX, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX,
+  type RefObject,
+} from 'react';
 import type { CockpitView } from '../view/viewModel.js';
+import type { CockpitActions } from '../cockpit/actions.js';
 import {
   clearTop,
   closedGoals,
@@ -15,14 +25,14 @@ import { BareButton } from '../components/button.js';
 import { Icon } from '../components/icons.js';
 import { Logo } from '../components/Logo.js';
 import { Ref } from '../components/refs.js';
-import { Confetti } from './confetti.js';
+import { Confetti, RIDE_MS, still } from './confetti.js';
+import { TrophyShelf } from './trophyShelf.js';
 import { Rocket } from './goalLinePriority.js';
 
 // → docs/spec/needs-you.md#celebrations
 
 const LOOK_KEY = 'lubbdubb.needs.lastLook';
 const LISTED = 3;
-const RIDE_MS = 2100;
 const LAP_MS = 4200;
 const CLOSED_STAY_MS = 10_000;
 const ZERO_STAY_MS = 7000;
@@ -44,8 +54,6 @@ function writeLook(look: LastLook): boolean {
     return false;
   }
 }
-
-const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useTabVisible(): boolean {
   const [visible, setVisible] = useState(() => typeof document !== 'undefined' && !document.hidden);
@@ -286,17 +294,19 @@ function usePlaced(notes: RefObject<HTMLDivElement | null>, card: () => Element 
 }
 
 /**
- * The page's two one-off celebrations, drawn over the line's card and never in it.
+ * The page's two one-off celebrations, drawn over the line's card and never in it, and the shelf under it.
  * `waiting` is everything on the page that asks something; `covered` is whether an ask is open over it.
  */
 export function Celebrations({
   view,
   waiting,
   covered,
+  actions,
 }: {
   view: CockpitView;
   waiting: number;
   covered: boolean;
+  actions: CockpitActions;
 }): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
   const notes = useRef<HTMLDivElement>(null);
@@ -304,14 +314,18 @@ export function Celebrations({
   const live = useTabVisible() && view.connected;
   const [news, putAway] = useClosedNews(view, live && !covered);
   const [cleared, quiet] = useCleared(waiting, live);
+  const won = useMemo(() => news?.goals.map((g) => g.ref) ?? [], [news]);
   usePlaced(notes, card, `${news === null ? '' : news.goals.map((g) => g.ref).join()}${cleared ? 'zero' : ''}`);
   return (
-    <div ref={root} className="cn-party">
-      {cleared && <VictoryLap card={card} />}
-      <div ref={notes} className="cn-party-notes" role="status" aria-live="polite">
-        {news !== null && <ClosedNote key={news.goals.map((g) => g.ref).join()} news={news} onDone={putAway} />}
-        {cleared && <ZeroNote onDone={quiet} />}
+    <>
+      <div ref={root} className="cn-party">
+        {cleared && <VictoryLap card={card} />}
+        <div ref={notes} className="cn-party-notes" role="status" aria-live="polite">
+          {news !== null && <ClosedNote key={news.goals.map((g) => g.ref).join()} news={news} onDone={putAway} />}
+          {cleared && <ZeroNote onDone={quiet} />}
+        </div>
       </div>
-    </div>
+      <TrophyShelf view={view} actions={actions} won={won} />
+    </>
   );
 }

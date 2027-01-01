@@ -48,6 +48,9 @@ button.
 - **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
 - **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; the badge's title says the same in words. → [§](#robots) · `test/robots.test.ts`
 - **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
+- **A ghost stands on a train only where its newest agent died, its work is still undone and nobody is on it**; it never takes the place of an ask, a worker, an eye or a snooze, and never stands for a goal that is only waiting its turn. → [§](#the-ghost) · `test/troubles.test.ts`
+- **It rains only on a robot whose train's CI is failing now**, and the sun follows only when that CI then passes. → [§](#the-weather) · `test/troubles.test.ts`
+- **The trophy shelf holds the closed goals of the last thirty days and nothing else**: the same goals the page celebrates, sized by their parts, with no target and no streak. → [§](#the-trophy-shelf) · `test/trophies.test.ts`
 - **At most one ask is open at a time, opened with its own controls, and none until the operator picks one**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -396,13 +399,14 @@ agent in `working`'s order). With several agents it is the first one's, the one 
 
 | Wears                    | Job           | Origins                                                                                              |
 | ------------------------ | ------------- | ---------------------------------------------------------------------------------------------------- |
+| Beret, pencil and paper  | planning      | `issue:<n>:plan`                                                                                     |
 | Hard hat                 | building      | `issue:<n>`, `:part:`                                                                                |
 | Hard hat                 | fixing        | `pr:<n>:ci`, `:mergeable`, `:comments`, `:comment:`, `:answers-fix`; `issue:<n>:validate-local-fix:` |
 | Deerstalker              | investigating | `issue:<n>:appraisal`, `:investigate`, `:validate-failure:`                                          |
 | Magnifying glass         | reviewing     | `pr:<n>:review`                                                                                      |
 | Lab coat, bubbling flask | testing       | `issue:<n>:validate:`, `:validate-local:`, `:validate-remote:`, `:local:`                            |
 
-Every other origin wears nothing: planning, descriptions, assessments and retros are none of these jobs,
+Every other origin wears nothing: descriptions, assessments and retros are none of these jobs,
 a supervisor's own `:run:` is whatever its brief says, and a bare `pr:<n>` does not say whether the agent
 is reviewing or fixing. No agent is ever sent out to watch a release, so nothing is worn for it.
 
@@ -410,8 +414,8 @@ is reviewing or fixing. No agent is ever sent out to watch a release, so nothing
 
 - under an hour, two feet, one tapping;
 - from an hour, also an arm with a watch it keeps checking;
-- from four hours, a bench, a steaming cup of tea and half-closed eyes. A tester puts its flask down for
-  the watch and the tea, which take the flask's place.
+- from four hours, a bench, a steaming cup of tea and half-closed eyes. A tester puts its flask down, and a
+  planner its sketch, for the watch and the tea, which take their place.
 
 The badge grows a little at each step, short of the ask's number beside it, and the watch and the cup are
 on the side it came from, so they cover no number. An ask that does not say when it was raised gives no
@@ -420,6 +424,49 @@ or opening a row is not an answer and does not make it hop.
 
 Everything worn is hidden from assistive technology and takes no presses: the badge's title is where the
 job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
+
+## Trouble on the line
+
+What has gone wrong on a train is drawn beside it (`web/src/console/goalLineTroubles.tsx`), and read by
+pure functions in `web/src/view/troubles.ts`.
+
+### The ghost
+
+Where an agent died at its work and nobody has taken it up, its ghost floats in place of the train's dot,
+with _agent died 20m ago_ beside it. Pressing it opens that agent. A dead agent used to leave a plain
+dot, the same as a goal nobody had started.
+
+- **Died** is the agent's own status: `failed`, or `crashed` where a restart found its process gone. One
+  the operator killed, and one a clean shutdown interrupted, leave no ghost.
+- **Its newest agent.** `ghostOn` reads the train's agents, live and ended, and only the one that started
+  last counts, so any later agent on the train ends the haunting. An agent being readied for the same
+  origin does too.
+- **Still undone.** The goal must still stand where that work is: a planner's at Plan, a builder's at Build,
+  a tester's at Validate. Work on a pull request must still be needed on it: its CI, review or comments gate not
+  passed, or a conflict still there. So CI that passed without the agent leaves no ghost. An agent whose origin says no
+  [job](#robots) leaves none.
+- **A builder's goal stands at Build.** With no plan and its builder dead, nothing else says the goal got past
+  Plan, so the ghost does.
+- **The track goes grey**: a train with a ghost is _waiting_, even with its pull request open, because
+  nobody is moving it.
+- An ask on the train, a worker, a person's pull request and a snooze each stand in front of a ghost. A
+  folded row shows the first ghost under it where it has no ask and no agent.
+- When an agent takes the train over while the page is open, the ghost drifts off.
+- The snapshot carries the last 200 agents that ended, so a death older than those leaves no ghost.
+
+### The weather
+
+While a train's CI is failing and a robot is out on it, a small rain cloud hangs just ahead of the robot, which
+holds an umbrella out, and the badge's title says _CI failing_. It is ahead and not above because a part's row
+has no room above its badge. An ask on the train hides the weather, because the robot's [wait](#robots)
+is what matters then, and the ask's number stands there.
+
+The CI is that of the train's own pull requests, read as [the gate icon](#gate-icons) reads it: failing where
+any is. When it passes after having failed while the page was open, the sun comes out for six seconds, whether or
+not the robot is still there. A run in progress says nothing either way, so the sun still follows it. Trains drawn
+as one have the weather of those with an agent out.
+
+With reduced motion the ghost, the rain and the sun hold still, and a ghost that leaves is simply gone.
 
 ## The ask in front
 
@@ -1120,9 +1167,27 @@ no stop and no agent (`clearTop`); at phone width, where the card is a scroll aw
 of the window. Everything else is hidden from assistive technology and takes no pointer. Under reduced
 motion there is no ride, light, lap or confetti: the robot stands at the end of its track.
 
-Neither is a score. Nothing is counted up, kept or compared, there is no streak, and nothing is said
+Neither is a score. Nothing is compared, there is no streak, and nothing is said
 about an ask left waiting, for the reasons [pets](pets.md#what-it-is-not) gives: answering nothing today
 is often the right decision.
+
+### The trophy shelf
+
+Under the line, each goal closed in the last thirty days has a trophy on a shelf
+(`web/src/console/trophyShelf.tsx`, `web/src/view/trophies.ts`), oldest first. They are the goals a
+celebration would play for (`closedGoals`), so the shelf and the party cannot disagree. With none, there is no
+shelf.
+
+- **Its size is how many parts the plan had**, retired ones left out: a medal for a single pull request, a
+  silver cup for two or three parts, a gold one from four.
+- Pointing at one, or reaching it with the keyboard, says its number, title, day closed and parts in the
+  shelf's heading; pressing it opens the goal.
+- **When a goal is celebrated**, its trophy flies from where the robot finished down to its place. With
+  reduced motion it is just there.
+- **Closed when** is the tracker's last change to the ticket, as it is for the celebration, so a closed
+  ticket edited later moves along the shelf.
+- It is a rolling thirty days and not a calendar month, which would empty the shelf on the first. It says how many closed
+  and nothing about how many should have.
 
 ## Scope
 
@@ -1196,5 +1261,6 @@ widget when it helps explain something or the operator asks for one.
 whose pull request it names, sends three more agents out — on another part, reviewing a part's pull request and testing #395 — and moves
 #396's pull request onto a person's branch (`scripts/demoWorld.ts`). It also gives the fixture's agents the
 origins of the work they are on, ages two of their asks past one hour and past four, snoozes #359 and opens a
-watch window on #364. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
-only watches, a lighthouse, and [robots](#robots) in every job and mood.
+watch window on #364. A builder on #345 has died, #384 is being planned, and six more goals have closed
+this month. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
+only watches, a lighthouse, a ghost, rain on #390, a trophy shelf, and [robots](#robots) in every job and mood.

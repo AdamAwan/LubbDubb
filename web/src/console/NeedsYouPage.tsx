@@ -194,12 +194,11 @@ function Signals({
   const close = (): void => actions.setNeeds({ needsAsk: null, needsFolded: false });
   const step = (by: number): void => pick(asks[stepIndex(row === undefined ? -1 : index, by, asks.length) ?? -1]);
   const folded = view.needsFolded && row !== undefined && view.needsAsk === row.id;
-  const fold = (): void => {
-    if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });
-  };
+  const fold = (): void => void (row && actions.setNeeds({ needsAsk: row.id, needsFolded: !folded }));
   const feed = useSupervisorFeed();
   useNeedsKeys(step, fold, close);
   const selected = row?.id ?? null;
+  const waiting = view.needsYou.length + problems.length;
   return (
     <>
       <div className={shut ? 'cn-ny-split cn-ny-split-shut' : 'cn-ny-split'}>
@@ -227,7 +226,7 @@ function Signals({
           onPick={pick}
           now={view.now}
         />
-        <Celebrations view={view} waiting={view.needsYou.length + problems.length} covered={row !== undefined} />
+        <Celebrations view={view} actions={actions} waiting={waiting} covered={row !== undefined} />
       </div>
       {row !== undefined && (
         <StepModal

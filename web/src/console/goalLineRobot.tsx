@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import { type LineTrain } from '../view/goalLine.js';
 import { JOB_WORD, oldestAsk, robotMood, type RobotJob, type RobotMood } from '../view/robots.js';
+import { rainsOn } from '../view/troubles.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
 import { Logo } from '../components/Logo.js';
@@ -16,7 +17,7 @@ function titleOf(train: LineTrain, job: RobotJob | null, since: string | null, n
   const count = train.working.length;
   const doing = job === null ? '' : `, ${count > 1 ? 'the first ' : ''}${JOB_WORD[job]}`;
   const waiting = since === null ? '' : `, waiting ${waitedFor(since, now)} for your answer`;
-  return `${plural(count, 'agent')} working on ${train.label}${doing}${waiting} — open ${count > 1 ? 'the first' : 'it'}`;
+  return `${plural(count, 'agent')} working on ${train.label}${doing}${waiting}${rainsOn(train) ? ', CI failing' : ''} — open ${count > 1 ? 'the first' : 'it'}`;
 }
 
 /** Whether the robot just stopped waiting: the same agent, drawn in the same place, whose asks are gone. */
@@ -65,7 +66,7 @@ export function Worker({ train, y, at, priority, now, onAgent }: WorkerProps): J
       <Logo alive size={18} />
       {count > 1 && <b>{count}</b>}
       <Rocket on={priority} hatted={hasHat(job)} />
-      <Gear job={job} mood={mood} />
+      <Gear job={job} mood={mood} wet={rainsOn(train)} />
     </BareButton>
   );
 }

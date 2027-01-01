@@ -34,6 +34,7 @@ test('an issue origin says the job only where its family does', () => {
   const said = Object.fromEntries(Object.entries(jobs).filter(([, job]) => job !== null));
   assert.deepEqual(said, {
     root: 'build',
+    plan: 'plan',
     part: 'build',
     localValidationFix: 'fix',
     appraisal: 'investigate',
