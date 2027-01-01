@@ -6,6 +6,11 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 
 ## Cockpit
 
+- **Before drawing a card, button, tag, dialog, tabs or choice, use the one that exists:
+  [What to draw with](../docs/spec/look.md#what-to-draw-with).** Lint refuses the library's own button or badge; a
+  `<div>` with a new class that looks like a card passes every check and drifts from the rest.
+- **A library component needs its stylesheet imported in `web/src/main.tsx`**, before `styles.css`. Without it the
+  component renders with no styling and no error. → [look](../docs/spec/look.md#the-component-library)
 - **A new colour is a `:root` token registered in `web/src/cockpit/tokens.ts`** (a derived tint in `tokenTints.ts`);
   `test/cockpitTheme.test.ts` refuses a literal anywhere else. → [look](../docs/spec/look.md#palette), [cockpit](../docs/spec/cockpit.md#tokens)
 - **Look at the page before calling it done.** `npm run check` measures only a few edges

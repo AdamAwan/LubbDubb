@@ -251,6 +251,7 @@ says what to do instead and links the spec that owns the reason. The current set
 | `ANTHROPIC_API_KEY` set as a property or assigned                                     | lint, `src/`                                    | [configuration](configuration.md#secrets)           |
 | an `issue:${n}:…` template literal (bar `:comment:`)                                  | lint, `src/`                                    | [dispatch](dispatch.md#the-issue-origin-vocabulary) |
 | a `--session-id` / `--resume` literal                                                 | lint, `src/` (`appendSessionFlags` disables it) | [runtime](runtime.md#launch-arguments)              |
+| the library's own button, badge, card, dialog, … outside the file that wraps it       | lint, `web/`                                    | [look](look.md#what-to-draw-with)                   |
 | `75` passed to `exit` or compared with a `…code`                                      | lint, `src/` and `scripts/`                     | [self-update](self-update.md#applying-it)           |
 | `loadDeploymentConfig` called from a test                                             | lint, `test/` except `test/config.test.ts`      | [configuration](configuration.md#two-loaders)       |
 | a write to `tasks` outside `TaskStore`, or one that does not clear its list           | `test/taskListReads.test.ts`                    | [store](store.md#held-lists)                        |

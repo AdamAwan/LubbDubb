@@ -15,6 +15,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 
 ## Invariants
 
+- **A surface draws with the cockpit's shared components and never adds a second one that does the same job.** → [§](#what-to-draw-with) · lint, _no test_
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
@@ -73,6 +74,34 @@ The cockpit is drawn with [Mantine](https://mantine.dev) in the cockpit's own co
 - Claude's own controls are violet, tinted rather than solid.
 - `main.tsx` imports only the sheets of the components in use, before `styles.css`, so the cockpit's own
   rules win a tie. The library's global and baseline sheets are never imported.
+
+### What to draw with
+
+**Look here before drawing anything new.** If a row fits, use it; if it nearly fits, extend that component
+rather than adding a second one beside it. A new shared piece gets a row here in the same change. All are
+in `web/src/components/`.
+
+| To draw                                       | Use                                                                         | In                              |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------- |
+| A page and its title                          | `Page`                                                                      | `Page.tsx`                      |
+| A card and its heading row                    | `Card`, `CardHead`                                                          | `kit.tsx`                       |
+| A button                                      | `Button`; `AsyncButton` if it waits; `ConfirmButton` if it cannot be undone | `button.tsx`, and one file each |
+| A form's submit                               | `SubmitButton`                                                              | `AsyncButton.tsx`               |
+| A link that looks like a button               | `LinkButton`                                                                | `button.tsx`                    |
+| A press with a look of its own, such as a row | `BareButton`; `SvgButton` inside an `<svg>`                                 | `button.tsx`                    |
+| A state                                       | `Tag`; `StateTag` for a tracker's state; `RarityTag` for a pet's tier       | `tag.tsx`, and one file each    |
+| A goal, ticket or pull request                | `Ref`                                                                       | `refs.tsx`                      |
+| A choice of one from a few                    | `Segmented`                                                                 | `segmented.tsx`                 |
+| Something that folds                          | `Collapsible`, `FoldToggle`                                                 | `collapsible.tsx`               |
+| A dialog                                      | `Modal`                                                                     | `Modal.tsx`                     |
+| A line saying what was saved or refused       | `Notice`                                                                    | `notice.tsx`                    |
+| A small heading over a field or a figure      | `Label`                                                                     | `label.tsx`                     |
+| Tabs                                          | the library's `Tabs`, its list wearing `kit-tabs`                           | `@mantine/core`                 |
+| A field, switch, checkbox, table or progress  | the library's own                                                           | `@mantine/core`                 |
+
+Lint refuses the library's own button, badge, card, dialog and the like outside the files that wrap them.
+It cannot see a card or a tag drawn by hand from a `<div>` and a new class; that is for the author and the
+reviewer to catch.
 
 ### Frames
 

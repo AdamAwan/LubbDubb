@@ -27,6 +27,36 @@ const CLICKABLE = [
   },
 ];
 
+const WIRE_BARREL = {
+  regex: '(^|/)src/(types|wire)/|^\\.\\.?/(\\.\\./)*(types|wire)/',
+  message:
+    'Import the barrel (src/types.ts or src/wire.ts), never a module behind it. → docs/spec/http-api.md#the-wire-contract',
+};
+
+const LIBRARY_LOOKS = {
+  name: '@mantine/core',
+  importNames: [
+    'ActionIcon',
+    'Alert',
+    'Anchor',
+    'Badge',
+    'Button',
+    'Card',
+    'Chip',
+    'CloseButton',
+    'Drawer',
+    'MantineProvider',
+    'Modal',
+    'Notification',
+    'Paper',
+    'Pill',
+    'SegmentedControl',
+    'UnstyledButton',
+  ],
+  message:
+    'The cockpit has its own of these, and a second one drifts from it. Use the component in the "What to draw with" table. → docs/spec/look.md#what-to-draw-with',
+};
+
 const FOLD = {
   selector: "JSXOpeningElement[name.name='details']",
   message:
@@ -132,13 +162,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              regex: '(^|/)src/(types|wire)/|^\\.\\.?/(\\.\\./)*(types|wire)/',
-              message:
-                'Import the barrel (src/types.ts or src/wire.ts), never a module behind it. → docs/spec/http-api.md#the-wire-contract',
-            },
-          ],
+          patterns: [WIRE_BARREL],
         },
       ],
     },
@@ -195,6 +219,11 @@ export default tseslint.config(
   {
     files: ['web/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...CLICKABLE, STYLED_AS_BUTTON, FOLD] },
+  },
+  {
+    files: ['web/**/*.{ts,tsx}'],
+    ignores: ['web/src/components/{kit,button,tag,notice}.tsx'],
+    rules: { 'no-restricted-imports': ['error', { paths: [LIBRARY_LOOKS], patterns: [WIRE_BARREL] }] },
   },
   {
     files: [
