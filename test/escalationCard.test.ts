@@ -78,3 +78,15 @@ test('a block with no note is still drawn, and a malformed one is not a block', 
   const malformed = card(escalation({ context: { blocked: { reason: 'x' } as never } }));
   assert.ok(!malformed.includes('Goal on hold'));
 });
+
+test('a recommended answer is the card’s one filled button, and Send leads only without one', () => {
+  const filled = (html: string): number => [...html.matchAll(/<button[^>]*data-variant="filled"/g)].length;
+  const options = ['At 02:00', 'After 03:30'];
+  const ask = { type: 'answer_question' as const, prompt: 'Which time?' };
+  const recommended = card(
+    escalation({ ...ask, context: { options, recommend: 'After 03:30', recommendWhy: 'Files settle' } }),
+  );
+  assert.ok(recommended.includes('★'), 'the recommended answer is marked');
+  assert.equal(filled(recommended), 1);
+  assert.equal(filled(card(escalation({ ...ask, context: { options } }))), 1);
+});

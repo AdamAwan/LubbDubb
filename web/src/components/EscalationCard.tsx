@@ -162,7 +162,11 @@ function CardAnswer(answer: AnswerProps): JSX.Element {
       }}
     >
       <input placeholder="Your answer…" value={text} onChange={(e) => setText(e.target.value)} />
-      <SubmitButton phase={send.phase} tone="primary" usage={{ counted: 'escalation.send' }}>
+      <SubmitButton
+        phase={send.phase}
+        tone={card.recommended && card.quick.includes(card.recommended.answer) ? undefined : 'primary'}
+        usage={{ counted: 'escalation.send' }}
+      >
         Send
       </SubmitButton>
     </form>
