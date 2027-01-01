@@ -8976,6 +8976,244 @@ span.cn-gl-dot {
   }
 }
 
+/* Celebrations over the line's card. → docs/spec/needs-you.md#celebrations */
+.cn-ny-split {
+  position: relative;
+}
+.cn-party {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+.cn-party-scene {
+  position: absolute;
+  inset: 0;
+}
+.cn-party-notes {
+  --cn-party-top: 6px;
+  position: absolute;
+  top: var(--cn-party-top);
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.cn-party-note {
+  box-sizing: border-box;
+  width: 300px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--green) 45%, var(--cn-line));
+  border-radius: var(--r-md);
+  background: var(--cn-panel-2);
+  box-shadow: 0 10px 28px var(--shadow);
+  color: var(--cn-fg);
+  font-size: 12px;
+  pointer-events: auto;
+  animation: cn-party-in 0.35s ease-out;
+}
+.cn-party-note.cn-party-zero {
+  width: auto;
+  font-size: 14px;
+}
+.cn-party-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+}
+.cn .cn-party-dismiss {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn .cn-party-dismiss:hover {
+  background: var(--cn-hover);
+  color: var(--cn-fg);
+}
+.cn-party-said {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.cn-party-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cn-party-goals li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.cn-party-note em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--green);
+}
+.cn-party-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg-dim);
+}
+.cn-party-goals .cn-party-more {
+  color: var(--cn-fg-dim);
+}
+.cn-party-track {
+  position: relative;
+  height: 30px;
+  margin: 12px 16px 0;
+}
+.cn-party-track::before,
+.cn-party-run {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: var(--r-pill);
+  background: var(--cn-line);
+}
+.cn-party-run {
+  background: var(--green);
+  animation: cn-party-run 1.6s 0.5s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+.cn-party-rider {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  animation: cn-party-ride 1.6s 0.5s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+.cn .cn-party .cn-gl-worker {
+  cursor: default;
+  pointer-events: none;
+}
+.cn-party-rider .cn-gl-worker::before {
+  content: none;
+}
+.cn-party-hat {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  margin-left: -6px;
+  overflow: visible;
+  transform: rotate(12deg);
+}
+.cn-party-hat-cone {
+  fill: var(--accent);
+}
+.cn-party-hat-band {
+  fill: var(--blue);
+}
+.cn-party-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.cn-party-light {
+  --cn-party-wait: 0ms;
+  position: absolute;
+  height: 5px;
+  margin-top: -2.5px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+}
+.cn-party-light::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 70px;
+  background: linear-gradient(90deg, transparent, var(--cn-fg));
+  transform: translateX(-70px);
+  animation: cn-party-light 1s var(--cn-party-wait) ease-in both;
+}
+.cn-party-lap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  offset-anchor: 0 0;
+  offset-rotate: auto;
+  animation: cn-party-lap 4.2s cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+@keyframes cn-party-in {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+@keyframes cn-party-run {
+  from {
+    width: 0;
+  }
+}
+@keyframes cn-party-ride {
+  from {
+    left: 0;
+  }
+}
+@keyframes cn-party-light {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% + 70px);
+  }
+}
+@keyframes cn-party-lap {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+/* On a phone the card is a scroll away, so the notes stand at the foot of the window. */
+@media (max-width: 720px) {
+  .cn-party-notes {
+    position: fixed;
+    inset: auto 12px 12px;
+    align-items: stretch;
+  }
+  .cn-party-note {
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-party-note,
+  .cn-party-run,
+  .cn-party-rider {
+    animation: none;
+  }
+  .cn-party-scene,
+  .cn-party-confetti {
+    display: none;
+  }
+}
+
 /* The Local tab → docs/spec/local-queue.md#in-the-cockpit */
 .lq-cols {
   display: grid;

@@ -29,6 +29,7 @@ import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
 import { Page } from '../components/Page.js';
+import { Celebrations } from './celebrations.js';
 
 // → docs/spec/needs-you.md
 
@@ -223,6 +224,7 @@ function Signals({
           onPick={pick}
           now={view.now}
         />
+        <Celebrations view={view} waiting={view.needsYou.length + problems.length} covered={row !== undefined} />
       </div>
       {row !== undefined && (
         <StepModal
