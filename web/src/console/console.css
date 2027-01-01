@@ -763,268 +763,6 @@
   vertical-align: -0.05em;
 }
 
-.cn-q {
-  display: grid;
-  grid-template-columns: 3px 1fr;
-  gap: 10px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r);
-  background: var(--cn-panel-2);
-  padding: 0;
-  text-align: left;
-  overflow: hidden;
-  width: 100%;
-}
-.cn-q:hover {
-  border-color: var(--cn-line-hi);
-}
-.cn-q[aria-current='true'] {
-  border-color: var(--cn-accent);
-  background: var(--cn-panel);
-}
-/* The other half of the same reading: while a goal's page is open, its asks are
-   marked and everyone else's recede. Opacity only — the row stays readable and
-   clickable, and hover restores it in full, because the rail is still the fleet's
-   whole queue and a blocker you cannot read is a blocker you do not answer. */
-.cn-q.cn-dim {
-  opacity: 0.45;
-}
-.cn-q.cn-dim:hover,
-.cn-q.cn-dim:focus-visible {
-  opacity: 1;
-}
-/* Hue from the kind, strength from the group: a softened stripe is an ask only
-   the operator is waiting on, a full one is an agent parked. Opacity rather than
-   a second colour per tone, so the two readings cannot drift apart. */
-.cn-q .cn-stripe {
-  background: var(--cn-tone);
-  opacity: 0.45;
-}
-.cn-q.cn-parked .cn-stripe {
-  opacity: 1;
-}
-.cn-q .cn-qin {
-  padding: 10px 12px 11px 2px;
-}
-.cn-qkind {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 5px;
-}
-.cn-parked .tag {
-  border-color: transparent;
-  background: var(--tone-fill);
-}
-.cn-qage {
-  margin-left: auto;
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-/* Two lines, whatever the ask arrived with. `askLine` already words a row as one
-   factual sentence, and this is the backstop under it: a goal with a long title,
-   or an agent's own question, must not be able to make one row the height of the
-   rail. The whole of it is in the band the row opens. */
-.cn-qtitle {
-  font-size: 14px;
-  line-height: 1.35;
-  margin: 0 0 6px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.cn-qmeta {
-  display: flex;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-  flex-wrap: wrap;
-}
-.cn-qmeta .cn-hold {
-  color: var(--cn-tone);
-}
-/* The group, said in a word on the rows that carry it. In the row's own tone, so
-   it reads as part of the ask rather than a second palette. */
-.cn-qmeta .cn-blk {
-  color: var(--cn-tone-ink);
-  font-size: var(--label-size-sm);
-  font-weight: var(--label-weight);
-  align-self: center;
-}
-/* ---------- the card's action bar ----------
-   The row body is the control that opens the ask, so nothing else may live inside
-   it: one click may not have two destinations. Everything a card can *do* is in
-   the bar below it instead — a config row's fix, an update ask's controls, the
-   reference on a pull request somebody put on the operator. One placement for one
-   question, inside the same card and the same tone. → `.cn-qfoot` */
-.cn-qbody {
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  padding: 0;
-  width: 100%;
-  cursor: pointer;
-}
-.cn-qbody:hover .cn-qtitle {
-  color: var(--cn-tone-ink);
-}
-/* The one card whose body is a way *out* — the assigned row, whose subject is the
-   pull request as the provider draws it. An `<a>` gets none of the reset above for
-   free, and an underline across a two-line ask reads as prose rather than as a
-   card. */
-a.cn-qbody {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-}
-/* Said where a token would say it, in the arrow the references vocabulary already
-   uses for the door that leaves. Sized and coloured as the age beside it: this is
-   a property of the row, not a control. */
-.cn-qout {
-  margin-left: auto;
-  font-style: normal;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-}
-/* With both, the age keeps the right edge and the arrow sits in against it. */
-.cn-qout + .cn-qage {
-  margin-left: 6px;
-}
-.cn-qfoot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-top: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-}
-/* The sentence that decides which control to press. First in the markup, because
-   reaching it after tabbing through the buttons it explains is the caption after
-   the photograph — and `1 1 150px` so it takes the slack and wraps before the
-   controls do. */
-.cn-footwhy {
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-  flex: 1 1 150px;
-  min-width: 0;
-}
-/* Every act, hard against the right edge, so a column of cards puts its controls
-   on one vertical line however long the sentence beside them runs. `auto` rather
-   than `space-between` on the bar: a bar with no sentence must still push its
-   controls right. */
-.cn-footacts {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin-left: auto;
-}
-/* The one act that is not a control: a shell command is a line to copy and an
-   editable value is a field to type in, and both take the bar's full width under
-   the sentence rather than being squeezed against the edge. */
-.cn-qfoot.cn-wide .cn-footacts {
-  flex: 1 1 100%;
-  margin-left: 0;
-}
-.cn-fixline {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-.cn-fixedit {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-/* Amber, because an editable value is one the harness could not confirm — the
-   border is the difference between a fact and a guess, said in the same channel
-   the rest of the cockpit says it in. */
-.cn-inline {
-  border: 1px solid var(--cn-amber-line-hi);
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-bg);
-  color: var(--cn-amber-ink);
-  font: 12px var(--cn-mono);
-  padding: 6px 8px;
-  width: 22ch;
-  max-width: 100%;
-}
-.cn-inline:focus {
-  outline: 2px solid var(--cn-accent);
-  outline-offset: 1px;
-}
-/* A shell fix is copied, never run: these are the credential and billing checks,
-   and a button that executed a shell string would put arbitrary execution behind
-   the most sensitive reading the cockpit draws. */
-.cn-shell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 100%;
-  min-width: 0;
-  width: 100%;
-  font: 12px var(--cn-mono);
-  background: var(--cn-bg);
-  border: 1px solid var(--cn-line);
-  border-radius: var(--cn-r-sm);
-  padding: 7px 9px;
-}
-.cn-shell > span {
-  color: var(--cn-fg-faint);
-}
-.cn-shell code {
-  color: var(--cn-green-ink);
-  overflow-x: auto;
-  white-space: nowrap;
-}
-.cn-copy {
-  margin-left: auto;
-  flex: none;
-  font: 600 11px/1 var(--cn-ui);
-  border: 1px solid var(--cn-line-hi);
-  border-radius: var(--r-sm);
-  background: var(--cn-panel-2);
-  color: var(--cn-fg-dim);
-  padding: 5px 7px;
-  cursor: pointer;
-}
-.cn-copy:hover {
-  color: var(--cn-fg);
-  border-color: var(--cn-fg-faint);
-}
-.cn-copy.cn-copied {
-  color: var(--cn-green);
-  border-color: var(--cn-green-line);
-}
-/* An applied fix settles rather than vanishing. The reading re-fetches the moment
-   the file lands, so without this the row a fix was applied from disappears under
-   the click that applied it — and a write nobody saw is a write nobody can check. */
-.cn-qfoot.cn-settled {
-  background: var(--cn-green-fill);
-  border-top-color: var(--cn-green-line);
-}
-.cn-settled-what {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--cn-green-ink);
-}
-.cn-settled-file {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  font-style: normal;
-}
-
 /* ---------- situation ---------- */
 .cn-sit {
   padding: 14px var(--cn-gutter);
@@ -1590,16 +1328,15 @@ a.cn-qbody {
    could not carry above a pane that is already all bordered cards. */
 .cn-orphan {
   border: 1px solid var(--cn-amber-line-hi);
-  border-left: 3px solid var(--cn-amber);
   background: var(--cn-amber-bg);
   border-radius: var(--cn-r);
-  padding: 13px 15px;
+  padding: 12px var(--cn-inset);
 }
 .cn-orphan-head {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 7px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .cn-orphan-mark {
   color: var(--cn-amber);
@@ -1621,8 +1358,7 @@ a.cn-qbody {
    orphan and the board still cannot roll it up, but it has stopped being an ask
    and an amber band over a decision somebody made is how a warning gets ignored. */
 .cn-orphan.cn-orphan-quiet {
-  border-color: var(--cn-line-hi);
-  border-left-color: var(--cn-fg-faint);
+  border-color: var(--cn-line);
   background: var(--cn-panel);
 }
 .cn-orphan-quiet .cn-orphan-title {
@@ -1654,40 +1390,41 @@ a.cn-qbody {
 .cn-needs > header {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 13px;
-  background: var(--cn-tone-fill);
+  gap: 8px;
+  padding: 8px var(--cn-inset);
   border-bottom: 1px solid var(--cn-tone-line);
-  font-family: var(--cn-mono);
+  font-size: 12px;
+  font-weight: 600;
   color: var(--cn-tone-ink);
 }
 .cn-needs > header .cn-age {
   margin-left: auto;
   font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
-/* Not `margin-left: auto` — `.cn-age` already claims that, and the two would fight
-   over which one the header pushes right. */
-.cn-needs > header .cn-open {
-  border: 1px solid currentColor;
-  border-radius: var(--r-sm);
+.cn-needs > .cn-needs-body {
+  padding: 12px var(--cn-inset) 16px;
+}
+/* One surface: a card an ask draws inside one already framed loses its own frame. */
+:is(.cn-needs-body, .cn-ny-askmore) .esc-time {
+  display: none;
+}
+:is(.cn-needs-body, .cn-ny-askmore) > .card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: none;
-  color: inherit;
-  font: inherit;
-  padding: 2px 8px;
-  cursor: pointer;
-  opacity: 0.75;
 }
-.cn-needs > header .cn-open:hover {
-  opacity: 1;
+/* Prose starts on the ask's own line rather than a step in from it. */
+:is(.cn-needs-body, .cn-ny-askmore) :is(p, div).cn-tick {
+  padding: 0;
 }
-.cn-needs .cn-in {
-  padding: 13px;
+:is(.cn-needs-body, .cn-ny-askmore) ul.cn-tick {
+  padding: 0 0 0 var(--cn-inset);
 }
-.cn-needs .cn-in > p:first-child {
-  margin: 0 0 11px;
+.cn-needs-body > p:first-child {
+  margin: 0 0 12px;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -1721,34 +1458,21 @@ a.cn-qbody {
    and at most one control. */
 .cn-ask-supply,
 .cn-ask-threads {
-  margin: 11px 0;
+  margin: 12px 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 .cn-ask-supply > li,
 .cn-ask-threads > li {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 5px 8px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
-  background: var(--cn-panel-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-ask-supply-rest {
-  border: 0 !important;
-  background: none !important;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
   font-size: 12px;
-}
-/* The reasons an ask is in front of you, one per line rather than a joined
-   sentence. */
-.cn-ask-why {
-  margin: 0 0 8px;
-  padding-left: 16px;
 }
 /* The validation card — full width, and now below the plan that writes its checks
    rather than above it. Full width because a check draws its steps and what to
@@ -5633,7 +5357,7 @@ td.cn-refs {
    the pane's own content off the screen and leave the navigation reading as
    unrelated to what is below it.
    → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
-/* The row carries the weight of the thing it is: a left rule in the kind's hue,
+/* The row carries the weight of the thing it is: a ground in the kind's hue,
    the ask at reading size, and the verb drawn as a press. A 13px tinted strip
    with a faint "Open" on it loses every page where a pane below has a filled
    primary — and the pane's primary is never the thing waiting on anybody.
@@ -5643,17 +5367,16 @@ td.cn-refs {
   flex-wrap: wrap;
   align-items: center;
   align-content: flex-start;
-  gap: 8px 10px;
+  gap: 8px 12px;
   width: 100%;
   min-width: 0;
-  padding: 10px 13px;
+  padding: 12px 16px;
   font: inherit;
   font-size: 14px;
   text-align: left;
   color: var(--cn-fg);
   background: var(--cn-tone-fill);
   border: 1px solid var(--cn-tone-line);
-  border-left: 3px solid var(--cn-tone);
   border-radius: var(--cn-r);
 }
 .cn button.cn-needs-line {
@@ -5741,14 +5464,13 @@ td.cn-refs {
 .cn-needs-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding: 8px 13px 10px;
+  padding: 12px 16px;
   font-size: 14px;
   color: var(--cn-fg);
   background: var(--cn-tone-fill);
   border: 1px solid var(--cn-tone-line);
-  border-left: 3px solid var(--cn-tone);
   border-radius: var(--cn-r);
 }
 .cn-needs-group > header {
@@ -5793,7 +5515,6 @@ td.cn-refs {
 }
 .cn .cn-needs-below {
   opacity: 0.45;
-  border-left-color: var(--cn-tone-line);
   transition: opacity 0.15s;
 }
 .cn .cn-needs-below:hover,
@@ -6350,15 +6071,15 @@ td.cn-refs {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  min-height: 28px;
+  padding: 0 12px;
   border-radius: var(--r-pill);
   font-size: 12px;
   white-space: nowrap;
 }
 .cn-ny-on {
-  border: 1px solid var(--cn-violet);
-  background: var(--cn-violet);
-  color: var(--cn-on-accent);
+  background: color-mix(in srgb, var(--cn-violet) 14%, var(--cn-panel));
+  color: color-mix(in srgb, var(--cn-violet) 66%, var(--cn-fg));
 }
 .cn .cn-ny-on :is(.ref-goal.ref-goal, .ref-out.ref-out) {
   padding: 0;
@@ -6376,17 +6097,16 @@ td.cn-refs {
 .cn .btn.cn-ny-claude {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  border-color: var(--cn-violet);
-  background: var(--cn-violet);
-  color: var(--cn-on-accent);
+  gap: 4px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cn-violet) 14%, var(--cn-panel));
+  color: color-mix(in srgb, var(--cn-violet) 66%, var(--cn-fg));
   text-decoration: none;
   white-space: nowrap;
 }
 .cn .btn.cn-ny-claude:hover {
-  border-color: var(--cn-violet);
-  background: color-mix(in srgb, var(--cn-violet) 85%, var(--cn-fg));
-  color: var(--cn-on-accent);
+  background: color-mix(in srgb, var(--cn-violet) 22%, var(--cn-panel));
+  color: color-mix(in srgb, var(--cn-violet) 66%, var(--cn-fg));
 }
 /* ---------- Pull requests: sections by verb, one line per pull request ----------
    → docs/spec/pull-requests.md#the-prs-tab */
@@ -6716,61 +6436,6 @@ td.cn-refs {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- The asks: family chips, family folds, ask cards ----------
-   → docs/spec/needs-you.md#somethings-wrong */
-.cn-ny-chiprow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 10px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cn .cn-ny-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-pill);
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cn .cn-ny-chip:hover,
-.cn .cn-ny-chip:focus-visible {
-  border-color: var(--cn-line-hi);
-  color: var(--cn-fg);
-}
-.cn-ny-chip b {
-  font: 600 12px var(--cn-mono);
-  color: var(--cn-fg);
-}
-.cn-ny-family {
-  scroll-margin-top: 4px;
-}
-.cn-ny-family-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 2px;
-}
-.cn-ny-family-head .fold-toggle {
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.cn-ny-family-now {
-  font-size: 12px;
-  color: var(--cn-red-ink);
-}
-.cn-ny-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 8px 0;
-}
-.cn-ny-item {
-  display: flex;
-  flex-direction: column;
-}
 /* → docs/spec/needs-you.md#keys */
 .cn-kbd {
   margin-left: 6px;
@@ -6781,21 +6446,16 @@ td.cn-refs {
   color: var(--cn-fg-dim);
 }
 /* → docs/spec/needs-you.md#beside-the-ask */
-.cn-ny-item.cn-ny-front {
-  gap: 10px;
-}
-.cn-ny-front-card {
-  min-width: 0;
+.cn-ny-front {
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 .cn-ny-thinks {
   margin: 8px 0 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--cn-line);
+  padding: 12px 16px;
   border-radius: var(--r-sm);
-  background: var(--cn-bg);
-  color: var(--cn-fg);
+  background: var(--cn-panel-2);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -6804,28 +6464,27 @@ td.cn-refs {
 }
 .cn-ny-thinks-who {
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .cn-ny-ifyes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 28px;
-  padding: 8px 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
+  gap: 8px 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-ny-ifyes section {
   flex: 1 1 220px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .cn-ny-ifyes h4 {
   margin: 0;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--cn-fg-faint);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
 }
 .cn-ny-ifyes ul {
   margin: 0;
@@ -6854,25 +6513,24 @@ td.cn-refs {
 }
 .cn-ny-ask {
   position: relative;
+  padding-top: 8px;
+  border-top: 1px solid var(--cn-line-soft);
 }
-.cn-ny-ask .cn-qin {
+.cn-ny-askin {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px 10px 0;
+  gap: 4px;
   pointer-events: none;
 }
 .cn-ny-asktop {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
+  min-height: 28px;
   font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-.cn-ny-asktop .cn-qage {
-  margin-left: auto;
+  color: var(--cn-fg-dim);
 }
 .cn-ny-kind {
   font-weight: 600;
@@ -6977,13 +6635,9 @@ td.cn-refs {
   text-decoration: underline;
 }
 .cn-ny-acts {
-  position: absolute;
-  top: 6px;
-  right: 10px;
   display: flex;
-  gap: 6px;
-  padding-left: 12px;
-  background: var(--cn-panel-2);
+  gap: 8px;
+  margin-left: auto;
 }
 /* → docs/spec/needs-you.md#opening-in-place */
 .cn-ny-askfold {
@@ -7059,71 +6713,47 @@ td.cn-refs {
   text-decoration: underline;
 }
 
-/* ---------- The fleet panel ----------
-   → docs/spec/needs-you.md#the-fleet-panel */
-.cn-ny-fleet-sum {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
-.cn-ny-fleet-sum b {
-  font-size: 14px;
-  color: var(--cn-fg);
-}
 .cn-ny-fleet-cap {
-  flex: 0 1 160px;
-  height: 4px;
-  border-radius: var(--r-xs);
-  background: var(--cn-line);
-  overflow: hidden;
-}
-.cn-ny-fleet-cap i {
-  display: block;
-  height: 100%;
-  background: var(--cn-accent);
+  width: 160px;
 }
 .cn-ny-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
-  max-height: 138px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  max-height: 160px;
   overflow-y: auto;
-  padding: 0 10px 10px;
+  padding-block: 4px;
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn .cn-ny-agent {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 8px;
-  padding: 7px 9px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
+  gap: 4px 8px;
+  padding: 12px var(--cn-inset);
   text-align: left;
   color: var(--cn-fg);
 }
 .cn .cn-ny-agent:hover {
   background: var(--cn-hover);
 }
-.cn .cn-ny-agent-ask {
-  box-shadow: inset 3px 0 0 var(--cn-red);
-}
 .cn-ny-agent-name {
   overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cn-ny-agent em {
-  font: normal 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-fg-dim);
 }
 .cn-ny-agent-doing {
   grid-column: 2 / 4;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: 12px;
   color: var(--cn-fg-dim);
@@ -7135,15 +6765,6 @@ td.cn-refs {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.cn .cn-ny-fleet-open {
-  margin-left: auto;
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.cn .cn-ny-fleet-open:hover {
-  color: var(--cn-fg);
 }
 
 /* ---------- Quiet references, and controls that show on hover ----------
@@ -7166,19 +6787,6 @@ td.cn-refs {
 }
 @media (hover: none) {
   .cn .ref-arm.ref-arm {
-    opacity: 1;
-  }
-}
-.cn-ny-ask .cn-ny-acts {
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-.cn-ny-ask:hover .cn-ny-acts,
-.cn-ny-ask:focus-within .cn-ny-acts {
-  opacity: 1;
-}
-@media (hover: none) {
-  .cn-ny-ask .cn-ny-acts {
     opacity: 1;
   }
 }
@@ -7507,7 +7115,7 @@ td.cn-refs {
 
 /* The line → docs/spec/needs-you.md#the-line */
 .cn-gl {
-  padding: 12px 16px;
+  padding: 12px var(--cn-inset);
 }
 .cn-gl-callout {
   position: absolute;
@@ -7533,39 +7141,24 @@ td.cn-refs {
   width: min(1100px, 100%);
   max-height: 100%;
   overflow: auto;
-  padding: 18px 24px 22px;
+  padding: 16px 24px 24px;
 }
-.cn-gl-callout-frame {
-  margin-left: 6px;
-}
-.cn-gl-callout-tip {
-  position: absolute;
-  top: -7px;
-  left: 33px;
-  width: 12px;
-  height: 12px;
-  border-left: 1px solid var(--cn-line-hi);
-  border-top: 1px solid var(--cn-line-hi);
-  background: var(--cn-panel);
-  transform: rotate(45deg);
-}
-.cn-gl-callout-right .cn-gl-callout-tip {
-  left: auto;
-  right: 33px;
+.cn-ny-step + .cn-gl-callout-frame {
+  margin-left: 8px;
 }
 .cn-gl-callout-head {
   display: flex;
   align-items: center;
-  margin: 0 0 4px;
+  margin: 0 0 12px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .cn-gl-grid {
   position: relative;
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(200px, 360px) minmax(520px, 1fr);
+  grid-template-columns: minmax(200px, 400px) minmax(520px, 1fr);
   gap: 12px;
 }
 .cn-gl-label {
@@ -7949,120 +7542,104 @@ span.cn-gl-dot {
   font-size: 11px;
   color: var(--cn-amber-ink);
 }
-.cn-ny-focus > h3,
-.cn-gl-callout-head {
-  display: flex;
-  align-items: center;
+/* An error is a row of its card, not a card in it. → docs/spec/needs-you.md#somethings-wrong */
+.cn-ny-wrong > .cn-prob {
+  padding: 12px var(--cn-inset);
+  border: 0;
+  border-top: 1px solid var(--cn-line-soft);
+  border-radius: 0;
+  background: none;
 }
 .cn-ny-step {
   display: flex;
   gap: 6px;
   margin-left: auto;
 }
-.cn-ny-loose,
-.cn-ny-wrong {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--cn-fg-faint);
-  align-self: center;
-}
-.cn-ny-chip.cn-on {
-  border-color: var(--amber-line);
-}
 
 /* The ask in front reads as the one question on the page. → docs/spec/look.md#the-ask-in-front */
-:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about {
+.cn-gl-callout-big .cn-ny-about {
   margin-top: 8px;
   font-size: 22px;
   line-height: 1.25;
   letter-spacing: -0.3px;
 }
-:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about > span:first-child {
+.cn-gl-callout-big .cn-ny-about > span:first-child {
   white-space: normal;
 }
-:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-body {
+.cn-gl-callout-big .cn-ny-body {
   font-size: 14px;
   line-height: 1.6;
 }
-:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-kind {
-  padding: 3px 8px;
-  border-radius: var(--r-sm);
-  background: var(--cn-panel-2);
-}
 
-/* Home → docs/spec/needs-you.md#home */
-.home-card {
-  gap: 0;
-}
-.home-card-head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px 16px 10px;
-}
-.home-card-head h3 {
-  margin: 0;
-  font-size: 14px;
-}
 .home-more {
-  margin-left: auto;
   font-size: 12px;
   color: var(--cn-accent);
 }
 .home-empty {
   margin: 0;
-  padding: 0 16px 14px;
+  padding: 0 var(--cn-inset) 16px;
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
 .home-attn {
   list-style: none;
   margin: 0;
-  padding: 0 8px 8px;
-  display: grid;
-  gap: 4px;
+  padding: 0;
 }
 .home-attn > li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel-2);
+  gap: 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
 .home-attn > li > .cn-refs {
-  order: 1;
-}
-.home-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cn-amber);
-}
-.home-attn-red .home-dot {
-  background: var(--cn-red);
+  width: 72px;
 }
 .home-attn-what {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   text-align: left;
-  font-size: 14px;
 }
 .home-attn-title {
-  color: var(--cn-fg);
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.home-quick {
-  padding: 0 8px 8px;
-  display: grid;
-  gap: 4px;
+.home-attn-detail {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+/* A quick ask is a row of its card: the ask, then its kind and age, its answers at the right. */
+.home-quick .cn-needs-line {
+  gap: 8px;
+  padding: 12px var(--cn-inset);
+  border: 0;
+  border-top: 1px solid var(--cn-line-soft);
+  border-radius: 0;
+  background: none;
+}
+.home-quick .cn-needs-open {
+  flex: 1 1 320px;
+  gap: 4px 8px;
+  padding: 0;
+}
+.home-quick .cn-needs-line .cn-needs-what {
+  order: -1;
+  font-weight: 600;
+}
+.home-quick .cn-sym {
+  display: none;
+}
+.home-quick .cn-needs-line .cn-age,
+.home-quick .cn-needs-kind {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .home-split {
   display: grid;
@@ -8070,36 +7647,32 @@ span.cn-gl-dot {
   gap: 16px;
   align-items: start;
 }
-.home-split .su {
-  max-height: 420px;
-  overflow-y: auto;
-  padding: 0 16px 14px;
-}
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 0 16px 16px;
 }
 .home-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--cn-r-sm);
-  background: var(--cn-panel-2);
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
   text-align: left;
-  font-size: 14px;
-  color: var(--cn-fg);
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.home-tile:nth-child(odd) {
+  border-right: 1px solid var(--cn-line-soft);
 }
 .home-tile:hover {
   background: var(--cn-hover);
 }
 .home-tile-go {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 12px;
+  right: var(--cn-inset);
+  font-size: 12px;
   color: var(--cn-fg-dim);
   transition: transform 0.12s ease;
 }
@@ -8107,23 +7680,37 @@ span.cn-gl-dot {
   color: var(--cn-fg);
   transform: translateX(2px);
 }
-.home-tile-label {
-  font-size: 12px;
-  color: var(--cn-fg-dim);
+.home-tile-value {
+  font-size: 14px;
+  color: var(--cn-fg);
 }
 .home-tile-value b {
   font-size: 16px;
+  font-weight: 600;
+}
+.home-tile-value small {
+  font-size: 12px;
 }
 .home-bad {
   color: var(--cn-red-ink);
 }
-.home-ins {
-  display: grid;
-  gap: 10px;
-  padding: 0 16px 16px;
+.home-ins > * {
+  border-top: 1px solid var(--cn-line-soft);
+}
+/* The vitals are cells of this card here, and cards of their own on Insights. */
+.home-ins .cn-ins-vitals {
+  gap: 0;
+}
+.home-ins .cn-ins-vital {
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+}
+.home-ins .cn-ins-vital:last-child {
+  border: 0;
 }
 .home-change {
   margin: 0;
+  padding: 12px var(--cn-inset);
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
@@ -8206,12 +7793,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 16px;
-}
-.orc-budget-next {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--cn-green-ink);
+  padding: 0 var(--cn-inset) 16px;
 }
 .orc-budget-chart {
   display: flex;
@@ -8246,7 +7828,7 @@ span.cn-gl-dot {
 .orc-budget-steps {
   display: grid;
   grid-template-columns: max-content max-content;
-  gap: 6px 18px;
+  gap: 4px 16px;
   margin: 0;
   font-size: 14px;
 }
@@ -8267,7 +7849,7 @@ span.cn-gl-dot {
 .orc-budget-note {
   margin: 0;
   font-size: 12px;
-  color: var(--cn-fg-faint);
+  color: var(--cn-fg-dim);
 }
 .orc-card {
   padding: 0;
@@ -8630,18 +8212,21 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 10px 16px;
+  gap: 4px;
+  padding: 12px var(--cn-inset);
   border-right: 1px solid var(--cn-line-soft);
   font-size: 14px;
+}
+.cn-ny-orc-head b {
+  font-weight: 600;
 }
 .cn-ny-orc-cell {
   flex: 1 1 150px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 10px 14px;
+  gap: 4px;
+  padding: 12px var(--cn-inset);
   border-right: 1px solid var(--cn-line-soft);
   text-align: left;
 }
@@ -8671,24 +8256,19 @@ span.cn-gl-dot {
 .cn-ny-below {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  gap: 12px;
+  gap: 16px;
   align-items: start;
 }
-.cn-ny-coming-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--cn-line-soft);
+.cn-ny-coming .orc-list > li {
+  padding-inline: var(--cn-inset);
 }
-.cn-ny-coming-head h3 {
-  margin: 0;
-  font-size: 14px;
+.cn-ny-coming .orc-list > li:first-child {
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-ny-thinks-links {
   display: flex;
-  gap: 14px;
-  margin-top: 6px;
+  gap: 16px;
+  margin-top: 8px;
   font-size: 12px;
 }
 .cn-ny-thinks-links > button {
@@ -8750,26 +8330,14 @@ span.cn-gl-dot {
   overflow-wrap: anywhere;
 }
 
-/* The owner stations: a module's and a feature's stop upstream of Plan, goals hanging from their feature; an urgent goal lifts and marks each level above it. */
-.cn-gl-head-flag {
-  padding: 1px 6px;
-  border-radius: var(--r-xs);
-  font: 700 11px var(--cn-ui);
-  color: var(--cn-on-red);
-  background: var(--cn-red);
-}
 .cn-gl-owner-label b {
+  display: block;
   overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
   color: var(--cn-fg);
-}
-.cn-gl-owner-module b {
-  font-size: 14px;
-}
-.cn-gl-owner-feature b {
-  font-size: 14px;
 }
 .cn-gl-label-urgent.cn-gl-owner-label b {
   color: var(--cn-red);
@@ -8827,14 +8395,6 @@ span.cn-gl-dot {
 }
 .cn-gl-track.cn-gl-track-folded {
   stroke-dasharray: 2 4;
-}
-.cn-gl-owner-ask {
-  flex: none;
-  padding: 0 7px;
-  border-radius: var(--r-pill);
-  font-size: 11px;
-  color: var(--cn-amber);
-  border: 1px solid var(--cn-amber);
 }
 /* The tree: a module's guide runs down its node's column, a feature's down its own, through every row under them. */
 .cn-gl-tree {
@@ -8939,9 +8499,8 @@ span.cn-gl-dot {
 }
 .cn-gl-more {
   flex: none;
-  font: 500 11px var(--cn-mono);
-  color: var(--cn-fg-faint);
-  cursor: pointer;
+  font-size: 11px;
+  color: var(--cn-fg-dim);
 }
 .cn-gl-more:hover {
   color: var(--cn-fg);
@@ -9130,30 +8689,15 @@ span.cn-gl-dot {
   margin: 0;
 }
 .su {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.su-update {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: var(--r-sm);
-  background: var(--cn-panel-2);
-}
-.su-update:not(.su-newest) {
-  opacity: 0.8;
-}
-.su-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-}
-.su-body {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 0 var(--cn-inset) 16px;
   font-size: 14px;
+}
+.su-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
 .hv-thread {
   display: flex;
@@ -10099,9 +9643,6 @@ span.cn-gl-dot {
   .cn-body {
     overflow: visible;
   }
-  .cn-q {
-    grid-template-columns: 3px minmax(0, 1fr);
-  }
   .cn-bar {
     padding: 6px 10px;
     row-gap: 6px;
@@ -10133,9 +9674,6 @@ span.cn-gl-dot {
     max-height: 70vh;
     overflow: auto;
     z-index: 50;
-  }
-  .cn-gl-callout-tip {
-    display: none;
   }
   .cn-gl-callout-shade {
     padding: 8px;
@@ -10330,10 +9868,27 @@ span.cn-gl-dot {
     flex-wrap: wrap;
   }
   .home-attn-what {
-    flex-basis: calc(100% - 18px);
+    flex-basis: 100%;
   }
-  .home-attn > li > .tag {
-    margin-left: 18px;
+  .home-attn > li {
+    gap: 8px;
+  }
+  .home-attn > li > .cn-refs {
+    width: 100%;
+  }
+  .home-attn > li > .cn-refs:empty {
+    display: none;
+  }
+  .cn-ny-orc-head {
+    flex: 1 1 100%;
+    border-right: 0;
+  }
+  .cn-ny-orc-cell {
+    flex-basis: 40%;
+    border-top: 1px solid var(--cn-line-soft);
+  }
+  .cn-ny-orc-cell:nth-child(odd) {
+    border-right: 0;
   }
   .cn-card > :where(h3) {
     flex-wrap: wrap;
@@ -11278,7 +10833,7 @@ span.cn-gl-dot {
 .cn-ny-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  gap: 12px;
+  gap: 16px;
   align-items: start;
 }
 .cn-gl-num {
@@ -11370,47 +10925,34 @@ span.cn-gl-dot {
   top: 12px;
   max-height: calc(100vh - 24px);
   overflow: auto;
-  padding: 12px 8px;
-}
-.cn-ny-rail-head {
-  margin: 0 0 8px;
-  padding: 4px 10px 10px;
-  font-size: var(--label-size-sm);
-  color: var(--cn-fg-dim);
+  padding-bottom: 8px;
 }
 .cn-ny-split.cn-ny-split-shut {
   grid-template-columns: minmax(0, 1fr) auto;
-}
-.cn-ny-rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .cn-ny-rail-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px;
-  border: 1px solid var(--cn-line);
+  padding: 4px;
   border-radius: var(--r-sm);
-  background: none;
+  font-size: 12px;
   color: var(--cn-fg-dim);
-  cursor: pointer;
 }
 .cn-ny-rail-toggle:hover {
+  background: var(--cn-hover);
   color: var(--cn-fg);
-  border-color: var(--cn-line-hi);
 }
 .cn-ny-rail-shut {
-  padding: 10px 6px;
+  padding: 12px 8px;
 }
 .cn-ny-rail-group {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin: 12px 10px 4px;
+  gap: 8px;
+  margin: 12px var(--cn-inset) 4px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--cn-fg-dim);
 }
 .cn-ny-rail-label {
@@ -11421,34 +10963,33 @@ span.cn-gl-dot {
 .cn-ny-rail-group em {
   flex: none;
   font-style: normal;
-  font-weight: 400;
   color: var(--cn-fg-faint);
 }
 .cn-ny-rail-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  background: none;
-  color: var(--cn-fg);
+  padding: 8px var(--cn-inset);
   text-align: left;
-  cursor: pointer;
+}
+.cn-ny-rail-row .cn-gl-num {
+  min-width: 22px;
 }
 .cn-ny-rail-row:hover,
 .cn-ny-rail-row.cn-gl-lit {
   background: var(--cn-panel-2);
 }
 .cn-ny-rail-row.cn-on {
-  border-color: var(--cn-accent);
+  background: var(--cn-panel-2);
+  box-shadow: inset 0 0 0 1px var(--cn-accent);
 }
 .cn-ny-rail-row b {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -11466,17 +11007,17 @@ span.cn-gl-dot {
 }
 .cn-ny-rail-age,
 .cn-ny-modal-age {
-  font-family: var(--cn-mono);
+  font-size: 12px;
   font-weight: 400;
   color: var(--cn-fg-dim);
 }
 .cn-ny-rail-age {
   flex: none;
-  font-size: var(--label-size-sm);
+  min-width: 24px;
+  text-align: right;
 }
 .cn-ny-modal-age {
   margin-left: 8px;
-  font-size: 12px;
 }
 .cn-ny-modal-count {
   margin-left: 8px;
@@ -11673,22 +11214,20 @@ span.cn-gl-dot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  padding: 14px var(--cn-inset);
+  gap: 8px 12px;
+  padding: 12px var(--cn-inset);
+  border-top: 1px solid var(--cn-line-soft);
 }
 .cn-small-plan > .cn-refs {
   min-width: 72px;
-}
-.cn-small-plan + .cn-small-plan {
-  border-top: 1px solid var(--border);
 }
 .cn-small-plan-what {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: min(100%, 260px);
-  font-size: 16px;
+  font-size: 14px;
 }
 .cn-small-plan-why {
   display: flex;
@@ -11696,7 +11235,11 @@ span.cn-gl-dot {
   align-items: baseline;
   gap: 4px 8px;
 }
+.cn-small-plan-note {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
 .cn-small-plan-do {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }

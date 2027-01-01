@@ -12,6 +12,7 @@ import { isUrgent } from '../view/needsYou.js';
 import { plural } from '../view/plural.js';
 import { untriagedCount } from '../worldBuckets.js';
 import { BareButton } from './button.js';
+import { Card, CardHead } from './kit.js';
 import { aheadOf } from './FeedRows.js';
 import { findingAct, FindingView } from './insightsFindings.js';
 import { VitalTiles } from './insightsVitals.js';
@@ -45,27 +46,19 @@ function Attention({
   const quickOnly = view.needsYou.length > needs.length;
   const items = homeAttention(needs, view.state.supervisor);
   return (
-    <section className="cn-card home-card">
-      <header className="home-card-head">
-        <h3>Look at these first</h3>
-        <span className="sf-faint">most pressing first</span>
-      </header>
+    <Card>
+      <CardHead title="Look at these first" note="most pressing first" />
       {items.length === 0 ? (
         <p className="home-empty">{quickOnly ? 'Nothing but the quick asks below.' : 'Nothing is waiting on you.'}</p>
       ) : (
         <ul className="home-attn">
           {items.map((item) => (
-            <li key={item.key} className={`home-attn-${item.tone}`}>
-              <i className="home-dot" aria-hidden="true" />
+            <li key={item.key}>
+              <span className="cn-refs">{item.goalRef !== null && <Ref to={item.goalRef} />}</span>
               <BareButton usage="home.open" className="home-attn-what" onClick={() => open(item, actions)}>
                 <span className="home-attn-title">{item.title}</span>
-                {item.detail !== null && <span className="sf-faint">{item.detail}</span>}
+                {item.detail !== null && <span className="home-attn-detail">{item.detail}</span>}
               </BareButton>
-              {item.goalRef !== null && (
-                <span className="cn-refs">
-                  <Ref to={item.goalRef} />
-                </span>
-              )}
               <Tag tone={item.tone} fill={item.tone === 'red'}>
                 {item.passesOnAt === null
                   ? item.label
@@ -75,7 +68,7 @@ function Attention({
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -90,17 +83,14 @@ function RattleThrough({
 }): JSX.Element | null {
   if (quick.length === 0) return null;
   return (
-    <section className="cn-card home-card">
-      <header className="home-card-head">
-        <h3>Rattle through</h3>
-        <span className="sf-faint">{plural(quick.length, 'quick ask')} · one press each</span>
-      </header>
+    <Card>
+      <CardHead title="Rattle through" note={`${plural(quick.length, 'quick ask')} · one press each`} />
       <div className="home-quick">
         {quick.map((row) => (
           <NeedsBand key={row.id} row={row} view={view} actions={actions} line />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -132,10 +122,8 @@ function Glance({ view, actions }: { view: CockpitView; actions: CockpitActions 
   const prs = prsOnYou(view.state.world.pullRequests).length;
   const untriaged = untriagedCount(view.state.world.issues, view.state.config.watchLabel);
   return (
-    <section className="cn-card home-card">
-      <header className="home-card-head">
-        <h3>At a glance</h3>
-      </header>
+    <Card>
+      <CardHead title="At a glance" />
       <div className="home-tiles">
         <Tile tab="needs" label="Needs you" actions={actions}>
           <b>{view.needsYou.length}</b> {view.needsYou.length === 1 ? 'ask' : 'asks'}
@@ -158,7 +146,7 @@ function Glance({ view, actions }: { view: CockpitView; actions: CockpitActions 
           <small>Inbox · Signals · Reads</small>
         </Tile>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -167,14 +155,12 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
   const onAct = findingAct(actions, reload, () => actions.openInsights());
   const change = reading?.beforeAfter[0] ?? null;
   return (
-    <section className="cn-card home-card">
-      <header className="home-card-head">
-        <h3>What should you change?</h3>
-        <span className="sf-faint">from Insights · the last seven days</span>
+    <Card>
+      <CardHead title="What should you change?" note="from Insights · the last seven days">
         <BareButton usage="home.open" className="home-more" onClick={() => actions.openInsights()}>
           All insights ›
         </BareButton>
-      </header>
+      </CardHead>
       {reading === null ? (
         <p className="home-empty">{failed ? 'Insights could not be read.' : 'Counting the week…'}</p>
       ) : (
@@ -183,7 +169,7 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
           {reading.findings.length === 0 ? (
             <p className="home-empty">Nothing to change this week.</p>
           ) : (
-            <div className="cn-ins-card cn-ins-findings">
+            <div>
               {reading.findings.slice(0, HOME_FINDINGS).map((finding) => (
                 <FindingView key={finding.subject} finding={finding} now={view.now} onAct={onAct} />
               ))}
@@ -197,7 +183,7 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -213,12 +199,7 @@ export function HomePage({ view, actions }: { view: CockpitView; actions: Cockpi
       <Attention view={view} actions={actions} needs={rest} />
       <RattleThrough quick={quick} view={view} actions={actions} />
       <div className="home-split">
-        <section className="cn-card home-card">
-          <header className="home-card-head">
-            <h3>Today’s standup</h3>
-          </header>
-          <StandupView now={view.now} count={1} />
-        </section>
+        <StandupView now={view.now} />
         <Glance view={view} actions={actions} />
       </div>
       <Insights view={view} actions={actions} />

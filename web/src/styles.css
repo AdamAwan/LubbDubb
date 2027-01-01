@@ -1668,8 +1668,7 @@ select:disabled {
 .esc-recommend {
   border-radius: var(--r-sm);
   margin: 8px 0 0;
-  padding: 6px 10px;
-  border-left: 3px solid var(--accent);
+  padding: 8px 12px;
   background: var(--accent-fill);
 }
 .esc-quick .btn {
@@ -9065,8 +9064,8 @@ button.rv.rv {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 10px 20px;
-  margin: 10px 0;
+  gap: 12px 24px;
+  margin: 12px 0;
 }
 .vp-main,
 .vp-side {
@@ -9082,18 +9081,9 @@ button.rv.rv {
   flex: 2 1 300px;
 }
 .vp-note,
-.vp-hint,
-.vp-expect {
+.vp-hint {
   margin: 0;
   max-width: 82ch;
-}
-/* The label sits on the line it introduces, so it needs the space a block would
-   have given it — without one, "What the planner says" runs straight into the
-   planner's first word. */
-.vp-note .lb,
-.vp-hint .lb,
-.vp-expect .lb {
-  margin-right: 7px;
 }
 /* The planner's own words, as grouped bullets. The label takes its own line here
    rather than the one it introduces: what follows is a block, and a bullet list
@@ -9128,25 +9118,14 @@ button.rv.rv {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  background: var(--border-lo);
-  border: 1px solid var(--border-lo);
-  border-radius: var(--r-sm);
-  overflow: hidden;
 }
-/* The body is held to a reading measure and the flags sit *against* it, not
-   against the card's right edge: this card is as wide as the panel it is in, and
-   a chip pinned 900px from the text it belongs to reads as decoration. */
 .vp-row {
   display: grid;
-  grid-template-columns: 2ch minmax(0, 74ch) 16ch auto;
-  justify-content: start;
+  grid-template-columns: 2ch minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: start;
-  padding: 9px 10px;
-  background: var(--panel-2);
+  padding: 12px 0;
+  border-top: 1px solid var(--border-lo);
 }
 /* A struck row stays legible and stops asserting: the operator is still reading the
    set they are accepting, and a row greyed out of existence is a row they cannot
@@ -9162,8 +9141,10 @@ button.rv.rv {
   color: var(--violet);
 }
 .vp-decline {
+  grid-row: 1;
+  grid-column: 4;
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: baseline;
 }
 .vp-why {
@@ -9183,7 +9164,7 @@ button.rv.rv {
 .vp-letter {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--muted);
 }
 .vp-body {
   display: flex;
@@ -9194,46 +9175,6 @@ button.rv.rv {
 .vp-title {
   font-weight: 600;
 }
-.vp-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.vp-steps li {
-  display: grid;
-  grid-template-columns: 11ch 1fr 5ch;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 12px;
-}
-.vp-kind {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--blue);
-  padding-right: 8px;
-}
-/* A `state` step is the one kind whose consent this card does not carry, so it
-   is the one kind drawn apart from the others.
-   → docs/spec/remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
-.vp-kind-state {
-  color: var(--amber);
-}
-.vp-do {
-  color: var(--muted);
-  min-width: 0;
-}
-.vp-who {
-  font-size: 12px;
-  color: var(--muted);
-  text-align: right;
-}
-.vp-fleet {
-  color: var(--green);
-}
-.vp-expect,
 .vp-said,
 .vp-queries,
 .vp-empty {
@@ -9251,11 +9192,16 @@ button.rv.rv {
   color: var(--amber);
 }
 .vp-flags {
+  grid-row: 1;
+  grid-column: 3;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: baseline;
-  padding-top: 1px;
+  padding-top: 4px;
+}
+.vp-flags:empty {
+  display: none;
 }
 @media (max-width: 640px) {
   .vp-row {
@@ -9263,17 +9209,11 @@ button.rv.rv {
   }
   .vp-flags,
   .vp-decline {
+    grid-row: auto;
     grid-column: 2;
   }
   .vp-why {
     min-width: 0;
-  }
-  .vp-steps li {
-    grid-template-columns: 11ch 1fr;
-  }
-  .vp-who {
-    grid-column: 2;
-    text-align: left;
   }
 }
 

@@ -96,10 +96,10 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
   const html = render(v);
   assert.ok(html.includes('fleet-control'), 'the controls stay on the bar');
   const cols = page(html);
-  assert.ok(cols.includes('cn-ny-fleet"'));
-  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('cn-ny-fleet"'), 'the fleet sits below the line');
+  assert.ok(cols.includes('"cn-ny-fleet '));
+  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('"cn-ny-fleet '), 'the fleet sits below the line');
   assert.ok(!cols.includes('cn-ny-prbox'), 'the pull requests are on their own tab');
-  assert.ok(cols.includes(`<b>${v.live.length}</b> of ${v.state.control.cap} out`));
+  assert.ok(cols.includes(`>${v.live.length} of ${v.state.control.cap} out<`));
   assert.ok(cols.includes(`${v.upNext.length} queued`));
   assert.ok(v.live.length > 0, 'the fixture world has agents out');
   assert.equal(cols.split(/class="cn-ny-agent[ "]/).length - 1, v.live.length, 'every live agent is a card');
@@ -107,7 +107,7 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
     state.agents = [];
   });
   assert.ok(page(render(idle)).includes('No agents out.'));
-  assert.ok(!render(view('home')).includes('cn-ny-fleet"'));
+  assert.ok(!render(view('home')).includes('"cn-ny-fleet '));
 });
 
 test('a fleet tile with an open question opens that question, not the agent', async () => {

@@ -4,6 +4,7 @@ import type { NeedRow } from '../view/needsYou.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
+import { CardHead } from '../components/kit.js';
 import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
 import { waitedFor } from '../components/util.js';
@@ -146,8 +147,7 @@ export function AskRail({
   };
   return (
     <aside className="cn-card cn-ny-rail" aria-label="Every ask, in order">
-      <h3 className="cn-ny-rail-head">
-        <span>Needs you · {order.size}</span>
+      <CardHead title="Needs you" count={order.size}>
         <BareButton
           usage="escalation.expand"
           className="cn-ny-rail-toggle"
@@ -157,7 +157,7 @@ export function AskRail({
         >
           <Icon name="next" />
         </BareButton>
-      </h3>
+      </CardHead>
       {order.size === 0 && <p className="cn-empty">Nothing is waiting on you.</p>}
       {rows.map(({ row, head }) => (
         <div key={row.id}>
