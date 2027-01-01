@@ -44,12 +44,12 @@ const wordsOf = ({ ref, title, closedAt, parts }: Trophy): string =>
 function useFlight(shelf: RefObject<HTMLUListElement | null>, won: readonly string[]): void {
   useEffect(() => {
     if (won.length === 0 || still()) return;
-    const from = document.querySelector('.cn-party-rider')?.getBoundingClientRect();
+    const from = document.querySelector('.cn-party-track')?.getBoundingClientRect();
     const flying = won.flatMap((ref) => {
       const cup = shelf.current?.querySelector(`[data-goal="${ref}"] svg`);
       if (cup === null || cup === undefined || from === undefined) return [];
       const to = cup.getBoundingClientRect();
-      const [dx, dy] = [from.left - to.left, from.top - to.top];
+      const [dx, dy] = [from.right - to.left, from.top - to.top];
       const frames = Array.from({ length: 21 }, (_, i) => {
         const left = 1 - i / 20;
         const lift = 60 * Math.sin(Math.PI * left);
