@@ -1,0 +1,117 @@
+/* → docs/spec/robot-town.md#motion */
+
+.tw-bob,
+.tw-blink,
+.tw-wave,
+.tw-sway,
+.tw-spin {
+  transform-box: fill-box;
+}
+
+.tw-bob {
+  animation: tw-bob 2.4s ease-in-out infinite;
+}
+
+.tw-blink {
+  transform-origin: 50% 50%;
+  animation: tw-blink 5.2s linear infinite;
+}
+
+.tw-wave {
+  transform-origin: 50% 100%;
+  animation: tw-wave 1.6s ease-in-out infinite;
+}
+
+.tw-sway {
+  transform-origin: 50% 100%;
+  animation: tw-sway 4s ease-in-out infinite;
+}
+
+.tw-from-left {
+  transform-origin: 0% 100%;
+}
+
+.tw-from-top {
+  transform-origin: 50% 0%;
+}
+
+.tw-spin {
+  transform-origin: 50% 50%;
+  animation: tw-spin 6s linear infinite;
+}
+
+.tw-walk-l,
+.tw-walk-r {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: tw-walk 0.9s ease-in-out infinite alternate;
+}
+
+.tw-walk-r {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes tw-bob {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes tw-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes tw-wave {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes tw-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes tw-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tw-walk {
+  from {
+    transform: rotate(22deg);
+  }
+  to {
+    transform: rotate(-22deg);
+  }
+}
+
+.tw-still [class*='tw-'] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='tw-'] {
+    animation: none;
+  }
+}
