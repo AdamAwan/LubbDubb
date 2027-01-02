@@ -1,7 +1,7 @@
 import { noise, type Point } from './art/rig.js';
 import { QUAYS } from './mapLayout.js';
 
-export { landings, mapLayout, type Landing, type MapIsland, type MapLayout } from './mapLayout.js';
+export { bendsOf, landings, mapLayout, type Landing, type MapIsland, type MapLayout } from './mapLayout.js';
 
 // → docs/spec/robot-town.md#where-things-stand
 

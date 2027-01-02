@@ -25,6 +25,23 @@ import type { Art } from './types.js';
 
 // → docs/spec/robot-town.md#islands
 
+/** Something on the water or in the sky, with its own (0, 0) at its middle. */
+export interface Afloat {
+  kind: 'ripple' | 'boat' | 'cloud' | 'fish' | 'bubble' | 'flyer';
+  x: number;
+  y: number;
+  scale: number;
+  flip: boolean;
+  art: Art;
+}
+
+interface Sea {
+  /** What never moves, drawn first. */
+  still: Art;
+  /** What may, back to front. */
+  afloat: readonly Afloat[];
+}
+
 interface Scene {
   width: number;
   height: number;
@@ -105,11 +122,12 @@ const moorings = (
   return found;
 };
 
-const ripples = (scene: Scene, colour: string, from = 0): Art =>
+const ripples = (scene: Scene, colour: string, from = 0): Afloat[] =>
   Array.from({ length: amount(scene, 54_000, 12) }, (_, i) => {
     const y = scene.height * (from + noise(i + 30) * (1 - from) * 0.98) + 8;
-    return line(`M${(noise(i + 4) * scene.width - 20).toFixed(1)} ${y.toFixed(1)} q12 -9 24 0 t24 0`, colour, 4);
-  }).join('');
+    const x = noise(i + 4) * scene.width - 20;
+    return { kind: 'ripple', x, y, scale: 1, flip: false, art: line('M0 0 q12 -9 24 0 t24 0', colour, 4) };
+  });
 
 const stars = (scene: Scene, depth: number): Art =>
   Array.from({ length: amount(scene, 22_000, 40) }, (_, i) =>
@@ -129,29 +147,43 @@ const cloud = (colour: string, opacity: number): Art =>
     `opacity="${opacity}"`,
   );
 
-const clouds = (scene: Scene, colour: string, opacity: number, where: readonly [number, number], scale: number): Art =>
-  moorings(scene, amount(scene, 900_000, 2), where, 11)
-    .map(({ x, y }, i) => place(x, y, scale * (0.7 + noise(i + 9) * 0.5), cloud(colour, opacity)))
-    .join('');
+const clouds = (
+  scene: Scene,
+  colour: string,
+  opacity: number,
+  where: readonly [number, number],
+  scale: number,
+): Afloat[] =>
+  moorings(scene, amount(scene, 900_000, 2), where, 11).map(({ x, y }, i) => ({
+    kind: 'cloud',
+    x,
+    y,
+    scale: scale * (0.7 + noise(i + 9) * 0.5),
+    flip: false,
+    art: cloud(colour, opacity),
+  }));
 
 const SAILS: readonly string[] = [RED, GOLD, GREEN, PINK, BLUE];
 
-const boats = (scene: Scene, top: number): Art =>
-  moorings(scene, Math.min(8, amount(scene, 480_000, 2)), [top, 0.94], 23)
-    .map(({ x, y }, i) =>
-      i === 2 ? place(x, y, 0.62, duck()) : place(x, y, 0.66 + noise(i) * 0.26, boat(pick(SAILS, i)), i % 2 === 1),
-    )
-    .join('');
+const boats = (scene: Scene, top: number): Afloat[] =>
+  moorings(scene, Math.min(8, amount(scene, 480_000, 2)), [top, 0.94], 23).map(({ x, y }, i) =>
+    i === 2
+      ? { kind: 'boat', x, y, scale: 0.62, flip: false, art: duck() }
+      : { kind: 'boat', x, y, scale: 0.66 + noise(i) * 0.26, flip: i % 2 === 1, art: boat(pick(SAILS, i)) },
+  );
 
 const fish = (colour: string): Art =>
   path('M-20 0 L-40 -14 V14Z', colour, INK) + ellipse(0, 0, 25, 16, colour, INK) + circle(10, -4, 4, DARK);
 
-const shoal = (scene: Scene): Art =>
-  moorings(scene, Math.min(12, amount(scene, 200_000, 4)), [0.05, 0.92], 31)
-    .map(({ x, y }, i) =>
-      place(x, y, 0.85 + noise(i) * 0.4, fish(pick([GOLD, ORANGE, PINK, BLUE, PURPLE], i)), i % 2 === 1),
-    )
-    .join('');
+const shoal = (scene: Scene): Afloat[] =>
+  moorings(scene, Math.min(12, amount(scene, 200_000, 4)), [0.05, 0.92], 31).map(({ x, y }, i) => ({
+    kind: 'fish',
+    x,
+    y,
+    scale: 0.85 + noise(i) * 0.4,
+    flip: i % 2 === 1,
+    art: fish(pick([GOLD, ORANGE, PINK, BLUE, PURPLE], i)),
+  }));
 
 const sunbeams = ({ width, height }: Scene): Art =>
   [0.16, 0.44, 0.73]
@@ -165,16 +197,17 @@ const sunbeams = ({ width, height }: Scene): Art =>
     })
     .join('');
 
-const bubbles = (scene: Scene): Art =>
-  Array.from({ length: amount(scene, 30_000, 18) }, (_, i) =>
-    circle(
-      noise(i + 9) * scene.width,
-      noise(i + 44) * scene.height,
-      4 + noise(i) * 8,
-      PAPER,
-      `fill-opacity=".12" stroke="${PAPER}" stroke-width="2" opacity=".6"`,
-    ),
-  ).join('');
+const BUBBLE = circle(0, 0, 8, PAPER, `fill-opacity=".12" stroke="${PAPER}" stroke-width="2" opacity=".6"`);
+
+const bubbles = (scene: Scene): Afloat[] =>
+  Array.from({ length: amount(scene, 30_000, 18) }, (_, i) => ({
+    kind: 'bubble',
+    x: noise(i + 9) * scene.width,
+    y: noise(i + 44) * scene.height,
+    scale: 0.5 + noise(i),
+    flip: false,
+    art: BUBBLE,
+  }));
 
 const sunset = ({ width, height }: Scene): Art => {
   const [x, y, r] = [width / 2, height * 0.3, Math.min(120, height * 0.13)];
@@ -189,23 +222,42 @@ const earth = (): Art =>
 
 const flyingDuck = (): Art => rotate(-8, duck() + line('M14 -116 v-20 M-20 -136 h68', GREY, 6));
 
-const inTheSky = (scene: Scene, art: Art, scale: number): Art =>
-  moorings(scene, 1, [0.1, 0.3], 51)
-    .map(({ x, y }) => place(x, y, scale, art))
-    .join('');
+const inTheSky = (scene: Scene): { x: number; y: number }[] => moorings(scene, 1, [0.1, 0.3], 51);
 
-const SEAS: Readonly<Record<ThemeId, (scene: Scene) => Art>> = {
-  seaside: (scene) => ripples(scene, '#9fdbe8') + boats(scene, 0.4) + clouds(scene, PAPER, 0.88, [0.05, 0.3], 0.8),
-  circuit: (scene) =>
-    stars(scene, 0.75) + clouds(scene, '#c9b8e8', 0.22, [0.4, 0.95], 1.4) + inTheSky(scene, flyingDuck(), 0.6),
-  giants: (scene) => sunset(scene) + ripples(scene, '#86c3da', 0.32) + boats(scene, 0.4),
-  moon: (scene) => stars(scene, 1) + inTheSky(scene, earth(), 1.1),
-  undersea: (scene) => sunbeams(scene) + bubbles(scene) + shoal(scene),
-  sweets: (scene) => clouds(scene, PAPER, 1, [0.06, 0.9], 0.8),
+const SEAS: Readonly<Record<ThemeId, (scene: Scene) => Sea>> = {
+  seaside: (scene) => ({
+    still: '',
+    afloat: [...ripples(scene, '#9fdbe8'), ...boats(scene, 0.4), ...clouds(scene, PAPER, 0.88, [0.05, 0.3], 0.8)],
+  }),
+  circuit: (scene) => ({
+    still: stars(scene, 0.75),
+    afloat: [
+      ...clouds(scene, '#c9b8e8', 0.22, [0.4, 0.95], 1.4),
+      ...inTheSky(scene).map((at): Afloat => ({ kind: 'flyer', ...at, scale: 0.6, flip: false, art: flyingDuck() })),
+    ],
+  }),
+  giants: (scene) => ({ still: sunset(scene), afloat: [...ripples(scene, '#86c3da', 0.32), ...boats(scene, 0.4)] }),
+  moon: (scene) => ({
+    still:
+      stars(scene, 1) +
+      inTheSky(scene)
+        .map(({ x, y }) => place(x, y, 1.1, earth()))
+        .join(''),
+    afloat: [],
+  }),
+  undersea: (scene) => ({ still: sunbeams(scene), afloat: [...bubbles(scene), ...shoal(scene)] }),
+  sweets: (scene) => ({ still: '', afloat: clouds(scene, PAPER, 1, [0.06, 0.9], 0.8) }),
 };
 
 /** What lies behind the islands. Given them, its boats and clouds keep to the open water. */
-export const seaArt = (width: number, height: number, theme: ThemeId, islands: readonly MapIsland[] = []): Art => {
+export const seaParts = (width: number, height: number, theme: ThemeId, islands: readonly MapIsland[] = []): Sea => {
   const scene = { width, height, islands };
-  return backdrop(scene, theme) + SEAS[theme](scene);
+  const { still, afloat } = SEAS[theme](scene);
+  return { still: backdrop(scene, theme) + still, afloat };
+};
+
+/** The same sea as one still drawing. */
+export const seaArt = (...of: Parameters<typeof seaParts>): Art => {
+  const { still, afloat } = seaParts(...of);
+  return still + afloat.map(({ x, y, scale, art, flip }) => place(x, y, scale, art, flip)).join('');
 };

@@ -228,6 +228,59 @@
 }
 
 /* A few robots move, each on a layer of its own, so the drawing under them is never painted again. */
+/* The lively town, over the still one, whose buttons it leaves where they are. → docs/spec/robot-town.md#the-lively-town */
+.town-live canvas {
+  position: absolute;
+}
+
+.town-live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.town-live-ready {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+
+.town-stage-live .town-drawn {
+  opacity: 0;
+}
+
+.town-stage-live [data-walks] {
+  pointer-events: none;
+}
+
+.town-stage-live .town-thing:hover,
+.town-stage-live .town-thing:focus-visible {
+  filter: none;
+}
+
+.town-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--accent);
+  border-radius: var(--cn-r-sm);
+  pointer-events: none;
+}
+
+.town-name-robot {
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.town-probe {
+  position: fixed;
+  contain: strict;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+}
+
 .town-lively {
   position: absolute;
   inset: 0;

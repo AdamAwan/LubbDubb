@@ -1,107 +1,62 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type JSX, type RefObject } from 'react';
+import { useEffect, useRef, type JSX, type RefObject } from 'react';
+import type { TownView } from '../types.js';
 import type { Camera } from './camera.js';
-import { Drawn } from './Drawn.js';
-import type { Spot } from './layout.js';
+import { usePointed, useShow, useSight, type LiveState } from './live/useShow.js';
+import type { TownOpen } from './open.js';
+import type { TownPlan } from './plan.js';
 
-// → docs/spec/robot-town.md#motion
+// → docs/spec/robot-town.md#the-lively-town
 
-/** One who can move, where it stands in the town. */
-export interface Actor {
-  key: string;
-  spot: Spot;
-  art: string;
-  act: 'stroll' | 'stand';
-}
+const robotName = (town: TownView, name: string): string | null => {
+  const id = Number(/\/r(\d+)$/.exec(name)?.[1]);
+  return town.crew.find((robot) => robot.id === id)?.name ?? null;
+};
 
-const TURN_MS = 6000;
-const BOX = { left: -120, top: -290, width: 240, height: 300 };
-const STEP = 34;
-
-/** Who moves this turn: `many` of them, from different parts of the list each time. */
-export function actingOn(turn: number, actors: readonly Actor[], many: number): Actor[] {
-  const count = Math.min(many, actors.length);
-  const apart = Math.floor(actors.length / Math.max(1, count));
-  return Array.from({ length: count }, (_, i) => actors[(turn * 3 + i * apart) % actors.length]).filter(
-    (actor) => actor !== undefined,
-  );
-}
-
-const REDUCED = '(prefers-reduced-motion: reduce)';
-
-/** Whether anything may move: in view, in a tab being looked at, by someone who has not asked for stillness. */
-function useMayMove(inView: boolean): boolean {
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => {
-    const reduced = window.matchMedia(REDUCED);
-    const read = (): void => setAllowed(!reduced.matches && !document.hidden);
-    read();
-    reduced.addEventListener('change', read);
-    document.addEventListener('visibilitychange', read);
-    return () => {
-      reduced.removeEventListener('change', read);
-      document.removeEventListener('visibilitychange', read);
-    };
-  }, []);
-  return inView && allowed;
-}
-
-/** A few robots at a time, each on a small layer of its own over the still drawing, which hides its own copy of them. */
+/** The whole town moving, drawn by the graphics card over the still drawing, whose buttons stay where they are. */
 export function Lively({
-  actors,
-  many,
+  plan,
+  town,
+  inside,
   camera,
-  inView,
-  world,
+  moves,
+  stage,
+  onState,
+  onOpen,
 }: {
-  actors: readonly Actor[];
-  many: number;
+  plan: TownPlan;
+  town: TownView;
+  /** The island's id, or null for the map, where the islands are the only things to press. */
+  inside: string | null;
   camera: Camera;
-  inView: boolean;
-  world: RefObject<HTMLElement | null>;
-}): JSX.Element | null {
-  const moves = useMayMove(inView);
-  const [turn, setTurn] = useState(0);
+  moves: boolean;
+  stage: RefObject<HTMLElement | null>;
+  onState: (state: LiveState) => void;
+  onOpen: (open: TownOpen) => void;
+}): JSX.Element {
+  const layer = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const ring = useRef<HTMLSpanElement>(null);
+  const was = useRef<string | null | undefined>(undefined);
+  const { show, ready } = useShow(layer, onState);
+  const { pointed, focused } = usePointed(inside !== null && ready ? show : null, layer, (id) => onOpen(`robot:${id}`));
+
+  useEffect(() => show?.set(plan, town), [show, plan, town]);
   useEffect(() => {
-    if (!moves) return;
-    const timer = setInterval(() => setTurn((was) => was + 1), TURN_MS);
-    return () => clearInterval(timer);
-  }, [moves]);
-  const acting = moves ? actingOn(turn, actors, many) : [];
-  const names = acting.map((actor) => actor.key).join(' ');
-  useLayoutEffect(() => {
-    const copies = names
-      .split(' ')
-      .flatMap((name) => [
-        ...(world.current?.querySelectorAll<SVGElement>(`[data-stands="${CSS.escape(name)}"]`) ?? []),
-      ]);
-    for (const copy of copies) copy.style.opacity = '0';
-    return () => {
-      for (const copy of copies) copy.style.opacity = '';
-    };
-  }, [names, world]);
-  if (acting.length === 0) return null;
+    show?.aim(camera, inside === null, was.current !== undefined && was.current !== inside);
+    was.current = inside;
+  }, [show, camera, inside]);
+  useSight(show, layer, stage, camera);
+  useEffect(() => show?.play(moves), [show, moves]);
+  useEffect(() => show?.point(pointed, { label: label.current, ring: ring.current }), [show, pointed]);
+
+  const name = pointed === null || inside === null ? null : robotName(town, pointed);
   return (
-    <div className="town-lively" aria-hidden="true">
-      {acting.map(({ key, spot, art, act }) => {
-        const scale = spot.scale * camera.scale;
-        const style = {
-          left: camera.x + spot.x * camera.scale + BOX.left * scale,
-          top: camera.y + spot.y * camera.scale + BOX.top * scale,
-          width: BOX.width * scale,
-          height: BOX.height * scale,
-          '--town-step': `${(STEP * scale).toFixed(1)}px`,
-        } as CSSProperties;
-        const box = `${BOX.left} ${BOX.top} ${BOX.width} ${BOX.height}`;
-        return (
-          <div key={`${key} ${turn}`} className={`town-actor town-actor-${act} tw-still`} style={style}>
-            {['town-pose', 'town-pose town-pose-other'].map((pose) => (
-              <svg key={pose} className={pose} viewBox={box}>
-                <Drawn art={art} />
-              </svg>
-            ))}
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <div ref={layer} className={ready ? 'town-live town-live-ready' : 'town-live'} aria-hidden="true" />
+      <span ref={label} className="town-name town-name-robot" hidden={name === null} aria-hidden="true">
+        {name}
+      </span>
+      <span ref={ring} className="town-ring" hidden={!focused} aria-hidden="true" />
+    </>
   );
 }

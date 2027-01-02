@@ -139,3 +139,10 @@ export const landings = (from: MapIsland, to: MapIsland): { start: Landing; end:
   landingsOn(from)
     .flatMap((start) => landingsOn(to).map((end) => ({ start, end })))
     .reduce((best, each) => (detour(each.start, each.end) < detour(best.start, best.end) ? each : best));
+
+/** The two points a plank bridge bends towards between its landings. */
+export const bendsOf = ({ start, end }: { start: Landing; end: Landing }): readonly [Point, Point] => {
+  const reach = Math.hypot(end.at[0] - start.at[0], end.at[1] - start.at[1]) * 0.36;
+  const bend = ({ at, out }: Landing): Point => [at[0] + out[0] * reach, at[1] + out[1] * reach * 0.8];
+  return [bend(start), bend(end)];
+};

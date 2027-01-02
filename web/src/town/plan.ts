@@ -1,4 +1,4 @@
-import type { TownIsland, TownRobotView, TownView, ToyId } from '../types.js';
+import type { ThemeId, TownIsland, TownRobotView, TownView, ToyId } from '../types.js';
 import type { Pose } from './art/types.js';
 import { islandArt } from './art/ground.js';
 import { once } from './Drawn.js';
@@ -30,6 +30,13 @@ export interface TownPlan {
   map: MapLayout;
   islands: IslandPlan[];
 }
+
+/** How much sea there is beyond the islands on every side. */
+export const BEYOND = 900;
+
+/** A giant's arm needs a giant at each end to hold hands with. */
+export const bridgeTheme = (one: IslandPlan, other: IslandPlan): ThemeId =>
+  other.island.theme === 'giants' ? one.island.theme : other.island.theme;
 
 const SQUARE_TOYS = 16;
 

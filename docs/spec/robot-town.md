@@ -34,7 +34,8 @@ already holds. Every later one records what finished since, sends robots out and
 - **A postcard says only what the goal's stored facts say, and is kept as it was sent.** No agent writes it. → [§](#postcards) · `test/townCards.test.ts`
 - **Nothing that decides or speaks to an agent reads the town**: not the dispatcher, a supervisor, a prompt or a tool. → [§](#what-it-is-not) · `test/townRoutes.test.ts`
 - **A double click buys once.** Each purchase checks and writes in one synchronous transaction, and an item has one row. → [§](#what-things-cost) · `test/townRoutes.test.ts`
-- **Only the toy machine is left to chance.** Everything else that varies does so by a number of its own, so the same town always looks the same. → [§](#the-toy-machine) · `test/townRoutes.test.ts`
+- **Only the toy machine is left to chance**, and where a robot wanders while you watch. Everything else that varies does so by a number of its own, so the same town always looks the same. → [§](#the-toy-machine) · `test/townRoutes.test.ts`
+- **No robot walks through another, a building or the sea.** → [§](#the-lively-town) · `test/townLive.test.ts`
 - **With `town.enabled` false nothing is scanned, every route refuses and the state carries null.** What is stored is kept. → [§](#configuration) · `test/townRoutes.test.ts`
 
 ## What it is not
@@ -274,17 +275,56 @@ server's words.
 ### Motion
 
 The town moves only while it is in view, in a tab being looked at, and is a still picture with reduced motion.
+It is a decoration, so it may not cost much.
 
-It is a decoration, so it may not cost much: **the big drawing never moves**. Every few seconds a few robots
-(two on the map, three on an island) stroll, wave or blink once. Each does it on a small layer of its own,
-over the drawing, by transform and opacity alone, and the drawing hides its own copy of that robot meanwhile.
-Only a robot with nothing standing in front of it is chosen. Nothing else moves: not the sea, a flag or a
-building.
+There is one still drawing of the whole town, in the page, which never moves. It holds every button, name and
+tooltip, and it is what is seen until one of these is ready over it:
+
+| Where                                  | What moves                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A graphics card can draw it            | [the lively town](#the-lively-town): everything that would                                       |
+| None can, or it was lost or overworked | the calm one: every few seconds two robots on the map, three on an island, stroll, wave or blink |
+| Reduced motion                         | nothing                                                                                          |
+
+The calm one draws each robot on a small layer of its own, over the drawing, by transform and opacity alone,
+and the drawing hides its own copy meanwhile. Only a robot with nothing standing in front of it is chosen.
+
+### The lively town
+
+`web/src/town/live/`. Robots walk about and visit each other's islands, boats sail, clouds cross, cranes swing
+their loads, and whatever else stands there turns or waves.
+
+**Every picture is drawn once, and the graphics card only moves it.** Animating the drawing itself has the
+browser work it all out again for each frame. So each thing is turned into a picture when it first comes into
+view, in every position it takes, at the size it is shown, and kept while there is room. On the way to an
+island the pictures from the map do, and sharper ones are made once it has arrived, one at a time. One canvas then puts
+them where they go, 30 times a second, in batches. The canvas is a little bigger than what is on the screen and
+follows it as the page is scrolled, so a tall map on a phone costs no more than a short one.
+
+**It gives way rather than slow the page.** A processor pretending to be a graphics card is refused. If
+frames average more than 14 milliseconds of work, or the card is lost, the calm town takes over until the page
+is opened again.
+
+**Robots keep out of each other's way.** `Crowd` decides who goes where, and draws nothing. Only the robots at
+home are in it: one out on a goal has left its spot empty. A robot picks a spot on open ground and walks there
+round what is in the way. It waits for anyone in front of it, and goes somewhere else if they do not move. It
+stops where it can be seen, unless it lives behind something and is on its way out. It crosses to another
+island by the bridge, one robot at a time, and never by a giant's arm or a cable car, which nothing could walk
+over. When the town is read again, each robot stays where it had walked to, unless something new was built:
+then everyone starts from home.
+
+**What is pressed is still the drawing underneath**, so the keyboard and a screen reader find what they always
+did. The one exception is a robot that has walked off: the pointer finds it where it is now. The keyboard's
+ring follows it too.
 
 ### The drawings
 
 Each is a function in `web/src/town/art/` that gives SVG markup as a string. **No text from outside goes
 into one**: no title, name or anything else from a tracker. Those are drawn by React, which escapes them.
+
+What moves by itself comes as a part of its own beside the whole: `seaParts` gives the boats, clouds and so on
+apart from the water, and `buildingArt` a crane's load apart from its mast. The whole is always made of the same
+parts, so the still town and the lively one cannot look different.
 
 ## Configuration
 
