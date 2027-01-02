@@ -6,7 +6,7 @@ import type { RobotJob } from '../view/robots.js';
 
 export const ENDED_MOUTH = 'M56 83 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0';
 
-function HardHat(): JSX.Element {
+export function HardHat(): JSX.Element {
   return (
     <g className="cn-gl-hardhat">
       <path className="cn-gear-gold" d="M14 42 C14 0 106 0 106 42Z" />
@@ -35,6 +35,14 @@ function Beret(): JSX.Element {
     </g>
   );
 }
+
+export const Nightcap = (): JSX.Element => (
+  <g className="cn-gl-nightcap">
+    <path className="cn-gear-night" d="M18 42 C22 8 74 -6 124 28 Q100 20 102 42Z" />
+    <circle className="cn-gear-cloth cn-gear-edge" cx="125" cy="31" r="9" />
+    <rect className="cn-gear-cloth cn-gear-edge" x="13" y="35" width="94" height="13" rx="6" />
+  </g>
+);
 
 const HAT: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
   plan: Beret,

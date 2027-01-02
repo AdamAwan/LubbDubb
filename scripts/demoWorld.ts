@@ -146,6 +146,9 @@ function fleet(state: AppState): Pick<AppState, 'agents' | 'tasks'> {
   return { agents, tasks };
 }
 
+/** Room for more agents than are out, so the bench has somebody on it. */
+const DEMO_CAP = 12;
+
 const SNOOZED = 359;
 
 /** One goal set aside for three days, so the line draws a sleeping robot. */
@@ -287,6 +290,7 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
+    control: { ...state.control, cap: DEMO_CAP },
     ...fleet(state),
     ...closed(state),
     ...releaseWatch(state),

@@ -8,10 +8,10 @@ import {
   foldedOwner,
   goalLine,
   hiddenParts,
-  mergedParts,
   shownParts,
   type LineGoal,
 } from '../web/src/view/goalLine.js';
+import { builtOf } from '../web/src/view/lineNews.js';
 import { buildAskQueue } from '../src/asks/queue.js';
 import { withAsks } from './support/asks.js';
 
@@ -270,9 +270,9 @@ test('the parts an urgent goal hides are one train that keeps their agents', () 
 test('a split goal says how many of its parts are merged, and nothing before its plan is approved', () => {
   const goal = goalLine(view()).goals.find((g) => g.ref === 'issue:390');
   assert.ok(goal !== undefined);
-  assert.equal(mergedParts(goal), `1 of ${String(goal.parts.length)} merged`);
-  assert.equal(mergedParts({ ...goal, at: 1 }), null);
-  assert.equal(mergedParts({ ...goal, parts: [] }), null);
+  assert.deepEqual(builtOf(goal), { merged: 1, of: goal.parts.length });
+  assert.equal(builtOf({ ...goal, at: 1 }), null);
+  assert.equal(builtOf({ ...goal, parts: [] }), null);
 });
 
 test('the queue puts asks with a priority reason first, as answer-now, in both orders', () => {

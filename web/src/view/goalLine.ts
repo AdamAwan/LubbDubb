@@ -479,10 +479,3 @@ export function hiddenParts(goal: LineGoal, shown: readonly LineTrain[]): LineTr
     ghost: ghostOf(hidden, asks, working),
   };
 }
-
-/** How many of a goal's parts are merged, said in the gap its branches leave; null before its plan is approved. */
-export function mergedParts(goal: LineGoal): string | null {
-  if (goal.parts.length === 0 || goal.at <= LINE_PLAN) return null;
-  const merged = goal.parts.filter((part) => part.at === LINE_JOIN).length;
-  return `${String(merged)} of ${String(goal.parts.length)} merged`;
-}

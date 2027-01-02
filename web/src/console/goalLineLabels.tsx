@@ -8,6 +8,8 @@ import type { PrGates } from '../view/prGates.js';
 import { classes } from '../components/classes.js';
 import { fmtUsd } from '../components/util.js';
 import { snoozeWords } from '../view/snooze.js';
+import { builtOf } from '../view/lineNews.js';
+import { Tower } from './goalLineNews.js';
 import { Held, MoreParts, PartName } from './goalLineBits.js';
 import { Star, gold } from './goalLinePriority.js';
 import { OwnerLabel, type Head } from './goalLineOwners.js';
@@ -120,6 +122,19 @@ function GoalSub({ goal, why }: { goal: LineGoal; why: string | null }): JSX.Ele
   );
 }
 
+/** A folded goal's parts: how many, and how many of them are merged. */
+function PartsSaid({ goal }: { goal: LineGoal }): JSX.Element {
+  const built = builtOf(goal);
+  const parts = `${String(goal.parts.length)} parts`;
+  if (built === null) return <em>{parts}</em>;
+  return (
+    <em className="cn-gl-built" title={`${String(built.merged)} of ${String(built.of)} parts merged`}>
+      <Tower built={built} size={4} />
+      {parts}
+    </em>
+  );
+}
+
 function GoalLabel({
   row,
   on,
@@ -152,7 +167,7 @@ function GoalLabel({
         </span>
         <Star on={goal.priority} />
         <GoalTitle goal={goal} onPick={onPick} />
-        {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
+        {!open && goal.parts.length > 0 && <PartsSaid goal={goal} />}
         {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
         {goal.snoozed !== null && <em className="cn-gl-snoozed">{snoozeWords(goal.snoozed)}</em>}
       </span>

@@ -50,6 +50,12 @@ button.
 - **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; its title says the same in words. → [§](#robots) · `test/robots.test.ts`
 - **A robot waiting on an ask holds that ask's number up, and pressing the number opens the ask**, as it does on any other stop; pressing the robot opens its agent. → [§](#robots) · `test/robots.test.ts`
 - **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
+- **A robot walks, or takes over from another, only for a move that happened since this browser last had the line in view**: never on a first visit, never on a train stopped on an ask, and nothing ahead of it is lit while it walks. → [§](#what-moved) · `test/lineNews.test.ts`
+- **A goal's tower has one block for each part and fills exactly those that are merged.** → [§](#what-moved) · `test/lineNews.test.ts`
+- **A robot says _Thanks!_ only for an ask the operator had open**; one that went by itself gets a hop. → [§](#robots) · `test/lineNews.test.ts`
+- **A supervisor stands on the line only while it is awake on that goal, or for the moment after when it has something new to say**, and pressing it opens that supervisor. → [§](#the-supervisors-visit) · `test/lineNews.test.ts`
+- **The bench seats only agents the cap has room for**, and sleeps while the fleet is paused. → [§](#the-bench) · `test/lineNews.test.ts`
+- **Home's mascot never says all is calm while an ask waits, a line stands in the attention list, the fleet is paused or the link is down.** → [§](#the-greeter) · `test/lineNews.test.ts`
 - **A ghost stands on a train only where its newest agent died, its work is still undone and nobody is on it**; it never takes the place of an ask, a worker, an eye or a snooze, and never stands for a goal that is only waiting its turn. → [§](#the-ghost) · `test/troubles.test.ts`
 - **It rains only on a robot whose train's CI is failing now**, and the sun follows only when that CI then passes. → [§](#the-weather) · `test/troubles.test.ts`
 - **The trophy shelf holds the closed goals of the last thirty days and nothing else**: the same goals the page celebrates, sized by their parts, with no target and no streak. → [§](#the-trophy-shelf) · `test/trophies.test.ts`
@@ -96,6 +102,7 @@ tab, each line one press from where it is dealt with. Each part is a card whose 
 readings are cells split by a hairline, never boxes inside it
 ([the component library](look.md#the-component-library)).
 
+- **The greeter**: the mascot, and the state of the day in two lines ([below](#the-greeter)).
 - **Look at these first** (`homeAttention`, `web/src/view/home.ts`): urgent asks (each opens in
   front on Needs you), supervisors whose wakes fail (each opens that supervisor on the Orchestrator
   tab), feature and module questions still waiting on their owner, soonest to pass on first, then
@@ -111,6 +118,21 @@ readings are cells split by a hairline, never boxes inside it
 - **What should you change?**: the Insights vitals, the top two findings with their actions, and the
   newest before/after check ([insights](insights.md#home)). A finding here is still a suggestion, not an
   ask: it sits apart from the attention list.
+
+### The greeter
+
+The first card on Home is the [mascot](#robots), saying how things stand before anything has to be read
+(`web/src/components/HomeGreeter.tsx`, `greeting` in `web/src/view/greeting.ts`). The first of these that is true is shown:
+
+| What is true                            | It                                                   |
+| --------------------------------------- | ---------------------------------------------------- |
+| The link to the harness is down         | says what is on the page may be old                  |
+| The fleet is paused                     | sleeps in its nightcap, and says what still waits    |
+| Asks wait                               | carries them in a pile, the urgent red, nine at most |
+| The attention list holds something else | looks down at it                                     |
+| None of these                           | waves, and says how many agents are working          |
+
+The ninth ask of a bigger pile says how many more there are (_+8_). The quick asks count, since they are asks.
 
 ### Rattle through
 
@@ -266,8 +288,8 @@ the ask, and sees where an owner is waiting on them.
   and read as one more piece of work that nobody was doing.
 - What is the goal's and no one part's — an ask that names no part's pull request, an agent on the
   goal itself — stands at the fork while the goal is at Build or Review.
-- In the gap the line says how many parts are merged (`mergedParts`, "2 of 6 merged"), counting the
-  hidden ones, once the plan is approved.
+- In the gap the line says how many parts are merged (`builtOf`, "2 of 6 merged"), counting the
+  hidden ones, once the plan is approved, beside [a tower](#what-moved) with a block for each.
 - A part stands at Build, at Review once it has an open pull request, and at the end of its branch
   once merged. Before the plan is approved every branch is drawn unstarted.
 - A part's name, in the labels beside its branch, is a reference to its pull request once it has
@@ -275,7 +297,7 @@ the ask, and sees where an owner is waiting on them.
 - An ask belongs to a part when it names that part's pull request; every other ask of the goal is on
   the goal's own train.
 - The tree is open where any train of the goal is stopped, and folded otherwise. The control beside
-  the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
+  the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, with its tower in small, and the goal's own train carries its
   parts' asks and agents, so a stop on a branch still shows as a signal and a worker on one as the logo.
 
 ### Gate icons
@@ -455,7 +477,46 @@ where it always is, on the track; the other asks follow there as before, and all
 the robot can never hold a number the queue does not have. An ask that does not say when it was raised gives no mood, and no sign. When the last ask on the train goes and the same agent is still out, the robot hops, once; folding
 or opening a row is not an answer and does not make it hop.
 
+**Its thanks.** Where the operator had one of those asks open since the page loaded, it also puts its thumb up and says
+_Thanks!_ for three seconds, once the ask's modal is out of the way. The page cannot tell an answered ask from a withdrawn
+one, because only open asks reach it, so an ask nobody opened gets the hop and no thanks.
+
 Everything worn is hidden from assistive technology and takes no presses: the robot's title is where the job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
+
+## What moved
+
+The operator is rarely watching when a goal moves, so a move is kept until the line is next in view: the tab visible,
+the link up and no ask open over it. This browser remembers what it last saw (`localStorage`, `lubbdubb.needs.lastLine`):
+each train's last agent, its job and its station, and which parts of each goal were merged. `lineNews`
+(`web/src/view/lineNews.ts`) compares the line with that, and `web/src/console/lineNewsContext.tsx` hands the difference to
+the rows for seven seconds. The look is written before anything plays, so a reload replays nothing. With no last look, or
+where the browser refuses storage, nothing plays.
+
+- **A walk.** Where a train stands further on than it did, its robot walks there from its old station, and its track
+  lights behind it as it goes, never ahead. A train that went back a station is just drawn there.
+- **A hand-over.** Where another agent is on the train and the last one seen finished its work (`done`), the last one is
+  drawn where it stood, dressed for its job. It hands over a sheet and leaves, and the new one walks on, or takes its
+  place at the same station. An agent that failed or was stopped hands nothing over.
+- **A block carried home.** A part merged since the last look has a robot carry a block along its branch to the goal's
+  tower, where the block drops in. It is drawn only while the branches are open, and stands for no agent: it takes no press.
+- **The tower** (`Tower`, `web/src/console/goalLineNews.tsx`) is always there, in the gap and, in small, on a folded goal's row: one block a part,
+  three high, filled from the bottom as parts merge. It says how far a goal has got to somebody who missed every walk.
+
+A train stopped on an ask never walks, since its number has to stay where it can be pressed. Rows that stand for several
+trains, a folded owner's and the hidden parts', do not walk either. With reduced motion everything is just where it got to.
+
+## The supervisor's visit
+
+While a goal's supervisor is awake (`waking`), it stands a little behind the goal's train, with a tie and a clipboard,
+thinking (`web/src/console/goalLineSupervisor.tsx`). When the wake ends while the page is open and left a new last word, it
+says it for seven seconds, in one line cut to fit, and goes. Pressing it opens [that supervisor](feed.md#the-orchestrator-tab), and its
+title has the whole of what it said.
+
+- It is smaller than an agent's robot and its row grows no taller for it, because supervisors wake often and the line
+  must not jump each time one does.
+- Its words are drawn over the track behind it, or in the gap of a goal drawn as its parts. Where neither is free, at
+  Intake and Plan or with something at the fork, they are in its title only, so they never cover an ask's number or a goal's name.
+- Feature, module and fleet supervisors own no train, so they are not drawn.
 
 ## Trouble on the line
 
@@ -608,6 +669,13 @@ in the queue, which opens that question in [the modal](#the-modal) (`tileAsk`): 
 what the operator sees, and the answer is what they came for. Every agent out is listed, and the
 grid shows two rows and scrolls past that, so a big fleet never pushes the page below the screen. With
 none out it says `No agents out.`
+
+#### The bench
+
+Between the heading and the tiles, the agents the cap has room for and no work has called for sit on a bench
+(`web/src/console/bench.tsx`), eight at most, with how many are free in words. When an agent goes out while the page is
+open, one gets a hard hat and runs off, three at most at once. An empty bench says everyone is out. While the fleet is
+paused they are asleep, because nobody will be sent out however many are free. Under reduced motion nobody is seen leaving.
 
 ## The rail
 
@@ -1292,7 +1360,7 @@ widget when it helps explain something or the operator asks for one.
 #376 and #388, so stops stack on a train — and adds a reviewer ask for #411, puts its merge ask on the part
 whose pull request it names, sends three more agents out — on another part, reviewing a part's pull request and testing #395 — and moves
 #396's pull request onto a person's branch (`scripts/demoWorld.ts`). It also gives the fixture's agents the
-origins of the work they are on, ages two of their asks past one hour and past four, snoozes #359 and opens a
+origins of the work they are on, ages two of their asks past one hour and past four, raises the cap to twelve so four are on the bench, snoozes #359 and opens a
 watch window on #364 with one of its two checks unread, beside the delivered #398, whose watch is clean so far. A builder on #345 has died, #384 is being planned, and six more goals have closed
 this month. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
 only watches, two lighthouses, a ghost, rain on #390, a trophy shelf, and [robots](#robots) in every job and mood.

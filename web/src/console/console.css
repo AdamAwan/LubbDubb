@@ -6298,6 +6298,9 @@ span.cn-gl-dot {
 /* What is merged so far, where a split goal has no track of its own. → docs/spec/needs-you.md#parts */
 .cn-gl-merged {
   position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   transform: translate(-100%, -50%);
   font-size: 11px;
   color: var(--cn-fg-dim);
@@ -10506,4 +10509,442 @@ span.cn-gl-dot {
 .cn-small-plan-do {
   display: flex;
   gap: 8px;
+}
+
+/* What moved on the line since the last look. → docs/spec/needs-you.md#what-moved */
+.cn .cn-gl-worker.cn-gl-walks {
+  z-index: 3;
+  animation: cn-gl-walk 3.4s cubic-bezier(0.45, 0, 0.35, 1) backwards;
+}
+.cn .cn-gl-worker.cn-gl-takes-over {
+  animation: cn-gl-take-over 5.4s cubic-bezier(0.45, 0, 0.35, 1) backwards;
+}
+.cn-gl-lights {
+  animation: cn-gl-light-up 3.4s cubic-bezier(0.45, 0, 0.35, 1) backwards;
+}
+.cn-gl-lights.cn-gl-takes-over {
+  animation-duration: 3.4s;
+  animation-delay: 2s;
+}
+.cn-gl-before {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.cn-gl-before-bot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  animation: cn-gl-leave 4s ease-in;
+}
+.cn-gl-passed {
+  position: absolute;
+  left: 8px;
+  bottom: 10px;
+  opacity: 0;
+  animation: cn-gl-pass 2s ease-in-out;
+}
+.cn-gl-passed-sheet {
+  fill: var(--cn-fg);
+  stroke: var(--cn-panel);
+}
+.cn-gl-passed-ink {
+  fill: none;
+  stroke: var(--blue);
+}
+.cn-gl-tower {
+  flex: none;
+  overflow: visible;
+}
+.cn-gl-brick {
+  fill: var(--green);
+}
+.cn-gl-brick-due {
+  fill: none;
+  stroke: var(--cn-fg-faint);
+  stroke-dasharray: 2 1.5;
+}
+.cn-gl-brick-new {
+  animation: cn-gl-drop 0.4s 3.6s ease-in backwards;
+}
+.cn-gl-label em.cn-gl-built {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cn-gl-carrier {
+  position: absolute;
+  z-index: 3;
+  left: var(--cn-gl-to);
+  top: var(--cn-gl-high);
+  opacity: 0;
+  pointer-events: none;
+  animation: cn-gl-carry 4.8s ease-in-out;
+}
+.cn-gear-brick {
+  fill: var(--green);
+}
+.cn-bot-block {
+  animation: cn-bot-give 4.8s linear forwards;
+}
+.cn-bot-thumb-up {
+  fill: none;
+  stroke: var(--cn-red);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.cn-bot-thumb {
+  transform-origin: 79px 104px;
+  animation: cn-bot-cheer 0.5s ease-in-out infinite;
+}
+.cn-gl-thanks {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 2px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--cn-panel);
+  color: var(--cn-green);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A goal's supervisor, awake on it. → docs/spec/needs-you.md#the-supervisors-visit */
+.cn .cn-gl-boss {
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 34px;
+  padding: 0;
+  transform: translate(-50%, -100%);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cn-gl-boss .cn-bot {
+  width: 54px;
+  height: 42px;
+  margin-left: -28px;
+}
+.cn-gear-tie {
+  fill: var(--blue);
+}
+.cn-gear-board {
+  fill: color-mix(in srgb, var(--amber) 55%, var(--cn-panel));
+}
+.cn-gear-tick {
+  fill: none;
+  stroke: color-mix(in srgb, var(--green) 75%, var(--cn-panel));
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cn-gl-thinks,
+.cn-gl-says {
+  position: absolute;
+  right: calc(100% + 6px);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-pill);
+  background: var(--cn-panel);
+  pointer-events: none;
+}
+.cn-gl-thinks {
+  top: 0;
+  display: flex;
+  gap: 3px;
+  padding: 5px 7px;
+}
+.cn-gl-thinks i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cn-fg-dim);
+  animation: cn-gl-ponder 1.2s ease-in-out infinite;
+}
+.cn-gl-thinks i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.cn-gl-thinks i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.cn-gl-says {
+  top: 2px;
+  max-width: 230px;
+  overflow: hidden;
+  padding: 2px 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg);
+  font-size: 12px;
+}
+.cn-gl-boss-ahead .cn-gl-says {
+  right: auto;
+  left: calc(100% + 10px);
+  max-width: 190px;
+}
+.cn-gl-boss-none .cn-gl-says,
+.cn-gl-boss-edge .cn-gl-thinks {
+  display: none;
+}
+
+/* The agents with no work, on a bench. → docs/spec/needs-you.md#the-bench */
+.cn-bench {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 6px var(--cn-inset) 12px;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.cn-bench-seats {
+  position: relative;
+  display: flex;
+  padding: 0 8px 5px;
+}
+.cn-bench-seats::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--amber) 45%, var(--cn-panel));
+}
+.cn-bench-seat {
+  position: relative;
+  width: 44px;
+  height: 42px;
+}
+.cn-bench-seat .cn-bot {
+  bottom: -5px;
+}
+.cn-bench-off {
+  width: 0;
+  animation: cn-bench-go 1.7s ease-in forwards;
+}
+.cn-bench-off .cn-bot {
+  bottom: 0;
+}
+.cn-bench-off + .cn-bench-off {
+  animation-delay: 0.25s;
+}
+.cn-bench-said {
+  order: -1;
+}
+.cn-bench-said em {
+  margin-left: 6px;
+  color: var(--cn-fg-faint);
+  font-style: normal;
+}
+
+/* The mascot on Home. → docs/spec/needs-you.md#the-greeter */
+.home-hello {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px var(--cn-inset);
+}
+.home-hello-bot {
+  position: relative;
+  flex: none;
+  width: 150px;
+  height: 104px;
+}
+.home-hello-bot .cn-bot {
+  left: 0;
+  width: 136px;
+  height: 106px;
+  margin-left: -14px;
+}
+.home-hello-said {
+  display: grid;
+  gap: 2px;
+  color: var(--cn-fg-dim);
+}
+.home-hello-said b {
+  color: var(--cn-fg);
+  font-size: 22px;
+  line-height: 1.3;
+}
+.home-hello-zs {
+  position: absolute;
+  left: 96px;
+  top: 14px;
+  color: var(--cn-fg-dim);
+  font-weight: 700;
+}
+.home-hello-zs i {
+  position: absolute;
+  font-style: normal;
+  animation: cn-gl-doze 3.6s linear infinite;
+}
+.home-hello-zs i:nth-child(2) {
+  animation-delay: -1.2s;
+}
+.home-hello-zs i:nth-child(3) {
+  animation-delay: -2.4s;
+}
+.cn-gear-ask {
+  fill: var(--cn-amber);
+}
+.cn-bot-ask-n {
+  fill: var(--cn-panel);
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.cn-bot-ask {
+  animation: cn-bot-land 0.45s calc(var(--cn-bot-n) * 70ms) ease-in backwards;
+}
+.cn-bot-pile {
+  transform-origin: 140px 124px;
+  animation: cn-bot-wobble 1.6s ease-in-out infinite;
+}
+.cn-bot-wave {
+  transform-origin: 79px 104px;
+  animation: cn-bot-wave 0.7s ease-in-out infinite;
+}
+@keyframes cn-gl-walk {
+  from {
+    left: var(--cn-gl-from);
+  }
+}
+@keyframes cn-gl-take-over {
+  0%,
+  37% {
+    left: calc(var(--cn-gl-from) + 40px);
+  }
+}
+@keyframes cn-gl-light-up {
+  from {
+    clip-path: inset(0 calc(100% - var(--cn-gl-from)) 0 0) view-box;
+  }
+  to {
+    clip-path: inset(0 calc(100% - var(--cn-gl-to)) 0 0) view-box;
+  }
+}
+@keyframes cn-gl-leave {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  to {
+    translate: -46px 0;
+    opacity: 0;
+  }
+}
+@keyframes cn-gl-pass {
+  0%,
+  20% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  75%,
+  95% {
+    translate: 14px -2px;
+    opacity: 1;
+  }
+  to {
+    translate: 14px -2px;
+    opacity: 0;
+  }
+}
+@keyframes cn-gl-carry {
+  0% {
+    left: var(--cn-gl-from);
+    top: var(--cn-gl-low);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  50% {
+    left: var(--cn-gl-to);
+    top: var(--cn-gl-low);
+  }
+  72%,
+  88% {
+    left: calc(var(--cn-gl-to) + 22px);
+    top: var(--cn-gl-high);
+    opacity: 1;
+  }
+  to {
+    left: calc(var(--cn-gl-to) + 22px);
+    top: var(--cn-gl-high);
+    opacity: 0;
+  }
+}
+@keyframes cn-bot-give {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  76%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cn-gl-drop {
+  from {
+    translate: 0 -16px;
+    opacity: 0;
+  }
+}
+@keyframes cn-bot-cheer {
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes cn-gl-ponder {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes cn-bench-go {
+  25% {
+    translate: 10px -14px;
+  }
+  45% {
+    translate: 22px 0;
+    opacity: 1;
+  }
+  to {
+    translate: 130px 0;
+    opacity: 0;
+  }
+}
+@keyframes cn-bot-land {
+  from {
+    translate: 0 -110px;
+    opacity: 0;
+  }
+}
+@keyframes cn-bot-wobble {
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes cn-bot-wave {
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn .cn-gl-worker.cn-gl-walks,
+  .cn-gl-lights,
+  .cn-gl-brick-new,
+  .cn-gl-thinks i,
+  .home-hello-zs i {
+    animation: none;
+  }
+  .cn-gl-before,
+  .cn-gl-carrier,
+  .cn-bench-off,
+  .home-hello-zs i + i {
+    display: none;
+  }
 }

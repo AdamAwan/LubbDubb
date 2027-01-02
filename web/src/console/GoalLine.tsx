@@ -1,6 +1,7 @@
 import { useMemo, type JSX, type ReactNode } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
+  LINE_JOIN,
   LINE_STATIONS,
   shownParts,
   branchesOpen,
@@ -8,11 +9,11 @@ import {
   foldedOwner,
   hiddenParts,
   lightStands,
-  mergedParts,
   type GoalLine,
   type LineGoal,
   type LineTrain,
 } from '../view/goalLine.js';
+import type { GoalSupervisorLine } from '../types.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
@@ -24,6 +25,8 @@ import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
 import { holdsSign } from '../view/robots.js';
 import { Worker } from './goalLineRobot.js';
 import { Haunt, Sky } from './goalLineTroubles.js';
+import { Carrier, Merged } from './goalLineNews.js';
+import { Visitor } from './goalLineSupervisor.js';
 import { Lighthouse } from './goalLinePlaces.js';
 import { featureFoldKey, featureKey, moduleFoldKey, moduleKey, type Head } from './goalLineOwners.js';
 
@@ -214,18 +217,9 @@ function Train({
   );
 }
 
-const drawGoal = (row: Placed): boolean => !isSplit(row) || row.goal.asks.length > 0;
+const REJOIN = `${String((JOIN - 2 * BEND) / 10)}%`;
 
-/** What is merged so far, in the gap between a goal's fork and its rejoin. */
-function Merged({ row }: { row: Placed }): JSX.Element | null {
-  const said = row.open ? mergedParts(row.goal) : null;
-  if (said === null) return null;
-  return (
-    <span className="cn-gl-merged" style={{ left: `${String((JOIN - 2 * BEND) / 10)}%`, top: row.y }}>
-      {said}
-    </span>
-  );
-}
+const drawGoal = (row: Placed): boolean => !isSplit(row) || row.goal.asks.length > 0;
 
 function GoalTrain({
   row,
@@ -252,6 +246,9 @@ interface StripProps {
   onAgent: (id: string) => void;
   onFeature: (issueNumber: number) => void;
   onGoal: (ref: string) => void;
+  onSupervisor: (goal: number) => void;
+  /** Each goal's supervisor, by the goal's ref. */
+  supervisors: ReadonlyMap<string, GoalSupervisorLine>;
   hover: Hover;
   /** What sits beside the Watch heading, in the header band. */
   corner: ReactNode;
@@ -266,6 +263,8 @@ export function GoalLineStrip({
   onAgent,
   onFeature,
   onGoal,
+  onSupervisor,
+  supervisors,
   hover,
   corner,
 }: StripProps): JSX.Element {
@@ -315,6 +314,8 @@ export function GoalLineStrip({
                     onPick={onPick}
                     onAgent={onAgent}
                     onGoal={onGoal}
+                    onSupervisor={onSupervisor}
+                    supervisors={supervisors}
                     hover={hover}
                   />
                 )}
@@ -344,6 +345,8 @@ function GoalRow({
   onPick,
   onAgent,
   onGoal,
+  onSupervisor,
+  supervisors,
   hover,
 }: {
   row: Placed;
@@ -351,11 +354,21 @@ function GoalRow({
   onPick: (row: NeedRow) => void;
   onAgent: (id: string) => void;
   onGoal: (ref: string) => void;
+  onSupervisor: (goal: number) => void;
+  supervisors: StripProps['supervisors'];
   hover: Hover;
 }): JSX.Element {
   return (
     <>
-      <Merged row={row} />
+      {row.open && <Merged goal={row.goal} left={REJOIN} y={row.y} />}
+      <Visitor
+        goal={row.goal}
+        y={row.y}
+        left={`${String(trainX(row) / 10)}%`}
+        split={isSplit(row)}
+        line={supervisors.get(row.goal.ref)}
+        onSupervisor={onSupervisor}
+      />
       <Lighthouse goal={row.goal} y={row.y} />
       {row.goal.snoozed !== null ? (
         <Asleep
@@ -392,6 +405,7 @@ function GoalRow({
             <Train train={part} y={y} selected={selected} onPick={onPick} {...hover} {...at} />
             <Worker train={part} y={y} priority={row.goal.priority} now={hover.now} onAgent={onAgent} {...at} />
             <Trouble train={part} y={y} now={hover.now} onAgent={onAgent} {...at} />
+            <Carrier part={part.key} from={`${String(x(LINE_JOIN - 1) / 10)}%`} to={REJOIN} y={y} top={row.y} />
           </span>
         );
       })}

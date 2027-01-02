@@ -1,7 +1,8 @@
-import type { CSSProperties, JSX } from 'react';
+import type { CSSProperties, JSX, ReactNode } from 'react';
 import { isUrgent } from '../view/needsYou.js';
 import { LINE_JOIN, LINE_PLAN, LINE_STATIONS, type LineGoal, type LineTrain } from '../view/goalLine.js';
 import { classes } from '../components/classes.js';
+import { moving, useMove } from './lineNewsContext.js';
 import { HEAD, type Placed } from './goalLineLabels.js';
 
 // → docs/spec/needs-you.md#parts
@@ -53,6 +54,18 @@ function Pulse({
   );
 }
 
+/** A run lit only as far as its robot has walked, while it walks. */
+function Lit({ train, still, children }: { train: LineTrain; still: boolean; children: ReactNode }): JSX.Element {
+  const move = useMove(train);
+  if (move === null || still) return <>{children}</>;
+  const { name, style } = moving(move, x);
+  return (
+    <g className={`${name} cn-gl-lights`} style={style}>
+      {children}
+    </g>
+  );
+}
+
 /** A stretch of the goal's own track, run up to its train. */
 function Stretch({
   goal,
@@ -76,8 +89,12 @@ function Stretch({
   return (
     <>
       <path className="cn-gl-track" d={track} />
-      {end > from && <path className={`cn-gl-run cn-gl-${tone}`} d={run} />}
-      {end > from && train <= to && <Pulse priority={goal.priority} train={goal} d={run} length={end - from} />}
+      {end > from && (
+        <Lit train={goal} still={train !== x(goal.at)}>
+          <path className={`cn-gl-run cn-gl-${tone}`} d={run} />
+          {train <= to && <Pulse priority={goal.priority} train={goal} d={run} length={end - from} />}
+        </Lit>
+      )}
     </>
   );
 }
@@ -105,9 +122,11 @@ function GoalTrack({ row }: { row: Placed }): JSX.Element {
           <g key={part.key}>
             <path className="cn-gl-track" d={branch(y, yPart, null)} />
             {planned && (
-              <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
+              <Lit train={part} still={false}>
+                <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
+                <Pulse priority={goal.priority} train={part} d={run} length={length} />
+              </Lit>
             )}
-            {planned && <Pulse priority={goal.priority} train={part} d={run} length={length} />}
           </g>
         );
       })}
