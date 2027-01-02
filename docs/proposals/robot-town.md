@@ -1,7 +1,6 @@
 # Proposal — Robot Town, in place of the pets page
 
-**Status: under discussion.** Nothing here is built. It replaces most of [pets](../spec/pets.md), and
-keeps every pet.
+**Status: agreed, being built.** It takes the place of [pets](../spec/pets.md), which are hidden and kept.
 
 ## The problem
 
@@ -160,15 +159,13 @@ you. Start with the first three. Seasonal themes, if we make them, stay in the s
 
 ## Moving day
 
-- **Everyone keeps every pet**, with its name and growth. They wander the Town Square.
-- **Eggs hatch**, so nobody loses what they saved up.
+- **Pets are hidden entirely, and every row is kept.** No page, no pet by the Watch heading, no new eggs,
+  nothing in the town. They come back later, perhaps as a graveyard ([ideas](../ideas.md)).
 - **Past goals count.** Finished goals and features already in the store get their floors, small things
   and crew. Small things are picked for you, rather than asking 100 times.
 - Old goals get a postcard only where the store still has the facts for one.
 - **A fixed gift of 100 cogs**, the same for everyone. Paying for past goals would buy the whole shop on
   the first day.
-- Beats, rarity, blending and new eggs go away. So does most of the authenticity check: pets stop
-  dropping, so there is nothing new to forge.
 
 ## Where each fact comes from
 
@@ -195,7 +192,7 @@ The postcard's facts are copied when the goal finishes because their sources are
 
 ## What changes in the specs
 
-- **`robot-town.md`**, a new spec. `pets.md` shrinks to what stays: the pets, their names and drawings.
+- **`robot-town.md`**, a new spec. `pets.md` says pets are off unless turned on.
 - **[module-supervisor](../spec/module-supervisor.md#a-goal-with-no-feature)** says a goal placed in a
   module without a feature is placed "for the line alone". The town becomes a second reader, so that
   invariant changes. It still gives the module supervisor nothing.
@@ -239,10 +236,8 @@ and proven**: the floor is in, but the lights stay off until the release watch i
 
 It strays if it ever asks for attention. The ground rules are there to stop that.
 
-## Open questions
+## Settled
 
-1. **A goal with no release watch.** It has nothing to come back clean. Recommended: its windows are drawn
-   with the curtains shut, neither lit nor dark, so it does not claim to be proven.
-2. **Pets on the Needs you page.** One sleeps by the Watch heading today. Recommended: it stays.
-3. **More than one person on a project.** Each install has its own town, as with pets. Recommended: leave
-   it so until somebody asks to share one.
+1. **A goal with no release watch** has its curtains drawn, neither lit nor dark: nobody is watching it.
+2. **Pets** are hidden everywhere for now.
+3. **Sharing a town** between people is an idea for later ([ideas](../ideas.md)).
