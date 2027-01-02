@@ -21,7 +21,8 @@ import { REPO_ROOT as ROOT } from './support/paths.js';
  * holds an item or a goal's), so the page, the Work tab and the listener read one table — and which
  * parts of a plan are live, so the Work tab counts a plan's parts as the stack block numbers them — and
  * what an operator's push covers, so a pushed part's line matches what the dispatcher starts — and what
- * holds a plan's approval, so the cockpit never offers an accept the desk would refuse.
+ * holds a plan's approval, so the cockpit never offers an accept the desk would refuse —
+ * and which job an agent's kind is, so the town and the goal line give one robot the same tool.
  */
 const RUNTIME_MODULES: string[] = [
   './asks/queue.js',
@@ -35,6 +36,7 @@ const RUNTIME_MODULES: string[] = [
   './listen/prsOnYou.js',
   './listen/sameItem.js',
   './dispatcher/push.js',
+  './town/robotJob.js',
 ];
 
 test('the contract passes through runtime from the declared modules and no others', () => {

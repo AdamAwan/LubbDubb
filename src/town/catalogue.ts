@@ -12,7 +12,6 @@ export const TOWN_RULES = {
   goalsPerRobot: 5,
   maxCrew: 24,
   pickMs: 24 * 60 * 60 * 1000,
-  boardCards: 14,
 } as const;
 
 export const OUTFITS: Readonly<Record<OutfitId, { trade: Trade; name: string; cogs: number }>> = {

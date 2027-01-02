@@ -77,6 +77,15 @@ const SUPERVISOR_TABLES = [
   'supervisor_timers',
   'supervisor_wakes',
   'supervisors',
+  'town',
+  'town_buys',
+  'town_goals',
+  'town_islands',
+  'town_jobs',
+  'town_robots',
+  'town_roofs',
+  'town_swaps',
+  'town_things',
   'tracker_slots_written',
 ];
 
