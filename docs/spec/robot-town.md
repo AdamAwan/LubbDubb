@@ -232,7 +232,8 @@ finished before the next starts. Once every set is out, a go is refused and each
 
 ### Themes
 
-Bought once, and used on as many islands as you like. Seaside is free. A theme changes how an island looks
+Bought once, and used on as many islands as you like. Buying one puts it on the island it is being shown on.
+Seaside is free. A theme changes how an island looks
 and never what it says: a giant's face is the same keeper's mood.
 
 ## Routes
@@ -261,6 +262,9 @@ snapshot costs no query for each goal.
 `web/src/town/` draws `TownView` and works nothing out that the server has not said. It opens on all the
 islands, and on the square where that is the only one. The island and what is open over it are in the
 address. It reads again each minute and whenever the glance changes.
+
+An island has the names it has room for written on it; any other is a tooltip. With more than 16 things to
+name, only the buildings are. A toy is named while it is pointed at.
 
 ### The sheets
 

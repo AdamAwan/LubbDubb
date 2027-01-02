@@ -145,12 +145,17 @@ export function ThemesSheet({ town, actions, onOpen, at }: SheetProps & { at: st
                 usage="town.spend"
                 tone="primary"
                 disabled={busy || short}
-                onClick={async () => void (await run(() => actions.buy('theme', theme.id)))}
+                onClick={async () => {
+                  await run(async () => {
+                    const bought = await actions.buy('theme', theme.id);
+                    return bought.ok ? actions.theme(island.id, theme.id) : bought;
+                  });
+                }}
               >
-                Buy {theme.name}, {theme.cogs} cogs
+                Buy and use, {theme.cogs} cogs
               </AsyncButton>
               {short && <p>{moreCogs(theme.cogs, town.cogs)}.</p>}
-              <p className="ts-dim">Buy it once, and use it on as many islands as you like.</p>
+              <p className="ts-dim">It goes on {island.name} now, and on as many islands as you like after that.</p>
             </div>
           )}
         </div>

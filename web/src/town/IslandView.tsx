@@ -48,7 +48,10 @@ const placed = ({ at }: IslandPlan, camera: Camera, spot: Spot): { left: number;
   top: camera.y + (at.y + spot.y + 10 * spot.scale) * camera.scale,
 });
 
-/** The names there is room for. One that would cover another is left to its tooltip. */
+/** More than this to name, and only the buildings are. */
+const CROWDED = 16;
+
+/** The names there is room for. One that would cover another is left to its tooltip, and so are small things on a full island. */
 export function namesOn(plan: IslandPlan, camera: Camera): Name[] {
   const { island, layout } = plan;
   const nameAt = (key: string, words: string, spot: Spot | undefined): Name[] =>
@@ -63,9 +66,10 @@ export function namesOn(plan: IslandPlan, camera: Camera): Name[] {
             width: Math.min(PILL.widest, words.length * LETTER + PILL.side),
           },
         ];
+  const crowded = island.buildings.length + island.places.length > CROWDED;
   const all = [
     ...island.buildings.flatMap((each, i) => nameAt(`b${each.feature}`, each.title, layout.buildings[i])),
-    ...island.places.flatMap((each, i) => {
+    ...(crowded ? [] : island.places).flatMap((each, i) => {
       const count = each.goals.length;
       return nameAt(`p${each.thing}`, count > 1 ? `${each.name} · ${count}` : each.name, layout.things[i]);
     }),

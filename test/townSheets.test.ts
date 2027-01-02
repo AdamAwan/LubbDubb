@@ -126,7 +126,7 @@ test('a look is shown on your own island, and only an owned one can be worn', ()
   assert.ok(html.includes('Islands that wear it'));
   town.shop.themes = town.shop.themes.filter((each) => each.id === 'giants');
   const shut = draw(town, 'themes');
-  assert.ok(isOff(named(shut, 'Buy Giants, 400 cogs')) && shut.includes('300 more cogs needed.'));
+  assert.ok(isOff(named(shut, 'Buy and use, 400 cogs')) && shut.includes('300 more cogs needed.'));
   assert.ok(!shut.includes('Islands that wear it'));
 });
 
