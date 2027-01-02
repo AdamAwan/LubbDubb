@@ -43,6 +43,7 @@ import { register as registerLocalQueue } from './routes/localQueue.js';
 import { register as registerLocalValidation } from './routes/localValidation.js';
 import { register as registerPlugin } from './routes/plugin.js';
 import { register as registerPets } from './routes/pets.js';
+import { register as registerTown } from './routes/town.js';
 import { register as registerPool } from './routes/pool.js';
 import { register as registerPlans } from './routes/plans.js';
 import { register as registerPrDescriptions } from './routes/prDescriptions.js';
@@ -99,6 +100,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerLocalValidation,
   registerPlugin,
   registerPets,
+  registerTown,
   registerPool,
   registerPlans,
   registerPrDescriptions,

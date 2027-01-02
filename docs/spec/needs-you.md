@@ -48,6 +48,7 @@ button.
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is number one before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
 - **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; its title says the same in words. → [§](#robots) · `test/robots.test.ts`
+- **An agent the town has a crew member for is drawn as that crew member**, by name and in its outfit; what it holds still says its job, every mark that states a fact wins over the outfit, and with the town off nothing is different. → [§](#the-crew-on-the-line) · `test/robots.test.ts`
 - **A robot waiting on an ask holds that ask's number up, and pressing the number opens the ask**, as it does on any other stop; pressing the robot opens its agent. → [§](#robots) · `test/robots.test.ts`
 - **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
 - **A robot walks, or takes over from another, only for a move that happened since this browser last had the line in view**: never on a first visit, never on a train stopped on an ask, and nothing ahead of it is lit while it walks. → [§](#what-moved) · `test/lineNews.test.ts`
@@ -58,7 +59,7 @@ button.
 - **Home's mascot never says all is calm while an ask waits, a line stands in the attention list, the fleet is paused or the link is down.** → [§](#the-greeter) · `test/lineNews.test.ts`
 - **A ghost stands on a train only where its newest agent died, its work is still undone and nobody is on it**; it never takes the place of an ask, a worker, an eye or a snooze, and never stands for a goal that is only waiting its turn. → [§](#the-ghost) · `test/troubles.test.ts`
 - **It rains only on a robot whose train's CI is failing now**, and the sun follows only when that CI then passes. → [§](#the-weather) · `test/troubles.test.ts`
-- **The trophy shelf holds the closed goals of the last thirty days and nothing else**: the same goals the page celebrates, sized by their parts, with no target and no streak. → [§](#the-trophy-shelf) · `test/trophies.test.ts`
+- **The trophy shelf holds the closed goals of the last thirty days and nothing else**: the same goals the page celebrates, sized by their parts, with no target and no streak; **it is drawn only while there is no town**, whose postcards stand in its place. → [§](#the-trophy-shelf) · `test/trophies.test.ts`
 - **At most one ask is open at a time, opened with its own controls, and none until the operator picks one**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: an ask opens in a modal fixed over the page, in the same place wherever it was picked from. → [§](#the-modal) · `test/needsYouPage.test.ts`
 - **Which ask is open, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -78,6 +79,8 @@ button.
 - **Whether a chat is listening is a line under the wordmark on every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-mark) · `test/needsYouPage.test.ts`
 - **An ask opens with the same body the ask panel draws.** The opened card renders `needBody`, never a second copy of an ask's actions, so the card and the panel cannot disagree about how an ask is closed. → [§](#the-ask-card) · `test/needsYouPage.test.ts`
 - **A closed goal is celebrated once in a browser, the next time the page is in view, and never on a browser's first visit**: only a goal the harness worked, that the tracker says is closed and the harness judged done. → [§](#celebrations) · `test/celebrate.test.ts`
+- **What a closed goal earned is said only where the town recorded it**, never worked out in the browser. → [§](#celebrations) · `test/celebrate.test.ts`
+- **The strip of town on Home asks for nothing**: it says what is so, counts nothing as waiting, and is not there with the town off. → [§](#the-strip-of-town) · `test/homeTown.test.ts`
 - **The page says nothing needs the operator only after watching the last ask go and none come back**: never on a first load, a remount, a reconnection or a flicker. → [§](#celebrations) · `test/celebrate.test.ts`
 - **A celebration is drawn over the line's card and moves nothing in it**, covers no ask's number, no agent and not the pet, and under reduced motion is a still card with the same words. → [§](#celebrations) · `test/celebrate.test.ts`
 - **Only the cockpit's Claude buttons and the harness's own sending send to the listening chat.** `listenSend` is called only from `listenControls.tsx`, and the shell hands it to every `DesktopLink`; the one server-side sender is `AutoSend`. → [§](#scope) · `test/needsYouPage.test.ts`
@@ -118,6 +121,7 @@ readings are cells split by a hairline, never boxes inside it
 - **What should you change?**: the Insights vitals, the top two findings with their actions, and the
   newest before/after check ([insights](insights.md#home)). A finding here is still a suggestion, not an
   ask: it sits apart from the attention list.
+- **A strip of Robot Town**, last ([below](#the-strip-of-town)).
 
 ### The greeter
 
@@ -159,6 +163,15 @@ here too; moving an ask the operator finds needs thought out of the list.
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
 - The top bar's tabs are listed in [feed](feed.md#navigation), which owns them. There is no
   overview page; `?tab=overview` opens Home ([feed](feed.md#navigation)).
+
+### The strip of town
+
+With a [town](robot-town.md), Home ends in a slice of its coast (`web/src/town/HomeTown.tsx`), off the glance
+`/api/state` carries. Each of the crew stands on it in its outfit, and one that is out on a goal is a dashed gap where it
+would stand. It says how many goals are finished and how many cogs and free goes there are. Pressing it opens the town.
+
+It is the last thing on the page and it never says a pick is waiting, because nothing in the town waits on anyone.
+At phone width the crew stand in two rows, so a full town still fits.
 
 ## The line
 
@@ -483,6 +496,18 @@ _Thanks!_ for three seconds, once the ask's modal is out of the way. The page ca
 one, because only open asks reach it, so an ask nobody opened gets the hop and no thanks.
 
 Everything worn is hidden from assistive technology and takes no presses: the robot's title is where the job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
+
+### The crew on the line
+
+With a [town](robot-town.md), each agent's task is one crew member's job. The glance says who (`town.out`, by task id), and
+`CrewProvider` (`web/src/console/goalLineCrew.tsx`) hands it to the line. That robot has its name in its title, and beside
+it while nothing else is drawn there: an ask's sign, its thanks, a walk or the weather.
+
+- **Its outfit's hat takes the place of the job's hat, glasses or goggles.** The job is still in its hand, and an
+  investigator, which holds nothing otherwise, has a torch. An agent whose origin does not say what it is doing holds nothing.
+- **What states a fact wins.** On a priority goal it has the rocket, and the job's own hat with the propeller, as
+  anyone does. The sign, watch, tea, umbrella and nightcap are as they are for any robot.
+- An agent with no crew member, the one a robot takes over from, a ghost and the bench are drawn as they are with no town.
 
 ## What moved
 
@@ -1239,6 +1264,8 @@ pointer or the keyboard is on it. Several closures are one note, which lists the
 how many more there are. Where a goal closed before the last look, or while the page was open, the note
 says _Good news_ instead, because "since you last looked" would be untrue.
 
+- **What it earned** is said under the titles, _+16 cogs and a free go_, added up where several closed. It is what the town
+  [recorded](robot-town.md) for those goals (`town.paid`), so a goal it has not recorded yet says nothing until it has.
 - **Closed is the ticket mirror's word**, read off a [retained run](http-api.md) (`retainedRuns`,
   `stale.tracker.state`), never the `issue_closed` world event, which no real provider produces
   ([world-model](world-model.md#world-events-the-activity-feed)). A retained run is by definition a goal
@@ -1273,6 +1300,9 @@ about an ask left waiting, for the reasons [pets](pets.md#what-it-is-not) gives:
 is often the right decision.
 
 ### The trophy shelf
+
+Only while there is no [town](robot-town.md). With one, the town shows every finished goal, so a postcard that opens it
+stands in the shelf's place (`web/src/town/TownPostcard.tsx`), and none does before the first goal is finished.
 
 Under the line, each goal closed in the last thirty days has a trophy on a shelf
 (`web/src/console/trophyShelf.tsx`, `web/src/view/trophies.ts`), oldest first. They are the goals a
@@ -1364,4 +1394,5 @@ whose pull request it names, sends three more agents out — on another part, re
 origins of the work they are on, ages two of their asks past one hour and past four, raises the cap to twelve so four are on the bench, snoozes #359 and opens a
 watch window on #364 with one of its two checks unread, beside the delivered #398, whose watch is clean so far. A builder on #345 has died, #384 is being planned, and six more goals have closed
 this month. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
-only watches, two lighthouses, a ghost, rain on #390, a trophy shelf, and [robots](#robots) in every job and mood.
+only watches, two lighthouses, a ghost, rain on #390, and [robots](#robots) in every job and mood.
+Its town is a year old ([development](development.md#the-hosted-demo)), so those robots are its crew and a postcard stands where the trophy shelf would.

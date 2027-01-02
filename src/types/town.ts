@@ -179,6 +179,14 @@ export interface TownGoal {
   facts: TownFacts;
 }
 
+/** A postcard as it was sent: never worked out again, so a later change cannot rewrite it. */
+export interface SentCard {
+  front: CardFront;
+  score: string | null;
+  crew: { name: string; trade: Trade; outfit: OutfitId }[];
+  lines: string[];
+}
+
 export interface TownThing {
   ref: string;
   thing: ThingKind;

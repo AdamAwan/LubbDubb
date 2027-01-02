@@ -176,7 +176,7 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
 - The page scrolls as one, so the top bar scrolls away instead of holding a third of the screen.
 - The top bar folds to two lines: the logo with a Fleet button showing live/cap (or "paused"), and
   the tabs, which scroll sideways in their own strip. The Fleet button opens the rest of the bar
-  (fleet controls, the usage pill, the pets paw, the menu) under the tabs. While folded it carries the
+  (fleet controls, the usage pill, the town, the pets paw, the menu) under the tabs. While folded it carries the
   menu's dot when the menu has something to look at, so folding hides no warning. On a wider screen the button is not drawn and the bar is unchanged.
 - A row that no longer fits folds instead of being cut off: a control bar's groups wrap inside themselves, and on
   Home an ask's tag and reference go under its title.

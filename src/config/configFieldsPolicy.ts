@@ -383,6 +383,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Draw the pets, their page and its paw in the top bar. Needs pets.enabled on too. Off by default; off with pets.enabled on keeps hatching them, out of sight.',
   },
   {
+    path: 'town.enabled',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Robot Town: a small toy town that grows as goals finish. Off hides it and stops it growing; everything already in it is kept.',
+  },
+  {
     path: 'listen.autoSendReviews',
     type: 'boolean',
     access: 'plain',

@@ -28,6 +28,7 @@ export const DEEP_MERGED_BLOCKS = [
   'integrations',
   'planning',
   'pets',
+  'town',
   'listen',
   'supervisor',
   'priorities',

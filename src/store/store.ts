@@ -56,6 +56,7 @@ import { ScratchStore, SCRATCH_COLUMNS } from './scratch.js';
 import { RateLimitStore } from './rateLimits.js';
 import { UpgradeStore } from './upgrades.js';
 import { openPetsFromBeforeEggs, PetStore, PET_COLUMNS } from './pets.js';
+import { TownStore } from './town.js';
 import { INSTRUCTION_COLUMNS, InstructionStore } from './instructions.js';
 import { AgentStore, AGENT_COLUMNS } from './agents.js';
 import { AgentSpanStore } from './agentSpans.js';
@@ -436,6 +437,11 @@ export class Store {
     this.prDescriptions = new PrDescriptionStore(ctx);
     this.upgrades = new UpgradeStore(ctx);
     this.pets = new PetStore(ctx);
+  }
+
+  /** Robot Town's own record. → docs/spec/robot-town.md#what-is-stored */
+  get town(): TownStore {
+    return new TownStore(this.ctx);
   }
 
   /** The sign-off switches and what they let through. → docs/spec/autonomy.md#the-record */

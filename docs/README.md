@@ -83,6 +83,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Outcomes](spec/outcomes.md)                 | The Outcomes tab: the team's research vault drawn as an opportunity solution tree, joined to the tracker                                          |
 | [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                        |
 | [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                                 |
+| [Robot Town](spec/robot-town.md)             | Robot Town: islands, buildings and small things made by finished goals, the crew, postcards, cogs and what they buy                               |
 | [Search](spec/search.md)                     | Finding a ticket, a pull request or a phrase across everything the harness has recorded: what is searched, matching, the route and the box        |
 | [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections   |
 

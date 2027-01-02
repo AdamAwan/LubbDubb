@@ -1,5 +1,7 @@
 import type { CardFront, OutfitId, RoofId, ThemeId, ThingKind, TownRobot, ToyId, Trade } from '../types.js';
 
+export type { CardFront, MarkKind, OutfitId, PlaceKind, RoofId, ThemeId, ThingKind, ToyId, Trade } from '../types.js';
+
 // → docs/spec/robot-town.md#routes
 
 /** Lit is proven, dark is not clean yet or read badly, curtains is that nothing is watching it. */
@@ -24,6 +26,8 @@ export interface TownBuilding {
   /** Chosen, or the suggestion where nothing was. */
   roof: RoofId;
   roofChosen: boolean;
+  /** What LubbDubb suggests, whatever is worn. */
+  suggested: RoofId;
   /** Ground floor first: built ones, then the ones still to come. */
   floors: TownFloor[];
 }
@@ -38,7 +42,7 @@ export interface TownPlaceView {
 export type KeeperMood = 'awake' | 'asleep' | 'asking' | 'away';
 
 export interface TownIsland {
-  /** `square`, or `module:<id>`. */
+  /** `square`, or `module:<name>`. */
   id: string;
   name: string;
   /** Null on the Town Square, which no supervisor keeps. */
@@ -121,4 +125,6 @@ export interface TownGlance {
   goals: number;
   buildings: number;
   picks: number;
+  /** By goal ref, the newest 20: what each earned. None for a goal that finished before the town was founded. */
+  paid: Record<string, { cogs: number; freeGo: boolean }>;
 }

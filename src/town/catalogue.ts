@@ -1,4 +1,4 @@
-import type { OutfitId, PlaceKind, RoofId, ThemeId, ToyId, Trade } from '../types.js';
+import type { MarkKind, OutfitId, PlaceKind, RoofId, ThemeId, ToyId, Trade } from '../types.js';
 
 // → docs/spec/robot-town.md#what-things-cost
 
@@ -115,6 +115,20 @@ export const PLACES: Readonly<Record<PlaceKind, string>> = {
   allotment: 'Allotment',
   bandstand: 'Bandstand',
   harbour: 'Harbour',
+};
+
+/** Each mark, its name and the words in a goal's title that suggest it; the first match in this order wins. */
+export const MARKS: Readonly<Record<MarkKind, { name: string; words: readonly string[] }>> = {
+  postbox: { name: 'Postbox', words: ['email', 'mail', 'newsletter', 'inbox', 'message', 'invite'] },
+  phonebox: { name: 'Phone box', words: ['phone', 'mobile', 'call', 'sms', 'ios', 'android'] },
+  clock: { name: 'Clock', words: ['time', 'date', 'schedule', 'calendar', 'timeout', 'timezone', 'reminder'] },
+  signpost: { name: 'Signpost', words: ['search', 'find', 'link', 'url', 'route', 'redirect', 'navigation', 'menu'] },
+  bikes: { name: 'Bike rack', words: ['delivery', 'shipping', 'speed', 'slow', 'fast', 'faster', 'performance'] },
+  lamppost: { name: 'Lamppost', words: ['dark', 'theme', 'light', 'colour', 'color', 'style', 'design', 'contrast'] },
+  scarecrow: { name: 'Scarecrow', words: ['bug', 'error', 'crash', 'broken', 'spam', 'fail', 'fails', 'failing'] },
+  statue: { name: 'Statue', words: ['profile', 'account', 'user', 'avatar', 'admin', 'role', 'login', 'password'] },
+  fountain: { name: 'Fountain', words: ['import', 'export', 'sync', 'stream', 'pipeline', 'upload', 'download'] },
+  noticeboard: { name: 'Notice board', words: ['notification', 'alert', 'banner', 'docs', 'report', 'text', 'copy'] },
 };
 
 /** The words in a feature's title that suggest each roof; the first match in this order wins. */

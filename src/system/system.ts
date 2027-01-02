@@ -54,6 +54,7 @@ import { FleetStallWatch } from '../fleetStall.js';
 import { CycleTrigger } from '../cycleTrigger.js';
 import { RuntimeControl } from '../runtimeControl.js';
 import { PetKeeper } from '../pets/keeper.js';
+import type { TownKeeper } from '../town/keeper.js';
 import { LocalRunner } from '../localRun/runner.js';
 import { LocalValidationDesk } from '../validation/local/desk.js';
 import type { LocalValidationAutoPress } from '../validation/local/auto.js';
@@ -79,6 +80,7 @@ import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
 import { type LocalQueueDesk, localQueueHarnessDeps, wireLocalQueue } from './systemLocalQueue.js';
 import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSupervisor } from './systemSupervisor.js';
+import { wireTown } from './systemTown.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
 import type { SignalsDesk } from '../signals/signalsDesk.js';
@@ -164,6 +166,7 @@ export interface System {
   pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
+  town: TownKeeper;
   /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStallWatch;
   localRun: LocalRunner;
@@ -537,5 +540,5 @@ function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harn
       decisions: store.decisions.listCycleDecisions(report.cycleId),
     });
   });
-  return { localCycles, pets, fleetStall };
+  return { localCycles, pets, town: wireTown(config, base, harness), fleetStall };
 }
