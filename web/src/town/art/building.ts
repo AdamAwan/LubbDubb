@@ -9,7 +9,16 @@ import type { RoofId } from '../../types.js';
 
 const JIB = 58;
 
-const crane = (body: Body): Art => {
+/** What hangs from the arm has its own (0, 0) where its rope leaves it, which is `at`. */
+interface Crane {
+  load: Art;
+  at: readonly [number, number];
+  mast: Art;
+  /** The building without its crane. */
+  rest: Art;
+}
+
+const crane = (body: Body): Omit<Crane, 'rest'> => {
   const { free, half, y, builtY, x } = body;
   const mast = half + 24;
   const jib = y - JIB;
@@ -19,13 +28,13 @@ const crane = (body: Body): Art => {
     return `M${mast - 7} ${low} L${mast + 7} ${high}`;
   }).join(' ');
   const frame = `M${mast - 7} 0 V${jib} M${mast + 7} 0 V${jib} M${mast + 32} ${jib} H${-half * 0.5} M${mast} ${jib - 26} L${-half * 0.3} ${jib} M${mast} ${jib - 26} L${mast + 30} ${jib} M${mast - 7} ${jib} L${mast} ${jib - 26} L${mast + 7} ${jib}`;
-  const hook = free * x;
-  const load = Math.min(builtY - 16, -44);
-  return (
-    `<g data-crane="" transform="scale(${free} 1)">` +
-    line(`M${hook} ${jib} V${load - 20}`, GREY, 2.5) +
-    line(`M${hook - 18} ${load - 18} L${hook} ${load - 30} L${hook + 18} ${load - 18}`, GREY, 2.5) +
-    box(hook - 22, load - 20, 44, 20, body.colour, 2, INK) +
+  const low = Math.min(builtY - 16, -44) - jib;
+  const load =
+    line(`M0 0 V${low - 20}`, GREY, 2.5) +
+    line(`M-18 ${low - 18} L0 ${low - 30} L18 ${low - 18}`, GREY, 2.5) +
+    box(-22, low - 20, 44, 20, body.colour, 2, INK);
+  const mastArt =
+    `<g transform="scale(${free} 1)">` +
     line(lattice, GOLD, 3) +
     line(frame, DARK, 8) +
     line(frame, GOLD, 4.5) +
@@ -33,8 +42,8 @@ const crane = (body: Body): Art => {
     box(mast - 13, jib + 4, 22, 20, GOLD, 3, INK) +
     box(mast - 9, jib + 8, 11, 9, '#bfe3ff', 1) +
     path(`M${mast - 20} 2 L${mast - 14} -9 H${mast + 14} L${mast + 20} 2Z`, '#4a5162', INK) +
-    '</g>'
-  );
+    '</g>';
+  return { load, at: [x, jib], mast: mastArt };
 };
 
 const fence = (half: number): Art => {
@@ -72,17 +81,21 @@ const wearing = (body: Body, roof: RoofId): { art: Art; height: number; half: nu
 };
 
 /** A feature's building: a floor for each goal, and a roof once the feature is finished. */
-export const buildingArt = (look: BuildingLook): Standing => {
+export const buildingArt = (look: BuildingLook): Standing & { crane?: Crane } => {
   const built = look.floors.filter((floor) => !isPlanned(floor));
   const sorted = { ...look, floors: [...built, ...look.floors.filter(isPlanned)] };
   const body = look.style === 'walls' ? wallsBody(sorted) : robotsBody(sorted);
   const site = built.length ? '' : fence(body.half);
-  if (look.roof === null)
+  if (look.roof === null) {
+    const { load, at, mast } = crane(body);
+    const rest = body.art + site;
     return {
-      art: crane(body) + body.art + site,
+      art: `<g data-crane="">${place(...at, 1, load)}${mast}</g>${rest}`,
+      crane: { load, at, mast, rest },
       width: 2 * Math.max(body.reach, body.half + 66),
       height: -body.y + JIB + 30,
     };
+  }
   const roof = wearing(body, look.roof);
   return {
     art: body.art + roof.art + site,

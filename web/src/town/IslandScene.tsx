@@ -12,7 +12,7 @@ import { toyArt } from './art/toys.js';
 import type { Art, BuildingLook } from './art/types.js';
 import { Drawn, once } from './Drawn.js';
 import type { Spot } from './layout.js';
-import type { Actor } from './Lively.js';
+import type { Actor } from './Calm.js';
 import { openPlace, type TownOpen } from './open.js';
 import type { IslandPlan, Resident } from './plan.js';
 
@@ -20,7 +20,7 @@ import type { IslandPlan, Resident } from './plan.js';
 
 const BOARD = { cards: 14, across: 7 };
 
-const shade = (rx: number): Art => ellipse(0, 2, rx, rx * 0.2, DARK, 'opacity=".22"');
+export const shade = (rx: number): Art => ellipse(0, 2, rx, rx * 0.2, DARK, 'opacity=".22"');
 
 /** Where a robot would be standing, were it not out. */
 const AWAY = path(
@@ -55,7 +55,7 @@ const saidOf = (building: TownBuilding): string => {
   return `${building.title}: ${built}${left} ${all === 1 ? 'goal' : 'goals'} built${building.finished ? ', finished' : ''}`;
 };
 
-interface Standee {
+export interface Standee {
   key: string;
   spot: Spot;
   art: Art;
@@ -63,6 +63,8 @@ interface Standee {
   open: TownOpen | null;
   act?: Actor['act'];
   toy?: string;
+  /** Where it has a crane, its parts. */
+  crane?: ReturnType<typeof buildingArt>['crane'];
 }
 
 const ROBOTS: readonly ThemeId[] = ['circuit', 'giants', 'moon'];
@@ -72,11 +74,13 @@ const buildings = ({ island, layout }: IslandPlan): Standee[] =>
     const spot = layout.buildings[i];
     if (spot === undefined) return [];
     const look = lookOf(building, ROBOTS.includes(island.theme));
-    const art = once(JSON.stringify(look), () => {
+    const { art, crane } = once(JSON.stringify(look), () => {
       const drawn = buildingArt(look);
-      return shade(Math.min(92, drawn.width * 0.42)) + drawn.art;
+      const under = shade(Math.min(92, drawn.width * 0.42));
+      return { art: under + drawn.art, crane: drawn.crane && { ...drawn.crane, rest: under + drawn.crane.rest } };
     });
-    return [{ key: `b${building.feature}`, spot, art, said: saidOf(building), open: `feature:${building.feature}` }];
+    const key = `b${building.feature}`;
+    return [{ key, spot, art, crane, said: saidOf(building), open: `feature:${building.feature}` }];
   });
 
 const saidOfPlace = (place: TownPlaceView): string => `${place.name}: ${plural(place.goals.length, 'goal')}`;
@@ -181,7 +185,8 @@ const toys = ({ toys: owned }: IslandPlan): Standee[] =>
     toy: toy.id,
   }));
 
-const standing = (plan: IslandPlan, cards: readonly TownCard[], goals: number): Standee[] =>
+/** Everything standing on one island, back to front. */
+export const standing = (plan: IslandPlan, cards: readonly TownCard[], goals: number): Standee[] =>
   [
     ...buildings(plan),
     ...places(plan),
@@ -219,7 +224,11 @@ function Stood({
 }): JSX.Element {
   const { key, spot, art, said, open, act, toy } = of;
   const drawn = <Drawn art={art} x={spot.x} y={spot.y} scale={spot.scale} />;
-  const body: ReactNode = act === undefined ? drawn : <g data-stands={`${island}/${key}`}>{drawn}</g>;
+  const body: ReactNode = (
+    <g data-stands={`${island}/${key}`} data-walks={key.startsWith('r') && act !== undefined ? '' : undefined}>
+      {drawn}
+    </g>
+  );
   if (onOpen === null) return <g>{body}</g>;
   return open === null ? (
     <g data-toy={toy}>

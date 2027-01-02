@@ -1,6 +1,7 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react';
-import type { ThemeId, TownCard, TownView } from '../types.js';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type RefObject } from 'react';
+import type { TownCard, TownView } from '../types.js';
 import { BareButton } from '../components/button.js';
+import { classes } from '../components/classes.js';
 import { armDismiss } from '../components/Modal.js';
 import { bridgeArt } from './art/ground.js';
 import { seaArt } from './art/sea.js';
@@ -8,18 +9,14 @@ import { cameraOn, NARROW, type Camera } from './camera.js';
 import { Drawn, once } from './Drawn.js';
 import { actorsOn, IslandScene } from './IslandScene.js';
 import { IslandHead, IslandNames, saidOfIsland } from './IslandView.js';
-import { Lively, type Actor } from './Lively.js';
+import { Calm, type Actor } from './Calm.js';
+import { Lively } from './Lively.js';
+import type { LiveState } from './live/useShow.js';
 import type { TownOpen } from './open.js';
-import { planOf, type IslandPlan, type TownPlan } from './plan.js';
-import { useStage } from './useTown.js';
+import { BEYOND, bridgeTheme, planOf, type IslandPlan, type TownPlan } from './plan.js';
+import { useStage, useStillness } from './useTown.js';
 
 // → docs/spec/robot-town.md#the-page
-
-const BEYOND = 900;
-
-/** A giant's arm needs a giant at each end to hold hands with. */
-const bridgeTheme = (one: IslandPlan, other: IslandPlan): ThemeId =>
-  other.island.theme === 'giants' ? one.island.theme : other.island.theme;
 
 /** The sea, the bridges and every island, in one drawing that the camera moves over. */
 const World = memo(function World({
@@ -130,6 +127,73 @@ function useActors(plan: TownPlan, inside: string | null, { cards, goals }: Town
   );
 }
 
+/** On arriving, the keyboard goes to what you would press next, and a town wider than the screen is scrolled to its middle. */
+function useArrival({
+  frame,
+  stage,
+  inside,
+  narrow,
+  width,
+}: {
+  frame: RefObject<HTMLElement | null>;
+  stage: RefObject<HTMLElement | null>;
+  inside: string | null;
+  narrow: boolean;
+  /** Null until it is known. */
+  width: number | null;
+}): void {
+  const was = useRef(inside);
+  useEffect(() => {
+    if (was.current === inside) return;
+    const from = was.current ?? '';
+    was.current = inside;
+    const next = frame.current?.querySelector<HTMLElement>(
+      inside !== null ? '.town-head button' : `[data-island="${CSS.escape(from)}"]`,
+    );
+    next?.focus({ preventScroll: !narrow });
+  }, [frame, inside, narrow]);
+  useEffect(() => {
+    const el = stage.current;
+    if (el !== null && width !== null) el.scrollLeft = (width - el.clientWidth) / 2;
+  }, [stage, inside, width]);
+}
+
+/** What moves: all of it where a graphics card can draw it, and otherwise a few robots at a time. */
+function Moving({
+  plan,
+  town,
+  inside,
+  camera,
+  inView,
+  travelling,
+  stage,
+  onLive,
+  onOpen,
+}: {
+  plan: TownPlan;
+  town: TownView;
+  inside: string | null;
+  camera: Camera;
+  inView: boolean;
+  /** Between the map and an island. */
+  travelling: boolean;
+  stage: RefObject<HTMLDivElement | null>;
+  onLive: (live: boolean) => void;
+  onOpen: (open: TownOpen) => void;
+}): JSX.Element | null {
+  const { reduced, hidden } = useStillness();
+  const [state, setState] = useState<LiveState>('getting ready');
+  const actors = useActors(plan, inside, town);
+  const live = state === 'live' && !reduced;
+  useEffect(() => onLive(live), [live, onLive]);
+  if (reduced) return null;
+  const moves = inView && !hidden;
+  if (state !== 'no') return <Lively {...{ plan, town, inside, camera, moves, stage, onOpen }} onState={setState} />;
+  return travelling ? null : (
+    <Calm actors={actors} many={inside === null ? 2 : 3} camera={camera} moves={moves} world={stage} />
+  );
+}
+
 /** The map, and the island you are on: one drawing, and where the camera is over it. */
 export function TownMap({
   town,
@@ -151,7 +215,9 @@ export function TownMap({
   const narrow = size.width < NARROW;
   const plan = useMemo(() => planOf(town, narrow), [town, narrow]);
   const here = plan.islands.find((each) => each.island.id === inside) ?? null;
-  const camera = cameraOn(plan, here, size, narrow);
+  const { width, height } = size;
+  const at = here === null ? null : here.island.id;
+  const camera = useMemo(() => cameraOn(plan, here, { width, height }, narrow), [plan, here, width, height, narrow]);
   const alone = plan.islands.length === 1;
   useEscape(here !== null && !alone && open === null, () => onGo(null));
 
@@ -162,26 +228,13 @@ export function TownMap({
     setMoving(true);
   }
   const [toy, setToy] = useState<string | null>(null);
-  const actors = useActors(plan, inside, town);
-  const was = useRef(inside);
-  useEffect(() => {
-    if (was.current === inside) return;
-    const from = was.current ?? '';
-    was.current = inside;
-    const next = frame.current?.querySelector<HTMLElement>(
-      inside !== null ? '.town-head button' : `[data-island="${CSS.escape(from)}"]`,
-    );
-    next?.focus({ preventScroll: !narrow });
-  }, [inside, narrow]);
-  useEffect(() => {
-    const el = stage.current;
-    if (el !== null && measured) el.scrollLeft = (camera.width - el.clientWidth) / 2;
-  }, [inside, measured, camera.width]);
+  const [live, setLive] = useState(false);
+  useArrival({ frame, stage, inside, narrow, width: measured ? camera.width : null });
 
   return (
     <div ref={frame} className="town-frame">
       {here !== null && <IslandHead island={here.island} onBack={alone ? null : () => onGo(null)} onOpen={onOpen} />}
-      <div ref={stage} className={`town-stage ${here === null ? '' : 'town-stage-in'}`}>
+      <div ref={stage} className={classes('town-stage', here !== null && 'town-stage-in', live && 'town-stage-live')}>
         <div
           className="town-canvas"
           style={{ width: camera.width, height: camera.height }}
@@ -198,10 +251,20 @@ export function TownMap({
               if (event.target === event.currentTarget) setMoving(false);
             }}
           >
-            <World plan={plan} inside={here?.island.id ?? null} cards={town.cards} goals={town.goals} onOpen={onOpen} />
+            <World plan={plan} inside={at} cards={town.cards} goals={town.goals} onOpen={onOpen} />
           </div>
-          {!moving && (
-            <Lively actors={actors} many={here === null ? 2 : 3} camera={camera} inView={inView} world={stage} />
+          {measured && (
+            <Moving
+              plan={plan}
+              town={town}
+              inside={at}
+              camera={camera}
+              inView={inView}
+              travelling={moving}
+              stage={stage}
+              onLive={setLive}
+              onOpen={onOpen}
+            />
           )}
           {here === null ? (
             <MapIslands plan={plan} camera={camera} onGo={onGo} />

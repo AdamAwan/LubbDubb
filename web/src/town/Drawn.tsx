@@ -30,6 +30,7 @@ export const Drawn = memo(function Drawn({
 }): JSX.Element {
   return (
     <g
+      className="town-drawn"
       transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})`}
       dangerouslySetInnerHTML={{ __html: art }}
     />

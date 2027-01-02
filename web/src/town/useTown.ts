@@ -92,3 +92,22 @@ export function useStage(of: RefObject<HTMLElement | null>, at: Size): Size & { 
   }, [of]);
   return { ...size, inView };
 }
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+
+/** Whether whoever is looking has asked for stillness, and whether the tab is one being looked at. */
+export function useStillness(): { reduced: boolean; hidden: boolean } {
+  const [now, setNow] = useState({ reduced: true, hidden: false });
+  useEffect(() => {
+    const reduced = window.matchMedia(REDUCED);
+    const read = (): void => setNow({ reduced: reduced.matches, hidden: document.hidden });
+    read();
+    reduced.addEventListener('change', read);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      reduced.removeEventListener('change', read);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, []);
+  return now;
+}

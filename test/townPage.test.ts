@@ -7,7 +7,7 @@ import type { TownView } from '../src/wire.js';
 import type { TownOpen } from '../web/src/town/open.js';
 import { parseOpen, readOpen } from '../web/src/town/open.js';
 import { actorsOn } from '../web/src/town/IslandScene.js';
-import { actingOn } from '../web/src/town/Lively.js';
+import { actingOn } from '../web/src/town/Calm.js';
 import { NOWHERE, placeQuery, readPlace } from '../web/src/cockpit/place.js';
 import { repoPath } from './support/paths.js';
 import { newTown, yearTown } from './support/townFixtures.js';

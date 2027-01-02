@@ -1,5 +1,5 @@
 import type { KeeperMood, ThemeId } from '../../types.js';
-import { coast, landings, shoreward, type IslandShape, type Landing, type MapIsland } from '../layout.js';
+import { coast, bendsOf, landings, shoreward, type IslandShape, type Landing, type MapIsland } from '../layout.js';
 import { giantArms, giantBack, giantFront } from './giants.js';
 import { circuitBack, growthLine, moonBack, sweetsBack, underseaBack, underseaFront } from './groundThemes.js';
 import {
@@ -202,11 +202,8 @@ const planks = (
   end: Landing,
   { side, deck, dash }: { side: string; deck: string; dash: string },
 ): Art => {
-  const reach = Math.hypot(end.at[0] - start.at[0], end.at[1] - start.at[1]) * 0.36;
-  const bend = ({ at, out }: Landing): string =>
-    `${(at[0] + out[0] * reach).toFixed(1)} ${(at[1] + out[1] * reach * 0.8).toFixed(1)}`;
-  const point = ({ at }: Landing): string => `${at[0].toFixed(1)} ${at[1].toFixed(1)}`;
-  const way = `M${point(start)} C${bend(start)} ${bend(end)} ${point(end)}`;
+  const point = (at: Point): string => `${at[0].toFixed(1)} ${at[1].toFixed(1)}`;
+  const way = `M${point(start.at)} C${bendsOf({ start, end }).map(point).join(' ')} ${point(end.at)}`;
   return (
     path(way, 'none', `stroke="${side}" stroke-width="34"`) +
     path(way, 'none', `stroke="${deck}" stroke-width="25" stroke-dasharray="${dash}"`)
