@@ -3683,6 +3683,9 @@ it is in. Under
 `prefers-reduced-motion` the live logo is drawn still, with the heartbeat intact, so the two states stay
 apart by shape rather than motion.
 
+**The bar's own motion is opacity and transform only** (the glow, the heartbeat, the dot's ring). The bar is
+on every page, and an animated filter, shadow or stroke there repaints the page under it sixty times a second.
+
 The browser tab icon is `web/public/favicon.svg` — the same robot, static, with its own
 `prefers-color-scheme` rule because a favicon is outside the page and no token reaches it. The source
 artwork for elsewhere (the README) is in `docs/brand/`.

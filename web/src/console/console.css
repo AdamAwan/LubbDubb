@@ -218,18 +218,20 @@
 }
 .cn-logo-pulse {
   stroke: var(--cn-red);
-  stroke-dasharray: 30 120;
   animation: cn-logo-beat 1.2s linear infinite;
 }
 .cn-logo-alive .cn-logo-lamp {
   animation: cn-logo-blink 1.2s infinite;
 }
 @keyframes cn-logo-beat {
-  from {
-    stroke-dashoffset: 30;
+  0%,
+  45%,
+  100% {
+    opacity: 0;
   }
-  to {
-    stroke-dashoffset: -110;
+  15%,
+  25% {
+    opacity: 1;
   }
 }
 @keyframes cn-logo-blink {
@@ -246,7 +248,6 @@
   .cn-logo-pulse,
   .cn-logo-alive .cn-logo-lamp {
     animation: none;
-    stroke-dasharray: none;
   }
 }
 .cn-sep {
@@ -8864,22 +8865,46 @@ span.cn-gl-dot {
 .cn-ident-listening .cn-logo {
   filter: drop-shadow(0 0 4px var(--cn-green)) drop-shadow(0 0 8px var(--cn-green-line));
 }
+/* Breathes by opacity on its own layer: an animated filter repaints the whole page each frame. */
+.cn-ident-busy {
+  position: relative;
+}
 .cn-ident-busy .cn-logo {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 0 3px var(--cn-blue-ink));
+}
+.cn-ident-busy::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: calc(50% - 32px);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--cn-blue-ink) 80%, transparent) 30%,
+    color-mix(in srgb, var(--cn-blue-ink) 38%, transparent) 52%,
+    color-mix(in srgb, var(--cn-blue-ink) 12%, transparent) 75%,
+    transparent
+  );
+  pointer-events: none;
   animation: cn-ident-glow 1.6s ease-in-out infinite;
 }
 @keyframes cn-ident-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 3px var(--cn-blue-ink));
+    opacity: 0;
   }
   50% {
-    filter: drop-shadow(0 0 6px var(--cn-blue-ink)) drop-shadow(0 0 12px var(--cn-blue-ink));
+    opacity: 0.6;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cn-ident-busy .cn-logo {
+  .cn-ident-busy::before {
     animation: none;
-    filter: drop-shadow(0 0 4px var(--cn-blue-ink));
+    opacity: 0.3;
   }
 }
 .cn-ident-text {
@@ -8893,6 +8918,7 @@ span.cn-gl-dot {
   display: inline-flex;
 }
 .cn .cn-listen-mark {
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -8904,6 +8930,7 @@ span.cn-gl-dot {
   white-space: nowrap;
 }
 .cn-listen-dot {
+  position: relative;
   flex: none;
   width: 7px;
   height: 7px;
@@ -8913,16 +8940,22 @@ span.cn-gl-dot {
 .cn-listen-mark-listening {
   color: var(--cn-green);
 }
-.cn-listen-mark-listening .cn-listen-dot {
-  --cn-listen-ring: var(--cn-green-line);
+.cn-listen-mark-listening .cn-listen-dot::after,
+.cn-listen-mark-busy .cn-listen-dot::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--cn-green-line);
   animation: cn-listen-beat 2s ease-out infinite;
 }
 .cn-listen-mark-busy {
   color: var(--cn-blue-ink);
 }
-.cn-listen-mark-busy .cn-listen-dot {
-  --cn-listen-ring: var(--cn-blue-line);
-  animation: cn-listen-beat 1.2s ease-out infinite;
+.cn-listen-mark-busy .cn-listen-dot::after {
+  background: var(--cn-blue-line);
+  animation-duration: 1.2s;
 }
 .cn .cn-listen-mark-off {
   color: var(--cn-fg-faint);
@@ -8933,15 +8966,16 @@ span.cn-gl-dot {
 }
 @keyframes cn-listen-beat {
   0% {
-    box-shadow: 0 0 0 0 var(--cn-listen-ring);
+    transform: scale(1);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 6px transparent;
+    opacity: 0;
+    transform: scale(2.7);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cn-listen-mark .cn-listen-dot {
+  .cn-listen-mark .cn-listen-dot::after {
     animation: none;
   }
 }
