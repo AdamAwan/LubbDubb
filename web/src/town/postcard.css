@@ -1,0 +1,152 @@
+/* → docs/spec/robot-town.md#postcards */
+
+@font-face {
+  font-family: 'Town Hand';
+  src: url('./fonts/caveat-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Town Poster';
+  src: url('./fonts/lilita-one-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.tw-postcard,
+.tw-postcard-face {
+  --tw-card-paper: #fdf8ea;
+  --tw-card-ink: #2f3f73;
+  --tw-card-rule: #cdbfa3;
+  --tw-card-mark: #4a4460;
+}
+
+.tw-postcard {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  perspective: 1400px;
+}
+
+.tw-postcard-sheet {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.tw-turned {
+  transform: rotateY(180deg);
+}
+
+.tw-postcard-side-up,
+.tw-postcard-side-down {
+  display: block;
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+}
+
+.tw-postcard-side-down {
+  transform: rotateY(180deg);
+}
+
+.tw-postcard-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+
+.tw-postcard-back {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  background: var(--tw-card-paper);
+  border-radius: 1.3% / 1.9%;
+  color: var(--tw-card-ink);
+  font-family: 'Town Hand', cursive;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tw-postcard-back p {
+  margin: 0;
+}
+
+.tw-postcard-note {
+  position: absolute;
+  inset: 4.5cqw auto 3cqw 4cqw;
+  width: 53cqw;
+  overflow: hidden;
+  line-height: 1.14;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.tw-postcard-side {
+  position: absolute;
+  inset: 3cqw 3.5cqw 4cqw 60cqw;
+  padding-left: 2.5cqw;
+  border-left: 0.4cqw solid var(--tw-card-rule);
+}
+
+.tw-postcard-side svg {
+  display: block;
+  width: 100%;
+}
+
+.tw-postcard-to {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-top: 1.4cqw;
+  border-bottom: 0.4cqw solid var(--tw-card-rule);
+  font-size: 5cqw;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tw-postcard-to-long {
+  font-size: 3.9cqw;
+  -webkit-line-clamp: 3;
+}
+
+.tw-stamp-edge {
+  fill: #ffffff;
+  stroke: #b9ab8e;
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.tw-postmark {
+  fill: none;
+  stroke: var(--tw-card-mark);
+  stroke-width: 2.5;
+  opacity: 0.8;
+}
+
+.tw-postmark text {
+  fill: var(--tw-card-mark);
+  stroke: none;
+  font-family: 'Town Poster', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  text-anchor: middle;
+}
+
+.tw-postmark .tw-postmark-goal {
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-postcard-sheet {
+    transition: none;
+  }
+}

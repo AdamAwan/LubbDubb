@@ -306,8 +306,9 @@ What v1 had and v2 does not, one line each.
   confirm sheet writes `maxConcurrentAgents` alone, and the check reads only whether `claudeCommand`
   runs ([setup](setup.md#the-agent-runtime-check)).
 - **The vivarium strip**: the enclosure on the rail's floor
-  and on Focus mode's, with its "counting since" date. Pets are still put out and kept, and the Pets
-  page still opens from `?tab=pets`; nothing draws the put-out four ([pets](pets.md#the-vivarium)).
+  and on Focus mode's, with its "counting since" date. Where pets are
+  on they are still put out and kept, and the Pets page opens from `?tab=pets`; nothing draws the
+  put-out four ([pets](pets.md#the-vivarium)).
 - **The Work tab**: its goal rows, Later fold and the `row`
   and `later` place keys; `?tab=inflight` opens Needs you ([needs-you](needs-you.md#the-line)).
 - **The queue card's action bar and the Settings modal**:

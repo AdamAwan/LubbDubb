@@ -100,6 +100,8 @@ export interface Config {
   spendBurn: BurnPolicy;
   runway: RunwayPolicy;
   pets: PetPolicy;
+  /** Robot Town, the toy town finished goals build. Read at boot. → docs/spec/robot-town.md */
+  town: { enabled: boolean };
   /** The listen loop's sending by itself. → docs/spec/needs-you.md#sending-by-itself */
   listen: ListenPolicy;
   /**
@@ -288,7 +290,8 @@ const DEFAULTS: Config = {
   outcomesPage: false,
   spendBurn: DEFAULT_BURN,
   runway: DEFAULT_RUNWAY,
-  pets: { enabled: true, visible: true },
+  pets: { enabled: false, visible: false },
+  town: { enabled: false },
   listen: DEFAULT_LISTEN,
   autoUseAgentDescriptions: false,
   selfUpdate: {
@@ -396,6 +399,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.pool = { ...DEFAULTS.pool, ...overrides.pool };
   merged.planning = { ...DEFAULTS.planning, ...overrides.planning };
   merged.pets = { ...DEFAULTS.pets, ...overrides.pets };
+  merged.town = { ...DEFAULTS.town, ...overrides.town };
   merged.listen = { ...DEFAULTS.listen, ...overrides.listen };
   merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
   merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };

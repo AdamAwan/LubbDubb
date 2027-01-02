@@ -21,6 +21,7 @@ export type * from './types/usage.js';
 export type * from './types/decisions.js';
 export type * from './types/selfUpdate.js';
 export type * from './types/pets.js';
+export type * from './types/town.js';
 export type * from './types/environments.js';
 export type * from './types/appErrors.js';
 export type * from './types/watch.js';

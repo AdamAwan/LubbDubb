@@ -13,6 +13,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import {
   clearTop,
   closedGoals,
+  earnedBy,
   newlyClosed,
   parseLook,
   SETTLE_MS,
@@ -26,6 +27,7 @@ import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
 import { Confetti, RIDE_MS, still } from './confetti.js';
 import { TrophyShelf } from './trophyShelf.js';
+import { TownPostcard } from '../town/TownPostcard.js';
 import { Mascot } from './goalLineMascot.js';
 
 // → docs/spec/needs-you.md#celebrations
@@ -149,7 +151,16 @@ function Closed({ goal }: { goal: ClosedGoal }): JSX.Element {
   );
 }
 
-export function ClosedNote({ news: { goals, away }, onDone }: { news: ClosedNews; onDone: () => void }): JSX.Element {
+export function ClosedNote({
+  news: { goals, away },
+  earned = null,
+  onDone,
+}: {
+  news: ClosedNews;
+  /** What the town paid for them, where it has recorded it. */
+  earned?: string | null;
+  onDone: () => void;
+}): JSX.Element {
   const robot = useRef<HTMLSpanElement>(null);
   const [burst, setBurst] = useState(false);
   const leaves = useLeaves(CLOSED_STAY_MS, onDone);
@@ -180,6 +191,7 @@ export function ClosedNote({ news: { goals, away }, onDone }: { news: ClosedNews
         ))}
         {more > 0 && <li className="cn-party-more">and {more} more</li>}
       </ul>
+      {earned !== null && <p className="cn-party-earned">{earned}</p>}
       <div className="cn-party-track" aria-hidden="true">
         <i className="cn-party-run" />
         <span ref={robot} className="cn-party-rider">
@@ -318,11 +330,22 @@ export function Celebrations({
       <div ref={root} className="cn-party">
         {cleared && <VictoryLap card={card} />}
         <div ref={notes} className="cn-party-notes" role="status" aria-live="polite">
-          {news !== null && <ClosedNote key={news.goals.map((g) => g.ref).join()} news={news} onDone={putAway} />}
+          {news !== null && (
+            <ClosedNote
+              key={news.goals.map((g) => g.ref).join()}
+              news={news}
+              earned={earnedBy(news.goals, view.state.town)}
+              onDone={putAway}
+            />
+          )}
           {cleared && <ZeroNote onDone={quiet} />}
         </div>
       </div>
-      <TrophyShelf view={view} actions={actions} won={won} />
+      {view.state.town === null ? (
+        <TrophyShelf view={view} actions={actions} won={won} />
+      ) : (
+        <TownPostcard town={view.state.town} actions={actions} />
+      )}
     </>
   );
 }

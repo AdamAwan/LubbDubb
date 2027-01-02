@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { demoAnswer, storyStep } from '../scripts/demoWorld.js';
-import type { AppState, LocalQueuePayload } from '../web/src/types.js';
+import type { AppState, LocalQueuePayload, TownView } from '../web/src/types.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
 import { demoReading, demoRoutes, demoStory } from './support/demoRoutes.js';
 import {
@@ -22,6 +22,7 @@ const fixtures = {
   routes: demoRoutes,
   reading: demoReading,
   story: demoStory,
+  town: true,
 };
 
 const PAGE_READS = [
@@ -36,6 +37,7 @@ const PAGE_READS = [
   '/api/app-errors',
   '/api/features',
   '/api/pets/catalogue',
+  '/api/town',
   '/api/config',
   '/api/setup',
   '/api/plugin',
@@ -71,6 +73,31 @@ for (const path of PAGE_READS) {
 test('the demo draws the inbox tab', () => {
   const state = ask('GET', '/api/state').body as AppState;
   assert.equal(state.config.discussions, true);
+});
+
+test('the demo hides pets, as a fresh install does', () => {
+  assert.equal((ask('GET', '/api/state').body as AppState).pets, null);
+});
+
+test('without its town the demo is a fresh install: no glance, and nothing to read', () => {
+  const plain = (path: string) => demoAnswer({ ...fixtures, town: false }, 'GET', new URL(path, 'http://demo'));
+  assert.equal((plain('/api/state').body as AppState).town, null);
+  assert.equal(plain('/api/town').status, 404);
+});
+
+test('the demo’s town says the same of itself on its page and in the state, with its crew on the demo’s tasks', () => {
+  const { town: glance, tasks } = ask('GET', '/api/state').body as AppState;
+  const town = ask('GET', '/api/town').body as TownView;
+  assert.ok(glance !== null);
+  const out = town.crew.filter((robot) => robot.out !== null);
+  assert.ok(out.length >= 5 && town.crew.length === 24);
+  for (const robot of out) {
+    assert.ok(tasks.some((task) => task.id === robot.out?.taskId));
+    assert.equal(glance.out[robot.out?.taskId ?? '']?.name, robot.name);
+  }
+  assert.deepEqual([glance.cogs, glance.freeGoes, glance.picks], [420, 1, 2]);
+  assert.deepEqual([town.cogs, town.freeGoes, town.picks.length], [420, 1, 2]);
+  assert.equal(ask('POST', '/api/town/toy').status, 409);
 });
 
 test('the demo refuses every write', () => {

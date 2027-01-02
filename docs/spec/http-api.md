@@ -65,6 +65,7 @@ is about.
 | `routes/handled.ts`                                         | Handled for you ([handled](handled.md))                                                                                                                                                                               |
 | `routes/discussions.ts`                                     | A goal's discussion file ([discussions](discussions.md))                                                                                                                                                              |
 | `routes/pets.ts`                                            | The vivarium ([pets](pets.md#routes))                                                                                                                                                                                 |
+| `routes/town.ts`                                            | Robot Town ([robot-town](robot-town.md#routes))                                                                                                                                                                       |
 | `routes/usage.ts`                                           | `POST /api/usage/events` ([usage-metrics](usage-metrics.md))                                                                                                                                                          |
 | every other `routes/*.ts`                                   | The routes of one subsystem, specified by the spec that owns that file (`npm run spec:map src/server/routes/<file>`)                                                                                                  |
 | `stateSnapshot.ts`                                          | `buildStateSnapshot`, its sections, and the cockpit-only lenses (stacks, PR attention) it folds                                                                                                                       |
@@ -256,7 +257,7 @@ default. Silently ignoring a field the caller clearly meant to set is the failur
 
 The routes below are the ones no other spec owns. A route of a subsystem with a spec of its own —
 the supervisor and the feed, Insights, the inbox, the local queue, remote validation, sources and
-signals, standups, priorities, snooze, cooldowns, stacks, pets — is specified there, and
+signals, standups, priorities, snooze, cooldowns, stacks, pets, the town — is specified there, and
 [Shape](#shape) says how to find it.
 
 ### Routes reply before their cycle
@@ -2534,7 +2535,7 @@ value there would become server code in the SPA bundle
 
 | Section      | Holds, among others (the section builders in `src/server/stateSnapshot.ts` are the list)                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `harness`    | `config`, `build`, `fleetStall`, `recovery`, `pulse`, `pets`, `localRun`, `localQueue`, `localRunTargets`, `tenantCommands`, `planning`, `dispatchRules`                                   |
+| `harness`    | `config`, `build`, `fleetStall`, `recovery`, `pulse`, `pets`, `town`, `localRun`, `localQueue`, `localRunTargets`, `tenantCommands`, `planning`, `dispatchRules`                           |
 | `control`    | `control`                                                                                                                                                                                  |
 | `goals`      | `worldObservedAt`, `world`, `archivedPullRequests`, `retainedRuns`, `stacks`, `environmentReach`, `environmentArrivals`, `stackLandings`, the watch windows and outcomes, `remoteSheets`   |
 | `plans`      | `plans`, `planParts`, `uncardedAmendments`, `planAtoms`, `validationChecks`, `validationPlans`, `validationResources`, `goalWatches`, `stateQueries`                                       |

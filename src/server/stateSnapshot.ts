@@ -179,6 +179,7 @@ function harnessSection(
   | 'fleetStall'
   | 'pulse'
   | 'pets'
+  | 'town'
   | 'localRun'
   | 'localRunTargets'
   | 'localQueue'
@@ -224,6 +225,7 @@ function harnessSection(
     fleetStall: system.fleetStall.reading(),
     pulse: system.pulseLedger.reading(system.runtimeHealth.reading().lastCycle),
     pets: system.pets.state(),
+    town: system.town.glance(),
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {
         prByBranch: prByBranch(),

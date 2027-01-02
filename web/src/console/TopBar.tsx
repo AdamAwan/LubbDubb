@@ -49,6 +49,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   watch: 'Watch',
   local: 'Local',
   pets: 'Pets',
+  town: 'Robot Town',
   config: 'Config',
   feed: 'Orchestrator',
 };
@@ -246,6 +247,25 @@ function BarMenu({ entries, flagged }: { entries: MenuEntry[]; flagged: boolean 
   );
 }
 
+function TownButton({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
+  if (view.state.town === null) return null;
+  const on = view.goalPage === null && view.tab === 'town';
+  return (
+    <BareButton
+      usage={tabUsage('town')}
+      className={`cn-read cn-act cn-icon ${on ? 'cn-on' : ''}`}
+      onClick={() => {
+        actions.selectGoal(null);
+        actions.openTab('town');
+      }}
+      title="Robot Town"
+      aria-label="Robot Town"
+    >
+      <Icon name="town" size={15} />
+    </BareButton>
+  );
+}
+
 function PetsButton({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
   if (view.state.pets === null) return null;
   const on = view.goalPage === null && view.tab === 'pets';
@@ -319,14 +339,15 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
           className="cn-read cn-act cn-find"
           onClick={() => actions.openSearch('')}
           title="Search tickets, pull requests and everything recorded about them (Ctrl+K)"
+          aria-label="Search"
         >
           <Icon name="search" size={13} />
-          <span>Search</span>
           <kbd>Ctrl K</kbd>
         </BareButton>
         <div className="cn-read cn-pill">
           <Usage view={view} actions={actions} />
         </div>
+        <TownButton view={view} actions={actions} />
         <PetsButton view={view} actions={actions} />
         <BarMenu entries={entries} flagged={flagged} />
       </div>

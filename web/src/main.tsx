@@ -23,6 +23,10 @@ import './styles.css';
 // exactly one place that matters — `test/console.test.ts` imports them through
 // `tsx`, which has no CSS loader and would throw on the import.
 import './console/console.css';
+import './town/art/motion.css';
+import './town/town.css';
+import './town/postcard.css';
+import './town/sheets/sheets.css';
 import './theme.css';
 
 // → docs/spec/cockpit.md

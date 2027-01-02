@@ -26,10 +26,10 @@ async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
     vite.ssrLoadModule(ROUTES),
   ])) as [
     Pick<DemoFixtures, 'buildFixtureState'>,
-    Omit<DemoFixtures, 'buildFixtureState' | 'routes' | 'reading' | 'story'>,
+    Omit<DemoFixtures, 'buildFixtureState' | 'routes' | 'reading' | 'story' | 'town'>,
     { demoRoutes: DemoFixtures['routes']; demoReading: DemoFixtures['reading']; demoStory: DemoFixtures['story'] },
   ];
-  return { buildFixtureState, ...supervisor, routes: demoRoutes, reading: demoReading, story: demoStory };
+  return { buildFixtureState, ...supervisor, routes: demoRoutes, reading: demoReading, story: demoStory, town: true };
 }
 
 function demoApi(vite: ViteDevServer) {

@@ -916,6 +916,11 @@ beyond what `npm run demo` already answers.
   `demoReading` in the same module, from `test/support/demo/fleet.ts` and `work.ts`, before the
   supervisor's empty feed. The showcase turns `discussions` on, so the Inbox tab and a goal's
   Discussion tab are drawn, and offers #411 for a reviewer, so Needs you has an assign ask.
+  It hides pets, as a fresh install does.
+- **Its town is a year old** (`test/support/demoTown.ts`, over `demoYear.ts`, which gives `yearTown` in `townFixtures.ts` the demo's own words and goals), and its crew are out on the demo's own
+  tasks. `GET /api/town` and the glance in `/api/state` are both made from it, so they cannot disagree. Its buttons are
+  refused like every other write. **Only `npm run demo` has it**: the hosted demo shows a fresh install, where the
+  [town is off](robot-town.md#configuration).
   `test/demoWorld.test.ts` asserts each page's read answers.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `main`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must

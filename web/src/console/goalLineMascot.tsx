@@ -13,6 +13,7 @@ import {
   Watch,
   hasHat,
 } from './goalLineGear.js';
+import { OutfitHat, type CrewMember } from './goalLineCrew.js';
 import type { RobotJob, RobotMood } from '../view/robots.js';
 
 // → docs/spec/needs-you.md#robots
@@ -150,6 +151,8 @@ interface Pose {
   thanks?: boolean;
   /** Worn in place of the job's own. */
   hat?: ReactNode;
+  /** Who it is in Robot Town, whose outfit it wears wherever a priority's helmet does not. */
+  crew?: CrewMember | null;
 }
 
 /** The hand nearer where it came from: its watch, or what its job has it carry. */
@@ -185,7 +188,7 @@ function LeftHand({ job, mood, priority }: Pose): JSX.Element {
 }
 
 /** The hand nearer where it is going: the ask's sign, its tea, an umbrella, or its job's tool. */
-function RightHand({ job, mood, wet, priority, thanks }: Pose): JSX.Element {
+function RightHand({ job, mood, wet, priority, thanks, crew }: Pose): JSX.Element {
   if (thanks === true)
     return (
       <g className="cn-bot-thumb">
@@ -218,7 +221,7 @@ function RightHand({ job, mood, wet, priority, thanks }: Pose): JSX.Element {
         <Mitt x={116} y={92} />
       </>
     );
-  const held = priority === true ? null : <Held job={job} />;
+  const held = priority === true ? null : <Held job={job} torch={crew !== undefined && crew !== null} />;
   return (
     <>
       {job === 'plan' && held !== null ? null : (
@@ -249,12 +252,25 @@ export function Box({ name, children }: { name?: string; children: ReactNode }):
   );
 }
 
+/** What is on its head, and whether its aerial shows: a party hat, its outfit, or its job's hat and what it looks through. */
+function wornOn({ job, priority = false, hat, crew = null }: Pose): { worn: ReactNode; aerial: boolean } {
+  if (hat === undefined && crew !== null && !priority)
+    return { worn: <OutfitHat outfit={crew.outfit} />, aerial: false };
+  const worn = (
+    <>
+      {hat ?? <Hat job={job} priority={priority} />}
+      <Specs job={job} />
+    </>
+  );
+  return { worn, aerial: hat === undefined && !priority && !hasHat(job) };
+}
+
 /** The mascot at work: dressed for its job, showing how long it has waited, and riding a rocket on a priority goal. */
 export function Mascot(pose: Pose): JSX.Element {
-  const { job, mood, priority = false, hat } = pose;
+  const { mood, priority = false } = pose;
+  const { worn, aerial } = wornOn(pose);
   const tea = mood === 'tea';
   const lift = priority ? 'translate(0 -18)' : tea ? 'translate(0 18)' : undefined;
-  const hatted = hat !== undefined || priority || hasHat(job);
   return (
     <Box {...(priority ? { name: 'cn-bot-flying' } : {})}>
       {priority && <Rocket />}
@@ -262,9 +278,8 @@ export function Mascot(pose: Pose): JSX.Element {
         {!priority && <Legs pose={legsOf(pose)} />}
         <LeftHand {...pose} />
         <Torso beat={mood === null ? 'quick' : 'slow'} />
-        <Head eyes={eyesOf(pose)} mouth={pose.thanks === true ? GRIN : mood === null ? SMILE : LEVEL} aerial={!hatted}>
-          {hat ?? <Hat job={job} priority={priority} />}
-          <Specs job={job} />
+        <Head eyes={eyesOf(pose)} mouth={pose.thanks === true ? GRIN : mood === null ? SMILE : LEVEL} aerial={aerial}>
+          {worn}
         </Head>
         <RightHand {...pose} />
       </g>

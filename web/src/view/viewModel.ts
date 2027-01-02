@@ -36,6 +36,7 @@ import type {
   FeatureSort,
   Place,
 } from '../cockpit/place.js';
+import type { TownOpen } from '../town/open.js';
 import type { OrchView, SourceView, SupervisorView } from '../cockpit/orchPlace.js';
 
 // → docs/spec/cockpit.md
@@ -107,6 +108,8 @@ export interface CockpitView {
   needsAsk: string | null;
   needsFolded: boolean;
   prsOpen: number | null;
+  townIsland: string | null;
+  townOpen: TownOpen | null;
   needsOpen: readonly string[];
   needsShut: readonly string[];
   selectedAgent: Agent | null;
@@ -196,6 +199,8 @@ interface StateInputs {
   needsAsk?: string | null;
   needsFolded?: boolean;
   prsOpen?: number | null;
+  townIsland?: string | null;
+  townOpen?: TownOpen | null;
   needsOpen?: readonly string[];
   needsShut?: readonly string[];
 }
@@ -347,6 +352,8 @@ function workView(input: StateInputs) {
     needsAsk: input.needsAsk ?? null,
     needsFolded: input.needsFolded ?? false,
     prsOpen: input.prsOpen ?? null,
+    townIsland: input.townIsland ?? null,
+    townOpen: input.townOpen ?? null,
     needsOpen: input.needsOpen ?? [],
     needsShut: input.needsShut ?? [],
   };

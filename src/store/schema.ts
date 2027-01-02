@@ -45,6 +45,7 @@ import { TICKETS_SCHEMA } from './schema/tickets.js';
 import { SEQUENCES_SCHEMA } from './schema/sequences.js';
 import { UPGRADES_SCHEMA } from './schema/upgrades.js';
 import { PETS_SCHEMA } from './schema/pets.js';
+import { TOWN_SCHEMA } from './schema/town.js';
 import { LOCAL_RUNS_SCHEMA } from './schema/localRuns.js';
 import { SURFACE_REACH_SCHEMA } from './schema/surfaceReach.js';
 import { API_ERRORS_SCHEMA } from './schema/apiErrors.js';
@@ -126,6 +127,7 @@ export const SCHEMA =
   SEQUENCES_SCHEMA +
   UPGRADES_SCHEMA +
   PETS_SCHEMA +
+  TOWN_SCHEMA +
   LOCAL_RUNS_SCHEMA +
   SURFACE_REACH_SCHEMA +
   API_ERRORS_SCHEMA +

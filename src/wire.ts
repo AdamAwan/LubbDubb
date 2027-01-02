@@ -13,6 +13,7 @@ export type * from './wire/insights.js';
 export type * from './wire/appErrors.js';
 export type * from './wire/settings.js';
 export type * from './wire/pets.js';
+export type * from './wire/town.js';
 export type * from './wire/guidance.js';
 export type * from './wire/stepIns.js';
 export type * from './wire/handled.js';
@@ -156,6 +157,7 @@ export {
   proposedCaveats,
 } from './plans/caveatRules.js';
 export { liveParts, PART_GROUP, type PartGroup } from './plans/partGroup.js';
+export { robotJob, type RobotJob } from './town/robotJob.js';
 export { pushCovers } from './dispatcher/push.js';
 export { projectName, upgradeHeadline } from './asks/updateAsks.js';
 export { isProposed } from './validation/watchProposed.js';

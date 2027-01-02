@@ -5,10 +5,12 @@ import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { CockpitActions } from '../web/src/cockpit/actions.js';
+import type { TownGlance } from '../web/src/types.js';
 import { buildViewModel } from '../web/src/view/viewModel.js';
 import {
   clearTop,
   closedGoals,
+  earnedBy,
   newlyClosed,
   parseLook,
   SETTLE_MS,
@@ -157,6 +159,23 @@ test('the closed note names its goals as references, and caps a long list', () =
   assert.equal(many.split('class="ref-goal"').length - 1, 3);
   assert.match(many, /and 2 more/);
   assert.match(draw(createElement(ZeroNote, { onDone })), /Nothing needs you\./);
+});
+
+test('what closed goals earned is what the town recorded, and nothing where it recorded none', () => {
+  const town = (paid: TownGlance['paid']): TownGlance => ({
+    ...{ out: {}, crew: [], cogs: 0, freeGoes: 0, goals: 0, buildings: 0, picks: 0 },
+    paid,
+  });
+  const both = town({ 'issue:1': { cogs: 16, freeGo: true }, 'issue:2': { cogs: 12, freeGo: true } });
+  assert.equal(earnedBy([goal(1, 1)], both), '+16 cogs and a free go');
+  assert.equal(earnedBy([goal(1, 1), goal(2, 2), goal(3, 3)], both), '+28 cogs and 2 free goes');
+  assert.equal(earnedBy([goal(1, 1)], town({ 'issue:1': { cogs: 20, freeGo: false } })), '+20 cogs');
+  assert.equal(earnedBy([goal(3, 3)], both), null);
+  assert.equal(earnedBy([goal(1, 1)], null), null);
+  const news = { goals: [goal(1, 1)], away: true };
+  assert.ok(!draw(createElement(ClosedNote, { news, onDone: () => undefined })).includes('cn-party-earned'));
+  const said = draw(createElement(ClosedNote, { news, earned: '+16 cogs', onDone: () => undefined }));
+  assert.match(said, /cn-party-earned">\+16 cogs</);
 });
 
 test('the page holds an empty polite region over the line until there is something to say', () => {

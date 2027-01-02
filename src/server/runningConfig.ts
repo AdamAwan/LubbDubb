@@ -120,6 +120,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'selfUpdate',
       'ci',
       'pets',
+      'town',
       'listen',
       'localRun',
       'localValidation',

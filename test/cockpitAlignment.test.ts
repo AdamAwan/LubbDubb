@@ -6,7 +6,20 @@ import { onDrawnDemo } from './support/runDemo.js';
 // → docs/spec/look.md#alignment
 
 const GUTTER = 20;
-const TABS = ['home', 'needs', 'tickets', 'features', 'errors', 'insights', 'watch', 'local', 'pets', 'config', 'feed'];
+const TABS = [
+  'home',
+  'needs',
+  'tickets',
+  'features',
+  'errors',
+  'insights',
+  'watch',
+  'local',
+  'pets',
+  'town',
+  'config',
+  'feed',
+];
 
 test('the console’s element reset has no weight, so a class always outranks it', () => {
   const css = repoText('web/src/console/console.css');

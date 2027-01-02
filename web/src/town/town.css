@@ -1,0 +1,405 @@
+/* → docs/spec/robot-town.md#the-page */
+
+.town-cogs {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.town-new {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.town-frame {
+  position: relative;
+}
+
+.town-stage {
+  position: relative;
+  height: max(460px, calc(100dvh - 268px));
+  overflow: hidden;
+  border-radius: var(--cn-r);
+  border: 1px solid var(--border);
+  will-change: transform;
+}
+
+.town-canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+.town-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.town-camera-moving {
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.town-world {
+  display: block;
+  overflow: visible;
+}
+
+.town-islands,
+.town-names {
+  position: absolute;
+  inset: 0;
+  animation: town-arrive 0.3s ease-out 0.45s backwards;
+}
+
+.town-names {
+  pointer-events: none;
+}
+
+@keyframes town-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.town-island {
+  position: absolute;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.town-island .town-plate {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: min(330px, 66vw);
+  transform: translateX(-50%);
+}
+
+.town-island:hover,
+.town-island:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.town-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.town-plate b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.town-plate span {
+  color: var(--muted);
+}
+
+.town-head {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.town-head > * {
+  pointer-events: auto;
+}
+
+.town-head .town-plate {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.town-name {
+  position: absolute;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.town-name-toy {
+  z-index: 1;
+}
+
+.town-thing {
+  cursor: pointer;
+}
+
+.town-thing:focus {
+  outline: none;
+}
+
+.town-thing:hover {
+  filter: brightness(1.08) drop-shadow(0 0 4px var(--accent));
+}
+
+.town-thing:focus-visible {
+  filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 3px var(--accent));
+}
+
+.town-crew {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.town-crew p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.town-crew ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 64px;
+  padding: 4px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.town-member:hover,
+.town-member:focus-visible {
+  background: var(--panel-2);
+}
+
+.town-member svg {
+  width: 36px;
+  height: 34px;
+}
+
+.town-member span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.town-member-out {
+  color: var(--muted);
+}
+
+.town-member-out svg {
+  opacity: 0.35;
+}
+
+/* A few robots move, each on a layer of its own, so the drawing under them is never painted again. */
+.town-lively {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.town-actor {
+  position: absolute;
+  transform-origin: 50% 97%;
+  will-change: transform;
+}
+
+.town-actor-stroll {
+  animation: town-stroll 5.6s linear;
+}
+
+.town-actor-stand {
+  animation: town-sway 5.6s ease-in-out;
+}
+
+.town-pose {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: opacity;
+}
+
+.town-pose-other {
+  opacity: 0;
+}
+
+.town-pose-other .tw-blink {
+  transform: scaleY(0.1);
+}
+
+.town-pose-other .tw-wave {
+  transform: rotate(-14deg);
+}
+
+.town-pose-other .tw-walk-l {
+  transform: rotate(-20deg);
+}
+
+.town-pose-other .tw-walk-r {
+  transform: rotate(20deg);
+}
+
+.town-actor-stand .town-pose {
+  animation: town-pose 5.6s step-end;
+}
+
+.town-actor-stand .town-pose-other {
+  animation-name: town-pose-other;
+}
+
+.town-actor-stroll .town-pose {
+  animation: town-pace 0.56s step-end 10;
+}
+
+.town-actor-stroll .town-pose-other {
+  animation-name: town-pace-other;
+}
+
+@keyframes town-stroll {
+  0% {
+    transform: translateX(0);
+  }
+  49% {
+    transform: translateX(var(--town-step));
+  }
+  50% {
+    transform: translateX(var(--town-step)) scaleX(-1);
+  }
+  99% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+
+@keyframes town-sway {
+  0%,
+  20%,
+  52%,
+  100% {
+    transform: none;
+  }
+  28%,
+  40% {
+    transform: rotate(-4deg);
+  }
+  34%,
+  46% {
+    transform: rotate(4deg) translateY(-3%);
+  }
+}
+
+@keyframes town-pose {
+  0%,
+  13%,
+  34%,
+  46%,
+  83% {
+    opacity: 1;
+  }
+  10%,
+  28%,
+  40%,
+  80% {
+    opacity: 0;
+  }
+}
+
+@keyframes town-pose-other {
+  0%,
+  13%,
+  34%,
+  46%,
+  83% {
+    opacity: 0;
+  }
+  10%,
+  28%,
+  40%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes town-pace {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes town-pace-other {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .town-stage {
+    height: auto;
+    overflow-x: auto;
+  }
+
+  .town-head {
+    position: static;
+    margin-bottom: 8px;
+  }
+
+  .town-head .town-plate {
+    order: 3;
+    flex-basis: 100%;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-camera-moving {
+    transition: none;
+  }
+
+  .town-islands,
+  .town-names {
+    animation: none;
+  }
+}

@@ -1,7 +1,10 @@
 import type { ConfigTab, ConsolePanel, ConsoleTab } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
+import { readInsights, writeInsights } from './insightsPlace.js';
 import { overNeeds, readNeeds, writeNeeds } from './needsPlace.js';
 import { ORCH_NOWHERE, readOrch, retiredOrchView, writeOrch, type OrchPlace } from './orchPlace.js';
+import { readTown, TOWN_NOWHERE, writeTown } from './townPlace.js';
+import type { TownOpen } from '../town/open.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
@@ -90,6 +93,10 @@ export interface Place extends OrchPlace {
   needsShut: string[];
   /** The pull request the PRs tab has open in its modal, or null. → docs/spec/pull-requests.md#the-pull-request-modal */
   prsOpen: number | null;
+  /** The island Robot Town is looking at, or null for the map. → docs/spec/robot-town.md#the-page */
+  townIsland: string | null;
+  /** What is open over the town, or null. */
+  townOpen: TownOpen | null;
   /** The text in the search box, '' where it is open and empty, or null where it is shut. → docs/spec/search.md#the-box */
   search: string | null;
 }
@@ -129,11 +136,9 @@ export type ErrorsShow = 'all' | 'ticketless' | 'goalless';
 export const ERRORS_SHOWS: readonly ErrorsShow[] = ['all', 'ticketless', 'goalless'];
 
 export type InsightsScope = 'fleet' | 'pool';
-const INSIGHTS_SCOPES: readonly InsightsScope[] = ['fleet', 'pool'];
 export type InsightsQuestion = 'right_work' | 'done_right' | 'time' | 'capacity';
 export const INSIGHTS_QUESTIONS: readonly InsightsQuestion[] = ['right_work', 'done_right', 'time', 'capacity'];
 export type InsightsKind = 'feature' | 'bug' | 'tech_debt';
-const INSIGHTS_KINDS: readonly InsightsKind[] = ['feature', 'bug', 'tech_debt'];
 
 export type FeatureSort = 'wants-you' | 'moved' | 'done' | 'spend';
 export const FEATURE_SORTS: readonly FeatureSort[] = ['wants-you', 'moved', 'done', 'spend'];
@@ -155,6 +160,7 @@ const TABS: readonly ConsoleTab[] = [
   'watch',
   'local',
   'pets',
+  'town',
   'config',
   'feed',
 ];
@@ -269,6 +275,7 @@ export const NOWHERE: Place = {
   needsOpen: [],
   needsShut: [],
   prsOpen: null,
+  ...TOWN_NOWHERE,
   search: null,
 };
 
@@ -443,23 +450,10 @@ export function readPlace(search: string): Place {
     ...readOrch(query),
     ...readNeeds(query),
     prsOpen: readPrNumber(query.get('popen')),
+    ...readTown(query),
     search: query.get('find'),
     ...retiredOrchView(query),
   };
-}
-
-function readInsights(query: URLSearchParams): Pick<Place, 'insightsScope' | 'insightsQuestion' | 'insightsKind'> {
-  return {
-    insightsScope: INSIGHTS_SCOPES.find((s) => s === param(query, 'scope')) ?? 'fleet',
-    insightsQuestion: INSIGHTS_QUESTIONS.find((q) => q === param(query, 'q')) ?? null,
-    insightsKind: INSIGHTS_KINDS.find((k) => k === param(query, 'kind')) ?? null,
-  };
-}
-
-function writeInsights(query: URLSearchParams, place: Place): void {
-  if (place.insightsScope !== 'fleet') query.set('scope', place.insightsScope);
-  if (place.insightsQuestion !== null) query.set('q', place.insightsQuestion);
-  if (place.insightsKind !== null) query.set('kind', place.insightsKind);
 }
 
 function readTracking(
@@ -610,6 +604,7 @@ export function placeQuery(place: Place): string {
   writeOrch(query, place);
   writeNeeds(query, place);
   if (place.prsOpen !== null) query.set('popen', String(place.prsOpen));
+  writeTown(query, place);
   if (place.search !== null) query.set('find', place.search);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;

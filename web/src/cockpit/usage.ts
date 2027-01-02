@@ -137,6 +137,7 @@ const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   local: { key: 'local', view: 'local-tab.view' },
   outcomes: { key: 'outcomes', view: 'outcomes-tab.view' },
   pets: { key: 'pets', view: 'pet.view' },
+  town: { key: 'town', view: 'town.view' },
   config: { key: 'config', view: 'config.view' },
   feed: { key: 'feed', view: 'feed.view' },
 };

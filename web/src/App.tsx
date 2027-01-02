@@ -66,10 +66,10 @@ export function App() {
           {/* The collection goes in whole and the modal finds its own pet in it. A
           conditional here would unmount the ceremony the first time a snapshot
           arrived without that row, and a remount starts the wobble again. */}
-          {status.view.hatching !== null && (
+          {state.pets !== null && status.view.hatching !== null && (
             <HatchModal
               petId={status.view.hatching}
-              pets={state.pets?.pets ?? []}
+              pets={state.pets.pets}
               onOpen={(id) => status.actions.openPet(id)}
               onClose={() => status.actions.hatchEgg(null)}
             />

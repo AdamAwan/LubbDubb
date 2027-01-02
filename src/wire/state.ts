@@ -51,6 +51,7 @@ import type {
 import type { LocalRunTargetView, LocalRunView } from './localRuns.js';
 import type { LocalQueueGlance } from './localQueue.js';
 import type { PetState } from './pets.js';
+import type { TownGlance } from './town.js';
 import type {
   DescriptionFeedback,
   PlanPartView,
@@ -168,6 +169,8 @@ export interface CockpitState {
   archivedPullRequests: PullRequest[];
   plans: PlanView[];
   pets: PetState | null;
+  /** Null where the town is off, or not founded yet. → docs/spec/robot-town.md#routes */
+  town: TownGlance | null;
   localRun: LocalRunView | null;
   /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/local-queue.md#in-the-cockpit */
   localQueue: LocalQueueGlance | null;

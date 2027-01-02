@@ -1,4 +1,5 @@
 import type { UsageEvent } from './events.js';
+import { TOWN_COPY } from './townCopy.js';
 
 // → docs/spec/usage-metrics.md
 
@@ -215,6 +216,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'pet.spend': { label: 'Fed a pet', blurb: 'Beats were spent growing a creature' },
   'pet.abandon': { label: 'Blended a pet', blurb: 'A duplicate creature was blended back into beats' },
   'pet.close': { label: 'Closed a hatch', blurb: 'The hatch was finished or skipped' },
+  ...TOWN_COPY,
   'fleet.view': { label: 'Opened the overview', blurb: 'The overview tab was reached' },
   'fleet.filter': { label: 'Re-cut the overview', blurb: 'Its shape was switched, or Focus moved to another ask' },
   'fleet.edit': { label: 'Changed the fleet cap', blurb: 'The number of concurrent agents was raised or lowered' },

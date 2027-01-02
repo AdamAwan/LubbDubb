@@ -16,6 +16,7 @@ const PAGES = [
   'errors',
   'insights',
   'pets',
+  'town',
   'config',
   'feed',
 ].map((tab) => `?tab=${tab}`);

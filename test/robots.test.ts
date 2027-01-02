@@ -10,11 +10,14 @@ import { prCommentsOrigin } from '../src/dispatcher/reviewThreads.js';
 import { holdsSign, oldestAsk, robotJob, robotMood } from '../web/src/view/robots.js';
 import { folded, goalLine, type LineGoal, type LineTrain } from '../web/src/view/goalLine.js';
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
+import { robotJob as townJob } from '../src/town/robotJob.js';
+import type { TownGlance } from '../web/src/types.js';
 import { withAsks } from './support/asks.js';
 
 (globalThis as { React?: typeof React }).React = React;
 
 const { Worker } = await import('../web/src/console/goalLineRobot.js');
+const { CrewProvider } = await import('../web/src/console/goalLineCrew.js');
 const { Asleep } = await import('../web/src/console/goalLineSnooze.js');
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 
@@ -28,7 +31,11 @@ test('an issue origin says the job only where its family does', () => {
   const WITH_ID = new Set(['part', 'describe', 'describeCheck', 'localValidationFix', 'validate', 'validateFailure']);
   for (const family of ['localValidation', 'remoteValidation', 'run', 'localQueue', 'split']) WITH_ID.add(family);
   const jobs = Object.fromEntries(
-    issueOriginFamilies.map((f) => [f, robotJob(WITH_ID.has(f) ? ref(f, 7, '1') : ref(f, 7))]),
+    issueOriginFamilies.map((f) => {
+      const origin = WITH_ID.has(f) ? ref(f, 7, '1') : ref(f, 7);
+      assert.equal(robotJob(origin), townJob(origin), 'the line and the town read the same job');
+      return [f, robotJob(origin)];
+    }),
   );
   const said = Object.fromEntries(Object.entries(jobs).filter(([, job]) => job !== null));
   assert.deepEqual(said, {
@@ -183,6 +190,40 @@ test('a priority robot rides its rocket, and its propeller goes on the hat its j
     assert.equal(html.includes('cn-gl-hat-dome'), !hatted, `${String(job)}: a beanie only where there is no hat`);
   }
   assert.ok(!worker({ jobs: ['build'] }).includes('cn-gear-flame'));
+});
+
+const PIP = { name: 'Pip', trade: 'builder', outfit: 'miner' } as const;
+
+function crewed(train: Partial<LineTrain>, { priority = false, member = PIP as typeof PIP | null } = {}): string {
+  const base = buildFixtureState();
+  const agents = [{ ...base.agents[0]!, id: 'a', taskId: 't' }];
+  const out: TownGlance['out'] = member === null ? {} : { t: member };
+  const town = { out, crew: [], cogs: 0, freeGoes: 0, goals: 0, buildings: 0, picks: 0, paid: {} };
+  const robot = { train: { ...TRAIN, ...train }, y: 0, priority, now: NOW, onAgent: () => {} };
+  return renderToStaticMarkup(
+    React.createElement(CrewProvider, { state: { agents, town }, children: React.createElement(Worker, robot) }),
+  );
+}
+
+test('a crew member is on the line by name, in its outfit’s hat, with its job in its hand', () => {
+  const html = crewed({ jobs: ['build'] });
+  assert.match(html, /title="Pip working on A goal, building — open it"/);
+  assert.ok(html.includes('class="cn-gl-crew" aria-hidden="true">Pip<'));
+  assert.ok(html.includes('cn-gl-outfit') && !html.includes('cn-gl-hardhat') && html.includes('cn-gl-spanner'));
+  const review = crewed({ jobs: ['review'] });
+  assert.ok(review.includes('cn-gl-magnifier') && !review.includes('cn-gl-glasses'), 'helping out: its tool, its hat');
+  assert.ok(crewed({ jobs: ['investigate'] }).includes('cn-gl-torch'));
+  assert.match(crewed({ working: ['a', 'b'], jobs: ['build', 'plan'] }), /title="Pip and 1 other agent working on/);
+});
+
+test('what states a fact wins over an outfit, and no crew member is no change', () => {
+  const rocket = crewed({ jobs: ['build'] }, { priority: true });
+  assert.ok(rocket.includes('cn-gl-hardhat') && rocket.includes('cn-gl-hat-blade') && !rocket.includes('cn-gl-outfit'));
+  const waits = crewed({ jobs: ['build'], asks: asked(70) });
+  assert.ok(waits.includes('cn-gl-watch') && waits.includes('cn-gl-sign') && !waits.includes('cn-gl-crew'));
+  assert.match(waits, /title="Pip working on A goal, building, waiting 1h/);
+  for (const job of ['plan', 'investigate', null] as const)
+    assert.equal(crewed({ jobs: [job] }, { member: null }), worker({ jobs: [job] }));
 });
 
 test('a snoozed goal is a sleeping robot, clear of an agent still out', () => {

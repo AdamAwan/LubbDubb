@@ -20,6 +20,7 @@ import { Ref } from './refs.js';
 import { StandupView } from './StandupView.js';
 import { Tag } from './tag.js';
 import { Page } from '../components/Page.js';
+import { HomeTown } from '../town/HomeTown.js';
 import { HomeGreeter } from './HomeGreeter.js';
 
 // → docs/spec/needs-you.md#home
@@ -206,6 +207,7 @@ export function HomePage({ view, actions }: { view: CockpitView; actions: Cockpi
         <Glance view={view} actions={actions} />
       </div>
       <Insights view={view} actions={actions} />
+      {view.state.town !== null && <HomeTown town={view.state.town} actions={actions} />}
     </Page>
   );
 }

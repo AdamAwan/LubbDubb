@@ -266,6 +266,8 @@ still as slow as its query. So a hot path reads the slice it uses, on an index:
   every escalation's prompt and context. The per-kind count since the last hatch finds each kind's
   last hatch once, in a `WITH`, rather than once per row: the correlated form was quadratic in
   `pet_actions`.
+- **The town's glance** in `/api/state` is worked out once after each scan or change and held, so the
+  snapshots between read none of the town's tables. → [robot-town](robot-town.md#routes)
 - **A resumed agent** reads its own escalations (`escalationsOfAgent`, on `idx_escalations_agent`).
 - **The feature board and standings** read the open escalations (`listOpenEscalations`, on
   `idx_escalations_status`), the only ones they draw.
