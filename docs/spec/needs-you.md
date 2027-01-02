@@ -418,6 +418,11 @@ the operator has kept it waiting. The figure is in `web/src/console/goalLineMasc
 `web/src/console/goalLineGear.tsx`, and what those stand for in `web/src/view/robots.ts`. It was the logo in a ring
 until it had too much to carry for a head alone.
 
+**It looks the same in every theme**: white, with its own fixed colours (`.cn-bot`, `console.css`) and a dark outline
+that keeps it clear of a light card. The logo inverts with the theme and the mascot does not, because it is a
+character and not a mark. The light under it, its track and the number on its sign keep the theme's colours, since
+those say its state.
+
 **It stands on its track**, taller than a row, so a row with a robot or a [ghost](#the-ghost) has more room above
 its track (`headroom`), its label moved down with it, and a rocket's row a little more. The heart beats quickly while
 it works, slowly while it waits on the operator, and is flat on a ghost.

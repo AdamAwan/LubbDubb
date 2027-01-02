@@ -9002,6 +9002,19 @@ span.cn-gl-dot {
 }
 /* The mascot, and what it wears and holds. → docs/spec/needs-you.md#robots */
 .cn-bot {
+  /* One character in every theme: its own colours, outlined to stand on a light card. */
+  --cn-fg: #e9eaee;
+  --cn-fg-dim: #a3a9b6;
+  --cn-panel: #16181d;
+  --cn-red: #ff6b6b;
+  --cn-amber: #ff9466;
+  --accent: #ff7a59;
+  --amber: #f2c14e;
+  --blue: #8ab4ff;
+  --green: #5fd39a;
+  --grey: #6a6d6f;
+  --red: #ff6b6b;
+  --violet: #9b7fc4;
   position: absolute;
   left: 50%;
   bottom: 0;
@@ -9011,6 +9024,11 @@ span.cn-gl-dot {
 }
 .cn-bot-skin {
   fill: var(--cn-fg);
+}
+.cn-bot-shell {
+  stroke: var(--cn-panel);
+  stroke-width: 5;
+  paint-order: stroke;
 }
 .cn-bot-face {
   fill: var(--cn-panel);

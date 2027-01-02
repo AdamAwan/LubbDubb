@@ -53,7 +53,7 @@ function Head({ eyes, mouth, aerial, children }: HeadProps): JSX.Element {
           <circle className="cn-bot-red cn-bot-lamp" cx="60" cy="17" r="7.5" />
         </>
       )}
-      <rect className="cn-bot-skin" x="20" y="34" width="80" height="62" rx="19" />
+      <rect className="cn-bot-skin cn-bot-shell" x="20" y="34" width="80" height="62" rx="19" />
       <g className={eyes === 'tired' ? 'cn-gl-lids' : undefined}>
         {EYES.map((cx) => (
           <Eye key={cx} cx={cx} eyes={eyes} />
@@ -79,7 +79,7 @@ const LEVEL = 'M52 83 h16';
 function Torso({ beat }: { beat: Beat }): JSX.Element {
   return (
     <>
-      <rect className="cn-bot-skin" x="38" y="92" width="44" height="50" rx="14" />
+      <rect className="cn-bot-skin cn-bot-shell" x="38" y="92" width="44" height="50" rx="14" />
       <rect className="cn-bot-face" x="42" y="104" width="36" height="31" rx="7" />
       {beat === 'flat' ? (
         <path className="cn-bot-trace" d="M47 120 H73" />
@@ -292,7 +292,7 @@ export function Spirit(): JSX.Element {
   return (
     <Box name="cn-bot-spirit">
       <path
-        className="cn-bot-skin"
+        className="cn-bot-skin cn-bot-shell"
         d="M38 100 Q38 92 52 92 H68 Q82 92 82 100 V154 q-7 12 -14 0 q-8 12 -15 0 q-8 12 -15 0Z"
       />
       <rect className="cn-bot-face" x="42" y="104" width="36" height="31" rx="7" />
