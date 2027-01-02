@@ -54,7 +54,7 @@ function writeLook(look: LastLook): boolean {
   }
 }
 
-function useTabVisible(): boolean {
+export function useTabVisible(): boolean {
   const [visible, setVisible] = useState(() => typeof document !== 'undefined' && !document.hidden);
   useEffect(() => {
     const read = (): void => setVisible(!document.hidden);

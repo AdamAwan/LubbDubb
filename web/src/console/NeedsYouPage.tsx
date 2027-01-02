@@ -2,10 +2,10 @@ import { useMemo, useState, type JSX } from 'react';
 import { Progress } from '@mantine/core';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
-import type { Agent, ListenItem } from '../types.js';
+import type { Agent, GoalSupervisorLine, ListenItem } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { goalLine } from '../view/goalLine.js';
-import { AskRail, Waited, railRows, useRailShut } from './askRail.js';
+import { goalLine, type GoalLine } from '../view/goalLine.js';
+import { AskRail, Waited, railRows, useRailShut, type RailRow } from './askRail.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
@@ -31,6 +31,8 @@ import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
 import { Page } from '../components/Page.js';
 import { Celebrations } from './celebrations.js';
+import { LineNewsProvider } from './lineNewsContext.js';
+import { Bench } from './bench.js';
 
 // → docs/spec/needs-you.md
 
@@ -91,6 +93,7 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
       >
         <Progress value={fill} size={4} color="blue" className="cn-ny-fleet-cap" aria-hidden="true" />
       </CardHead>
+      <Bench out={view.live.length} cap={cap} paused={view.state.control.paused} />
       {sorted.length === 0 ? (
         <p className="cn-empty">No agents out.</p>
       ) : (
@@ -170,22 +173,21 @@ function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
   return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
 }
 
+const supervisorsByGoal = (view: CockpitView): Map<string, GoalSupervisorLine> =>
+  new Map(view.state.supervisor.supervisors.map((s) => [`issue:${String(s.goal)}`, s]));
+
 const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
 
-// → docs/spec/needs-you.md
-function Signals({
-  view,
-  actions,
-  problems,
-  onPressed,
-}: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
-  const line = useMemo(() => goalLine(view), [view]);
-  const rail = useMemo(() => railRows(line, view.needsYou), [line, view.needsYou]);
-  const asks = rail.map((r) => r.row);
-  const [shut, shutRail] = useRailShut();
-  const order = useMemo(() => new Map(rail.map((r, i) => [r.row.id, i + 1])), [rail]);
-  const pressed = useMemo(() => linePressed(view.needsOpen, view.needsShut), [view.needsOpen, view.needsShut]);
-  const [hovered, setHovered] = useState<string | null>(null);
+/** The rail's rows, and each ask's number on it. */
+function useRail(line: GoalLine, asks: readonly NeedRow[]): { rail: RailRow[]; order: ReadonlyMap<string, number> } {
+  return useMemo(() => {
+    const rail = railRows(line, asks);
+    return { rail, order: new Map(rail.map((r, i) => [r.row.id, i + 1])) };
+  }, [line, asks]);
+}
+
+/** The ask in front, read off the address, and the ways to move it. */
+function pickedAsk(view: CockpitView, actions: CockpitActions, asks: readonly NeedRow[]): Picked {
   const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
   const row = view.needsAsk === null ? undefined : asks[index];
   const pick = (next: NeedRow | undefined): void => {
@@ -195,25 +197,54 @@ function Signals({
   const step = (by: number): void => pick(asks[stepIndex(row === undefined ? -1 : index, by, asks.length) ?? -1]);
   const folded = view.needsFolded && row !== undefined && view.needsAsk === row.id;
   const fold = (): void => void (row && actions.setNeeds({ needsAsk: row.id, needsFolded: !folded }));
+  return { row, pick, close, step, folded, fold };
+}
+
+interface Picked {
+  row: NeedRow | undefined;
+  pick: (next: NeedRow | undefined) => void;
+  close: () => void;
+  step: (by: number) => void;
+  folded: boolean;
+  fold: () => void;
+}
+
+// → docs/spec/needs-you.md
+function Signals({
+  view,
+  actions,
+  problems,
+  onPressed,
+}: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
+  const line = useMemo(() => goalLine(view), [view]);
+  const { rail, order } = useRail(line, view.needsYou);
+  const asks = rail.map((r) => r.row);
+  const [shut, shutRail] = useRailShut();
+  const pressed = useMemo(() => linePressed(view.needsOpen, view.needsShut), [view.needsOpen, view.needsShut]);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const { row, pick, close, step, folded, fold } = pickedAsk(view, actions, asks);
   const feed = useSupervisorFeed();
   useNeedsKeys(step, fold, close);
   const selected = row?.id ?? null;
-  const waiting = view.needsYou.length + problems.length;
   return (
     <>
       <div className={shut ? 'cn-ny-split cn-ny-split-shut' : 'cn-ny-split'}>
-        <GoalLineStrip
-          line={line}
-          selected={selected}
-          pressed={pressed}
-          onPick={pick}
-          onFold={(key, open) => actions.setNeeds(lineToggle(view, key, open))}
-          onAgent={(id) => actions.select(id)}
-          onFeature={(n) => actions.openFeature(n)}
-          onGoal={(ref) => actions.selectGoal(ref)}
-          hover={{ order, hovered, onHover: setHovered, now: view.now }}
-          corner={<PetPlatform view={view} actions={actions} />}
-        />
+        <LineNewsProvider view={view} line={line} open={selected}>
+          <GoalLineStrip
+            line={line}
+            selected={selected}
+            pressed={pressed}
+            onPick={pick}
+            onFold={(key, open) => actions.setNeeds(lineToggle(view, key, open))}
+            onAgent={(id) => actions.select(id)}
+            onFeature={(n) => actions.openFeature(n)}
+            onGoal={(ref) => actions.selectGoal(ref)}
+            onSupervisor={(goal) => actions.filterFeed(goal)}
+            supervisors={supervisorsByGoal(view)}
+            hover={{ order, hovered, onHover: setHovered, now: view.now }}
+            corner={<PetPlatform view={view} actions={actions} />}
+          />
+        </LineNewsProvider>
         <AskRail
           rows={rail}
           shut={shut}
@@ -225,7 +256,12 @@ function Signals({
           onPick={pick}
           now={view.now}
         />
-        <Celebrations view={view} actions={actions} waiting={waiting} covered={row !== undefined} />
+        <Celebrations
+          view={view}
+          actions={actions}
+          waiting={view.needsYou.length + problems.length}
+          covered={row !== undefined}
+        />
       </div>
       {row !== undefined && (
         <StepModal

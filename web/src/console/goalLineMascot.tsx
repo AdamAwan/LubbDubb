@@ -4,6 +4,7 @@ import {
   Hat,
   Held,
   Mug,
+  Nightcap,
   Rocket,
   SignStick,
   Specs,
@@ -19,13 +20,14 @@ import type { RobotJob, RobotMood } from '../view/robots.js';
 
 const BEAT = 'M47 120 H53 L57 111 L62 129 L66 120 H74';
 
-type Eyes = 'open' | 'down' | 'tired' | 'shut' | 'crossed';
+type Eyes = 'open' | 'happy' | 'down' | 'tired' | 'shut' | 'crossed';
 type Beat = 'quick' | 'slow' | 'flat';
 
 const EYES = [44, 76] as const;
 
 function Eye({ cx, eyes }: { cx: number; eyes: Eyes }): JSX.Element {
   if (eyes === 'shut') return <path className="cn-bot-line" d={`M${String(cx - 9)} 62 q9 8 18 0`} />;
+  if (eyes === 'happy') return <path className="cn-bot-line" d={`M${String(cx - 9)} 66 q9 -11 18 0`} />;
   if (eyes === 'crossed') return <path className="cn-bot-line" d={`M${String(cx - 7)} 55 l14 14 m0 -14 l-14 14`} />;
   const look = eyes === 'down' ? { x: cx - 3, y: 68 } : { x: cx + 3, y: 59 };
   return (
@@ -43,7 +45,7 @@ function Eye({ cx, eyes }: { cx: number; eyes: Eyes }): JSX.Element {
   );
 }
 
-function Head({ eyes, mouth, aerial, children }: HeadProps): JSX.Element {
+export function Head({ eyes, mouth, aerial, children }: HeadProps): JSX.Element {
   return (
     <g className="cn-bot-head">
       <path className="cn-bot-red" d="M11 52 h12 v22 h-12Z M97 52 h12 v22 h-12Z" />
@@ -73,10 +75,11 @@ interface HeadProps {
   children?: ReactNode;
 }
 
-const SMILE = 'M51 80 q9 9 18 0';
-const LEVEL = 'M52 83 h16';
+export const SMILE = 'M51 80 q9 9 18 0';
+export const GRIN = 'M49 79 h22 q0 13 -11 13 t-11 -13Z';
+export const LEVEL = 'M52 83 h16';
 
-function Torso({ beat }: { beat: Beat }): JSX.Element {
+export function Torso({ beat }: { beat: Beat }): JSX.Element {
   return (
     <>
       <rect className="cn-bot-skin cn-bot-shell" x="38" y="92" width="44" height="50" rx="14" />
@@ -93,7 +96,7 @@ function Torso({ beat }: { beat: Beat }): JSX.Element {
   );
 }
 
-function Limb({ d }: { d: string }): JSX.Element {
+export function Limb({ d }: { d: string }): JSX.Element {
   return <path className="cn-bot-limb" d={d} />;
 }
 
@@ -107,11 +110,11 @@ function Boot({ x, y = 171, left = false }: { x: number; y?: number; left?: bool
   );
 }
 
-const Mitt = ({ x, y }: { x: number; y: number }): JSX.Element => (
+export const Mitt = ({ x, y }: { x: number; y: number }): JSX.Element => (
   <circle className="cn-bot-red" cx={x} cy={y} r="8.5" />
 );
 
-function Legs({ pose }: { pose: 'stand' | 'tap' | 'walk' | 'sit' }): JSX.Element {
+export function Legs({ pose }: { pose: 'stand' | 'tap' | 'walk' | 'sit' }): JSX.Element {
   if (pose === 'sit')
     return (
       <>
@@ -143,6 +146,8 @@ interface Pose {
   priority?: boolean;
   /** Walks whatever its job. */
   walking?: boolean;
+  /** Thumb up, for an answer. */
+  thanks?: boolean;
   /** Worn in place of the job's own. */
   hat?: ReactNode;
 }
@@ -180,7 +185,15 @@ function LeftHand({ job, mood, priority }: Pose): JSX.Element {
 }
 
 /** The hand nearer where it is going: the ask's sign, its tea, an umbrella, or its job's tool. */
-function RightHand({ job, mood, wet, priority }: Pose): JSX.Element {
+function RightHand({ job, mood, wet, priority, thanks }: Pose): JSX.Element {
+  if (thanks === true)
+    return (
+      <g className="cn-bot-thumb">
+        <Limb d="M79 104 Q112 112 124 78" />
+        <path className="cn-bot-thumb-up" d="M122 70 V54" />
+        <Mitt x={124} y={74} />
+      </g>
+    );
   if (mood === 'tea')
     return (
       <>
@@ -219,10 +232,10 @@ function RightHand({ job, mood, wet, priority }: Pose): JSX.Element {
 const legsOf = ({ job, mood, walking }: Pose): Parameters<typeof Legs>[0]['pose'] =>
   mood === 'tea' ? 'sit' : mood !== null ? 'tap' : walking === true || job === 'build' ? 'walk' : 'stand';
 
-const eyesOf = ({ job, mood }: Pose): Eyes =>
-  mood === 'tea' ? 'tired' : job === 'plan' && mood === null ? 'down' : 'open';
+const eyesOf = ({ job, mood, thanks }: Pose): Eyes =>
+  thanks === true ? 'happy' : mood === 'tea' ? 'tired' : job === 'plan' && mood === null ? 'down' : 'open';
 
-function Box({ name, children }: { name?: string; children: ReactNode }): JSX.Element {
+export function Box({ name, children }: { name?: string; children: ReactNode }): JSX.Element {
   return (
     <svg
       className={name === undefined ? 'cn-bot' : `cn-bot ${name}`}
@@ -249,7 +262,7 @@ export function Mascot(pose: Pose): JSX.Element {
         {!priority && <Legs pose={legsOf(pose)} />}
         <LeftHand {...pose} />
         <Torso beat={mood === null ? 'quick' : 'slow'} />
-        <Head eyes={eyesOf(pose)} mouth={mood === null ? SMILE : LEVEL} aerial={!hatted}>
+        <Head eyes={eyesOf(pose)} mouth={pose.thanks === true ? GRIN : mood === null ? SMILE : LEVEL} aerial={!hatted}>
           {hat ?? <Hat job={job} priority={priority} />}
           <Specs job={job} />
         </Head>
@@ -272,11 +285,7 @@ export function Sleeper(): JSX.Element {
       <g transform="translate(-26 75)">
         <g transform="rotate(-10 60 64)">
           <Head eyes="shut" mouth={LEVEL} aerial={false}>
-            <g className="cn-gl-nightcap">
-              <path className="cn-gear-night" d="M18 42 C22 8 74 -6 124 28 Q100 20 102 42Z" />
-              <circle className="cn-gear-cloth cn-gear-edge" cx="125" cy="31" r="9" />
-              <rect className="cn-gear-cloth cn-gear-edge" x="13" y="35" width="94" height="13" rx="6" />
-            </g>
+            <Nightcap />
           </Head>
         </g>
         <path className="cn-gear-night cn-gear-edge" d="M84 97 Q92 58 128 64 Q166 66 172 97Z" />

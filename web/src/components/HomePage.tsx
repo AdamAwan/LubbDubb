@@ -20,6 +20,7 @@ import { Ref } from './refs.js';
 import { StandupView } from './StandupView.js';
 import { Tag } from './tag.js';
 import { Page } from '../components/Page.js';
+import { HomeGreeter } from './HomeGreeter.js';
 
 // → docs/spec/needs-you.md#home
 
@@ -190,12 +191,14 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
 /** Where the cockpit opens: what deserves the operator's attention today, across every tab. */
 export function HomePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { quick, rest } = quickAsks(view.needsYou, view.state);
+  const other = homeAttention([], view.state.supervisor).length > 0;
   return (
     <Page
       title="Home"
       className="home"
       count={`${plural(view.live.length, 'agent')} out · ${plural(view.needsYou.length, 'ask')} waiting on you`}
     >
+      <HomeGreeter view={view} other={other} />
       <Attention view={view} actions={actions} needs={rest} />
       <RattleThrough quick={quick} view={view} actions={actions} />
       <div className="home-split">
