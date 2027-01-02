@@ -3616,7 +3616,7 @@ The bar's tabs are [feed](feed.md#navigation)'s list, and how the bar fits one l
 
 The strip carries, left to right, the ident (with [the listen mark](#the-listen-mark) under its wordmark), the
 nav, the fleet gauge, the [search box](search.md#the-box)'s button, the [Usage](#the-usage-chip) gauge, a **paw** that opens the
-[Pets page](pets.md#the-pets-page) where pets are on, and a **menu** holding the ways-in that are not
+[Pets page](pets.md#the-pets-page) where pets are on (off by default), and a **menu** holding the ways-in that are not
 gauges (`menuEntries`, `web/src/console/topBarReadings.ts`): **Orchestrator**, **Faults**,
 [**Build**](#the-build-gauge), [**Env**](#the-environments-gauge), **Tenant**
 ([remote-validation](remote-validation.md#where-an-operator-sees-it)) and **Config**. Each is one

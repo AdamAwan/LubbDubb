@@ -374,13 +374,13 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     path: 'pets.enabled',
     type: 'boolean',
     access: 'plain',
-    why: 'Creatures that hatch from what you do in the cockpit.',
+    why: 'Creatures that hatch from what you do in the cockpit. Off by default: nothing hatches or is drawn, and every pet already hatched is kept. To see them, turn on pets.visible too.',
   },
   {
     path: 'pets.visible',
     type: 'boolean',
     access: 'plain',
-    why: 'Show the vivarium and its tab. Off keeps hatching them, out of sight.',
+    why: 'Draw the pets, their page and its paw in the top bar. Needs pets.enabled on too. Off by default; off with pets.enabled on keeps hatching them, out of sight.',
   },
   {
     path: 'listen.autoSendReviews',

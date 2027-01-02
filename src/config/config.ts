@@ -288,7 +288,7 @@ const DEFAULTS: Config = {
   outcomesPage: false,
   spendBurn: DEFAULT_BURN,
   runway: DEFAULT_RUNWAY,
-  pets: { enabled: true, visible: true },
+  pets: { enabled: false, visible: false },
   listen: DEFAULT_LISTEN,
   autoUseAgentDescriptions: false,
   selfUpdate: {

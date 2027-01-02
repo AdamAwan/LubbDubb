@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
+import { loadConfig } from '../src/config/config.js';
 import { CONFIG_FIELDS } from '../src/config/configFields.js';
 import { PetKeeper } from '../src/pets/keeper.js';
 import { attestPet, provenanceOf, replayBarren, replayChain, type PetLedger } from '../src/pets/attest.js';
@@ -377,6 +378,28 @@ test('an empty name puts the species’ own back', () => {
   assert.equal(store.pets.getPet(pet.id)?.name, 'Bramble');
   pets.rename(pet.id, null);
   assert.equal(store.pets.getPet(pet.id)?.name, null, 'cleared, so the card falls back to the display name');
+});
+
+test('pets are off and hidden by default, and turned on by the two keys together', () => {
+  assert.deepEqual(loadConfig().pets, { enabled: false, visible: false });
+  assert.deepEqual(loadConfig({ pets: { enabled: true, visible: true } }).pets, { enabled: true, visible: true });
+
+  const store = new Store(':memory:');
+  answer(store, 'answered while pets are off');
+  const off = new PetKeeper(store, loadConfig().pets);
+  assert.deepEqual(off.scan(), []);
+  assert.equal(off.resetOnce(), null, 'the boot clearance is skipped too');
+  assert.equal(off.state(), null);
+  assert.equal(store.pets.vivariumStart(), null, 'and nothing is stamped');
+});
+
+test('what an operator did while pets were off is rolled when they come back', () => {
+  const { store } = timedKeeper({ dropChance: 1 });
+  settle(store, 'done while pets are off');
+  const off = new PetKeeper(store, { enabled: false, visible: false }, rules({ dropChance: 1 }), () => BUILD);
+  assert.deepEqual(off.scan(), []);
+  const on = new PetKeeper(store, { enabled: true, visible: true }, rules({ dropChance: 1 }), () => BUILD);
+  assert.equal(on.scan().length, 1);
 });
 
 test('turning pets off scans nothing and reports nothing, and deletes nothing', () => {

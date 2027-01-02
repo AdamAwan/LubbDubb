@@ -370,7 +370,8 @@ the watch is going.
 
 ### The platform
 
-One of the operator's [pets](pets.md#the-platform) sits on a wooden platform in the map's header
+Pets are off by default, and then this platform is not drawn. Where they are on, one of the
+operator's [pets](pets.md#the-platform) sits on a wooden platform in the map's header
 band, beside the Watch heading and on no goal's track. It is asleep, eyes shut, with small z's, while
 no ask is waiting, and awake and hopping gently while one is: the same asks the page's heading counts.
 Pressing it opens the Pets page. It says nothing more than that, and it takes no room: the band is the

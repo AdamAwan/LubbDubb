@@ -290,6 +290,7 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
+    pets: null,
     control: { ...state.control, cap: DEMO_CAP },
     ...fleet(state),
     ...closed(state),

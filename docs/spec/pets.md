@@ -14,8 +14,11 @@ owns:
 
 # Pets
 
-`src/pets/`. On by default; `pets.enabled: false` stops the scan and hides the vivarium without
-deleting anything, and `pets.visible: false` hides it while the scan goes on filling it up.
+`src/pets/`. **Off and hidden by default, for now.** `pets.enabled: false` stops the scan and hides
+the vivarium without deleting anything, and `pets.visible: false` hides it while the scan goes on
+filling it up. Seeing pets takes both keys on. Everything below describes an install that has them on;
+on the defaults nothing is scanned, hatched, cleared or drawn, and every pet already hatched stays
+stored.
 → [Configuration](#configuration)
 
 An **egg** drops when you do something in the cockpit, and a **pet** comes out of it when you click
@@ -30,6 +33,7 @@ of the nights you were in here.
 
 ## Invariants
 
+- **On the defaults no scan, clearance or drawing happens, and no stored pet is touched.** `pets.enabled` and `pets.visible` are both false. → [§](#configuration) · `test/pets.test.ts`
 - **The roll is a hash of the action's own identity, never a random number.** `Math.random` would turn every re-read into a fresh chance at a pet, and the tables could not tell it from a first read. → [§](#the-roll) · `test/pets.test.ts`
 - **Every qualifying operator action is rolled exactly once, so a second scan hatches nothing.** `pet_actions` and `UNIQUE (origin_kind, origin_ref)` are what make the scan idempotent. → [§](#the-roll) · `test/pets.test.ts`
 - **A new operator action is a row in `src/pets/scan.ts`'s source table and nowhere else.** Recorded from the route that settles it, it pays out only while that route is the one doing the settling. → [§](#the-sources) · _no test_
@@ -518,7 +522,8 @@ shared modals, and **which egg is open is a `Place`** (`?hatch=<pet id>`) rather
 the back button steps out of it and a reload lands on the creature it named. A reload mid-wobble is a
 reveal rather than a second roll, because there is nothing left to decide by then.
 `prefers-reduced-motion: reduce` skips the sequence and shows the hatchling. An egg is opened from its
-card on [the Pets page](#the-pets-page).
+card on [the Pets page](#the-pets-page). With pets off or hidden a saved `?hatch=` link opens nothing and
+asks the server for nothing.
 
 ## The platform
 
@@ -1010,18 +1015,24 @@ transaction, so there is no window in which a pet has been paid for and not grow
 
 | Key            | Default | Does                                                                         |
 | -------------- | ------- | ---------------------------------------------------------------------------- |
-| `pets.enabled` | `true`  | Off stops the scan and hides the vivarium. Nothing is lost.                  |
-| `pets.visible` | `true`  | Off hides the vivarium and its tab, and stops nothing. The collection grows. |
+| `pets.enabled` | `false` | Off stops the scan and hides the vivarium. Nothing is lost.                  |
+| `pets.visible` | `false` | Off hides the vivarium and its tab, and stops nothing. The collection grows. |
+
+**Both are off for now because the owner wants pets out of sight**, and both being off means an install
+that never named the keys shows no paw, no Pets page and no [platform](#the-platform), and its scan
+does not run. No code or table went with them, so setting both true is the whole way back. One key alone
+draws nothing: `visible` needs `enabled`, and `enabled` without `visible` hatches out of sight.
 
 **Two switches, and the difference between them is what the second one is for.** `enabled: false` is
 the whole feature not running: no scan, no rolls, no vivarium, and — because off has never deleted
 anything — a collection sitting exactly where it was. `visible: false` is the same cockpit and a
 running vivarium behind it: the scan still runs on every cycle, actions still roll, and pets still
 hatch into a page nobody is looking at. It is the setting for an operator who wants the harness
-without the animals on their screen, and it is deliberately not `enabled` — turning the feature off
-for a quarter and back on decides, months in advance, that a quarter of real work was worth nothing,
-because an action stamped before the vivarium's start rolls nothing forever after. Hidden costs
-nothing and hands the whole accrual back the moment it is turned on.
+without the animals on their screen but wants them hatching meanwhile.
+
+**Turning `enabled` back on** depends on whether the vivarium ever [started](#the-vivariums-start). If it
+did, the start stands, so the first scan rolls everything done while it was off and the eggs arrive
+together. If it never ran, it starts at that first scan, and what came before it rolls nothing.
 
 Both are gated in exactly one place each. `visible` is read by `PetKeeper.state()` and nowhere else,
 so there is no path by which hiding the enclosure can reach the roll; everything that hatches, feeds,

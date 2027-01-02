@@ -232,6 +232,14 @@ test('the bar offers the v2 tabs, Pets as a paw beside the menu, and the shell d
   assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
 });
 
+test('with pets off the bar has no paw, and a saved Pets link reads as a page saying so', () => {
+  const v = view({ tab: 'pets' });
+  v.state.pets = null;
+  const html = render(v);
+  assert.ok(!html.includes('aria-label="Pets — the vivarium"'));
+  assert.ok(html.includes('Pets are hidden on this deployment.'));
+});
+
 test('a dropped socket draws no gauge and no situation area', () => {
   const html = render(view({ connected: false }));
   assert.ok(html.includes('Off the air'));

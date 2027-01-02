@@ -73,6 +73,10 @@ test('the demo draws the inbox tab', () => {
   assert.equal(state.config.discussions, true);
 });
 
+test('the demo hides pets, as a fresh install does', () => {
+  assert.equal((ask('GET', '/api/state').body as AppState).pets, null);
+});
+
 test('the demo refuses every write', () => {
   assert.equal(ask('POST', '/api/inbox').status, 409);
 });
