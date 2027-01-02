@@ -23,11 +23,10 @@ import {
 } from '../view/celebrate.js';
 import { BareButton } from '../components/button.js';
 import { Icon } from '../components/icons.js';
-import { Logo } from '../components/Logo.js';
 import { Ref } from '../components/refs.js';
 import { Confetti, RIDE_MS, still } from './confetti.js';
 import { TrophyShelf } from './trophyShelf.js';
-import { Rocket } from './goalLinePriority.js';
+import { Mascot } from './goalLineMascot.js';
 
 // → docs/spec/needs-you.md#celebrations
 
@@ -131,11 +130,11 @@ function Dismiss({ onDone }: { onDone: () => void }): JSX.Element {
 
 function PartyHat(): JSX.Element {
   return (
-    <svg className="cn-party-hat" width="18" height="20" viewBox="0 0 18 20">
+    <g className="cn-party-hat" transform="rotate(10 60 36) translate(17 -32) scale(4.4 3.7)">
       <path className="cn-party-hat-cone" d="M2 19 L9 4 L16 19Z" />
       <path className="cn-party-hat-band" d="M4.3 14 H13.7 L14.8 16.4 H3.2Z M6.8 8.7 H11.2 L12.2 10.9 H5.8Z" />
       <circle className="cn-party-hat-band" cx="9" cy="3.2" r="2.4" />
-    </svg>
+    </g>
   );
 }
 
@@ -185,8 +184,7 @@ export function ClosedNote({ news: { goals, away }, onDone }: { news: ClosedNews
         <i className="cn-party-run" />
         <span ref={robot} className="cn-party-rider">
           <span className="cn-gl-worker">
-            <Logo alive size={18} />
-            <PartyHat />
+            <Mascot job={null} mood={null} walking hat={<PartyHat />} />
           </span>
         </span>
       </div>
@@ -202,7 +200,7 @@ interface Scene {
   runs: { left: number; top: number; width: number }[];
 }
 
-/** Half a train's badge, which a light stops short of. */
+/** About half a robot, which a light stops short of. */
 const BADGE = 15;
 
 function readScene(card: Element): Scene {
@@ -247,9 +245,8 @@ function VictoryLap({ card }: { card: () => Element | null }): JSX.Element | nul
         />
       ))}
       <span className="cn-party-lap" style={lap}>
-        <span className="cn-gl-worker cn-gl-rocket">
-          <Logo alive size={18} />
-          <Rocket on />
+        <span className="cn-gl-worker">
+          <Mascot job={null} mood={null} priority />
         </span>
       </span>
     </div>

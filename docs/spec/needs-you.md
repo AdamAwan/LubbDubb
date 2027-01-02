@@ -34,7 +34,7 @@ button.
 - **A small plan is one the harness works out to be small, never one its planner calls small**, and it keeps its ask on the line and the rail: the strip is a shorter way to the same proposal. → [§](#small-plans) · `test/smallPlans.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train or on its part's, and always on [the rail](#the-rail), where the asks on no goal have their own group. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every ask has one number, the same on its stop, its rail row and its modal, and the arrows follow it**: each goal's asks together, the goals in the order of their most pressing ask in the queue, the queue's order within a goal. → [§](#the-rail) · `test/needsYouPage.test.ts`
-- **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so every row is one height; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
+- **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so asks never make a row taller; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A lighthouse stands at Watch only while a goal's watch window is open, and colours no track**; a regressed or unread check never looks calm, and it never takes the place of an ask, a worker or the _watching_ eye. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
 - **A goal stays on the line until its release's watch ends**, though its work is over and the tracker has closed it, after the goals still being worked. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
@@ -47,7 +47,8 @@ button.
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is number one before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **A goal the operator flagged a priority is marked by its name and by the agents on it, never by its track**: a track's colour says only state and how far the work has got. → [§](#priority-goals) · `test/needsYouPage.test.ts`
-- **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; the badge's title says the same in words. → [§](#robots) · `test/robots.test.ts`
+- **What a robot on the line wears is what its agent's origin says it is doing, and nothing where the origin does not say**; its title says the same in words. → [§](#robots) · `test/robots.test.ts`
+- **A robot waiting on an ask holds that ask's number up, and pressing the number opens the ask**, as it does on any other stop; pressing the robot opens its agent. → [§](#robots) · `test/robots.test.ts`
 - **A robot whose train is stopped on an ask shows how long the oldest one has waited**, in its picture and in its title. → [§](#robots) · `test/robots.test.ts`
 - **A ghost stands on a train only where its newest agent died, its work is still undone and nobody is on it**; it never takes the place of an ask, a worker, an eye or a snooze, and never stands for a goal that is only waiting its turn. → [§](#the-ghost) · `test/troubles.test.ts`
 - **It rains only on a robot whose train's CI is failing now**, and the sun follows only when that CI then passes. → [§](#the-weather) · `test/troubles.test.ts`
@@ -177,16 +178,16 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   from the train's station, a run of asks of one kind sharing one kind word after the last of its
   numbers (⑤⑥⑦ QUESTION). A count would hide all but one ask behind it and make stepping between
   them depend on which was last pressed, so each ask is its own button. Stacking them instead grew
-  the row, which pushed the labels out of line with their tracks; every row is one height now.
+  the row, which pushed the labels out of line with their tracks; asks never make a row taller now.
   Hovering one shows its headline and why it is yours; pressing it opens it in [the modal](#the-modal).
-- **A worker** is the LubbDubb logo in a ringed badge that takes the place of a train's dot, drawn
-  wherever an agent is out on that train, with a count where more than one is. The badge pings and
-  the train's run glows, with a light running along it toward the badge, so the fleet's live work is
+- **A worker** is the LubbDubb [robot](#robots), standing on the track where a train's dot would be, drawn
+  wherever an agent is out on that train, with a count (_×2_) where more than one is. It stands in a pool of its
+  state's light and the train's run glows, with a light running along it toward the robot, so the fleet's live work is
   the one thing on the line that moves. Motion stops where the operator's system asks for reduced
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
   request's (`pr:<n>`, or any concern on it such as `pr:<n>:review`), and on the goal's own train
-  otherwise. Pressing the logo opens the agent. What it wears is its job ([robots](#robots)).
+  otherwise. Pressing the robot opens the agent. What it wears is its job ([robots](#robots)).
 - **Under the goal's name**, on a second line, so the name keeps the row's width: the urgent ask's
   reason where there is one ([urgent asks](#urgent-asks)), otherwise **held:** with the first
   thing holding it that is not an ask, and a count of the rest, all of them on hover, or how
@@ -284,7 +285,7 @@ part's label draws them after its name as three icons — CI, review, comments, 
 tab uses — each coloured by its gate, then a word naming what holds the part. Before them a part's
 label said only _moving_ or _waiting_, so the operator could not tell from the tree whether a part
 was held by a red check, unanswered comments or a review the fleet had not run. Drawing them as
-lights on the map instead was tried and read as too busy beside the stops and the agents' badges.
+lights on the map instead was tried and read as too busy beside the stops and the agents' robots.
 
 - **CI**: _fail_ (red) where the CI policy hands a failed check to the fleet, or a check failed and
   the policy muted none; _yours_ (amber) where the policy escalates it; _pass_ (green) when passing or
@@ -396,10 +397,10 @@ which takes it first, puts it within [its owners](#owners-on-the-line).
 
 - **Its name** carries a gold ★, with a gold edge and wash on the row. It is there whether or not
   anything is moving.
-- **Every agent out on it is a rocket** (`Rocket`, `web/src/console/goalLinePriority.tsx`), on the
-  goal's own train, a part's or the hidden parts': the badge bobs with a flame and embers behind it
-  and a spinning propeller on top: mounted on the hat its [job](#robots) gives it, or on a beanie where
-  the job gives it none. The badge keeps its state's colour. A star with no flame is a priority
+- **Every agent out on it rides a rocket** (`Rocket`, `web/src/console/goalLineGear.tsx`), on the
+  goal's own train, a part's or the hidden parts': one leg over it, a flame behind, and a spinning
+  propeller on its head: on the hat its [job](#robots) gives it, or on a beanie where the job gives it none.
+  It puts its tools down to ride. The light under it keeps its state's colour. A star with no flame is a priority
   nobody is working on.
 - **The light along its runs**, the goal's and its parts', runs faster than the rest of the fleet's.
 
@@ -407,44 +408,49 @@ which takes it first, puts it within [its owners](#owners-on-the-line).
 to Watch, which read as work that had already got there. The flame is behind the agent, over track it
 has travelled, and nothing ahead of it is lit.
 
-Where the operator's system asks for reduced motion the rocket holds still, without its embers.
+Where the operator's system asks for reduced motion the rocket holds still.
 
 ## Robots
 
-Each worker's badge (`Worker`, `web/src/console/goalLineRobot.tsx`) says what its agent is doing and, where
-its train is stopped, how long the operator has kept it waiting. The pictures are in
-`web/src/console/goalLineGear.tsx`, what they stand for in `web/src/view/robots.ts`.
+Each worker (`Worker`, `web/src/console/goalLineRobot.tsx`) is the mascot: the logo's head on a small body, with
+its heartbeat on a screen on its chest. It says what its agent is doing and, where its train is stopped, how long
+the operator has kept it waiting. The figure is in `web/src/console/goalLineMascot.tsx`, what it wears and holds in
+`web/src/console/goalLineGear.tsx`, and what those stand for in `web/src/view/robots.ts`. It was the logo in a ring
+until it had too much to carry for a head alone.
+
+**It stands on its track**, taller than a row, so a row with a robot or a [ghost](#the-ghost) has more room above
+its track (`headroom`), its label moved down with it, and a rocket's row a little more. The heart beats quickly while
+it works, slowly while it waits on the operator, and is flat on a ghost.
 
 **Its job** is read off the task's origin, through `standsFor` (`robotJob`; `LineTrain.jobs`, one per
-agent in `working`'s order). With several agents it is the first one's, the one the badge opens.
+agent in `working`'s order). With several agents it is the first one's, the one a press opens.
 
-| Wears                    | Job           | Origins                                                                                              |
-| ------------------------ | ------------- | ---------------------------------------------------------------------------------------------------- |
-| Beret, pencil and paper  | planning      | `issue:<n>:plan`                                                                                     |
-| Hard hat                 | building      | `issue:<n>`, `:part:`                                                                                |
-| Hard hat                 | fixing        | `pr:<n>:ci`, `:mergeable`, `:comments`, `:comment:`, `:answers-fix`; `issue:<n>:validate-local-fix:` |
-| Deerstalker              | investigating | `issue:<n>:appraisal`, `:investigate`, `:validate-failure:`                                          |
-| Magnifying glass         | reviewing     | `pr:<n>:review`                                                                                      |
-| Lab coat, bubbling flask | testing       | `issue:<n>:validate:`, `:validate-local:`, `:validate-remote:`, `:local:`                            |
+| Looks like                                   | Job           | Origins                                                                                              |
+| -------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| Beret, drawing on a big sheet                | planning      | `issue:<n>:plan`                                                                                     |
+| Hard hat, walking with a toolbox and spanner | building      | `issue:<n>`, `:part:`                                                                                |
+| Hard hat, spanner                            | fixing        | `pr:<n>:ci`, `:mergeable`, `:comments`, `:comment:`, `:answers-fix`; `issue:<n>:validate-local-fix:` |
+| Deerstalker                                  | investigating | `issue:<n>:appraisal`, `:investigate`, `:validate-failure:`                                          |
+| Glasses, magnifying glass                    | reviewing     | `pr:<n>:review`                                                                                      |
+| Goggles, bubbling flask                      | testing       | `issue:<n>:validate:`, `:validate-local:`, `:validate-remote:`, `:local:`                            |
 
 Every other origin wears nothing: descriptions, assessments and retros are none of these jobs,
 a supervisor's own `:run:` is whatever its brief says, and a bare `pr:<n>` does not say whether the agent
 is reviewing or fixing. No agent is ever sent out to watch a release, so nothing is worn for it.
 
-**Its wait** is the age of the oldest ask on its own train (`oldestAsk`, `robotMood`):
+**Its wait** is the age of the oldest ask on its own train (`oldestAsk`, `robotMood`). It puts its tools down and keeps
+on what it wears:
 
-- under an hour, two feet, one tapping;
-- from an hour, also an arm with a watch it keeps checking;
-- from four hours, a bench, a steaming cup of tea and half-closed eyes. A tester puts its flask down, and a
-  planner its sketch, for the watch and the tea, which take their place.
+- under an hour, it holds the train's first ask up on a sign, tapping a foot;
+- from an hour, it also keeps checking a watch in its other hand;
+- from four hours, it has put the sign down and sits on the track with a steaming cup of tea and half-closed eyes.
 
-The badge grows a little at each step, short of the ask's number beside it, and the watch and the cup are
-on the side it came from, so they cover no number. An ask that does not say when it was raised gives no
-mood. When the last ask on the train goes and the same agent is still out, the robot hops, once; folding
+**The sign is the ask's own stop.** The number on it is the same button, moved up onto the stick (`holdsSign`), with its kind
+where it always is, on the track; the other asks follow there as before, and all of them do once the sign is down. So
+the robot can never hold a number the queue does not have. An ask that does not say when it was raised gives no mood, and no sign. When the last ask on the train goes and the same agent is still out, the robot hops, once; folding
 or opening a row is not an answer and does not make it hop.
 
-Everything worn is hidden from assistive technology and takes no presses: the badge's title is where the
-job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
+Everything worn is hidden from assistive technology and takes no presses: the robot's title is where the job and the wait are said. Where the operator's system asks for reduced motion it all holds still.
 
 ## Trouble on the line
 
@@ -478,8 +484,8 @@ dot, the same as a goal nobody had started.
 ### The weather
 
 While a train's CI is failing and a robot is out on it, a small rain cloud hangs just ahead of the robot, which
-holds an umbrella out, and the badge's title says _CI failing_. It is ahead and not above because a part's row
-has no room above its badge. An ask on the train hides the weather, because the robot's [wait](#robots)
+holds an umbrella out in place of its tool, and the robot's title says _CI failing_. It is ahead and not above because a
+row has no room above its robot's hat. An ask on the train hides the weather, because the robot's [wait](#robots)
 is what matters then, and the ask's number stands there.
 
 The CI is that of the train's own pull requests, read as [the gate icon](#gate-icons) reads it: failing where

@@ -1,149 +1,40 @@
 import type { JSX } from 'react';
-import type { RobotJob, RobotMood } from '../view/robots.js';
+import type { RobotJob } from '../view/robots.js';
 
 // → docs/spec/needs-you.md#robots
-// Every path is drawn in the Logo's own 120-unit box, over the 18px logo.
+// What the mascot wears and holds, in its own box (`goalLineMascot.tsx`).
 
-const TILT = 'translate(0 8) rotate(8 60 -25)';
+export const ENDED_MOUTH = 'M56 83 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0';
 
 function HardHat(): JSX.Element {
   return (
-    <g className="cn-gl-hardhat" transform={TILT}>
-      <path className="cn-gear-gold" d="M2 -22 C2 -98 118 -98 118 -22Z" />
-      <path className="cn-gear-gold-deep" d="M47 -22 V-82 C52 -86 68 -86 73 -82 V-22Z" />
-      <rect className="cn-gear-gold cn-gear-edge" x="-16" y="-30" width="152" height="16" rx="8" />
+    <g className="cn-gl-hardhat">
+      <path className="cn-gear-gold" d="M14 42 C14 0 106 0 106 42Z" />
+      <path className="cn-gear-gold-deep" d="M50 42 V10 q10 -5 20 0 V42Z" />
+      <rect className="cn-gear-gold cn-gear-edge" x="5" y="36" width="112" height="12" rx="6" />
     </g>
   );
 }
 
 function Deerstalker(): JSX.Element {
   return (
-    <g className="cn-gl-deerstalker" transform={TILT}>
-      <path className="cn-gear-tweed cn-gear-edge" d="M4 -20 C4 -94 116 -94 116 -20Z" />
-      <path className="cn-gear-check" d="M34 -24 V-68 M60 -24 V-74 M86 -24 V-68 M12 -46 H108" />
-      <path className="cn-gear-tweed-deep cn-gear-edge" d="M14 -34 L-32 -8 L18 -12Z M106 -34 L152 -8 L102 -12Z" />
-      <path className="cn-gear-tweed-deep" d="M50 -72 Q36 -96 58 -86 Q62 -100 64 -86 Q86 -96 70 -72Z" />
+    <g className="cn-gl-deerstalker">
+      <path className="cn-gear-tweed" d="M16 42 C16 2 104 2 104 42Z" />
+      <path className="cn-gear-check" d="M40 40 V14 M60 40 V10 M80 40 V14 M20 27 H100" />
+      <path className="cn-gear-tweed-deep cn-gear-edge" d="M22 35 L-6 50 L24 48Z M98 35 L126 50 L96 48Z" />
+      <path className="cn-gear-tweed-deep" d="M52 12 Q42 -4 58 3 Q62 -6 64 3 Q78 -4 68 12Z" />
     </g>
   );
 }
 
 function Beret(): JSX.Element {
   return (
-    <g className="cn-gl-beret" transform="translate(0 8) rotate(-9 60 -20)">
-      <path
-        className="cn-gear-felt cn-gear-edge"
-        d="M4 -14 C-38 -26 -16 -76 46 -78 C112 -82 156 -46 130 -18 Q118 -10 106 -12Z"
-      />
-      <path className="cn-gear-felt-stalk" d="M56 -76 q2 -16 12 -18" />
-      <path className="cn-gear-felt-band" d="M8 -12 Q56 -24 106 -12" />
+    <g className="cn-gl-beret" transform="rotate(-8 60 36)">
+      <path className="cn-gear-felt" d="M14 41 C-8 30 6 6 48 5 C96 2 122 22 106 39Z" />
+      <path className="cn-gear-felt-stalk" d="M50 6 q0 -8 7 -10" />
     </g>
   );
 }
-
-function Sketch(): JSX.Element {
-  return (
-    <g className="cn-gl-sketch">
-      <path className="cn-gear-cloth cn-gear-edge" d="M-132 46 h76 v92 h-76Z" />
-      <path className="cn-gear-ink" d="M-118 74 h46 M-118 96 h34" />
-      <path className="cn-gear-gold cn-gear-edge cn-gear-pencil" d="M-104 116 L-96 90 L-42 36 L-24 54 L-78 108Z" />
-    </g>
-  );
-}
-
-/** Held out in front, where the weather is. */
-function Umbrella(): JSX.Element {
-  return (
-    <g className="cn-gl-umbrella" transform="translate(36 14) rotate(38 104 60)">
-      <path className="cn-gear-pole" d="M104 112 V-50" />
-      <path
-        className="cn-gear-canopy cn-gear-edge"
-        d="M8 -18 C14 -102 194 -102 200 -18 Q176 -36 152 -18 Q128 -36 104 -18 Q80 -36 56 -18 Q32 -36 8 -18Z"
-      />
-      <path
-        className="cn-gear-gold"
-        d="M104 -81 C78 -72 62 -48 56 -18 Q80 -36 104 -18 Q128 -36 152 -18 C146 -48 130 -72 104 -81Z"
-      />
-    </g>
-  );
-}
-
-function Magnifier(): JSX.Element {
-  return (
-    <g className="cn-gl-magnifier">
-      <path className="cn-gear-handle" d="M128 130 L152 160" />
-      <circle className="cn-gear-lens" cx="104" cy="102" r="36" />
-      <path className="cn-gear-glint" d="M84 96 Q88 80 104 79" />
-    </g>
-  );
-}
-
-function Flask(): JSX.Element {
-  return (
-    <g className="cn-gl-flask">
-      <path className="cn-gear-glass" d="M-96 44 h32 v38 l26 54 h-84 l26 -54Z" />
-      <path className="cn-gear-brew" d="M-103 100 h46 l15 31 h-76Z" />
-      <circle className="cn-gear-brew cn-gear-bubble" cx="-88" cy="34" r="9" />
-      <circle className="cn-gear-brew cn-gear-bubble" cx="-72" cy="36" r="7" />
-    </g>
-  );
-}
-
-function Coat(): JSX.Element {
-  return (
-    <g className="cn-gl-coat">
-      <path className="cn-gear-cloth cn-gear-edge" d="M-26 102 Q60 188 146 102 L154 152 Q60 210 -34 152Z" />
-      <path className="cn-gear-lapel" d="M60 150 L34 126 L26 160Z M60 150 L86 126 L94 160Z" />
-    </g>
-  );
-}
-
-function Feet(): JSX.Element {
-  return (
-    <g className="cn-gl-feet">
-      <ellipse className="cn-gear-metal cn-gear-edge" cx="94" cy="164" rx="30" ry="15" />
-      <ellipse className="cn-gear-metal cn-gear-edge cn-gear-tap" cx="26" cy="164" rx="30" ry="15" />
-    </g>
-  );
-}
-
-function Watch(): JSX.Element {
-  return (
-    <g className="cn-gl-watch">
-      <path className="cn-gear-arm" d="M-26 92 Q-84 96 -88 44" />
-      <circle className="cn-gear-dial" cx="-90" cy="8" r="40" />
-      <path className="cn-gear-hand" d="M-90 8 V-20" />
-      <path className="cn-gear-hand-short" d="M-90 8 H-72" />
-    </g>
-  );
-}
-
-function Tea(): JSX.Element {
-  return (
-    <g className="cn-gl-tea">
-      <rect className="cn-gear-tweed cn-gear-edge" x="-36" y="150" width="192" height="20" rx="7" />
-      <path className="cn-gear-leg" d="M-10 170 V190 M130 170 V190" />
-      <path className="cn-gear-cup-ear" d="M-134 72 q-34 0 -30 24 q4 18 34 14" />
-      <path className="cn-gear-cloth cn-gear-edge" d="M-138 58 h86 v36 q0 40 -43 40 q-43 0 -43 -40Z" />
-      <rect className="cn-gear-tweed" x="-130" y="62" width="70" height="13" />
-      <path className="cn-gear-steam" d="M-114 44 q-14 -16 0 -32 t0 -30" />
-      <path className="cn-gear-steam" d="M-78 44 q-14 -16 0 -32 t0 -30" />
-    </g>
-  );
-}
-
-function Lids({ shut }: { shut: boolean }): JSX.Element {
-  const low = shut ? 64 : 58;
-  return (
-    <g className="cn-gl-lids">
-      <path className="cn-gear-lid" d={`M34 48 h20 V${low} h-20Z M66 48 h20 V${low} h-20Z`} />
-      <path className="cn-gear-lash" d={`M35 ${low} H53 M67 ${low} H85`} />
-      {shut && <path className="cn-gear-lid" d="M34 66 h20 v3 h-20Z M66 66 h20 v3 h-20Z" />}
-    </g>
-  );
-}
-
-/** A robot with a watch or a cup in that hand has put its flask or its sketch down. */
-const handFree = (mood: RobotMood | null): boolean => mood === null || mood === 'tapping';
 
 const HAT: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
   plan: Beret,
@@ -152,59 +43,162 @@ const HAT: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
   investigate: Deerstalker,
 };
 
-/** Whether a job's item sits on the robot's head, where a priority goal's propeller then goes. */
 export const hasHat = (job: RobotJob | null): boolean => job !== null && HAT[job] !== undefined;
 
-const HELD: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = { plan: Sketch, test: Flask };
-
-/** How a robot passes its wait. */
-function Waiting({ mood }: { mood: RobotMood }): JSX.Element {
-  if (mood === 'tea') return <Tea />;
+/** Its job's hat; on a priority goal with a propeller on it, or a beanie where the job gives none. */
+export function Hat({ job, priority }: { job: RobotJob | null; priority: boolean }): JSX.Element {
+  const Own = job === null ? undefined : HAT[job];
   return (
     <>
-      <Feet />
-      {mood === 'checking' && <Watch />}
+      {Own !== undefined && <Own />}
+      {priority && Own === undefined && (
+        <g className="cn-gl-hat-dome">
+          <path className="cn-gear-blue" d="M24 41 C26 6 94 6 96 41Z" />
+          <path className="cn-gear-gold" d="M48 41 C48 8 72 8 72 41Z" />
+        </g>
+      )}
+      {priority && (
+        <>
+          <path className="cn-gear-pole" d="M60 12 V-4" />
+          <ellipse className="cn-gear-red cn-gl-hat-blade" cx="60" cy="-5" rx="32" ry="6" />
+        </>
+      )}
     </>
   );
 }
 
-/** What a robot wears for its job, how it waits for an answer, and its umbrella when it rains. */
-export function Gear({
-  job,
-  mood,
-  wet = false,
-}: {
-  job: RobotJob | null;
-  mood: RobotMood | null;
-  wet?: boolean;
-}): JSX.Element | null {
-  if (job === null && mood === null && !wet) return null;
-  const Hat = job === null ? undefined : HAT[job];
-  const Held = job === null || !handFree(mood) ? undefined : HELD[job];
+/** What a tester and a reviewer look through, which they keep on while they wait. */
+export function Specs({ job }: { job: RobotJob | null }): JSX.Element | null {
+  if (job === 'test')
+    return (
+      <g className="cn-gl-goggles">
+        <path className="cn-gear-strap" d="M20 62 H30 M90 62 H100" />
+        <path className="cn-gear-goggle" d="M30 48 H90 V66 Q90 76 80 76 H72 L60 68 L48 76 H40 Q30 76 30 66Z" />
+      </g>
+    );
+  if (job !== 'review') return null;
   return (
-    <svg className="cn-gl-gear" aria-hidden="true" width="18" height="18" viewBox="0 0 120 120">
-      {mood === 'tea' && <Lids shut={false} />}
-      {job === 'test' && <Coat />}
-      {Held !== undefined && <Held />}
-      {mood !== null && <Waiting mood={mood} />}
-      {Hat !== undefined && <Hat />}
-      {job === 'review' && <Magnifier />}
-      {wet && <Umbrella />}
-    </svg>
+    <g className="cn-gl-glasses">
+      <path className="cn-gear-rim" d="M57 60 q3 -4 6 0" />
+      <circle className="cn-gear-rim" cx="44" cy="62" r="14" />
+      <circle className="cn-gear-rim" cx="76" cy="62" r="14" />
+    </g>
   );
 }
 
-/** A sleeping robot's shut eyes and its nightcap. */
-export function Nightcap(): JSX.Element {
+export function Toolbox(): JSX.Element {
   return (
-    <svg className="cn-gl-gear" aria-hidden="true" width="18" height="18" viewBox="0 0 120 120">
-      <Lids shut />
-      <g className="cn-gl-nightcap" transform="translate(0 7) rotate(6 60 -25)">
-        <path className="cn-gear-night cn-gear-edge" d="M4 -22 C18 -102 92 -114 152 -50 C114 -66 110 -40 116 -22Z" />
-        <path className="cn-gear-night-band" d="M34 -62 Q66 -52 100 -66" />
-        <rect className="cn-gear-cloth cn-gear-edge" x="-8" y="-34" width="134" height="20" rx="10" />
-        <circle className="cn-gear-cloth cn-gear-edge" cx="154" cy="-42" r="17" />
-      </g>
-    </svg>
+    <g className="cn-gl-toolbox">
+      <path className="cn-gear-pole" d="M4 140 q12 -16 24 0" />
+      <rect className="cn-gear-red cn-gear-edge" x="-14" y="138" width="60" height="28" rx="4" />
+      <path className="cn-gear-seam" d="M-12 149 H44" />
+    </g>
   );
 }
+
+const Spanner = (): JSX.Element => (
+  <g className="cn-gl-spanner" transform="translate(127 78) rotate(24)">
+    <path className="cn-gear-metal cn-gear-edge" d="M-6 34 V-12 q-13 -7 -10 -25 l9 10 h14 l9 -10 q3 18 -10 25 V34Z" />
+  </g>
+);
+
+const Flask = (): JSX.Element => (
+  <g className="cn-gl-flask">
+    <path className="cn-gear-glass" d="M115 40 h18 v24 l18 38 h-54 l18 -38Z" />
+    <path className="cn-gear-brew" d="M107 84 h34 l9 17 h-52Z" />
+    <circle className="cn-gear-brew cn-gear-bubble" cx="120" cy="32" r="6" />
+    <circle className="cn-gear-brew cn-gear-bubble" cx="130" cy="26" r="5" />
+  </g>
+);
+
+const Magnifier = (): JSX.Element => (
+  <g className="cn-gl-magnifier">
+    <path className="cn-gear-handle" d="M118 96 L128 72" />
+    <circle className="cn-gear-lens" cx="136" cy="50" r="23" />
+    <path className="cn-gear-glint" d="M124 46 Q126 36 137 35" />
+  </g>
+);
+
+const Mitt = ({ x, y }: { x: number; y: number }): JSX.Element => (
+  <circle className="cn-bot-red" cx={x} cy={y} r="8.5" />
+);
+
+/** A planner works with both hands: the sheet in one, the pencil in the other. */
+const Sketch = (): JSX.Element => (
+  <g className="cn-gl-sketch">
+    <g transform="rotate(-8 6 110)">
+      <rect className="cn-gear-cloth cn-gear-edge" x="-34" y="78" width="58" height="68" rx="3" />
+      <path className="cn-gear-ink" d="M-23 95 h36 M-23 110 h24 M-23 125 h32" />
+    </g>
+    <g className="cn-gear-pencil">
+      <path className="cn-bot-limb" d="M79 106 Q104 132 66 122" />
+      <path className="cn-gear-gold cn-gear-edge" d="M14 98 L26 90 L80 122 L72 134 L20 104Z" />
+      <Mitt x={66} y={122} />
+    </g>
+  </g>
+);
+
+const TOOL: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
+  build: Spanner,
+  fix: Spanner,
+  review: Magnifier,
+  test: Flask,
+};
+
+/** The tool its job puts in its hand, and the hand on it; its own two empty hands where the job has none. */
+export function Held({ job }: { job: RobotJob | null }): JSX.Element {
+  if (job === 'plan') return <Sketch />;
+  const Tool = job === null ? undefined : TOOL[job];
+  return (
+    <>
+      {Tool !== undefined && <Tool />}
+      <Mitt x={120} y={91} />
+    </>
+  );
+}
+
+/** The stick of the sign that carries the ask's number, which the stop itself draws. */
+export const SignStick = (): JSX.Element => <path className="cn-gear-stick cn-gl-sign" d="M154 98 V44" />;
+
+export const Watch = (): JSX.Element => (
+  <g className="cn-gl-watch">
+    <circle className="cn-gear-dial" cx="2" cy="84" r="19" />
+    <path className="cn-gear-hand" d="M2 84 V72" />
+    <path className="cn-gear-hand-short" d="M2 84 H10" />
+  </g>
+);
+
+export const Mug = (): JSX.Element => (
+  <g className="cn-gl-tea">
+    <path className="cn-gear-cup-ear" d="M132 92 q14 0 12 11 q-2 9 -14 7" />
+    <path className="cn-gear-cloth cn-gear-edge" d="M99 85 h35 v19 q0 16 -17 16 t-18 -16Z" />
+    <path className="cn-gear-steam" d="M109 76 q-8 -8 0 -16 t0 -15" />
+    <path className="cn-gear-steam" d="M124 76 q-8 -8 0 -16 t0 -15" />
+  </g>
+);
+
+/** Held out in front, where the weather is. */
+export const Umbrella = (): JSX.Element => (
+  <g className="cn-gl-umbrella" transform="rotate(22 116 92)">
+    <path className="cn-gear-pole" d="M116 104 V18" />
+    <path
+      className="cn-gear-canopy cn-gear-edge"
+      d="M62 40 C66 -8 166 -8 170 40 Q157 31 143 40 Q130 31 116 40 Q102 31 89 40 Q75 31 62 40Z"
+    />
+    <path className="cn-gear-gold" d="M116 4 C101 10 92 22 89 40 Q102 31 116 40 Q130 31 143 40 C140 22 131 10 116 4Z" />
+  </g>
+);
+
+/** What an agent on a priority goal rides. */
+export const Rocket = (): JSX.Element => (
+  <g className="cn-gl-rocket">
+    <path className="cn-gear-flame" d="M-22 130 Q-54 120 -78 140 Q-52 158 -22 152Z" />
+    <path className="cn-gear-gold cn-gear-flame-core" d="M-22 134 Q-40 130 -54 140 Q-40 151 -22 148Z" />
+    <path className="cn-gear-red" d="M-18 120 L-42 98 L14 118Z M-18 162 L-40 172 L14 164Z" />
+    <path
+      className="cn-gear-hull cn-gear-edge"
+      d="M-22 116 H98 Q138 120 152 141 Q138 162 98 166 H-22 Q-30 141 -22 116Z"
+    />
+    <path className="cn-gear-red" d="M116 121 Q142 128 152 141 Q142 154 116 161Z" />
+  </g>
+);

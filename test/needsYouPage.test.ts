@@ -567,7 +567,7 @@ test('a goal drawn as its parts has no track of its own between the fork and the
 });
 
 test('only the agents on a priority goal are rockets, on its parts too, and its track is like any other', () => {
-  const rockets = (html: string): number => html.match(/class="cn-gl-flame"/g)?.length ?? 0;
+  const rockets = (html: string): number => html.match(/class="cn-gl-rocket"/g)?.length ?? 0;
   const draw = (flagged: boolean, open: boolean): string =>
     render(
       view(
@@ -615,6 +615,7 @@ test('a feature’s name on the line opens it on the Features tab; a module’s 
   const feature = OwnerLabel({
     head: { ...head, urgent: false, kind: 'feature', feature: 350 },
     height: 20,
+    room: 0,
     waiting: 0,
     onFeature: (n) => opened.push(n),
     onFold: (key, open) => folds.push([key, open]),
@@ -625,6 +626,7 @@ test('a feature’s name on the line opens it on the Features tab; a module’s 
   const module = OwnerLabel({
     head: { ...head, fold: 'module:', urgent: false, kind: 'module', ref: null, feature: null },
     height: 20,
+    room: 0,
     waiting: 0,
     onFeature: () => assert.fail('a module opens nothing'),
     onFold: () => undefined,

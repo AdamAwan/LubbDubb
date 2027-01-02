@@ -4,12 +4,10 @@ import { JOB_WORD, oldestAsk, robotMood, type RobotJob, type RobotMood } from '.
 import { rainsOn } from '../view/troubles.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
-import { Logo } from '../components/Logo.js';
 import { waitedFor } from '../components/util.js';
 import { plural } from '../view/plural.js';
-import { Rocket, gold } from './goalLinePriority.js';
 import { x } from './goalLineTracks.js';
-import { Gear, hasHat } from './goalLineGear.js';
+import { Mascot } from './goalLineMascot.js';
 
 // → docs/spec/needs-you.md#robots
 
@@ -39,7 +37,7 @@ interface WorkerProps {
   onAgent: (id: string) => void;
 }
 
-/** The agents out on a train: the logo in a ringed badge that takes the place of its dot. */
+/** The agents out on a train: the mascot, standing where its dot would. */
 export function Worker({ train, y, at, priority, now, onAgent }: WorkerProps): JSX.Element | null {
   const first = train.working[0];
   const since = oldestAsk(train.asks);
@@ -52,21 +50,14 @@ export function Worker({ train, y, at, priority, now, onAgent }: WorkerProps): J
   return (
     <BareButton
       usage={{ counted: 'agent.view' }}
-      className={classes(
-        `cn-gl-worker cn-gl-${train.state}`,
-        gold(priority, 'cn-gl-rocket'),
-        mood !== null && `cn-gl-mood-${mood}`,
-        hop && 'cn-gl-hop',
-      )}
+      className={classes(`cn-gl-worker cn-gl-${train.state}`, hop && 'cn-gl-hop')}
       style={{ left: `${String((at ?? x(train.at)) / 10)}%`, top: y }}
       title={title}
       aria-label={title}
       onClick={() => onAgent(first)}
     >
-      <Logo alive size={18} />
+      <Mascot job={job} mood={mood} wet={rainsOn(train)} priority={priority} />
       {count > 1 && <b>{count}</b>}
-      <Rocket on={priority} hatted={hasHat(job)} />
-      <Gear job={job} mood={mood} wet={rainsOn(train)} />
     </BareButton>
   );
 }

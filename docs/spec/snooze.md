@@ -37,7 +37,7 @@ untouched, and pickup reads it as `paused` ([below](#a-pause-is-not-un-watching)
 shows on the goal (`Issue.snoozed`, its own or a container's), on its asks and on the line.
 
 It does not shelve a worker parked on one of the goal's questions. Only the goal's supervisor
-shelves ([shelving](shelving.md)); a worker that is still out keeps its badge on the line.
+shelves ([shelving](shelving.md)); a worker that is still out stays on the line.
 
 ## A pause is not un-watching
 
@@ -120,9 +120,9 @@ On Needs you a snoozed goal's train ([needs-you](needs-you.md#the-line)) has the
 
 - its run is a dim, dashed grey, and its label is faded with _snoozed_ or _snoozed until Tue 15 Dec_
   beside the name;
-- a dim robot stands where its dot or signal would (`Asleep`), eyes shut, in a nightcap, with small z's
+- a dim robot lies where its dot or signal would be (`Asleep`), eyes shut, in a nightcap, with small z's
   drifting off it, and a count where more than one ask is set aside. Pressing it opens the goal, where
-  _Wake_ is. Where a worker is still out its badge keeps the station and the sleeping robot stands to the
+  _Wake_ is. Where a worker is still out it keeps the station and the sleeping robot lies to the
   right of it. Under reduced motion the z's hold still;
 - it sorts after the other goals of its feature, so the trains that need the operator come first;
 - it carries no signal, so none of its asks is put in front.
