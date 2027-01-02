@@ -132,8 +132,8 @@ function indexWork(view: CockpitView): WorkIndex {
   return { partsOf, planOf, stackHolds, queueHolds, closeOf, watchOf };
 }
 
-/** One entry per goal with anything to say: in flight, or holding an ask, a pull request or an agent. */
-export function goalsOfWork(view: CockpitView): GoalWork[] {
+/** One entry per goal with anything to say: in flight, holding an ask, a pull request or an agent, or named in `watched`. */
+export function goalsOfWork(view: CockpitView, watched: Iterable<string> = []): GoalWork[] {
   const { state } = view;
   const index = indexWork(view);
   const byRef = new Map<string, GoalWork>();
@@ -158,6 +158,7 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
   };
   for (const issue of state.world.issues)
     if (WORK_IN_FLIGHT.has(issue.pickup.status) || waitingStory(issue)) at(`issue:${issue.number}`);
+  for (const ref of watched) at(ref);
   for (const row of view.needsYou) at(row.goalRef).asks.push(row);
   for (const pr of state.world.pullRequests) at(goalOfPr(state, pr.number)).prs.push(pr);
   for (const agent of view.live) {
@@ -275,6 +276,16 @@ export function inFlight(work: GoalWork): boolean {
   return work.issue !== undefined && WORK_IN_FLIGHT.has(work.issue.pickup.status);
 }
 
+/** Why the dispatcher is not working the goal; nothing where its work is over. */
+function pickupHolds(work: GoalWork, said: readonly Hold[]): Hold[] {
+  const pickup = work.issue?.pickup;
+  if (pickup === undefined || inFlight(work) || ENDED.has(pickup.status)) return [];
+  const holds = pickup.reasons.map((text): Hold => ({ text, tone: 'hold', part: false }));
+  if (pickup.status === 'eligible' && ![...said, ...holds].some((h) => h.tone === 'hold'))
+    holds.push({ text: 'ready; not picked up yet', tone: 'hold', part: false });
+  return holds;
+}
+
 /**
  * Everything standing between the goal and its next step, from every place that knows one: the asks
  * on the operator, a stack that cannot land, a blocked part, and the queue's own reason for holding
@@ -293,11 +304,7 @@ function holdsOf(work: GoalWork, index: WorkIndex): Hold[] {
   if (work.ref !== NO_GOAL) {
     for (const reason of index.queueHolds.get(work.ref) ?? []) holds.push({ text: reason, tone: 'hold', part: false });
   }
-  if (!inFlight(work) && work.issue !== undefined) {
-    for (const reason of work.issue.pickup.reasons) holds.push({ text: reason, tone: 'hold', part: false });
-    if (work.issue.pickup.status === 'eligible' && !holds.some((h) => h.tone === 'hold'))
-      holds.push({ text: 'ready; not picked up yet', tone: 'hold', part: false });
-  }
+  holds.push(...pickupHolds(work, holds));
   const seen = new Set<string>();
   return holds.filter((h) => {
     if (seen.has(h.text)) return false;

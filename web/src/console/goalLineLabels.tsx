@@ -16,10 +16,10 @@ import { OwnerLabel, type Head } from './goalLineOwners.js';
 
 export const HEAD = 26;
 export const ROW = 30;
-/** A row with a second line under its name — the urgent reason, what holds it, its spend. */
+/** A row with a second line under its name — the urgent reason, what holds it, its release's watch, its spend. */
 const TALL = 44;
 const hasSub = (why: string | null, goal?: LineGoal): boolean =>
-  why !== null || (goal !== undefined && (goal.held.length > 0 || goal.spend !== null));
+  why !== null || (goal !== undefined && (goal.held.length > 0 || goal.spend !== null || goal.releaseWatch !== null));
 export const rowHeight = (why: string | null, goal?: LineGoal): number => (hasSub(why, goal) ? TALL : ROW);
 
 export const STATE_WORD: Record<LineTrain['state'], string> = {
@@ -85,14 +85,20 @@ function GoalFold({
   );
 }
 
-/** The goal's second line: the urgent reason, or what holds it; then its spend. */
+/** The goal's second line: the urgent reason, its release's watch, or what holds it; then its spend. */
 function GoalSub({ goal, why }: { goal: LineGoal; why: string | null }): JSX.Element | null {
   if (!hasSub(why, goal)) return null;
+  const watch = goal.releaseWatch;
+  const regressed = watch?.reading === 'regressed';
   return (
     <span className="cn-gl-line cn-gl-sub">
       {why !== null ? (
         <em className="cn-gl-why" title={why}>
           {why}
+        </em>
+      ) : watch !== null && (regressed || goal.held.length === 0) ? (
+        <em className={classes('cn-gl-release', regressed && 'cn-gl-release-regressed')} title={watch.said.join('\n')}>
+          {watch.short}
         </em>
       ) : (
         <Held held={goal.held} />

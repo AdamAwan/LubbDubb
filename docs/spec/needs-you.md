@@ -36,7 +36,8 @@ button.
 - **Every ask has one number, the same on its stop, its rail row and its modal, and the arrows follow it**: each goal's asks together, the goals in the order of their most pressing ask in the queue, the queue's order within a goal. → [§](#the-rail) · `test/needsYouPage.test.ts`
 - **A train draws one stop per ask, each with its number and its kind**, side by side from its station, so every row is one height; no ask is hidden behind another's count. → [§](#the-line) · `test/needsYouPage.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
-- **A lighthouse stands at Watch only while a goal's watch window is open, and colours no track**; a regressed reading never looks calm, and it never takes the place of an ask, a worker or the _watching_ eye. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
+- **A lighthouse stands at Watch only while a goal's watch window is open, and colours no track**; a regressed or unread check never looks calm, and it never takes the place of an ask, a worker or the _watching_ eye. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
+- **A goal stays on the line until its release's watch ends**, though its work is over and the tracker has closed it, after the goals still being worked. → [§](#the-lighthouse) · `test/goalLinePlaces.test.ts`
 - **The pet by the Watch heading is awake exactly while an ask is waiting**, and with no hatched pet, or pets off or hidden, nothing is drawn and no room is kept. → [§](#the-platform) · `test/goalLinePlaces.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal is never drawn past Intake while its appraisal or investigation holds it, nor past Plan while its planner is out**: only an agent doing build work or later moves a goal with no plan to Build. → [§](#the-line) · `test/goalLine.test.ts`
@@ -139,8 +140,9 @@ here too; moving an ask the operator finds needs thought out of the list.
 ## The line
 
 `goalLine` (`web/src/view/goalLine.ts`) reads each goal's work (`goalsOfWork`,
-`web/src/view/workPage.ts`) and draws one row per goal that is in flight or holds an ask
-(`web/src/console/GoalLine.tsx`), and one row for each [idle story](#idle-stories) under a feature.
+`web/src/view/workPage.ts`) and draws one row per goal that is in flight, holds an ask
+or [has its release watched](#the-lighthouse) (`web/src/console/GoalLine.tsx`), and one row for each
+[idle story](#idle-stories) under a feature.
 
 The line is the one list of goals in flight: a goal's held reasons and its spend are on its row,
 every open pull request is on [the PRs tab](#pull-requests), a goal's Feature is on its own page, and
@@ -187,8 +189,10 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   otherwise. Pressing the logo opens the agent. What it wears is its job ([robots](#robots)).
 - **Under the goal's name**, on a second line, so the name keeps the row's width: the urgent ask's
   reason where there is one ([urgent asks](#urgent-asks)), otherwise **held:** with the first
-  thing holding it that is not an ask, and a count of the rest, all of them on hover; then its spend
-  so far, where any is recorded. A goal with none of these is one line tall. Those are a
+  thing holding it that is not an ask, and a count of the rest, all of them on hover, or how
+  [its release's watch](#the-lighthouse) is going where nothing holds it or a check has regressed; then its spend
+  so far, where any is recorded. Why a goal whose work is over is not picked up (_assessed as delivered_)
+  holds nothing, so it is not said. A goal with none of these is one line tall. Those are a
   stack that cannot land, a blocked part, and the queue's own reason for holding the goal's work,
   each quoted as the place that knows it says it and said once. An ask is never said here: it is
   the train's signal.
@@ -302,8 +306,8 @@ Two drawings stand at a place on the map and not on a train (`web/src/console/go
 
 ### The lighthouse
 
-A goal whose release is being watched now has a small lighthouse at Watch on its row, its beam
-sweeping slowly.
+A goal whose release is being watched now has a small lighthouse at Watch on its row, which shows how
+the watch is going.
 
 - **When.** Only while one of the goal's [watch windows](post-merge.md#the-window) is open: not
   settled, on an environment that is watched, with at least one check in it (`releaseWatches`,
@@ -316,12 +320,29 @@ sweeping slowly.
   worker, the eye of a goal that is _watching_ and a snoozed goal's mark keep their place, and the
   lighthouse stands to their left.
 - **Its title** has a line per open window: the environment, when the window ends, how many checks it
-  has, and _clean so far_, _not every check has a reading yet_, or the checks that regressed.
-- **Regressed.** While any check's latest reading is a regression the lamp, bands and beam are in the
-  stop colour, and the beam holds still while the lamp blinks. It is never the calm lighthouse.
+  has, and _clean so far_, _not every check has a reading yet_, or the checks that regressed; then how
+  much of the watch has passed.
+- **The lamp is the reading**, the worst of the goal's open windows, folded as the Watch stage folds
+  one ([post-merge](post-merge.md#the-watch-in-the-cockpit)):
+  - _clean_: every check's latest reading is clean. A green lamp, and a full beam sweeping slowly.
+  - _not read_: some check has no reading, or one that could not be taken. The lamp is hollow and grey,
+    and the beam reaches as far as the share of checks that are clean; with none clean there is no beam.
+  - _regressed_: any check's latest reading is a regression. The lamp, the tower's fill and the beam are
+    in the stop colour, and the beam holds still while the lamp blinks. It is never the calm lighthouse.
+- **The tower is the clock.** It fills from the foot up with the share of the watch's time that has
+  passed, from when the window opened to when it ends; with several windows, the one that ends last.
+  Time passing is not a good reading, so the fill never changes the lamp.
+- **In words**, under the goal's name: _release clean so far · 36h left_, _release: 1 of 2 checks clean_,
+  _release not read yet_ or _release regressed_, and _due to end_ once its time is up and it is not
+  settled. It gives way to what holds the goal, except when regressed.
+- Only each check's latest reading is known to the page, so nothing here is a trend.
 - It is not the line's _watching_ state, which is a person's pull request, drawn as an eye.
-- It adds no row. A delivered goal with no ask, pull request or agent is off [the line](#the-line)
-  even while its release is watched. A folded module's or feature's row draws none.
+- **It keeps the goal on [the line](#the-line).** A goal whose work is over, delivered or closed in the
+  tracker, keeps its row until its last open window settles: a release is not proven until then. It
+  stands after the other goals of its feature, before only the snoozed ones, a group holding nothing else
+  stands after the groups that do, and it is not [idle](#idle-stories): nothing is said to hold it. A
+  goal the cockpit no longer holds any record of has no row.
+- A folded module's or feature's row draws no lighthouse.
 - With reduced motion the beam and lamp are still.
 
 ### The platform
@@ -1261,6 +1282,6 @@ widget when it helps explain something or the operator asks for one.
 whose pull request it names, sends three more agents out — on another part, reviewing a part's pull request and testing #395 — and moves
 #396's pull request onto a person's branch (`scripts/demoWorld.ts`). It also gives the fixture's agents the
 origins of the work they are on, ages two of their asks past one hour and past four, snoozes #359 and opens a
-watch window on #364. A builder on #345 has died, #384 is being planned, and six more goals have closed
+watch window on #364 with one of its two checks unread, beside the delivered #398, whose watch is clean so far. A builder on #345 has died, #384 is being planned, and six more goals have closed
 this month. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
-only watches, a lighthouse, a ghost, rain on #390, a trophy shelf, and [robots](#robots) in every job and mood.
+only watches, two lighthouses, a ghost, rain on #390, a trophy shelf, and [robots](#robots) in every job and mood.

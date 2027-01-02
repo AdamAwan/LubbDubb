@@ -5929,6 +5929,17 @@ td.cn-refs {
 .cn-gl-label em.cn-gl-snoozed {
   color: var(--cn-fg-dim);
 }
+.cn-gl-label em.cn-gl-release {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg-dim);
+}
+.cn-gl-label em.cn-gl-release-regressed {
+  color: var(--cn-amber-ink);
+}
 .cn-gl-label em.cn-gl-held {
   flex: 0 1 auto;
   min-width: 0;
@@ -5991,7 +6002,7 @@ td.cn-refs {
 }
 /* The lighthouse at Watch and the pet by its heading → docs/spec/needs-you.md#places-on-the-line */
 .cn-gl-light {
-  --cn-gl-lamp: var(--amber);
+  --cn-gl-lamp: var(--green);
   --cn-gl-band: var(--blue);
   position: absolute;
   width: 18px;
@@ -6000,6 +6011,9 @@ td.cn-refs {
 }
 .cn-gl-light.cn-gl-light-beside {
   margin-left: -34px;
+}
+.cn-gl-light.cn-gl-light-unread {
+  --cn-gl-lamp: var(--grey);
 }
 .cn-gl-light.cn-gl-light-regressed {
   --cn-gl-lamp: var(--cn-amber);
@@ -6019,6 +6033,10 @@ td.cn-refs {
 }
 .cn-gl-light-lamp {
   fill: var(--cn-gl-lamp);
+}
+.cn-gl-light-unread .cn-gl-light-lamp {
+  fill: var(--cn-panel);
+  stroke: var(--cn-gl-lamp);
 }
 .cn-gl-light-base {
   fill: var(--cn-fg-dim);
