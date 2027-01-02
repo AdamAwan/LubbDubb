@@ -21,6 +21,7 @@ function systemOf(over: Parameters<typeof loadConfig>[0] = {}): System {
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
+    town: { enabled: true },
     ...over,
   });
   return buildSystem(config, { worktrees: new FakeWorktreeManager() });
@@ -127,6 +128,7 @@ test('a cycle founds the town, pays for what finishes after, and the routes chan
 });
 
 test('switched off, every route says so and the state carries nothing', async () => {
+  assert.equal(loadConfig({}).town.enabled, false, 'off unless it is asked for');
   const system = systemOf({ town: { enabled: false } });
   const { app } = await buildApp(system);
   await system.harness.runCycle('manual');

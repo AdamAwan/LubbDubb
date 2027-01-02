@@ -291,7 +291,7 @@ const DEFAULTS: Config = {
   spendBurn: DEFAULT_BURN,
   runway: DEFAULT_RUNWAY,
   pets: { enabled: false, visible: false },
-  town: { enabled: true },
+  town: { enabled: false },
   listen: DEFAULT_LISTEN,
   autoUseAgentDescriptions: false,
   selfUpdate: {

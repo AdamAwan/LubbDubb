@@ -22,6 +22,7 @@ export type DemoFixtures = {
   routes: DemoRoutes;
   reading: (url: URL, now: number) => unknown;
   story: (step: number, url: URL, body: unknown, now: number) => unknown;
+  town: boolean;
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -292,7 +293,7 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
       return old === undefined ? ask : { ...ask, raisedAt: hoursAgo(old.hours) };
     });
   const out = fleet(state);
-  const town = demoGlance(demoTown(out, Date.now()), [...CLOSED, CLOSED_BY_FIXTURE]);
+  const town = !fixtures.town ? null : demoGlance(demoTown(out, Date.now()), [...CLOSED, CLOSED_BY_FIXTURE]);
   return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
@@ -322,6 +323,11 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL, ste
   return { status: 200, body: fixtures.story(step, url, answer.body, Date.now()) };
 }
 
+function townAnswer(fixtures: DemoFixtures): DemoAnswer {
+  if (!fixtures.town) return { status: 404, body: { error: 'Robot Town is switched off.' } };
+  return { status: 200, body: demoTown(showcase(fixtures.buildFixtureState(), fixtures), Date.now()) };
+}
+
 function worldAnswer(fixtures: DemoFixtures, method: string, url: URL): DemoAnswer {
   if (method !== 'GET') {
     return {
@@ -330,8 +336,7 @@ function worldAnswer(fixtures: DemoFixtures, method: string, url: URL): DemoAnsw
     };
   }
   if (url.pathname === '/api/state') return { status: 200, body: showcase(fixtures.buildFixtureState(), fixtures) };
-  if (url.pathname === '/api/town')
-    return { status: 200, body: demoTown(showcase(fixtures.buildFixtureState(), fixtures), Date.now()) };
+  if (url.pathname === '/api/town') return townAnswer(fixtures);
   const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
   if (goal !== undefined) return { status: 200, body: fixtures.fixtureSupervisorGoal(Date.now(), Number(goal)) };
   const talk = /^\/api\/supervisor\/goal\/(\d+)\/transcript$/.exec(url.pathname)?.[1];

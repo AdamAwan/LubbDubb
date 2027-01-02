@@ -20,6 +20,7 @@ const fixtures = {
   routes: demoRoutes,
   reading: demoReading,
   story: demoStory,
+  town: false,
 };
 const realFetch = globalThis.fetch.bind(globalThis);
 

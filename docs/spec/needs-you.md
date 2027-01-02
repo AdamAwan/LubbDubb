@@ -1395,4 +1395,4 @@ origins of the work they are on, ages two of their asks past one hour and past f
 watch window on #364 with one of its two checks unread, beside the delivered #398, whose watch is clean so far. A builder on #345 has died, #384 is being planned, and six more goals have closed
 this month. So the page opens on a tree with a signal and a worker on its branches, a goal the harness
 only watches, two lighthouses, a ghost, rain on #390, and [robots](#robots) in every job and mood.
-Its town is a year old ([development](development.md#the-hosted-demo)), so those robots are its crew and a postcard stands where the trophy shelf would.
+Its town is on and a year old, where the hosted demo has none ([development](development.md#the-hosted-demo)), so those robots are its crew and a postcard stands where the trophy shelf would.

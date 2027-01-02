@@ -386,7 +386,7 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     path: 'town.enabled',
     type: 'boolean',
     access: 'plain',
-    why: 'Robot Town: a small toy town that grows as goals finish. Off hides it and stops it growing; everything already in it is kept.',
+    why: 'Robot Town: a small toy town that grows as goals finish. Off by default, while it is being finished. Off hides it and stops it growing; everything already in it is kept.',
   },
   {
     path: 'listen.autoSendReviews',

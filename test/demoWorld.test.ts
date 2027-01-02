@@ -22,6 +22,7 @@ const fixtures = {
   routes: demoRoutes,
   reading: demoReading,
   story: demoStory,
+  town: true,
 };
 
 const PAGE_READS = [
@@ -76,6 +77,12 @@ test('the demo draws the inbox tab', () => {
 
 test('the demo hides pets, as a fresh install does', () => {
   assert.equal((ask('GET', '/api/state').body as AppState).pets, null);
+});
+
+test('without its town the demo is a fresh install: no glance, and nothing to read', () => {
+  const plain = (path: string) => demoAnswer({ ...fixtures, town: false }, 'GET', new URL(path, 'http://demo'));
+  assert.equal((plain('/api/state').body as AppState).town, null);
+  assert.equal(plain('/api/town').status, 404);
 });
 
 test('the demo’s town says the same of itself on its page and in the state, with its crew on the demo’s tasks', () => {

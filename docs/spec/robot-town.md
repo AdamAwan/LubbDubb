@@ -18,7 +18,7 @@ owns:
 
 `src/town/`. A small toy town that finished goals build and the robots on the goal line live in. A module is
 an island, a feature is a building, a goal is a floor of it, and a goal with no feature adds something
-small. It is on unless `town.enabled` is false. → [Configuration](#configuration)
+small. **It is off by default** while it is being finished; `town.enabled: true` turns it on. → [Configuration](#configuration)
 
 `TownKeeper.scan()` runs at the end of every cycle (`src/system/systemTown.ts`), in one transaction, and a
 failure is recorded and never stops the cycle. The first scan **founds** the town from what the store
@@ -290,7 +290,10 @@ into one**: no title, name or anything else from a tracker. Those are drawn by R
 
 | Key            | Default | What it does                                                                          |
 | -------------- | ------- | ------------------------------------------------------------------------------------- |
-| `town.enabled` | `true`  | Off stops the scan, the routes and the page. Everything stored is kept. Read at boot. |
+| `town.enabled` | `false` | Off stops the scan, the routes and the page. Everything stored is kept. Read at boot. |
+
+With it off the cockpit is as it was before the town: no button, page or strip, the trophy shelf where the
+postcard would stand, and plain robots on the goal line.
 
 Goals that finish while it is off are recorded by the first scan after it is back on, and are paid if the
 town was founded before they finished.
