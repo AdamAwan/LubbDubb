@@ -256,6 +256,7 @@ says what to do instead and links the spec that owns the reason. The current set
 | `loadDeploymentConfig` called from a test                                             | lint, `test/` except `test/config.test.ts`      | [configuration](configuration.md#two-loaders)       |
 | a write to `tasks` outside `TaskStore`, or one that does not clear its list           | `test/taskListReads.test.ts`                    | [store](store.md#held-lists)                        |
 | a colour literal outside a custom-property declaration                                | `test/cockpitTheme.test.ts`                     | [cockpit](cockpit.md#tokens)                        |
+| an endless animation that repaints, or a page that redraws while idle                 | `test/cockpitMotion.test.ts`                    | [cockpit](cockpit.md#motion)                        |
 | a route reading its own request                                                       | `test/requestValidation.test.ts`                | [http-api](http-api.md#request-validation)          |
 | an import of a module under `src/types/` or `src/wire/` rather than its barrel        | lint, all but `src/types*` and `src/wire*`      | [http-api](http-api.md#the-wire-contract)           |
 

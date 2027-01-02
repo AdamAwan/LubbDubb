@@ -3185,6 +3185,15 @@ td.cn-refs {
   border: 1px solid color-mix(in srgb, var(--cn-green) 40%, transparent);
   background: color-mix(in srgb, var(--cn-green) 14%, transparent);
   color: var(--cn-green-ink);
+  position: relative;
+}
+.cn-onit-dot::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cn-green) 40%, transparent);
+  opacity: 0;
   animation: cn-onit-pulse 2s ease-in-out infinite;
 }
 .cn-onit:hover .cn-onit-dot,
@@ -3201,6 +3210,8 @@ td.cn-refs {
 .cn-onit-hold .cn-onit-dot {
   border-color: color-mix(in srgb, var(--cn-amber) 40%, transparent);
   background: color-mix(in srgb, var(--cn-amber) 14%, transparent);
+}
+.cn-onit-hold .cn-onit-dot::after {
   animation: none;
 }
 .cn-onit-hold:hover .cn-onit-dot,
@@ -3211,16 +3222,21 @@ td.cn-refs {
 @keyframes cn-onit-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cn-green) 40%, transparent);
+    transform: scale(0.74);
+  }
+  25%,
+  75% {
+    opacity: 0.6;
   }
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cn-green) 0%, transparent);
+    transform: scale(1);
+    opacity: 0;
   }
 }
 /* Motion is a signal here, not decoration — but a signal nobody asked for is a
    thing to be able to turn off, and the dot still says what it says standing still. */
 @media (prefers-reduced-motion: reduce) {
-  .cn-onit-dot {
+  .cn-onit-dot::after {
     animation: none;
   }
 }
@@ -3337,24 +3353,31 @@ td.cn-refs {
 .cn-frow.cn-live::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: 50%;
+  opacity: 0;
   pointer-events: none;
   background: linear-gradient(
     100deg,
-    transparent 34%,
+    transparent 10%,
     color-mix(in srgb, var(--cn-green) 9%, transparent) 50%,
-    transparent 66%
+    transparent 90%
   );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
   animation: cn-live-sweep 3.6s linear infinite;
 }
 @keyframes cn-live-sweep {
   from {
-    background-position: -80% 0;
+    transform: translateX(100%);
+    opacity: 0;
   }
+  12%,
+  32% {
+    opacity: 1;
+  }
+  44%,
   to {
-    background-position: 180% 0;
+    transform: none;
+    opacity: 0;
   }
 }
 /* The edge and the tint say it standing still; the motion is the part somebody
@@ -5965,33 +5988,32 @@ td.cn-refs {
 }
 .cn-gl-comet {
   --cn-gl-tone: var(--green);
-  stroke: color-mix(in srgb, var(--cn-gl-tone) 30%, var(--cn-fg));
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 34 var(--cn-gl-len);
-  filter: drop-shadow(0 0 4px var(--cn-gl-tone));
-  animation: cn-gl-comet 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  position: absolute;
+  height: 0;
+  opacity: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.cn-gl-comet::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: -2px;
+  width: 38px;
+  height: 4px;
+  border-radius: var(--cn-r-sm);
+  background: color-mix(in srgb, var(--cn-gl-tone) 30%, var(--cn-fg));
+  box-shadow: 0 0 6px 1px var(--cn-gl-tone);
 }
 @keyframes cn-gl-breathe {
   50% {
     opacity: 0.42;
   }
 }
-@keyframes cn-gl-comet {
-  from {
-    stroke-dashoffset: 34;
-  }
-  to {
-    stroke-dashoffset: calc(-1 * var(--cn-gl-len));
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .cn-gl-glow {
     animation: none;
     opacity: 0.3;
-  }
-  .cn-gl-comet {
-    display: none;
   }
 }
 .cn-gl-name {
@@ -9034,9 +9056,6 @@ span.cn-gl-dot {
   color: var(--amber);
   text-shadow: 0 0 6px color-mix(in srgb, var(--amber) 60%, transparent);
 }
-.cn-gl-comet.cn-gl-comet-priority {
-  animation-duration: 1.2s;
-}
 /* The mascot, and what it wears and holds. → docs/spec/needs-you.md#robots */
 .cn-bot {
   /* One character in every theme: its own colours, outlined to stand on a light card. */
@@ -9105,11 +9124,22 @@ span.cn-gl-dot {
 }
 .cn-bot-trace.cn-bot-pulse {
   stroke: var(--cn-red);
-  stroke-dasharray: 35 100;
   animation: cn-bot-beat 1s linear infinite;
+}
+.cn-bot-trace.cn-bot-pulse:nth-of-type(3) {
+  animation-delay: -0.8s;
+}
+.cn-bot-trace.cn-bot-pulse:nth-of-type(4) {
+  animation-delay: -0.6s;
 }
 .cn-bot-trace.cn-bot-pulse-slow {
   animation-duration: 3s;
+}
+.cn-bot-trace.cn-bot-pulse-slow:nth-of-type(3) {
+  animation-delay: -2.4s;
+}
+.cn-bot-trace.cn-bot-pulse-slow:nth-of-type(4) {
+  animation-delay: -1.8s;
 }
 .cn-bot-lamp {
   animation: cn-logo-blink 1.2s infinite;
@@ -9358,11 +9388,14 @@ span.cn-gl-dot {
   animation-delay: -2.4s;
 }
 @keyframes cn-bot-beat {
-  from {
-    stroke-dashoffset: 35;
+  0%,
+  50%,
+  100% {
+    opacity: 0;
   }
-  to {
-    stroke-dashoffset: -100;
+  15%,
+  30% {
+    opacity: 1;
   }
 }
 @keyframes cn-bot-nod {
@@ -9470,9 +9503,6 @@ span.cn-gl-dot {
   .cn-bot *,
   .cn .cn-gl-worker.cn-gl-hop {
     animation: none;
-  }
-  .cn-bot-trace.cn-bot-pulse {
-    stroke-dasharray: none;
   }
   .cn-gl-zs i {
     animation: none;

@@ -187,6 +187,25 @@ Three consequences worth stating, because each is a thing a reasonable change wo
 would be invisible to `tsx`, which has no CSS loader and would throw when `test/console.test.ts` pulls
 those modules in.
 
+### Motion
+
+**A page where nothing is happening does not redraw.** Something on most pages moves all the time (the logo's
+heartbeat, a robot, the light on a track), and each way of moving it wrongly makes the browser work out and paint
+the page again up to sixty times a second, at a cost that grows with the page. So:
+
+- **An endless animation changes `transform` and `opacity` only.** The browser moves and fades what it has already
+  painted without going back to the page. A shadow, a filter, a background position or a stroke's dash cannot be
+  done that way. A heartbeat is therefore drawn in pieces that fade in turn, a pulsing ring is its own element that
+  grows and fades, and the light on the goal line is its own element that travels. An animation that plays once
+  may change anything.
+- **Nothing listens for `animationiteration`.** The browser wakes the page at every loop of every animation
+  while anything does, and React listens for every event whether or not a component asks. `ignoreLoopEvents`
+  (`web/src/cockpit/loopEvents.ts`) turns that one away before React starts, so `onAnimationIteration` never
+  fires here. Use a timer, or the end of an animation that plays once.
+
+`test/cockpitMotion.test.ts` holds both: it reads every style sheet, then opens every page in a real browser and
+counts how often each works out its styles while left alone.
+
 ### Fields
 
 A field — a text box, a note box, a dropdown — is drawn once, at the **element**, in the `fields`
@@ -3683,8 +3702,8 @@ it is in. Under
 `prefers-reduced-motion` the live logo is drawn still, with the heartbeat intact, so the two states stay
 apart by shape rather than motion.
 
-**The bar's own motion is opacity and transform only** (the glow, the heartbeat, the dot's ring). The bar is
-on every page, and an animated filter, shadow or stroke there repaints the page under it sixty times a second.
+**The bar's own motion is opacity and transform only** (the glow, the heartbeat, the dot's ring), as everywhere
+([Motion](#motion)), and it matters most here: the bar is on every page.
 
 The browser tab icon is `web/public/favicon.svg` — the same robot, static, with its own
 `prefers-color-scheme` rule because a favicon is outside the page and no token reaches it. The source
