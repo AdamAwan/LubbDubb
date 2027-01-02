@@ -12,6 +12,7 @@ import { toyArt } from './art/toys.js';
 import type { Art, BuildingLook } from './art/types.js';
 import { Drawn, once } from './Drawn.js';
 import type { Spot } from './layout.js';
+import type { Actor } from './Lively.js';
 import { openPlace, type TownOpen } from './open.js';
 import type { IslandPlan, Resident } from './plan.js';
 
@@ -60,7 +61,8 @@ interface Standee {
   art: Art;
   said: string;
   open: TownOpen | null;
-  strolls?: boolean;
+  act?: Actor['act'];
+  toy?: string;
 }
 
 const ROBOTS: readonly ThemeId[] = ['circuit', 'giants', 'moon'];
@@ -99,7 +101,8 @@ const resident = ({ robot, spot, pose, strolls, flip }: Resident): Standee => {
           `robot ${robot.trade} ${robot.outfit} ${pose} ${String(flip)}`,
           () => shade(44) + robotArt(robot, pose, { flip }).art,
         );
-  return { key: `r${robot.id}`, spot, art, said, open: `robot:${robot.id}`, strolls };
+  const acts: Pick<Standee, 'act'> = pose === null || pose === 'sleep' ? {} : { act: strolls ? 'stroll' : 'stand' };
+  return { key: `r${robot.id}`, spot, art, said, open: `robot:${robot.id}`, ...acts };
 };
 
 const KEEPER = { trade: 'planner', outfit: 'artist' } as const;
@@ -119,7 +122,9 @@ const keeper = ({ island, layout }: IslandPlan): Standee[] => {
     awake: `${island.name}’s supervisor is awake`,
     asking: `${island.name}’s supervisor has a question for you`,
   }[mood];
-  return [{ key: 'keeper', spot: layout.keeper, art, said, open: null }];
+  return [
+    { key: 'keeper', spot: layout.keeper, art, said, open: null, ...(mood === 'asleep' ? {} : { act: 'stand' }) },
+  ];
 };
 
 const board = (cards: readonly TownCard[], on: { x: number; y: number; width: number; height: number }): Art => {
@@ -173,6 +178,7 @@ const toys = ({ toys: owned }: IslandPlan): Standee[] =>
     }),
     said: toy.name,
     open: null,
+    toy: toy.id,
   }));
 
 const standing = (plan: IslandPlan, cards: readonly TownCard[], goals: number): Standee[] =>
@@ -185,13 +191,38 @@ const standing = (plan: IslandPlan, cards: readonly TownCard[], goals: number): 
     ...toys(plan),
   ].sort((a, b) => a.spot.y - b.spot.y);
 
-function Stood({ of, onOpen }: { of: Standee; onOpen: ((open: TownOpen) => void) | null }): JSX.Element {
-  const { spot, art, said, open, strolls } = of;
+/** How near something in front has to be to cover a robot. */
+const REACH = { side: 58, up: 150 };
+
+/** Those on an island with nothing standing in front of them, so that they can be drawn over the rest. */
+export function actorsOn(plan: IslandPlan, cards: readonly TownCard[], goals: number): Actor[] {
+  const all = standing(plan, cards, goals);
+  return all.flatMap(({ key, spot, art, act }, i): Actor[] => {
+    if (act === undefined) return [];
+    const hidden = all.slice(i + 1).some((other) => {
+      const beside = Math.abs(other.spot.x - spot.x) < REACH.side * (spot.scale + other.spot.scale);
+      return beside && other.spot.y - spot.y < REACH.up * other.spot.scale;
+    });
+    const at = { ...spot, x: plan.at.x + spot.x, y: plan.at.y + spot.y };
+    return hidden ? [] : [{ key: `${plan.island.id}/${key}`, spot: at, art, act }];
+  });
+}
+
+function Stood({
+  of,
+  island,
+  onOpen,
+}: {
+  of: Standee;
+  island: string;
+  onOpen: ((open: TownOpen) => void) | null;
+}): JSX.Element {
+  const { key, spot, art, said, open, act, toy } = of;
   const drawn = <Drawn art={art} x={spot.x} y={spot.y} scale={spot.scale} />;
-  const body: ReactNode = strolls === true ? <g className="tw-stroll">{drawn}</g> : drawn;
+  const body: ReactNode = act === undefined ? drawn : <g data-stands={`${island}/${key}`}>{drawn}</g>;
   if (onOpen === null) return <g>{body}</g>;
   return open === null ? (
-    <g>
+    <g data-toy={toy}>
       <title>{said}</title>
       {body}
     </g>
@@ -218,7 +249,7 @@ export const IslandScene = memo(function IslandScene({
   return (
     <g transform={`translate(${plan.at.x} ${plan.at.y})`}>
       {standing(plan, cards, goals).map((each) => (
-        <Stood key={each.key} of={each} onOpen={onOpen} />
+        <Stood key={each.key} of={each} island={plan.island.id} onOpen={onOpen} />
       ))}
     </g>
   );

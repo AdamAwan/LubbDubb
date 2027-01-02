@@ -6,8 +6,9 @@ import { bridgeArt } from './art/ground.js';
 import { seaArt } from './art/sea.js';
 import { cameraOn, NARROW, type Camera } from './camera.js';
 import { Drawn, once } from './Drawn.js';
-import { IslandScene } from './IslandScene.js';
+import { actorsOn, IslandScene } from './IslandScene.js';
 import { IslandHead, IslandNames, saidOfIsland } from './IslandView.js';
+import { Lively, type Actor } from './Lively.js';
 import type { TownOpen } from './open.js';
 import { planOf, type IslandPlan, type TownPlan } from './plan.js';
 import { useStage } from './useTown.js';
@@ -42,7 +43,7 @@ const World = memo(function World({
   });
   const at = (id: string): IslandPlan | undefined => islands.find((each) => each.island.id === id);
   return (
-    <svg className="town-world" width={map.width} height={map.height} aria-hidden={inside === null}>
+    <svg className="town-world tw-still" width={map.width} height={map.height} aria-hidden={inside === null}>
       <Drawn art={sea} x={-BEYOND} y={-BEYOND} />
       {islands.map((each) => (
         <Drawn key={each.island.id} art={each.ground.back} x={each.at.x} y={each.at.y} />
@@ -57,7 +58,7 @@ const World = memo(function World({
         .map((each) => {
           const here = each.island.id === inside;
           return (
-            <g key={each.island.id} className={inside === null || here ? undefined : 'tw-still'}>
+            <g key={each.island.id}>
               <IslandScene plan={each} cards={cards} goals={goals} onOpen={here ? onOpen : null} />
               <Drawn art={each.ground.front} x={each.at.x} y={each.at.y} />
             </g>
@@ -119,6 +120,16 @@ function useEscape(armed: boolean, back: () => void): void {
   useEffect(() => (armed ? armDismiss(() => latest.current()) : undefined), [armed]);
 }
 
+function useActors(plan: TownPlan, inside: string | null, { cards, goals }: TownView): Actor[] {
+  return useMemo(
+    () =>
+      plan.islands
+        .filter((each) => inside === null || each.island.id === inside)
+        .flatMap((each) => actorsOn(each, cards, goals)),
+    [plan, inside, cards, goals],
+  );
+}
+
 /** The map, and the island you are on: one drawing, and where the camera is over it. */
 export function TownMap({
   town,
@@ -150,6 +161,8 @@ export function TownMap({
     setShown(inside);
     setMoving(true);
   }
+  const [toy, setToy] = useState<string | null>(null);
+  const actors = useActors(plan, inside, town);
   const was = useRef(inside);
   useEffect(() => {
     if (was.current === inside) return;
@@ -168,8 +181,16 @@ export function TownMap({
   return (
     <div ref={frame} className="town-frame">
       {here !== null && <IslandHead island={here.island} onBack={alone ? null : () => onGo(null)} onOpen={onOpen} />}
-      <div ref={stage} className={`town-stage ${inView ? '' : 'tw-still'} ${here === null ? '' : 'town-stage-in'}`}>
-        <div className="town-canvas" style={{ width: camera.width, height: camera.height }}>
+      <div ref={stage} className={`town-stage ${here === null ? '' : 'town-stage-in'}`}>
+        <div
+          className="town-canvas"
+          style={{ width: camera.width, height: camera.height }}
+          onPointerOver={(event) => {
+            const over = event.target instanceof Element ? event.target.closest('[data-toy]') : null;
+            setToy(over?.getAttribute('data-toy') ?? null);
+          }}
+          onPointerLeave={() => setToy(null)}
+        >
           <div
             className={`town-camera ${moving ? 'town-camera-moving' : ''}`}
             style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
@@ -179,10 +200,13 @@ export function TownMap({
           >
             <World plan={plan} inside={here?.island.id ?? null} cards={town.cards} goals={town.goals} onOpen={onOpen} />
           </div>
+          {!moving && (
+            <Lively actors={actors} many={here === null ? 2 : 3} camera={camera} inView={inView} world={stage} />
+          )}
           {here === null ? (
             <MapIslands plan={plan} camera={camera} onGo={onGo} />
           ) : (
-            <IslandNames key={here.island.id} plan={here} camera={camera} />
+            <IslandNames key={here.island.id} plan={here} camera={camera} toy={toy} />
           )}
         </div>
       </div>

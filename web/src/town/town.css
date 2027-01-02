@@ -23,6 +23,7 @@
   overflow: hidden;
   border-radius: var(--cn-r);
   border: 1px solid var(--border);
+  will-change: transform;
 }
 
 .town-canvas {
@@ -147,6 +148,10 @@
   white-space: nowrap;
 }
 
+.town-name-toy {
+  z-index: 1;
+}
+
 .town-thing {
   cursor: pointer;
 }
@@ -222,25 +227,151 @@
   opacity: 0.35;
 }
 
-.tw-stroll {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: tw-stroll 16s linear infinite;
+/* A few robots move, each on a layer of its own, so the drawing under them is never painted again. */
+.town-lively {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-@keyframes tw-stroll {
-  0%,
-  99% {
+.town-actor {
+  position: absolute;
+  transform-origin: 50% 97%;
+  will-change: transform;
+}
+
+.town-actor-stroll {
+  animation: town-stroll 5.6s linear;
+}
+
+.town-actor-stand {
+  animation: town-sway 5.6s ease-in-out;
+}
+
+.town-pose {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: opacity;
+}
+
+.town-pose-other {
+  opacity: 0;
+}
+
+.town-pose-other .tw-blink {
+  transform: scaleY(0.1);
+}
+
+.town-pose-other .tw-wave {
+  transform: rotate(-14deg);
+}
+
+.town-pose-other .tw-walk-l {
+  transform: rotate(-20deg);
+}
+
+.town-pose-other .tw-walk-r {
+  transform: rotate(20deg);
+}
+
+.town-actor-stand .town-pose {
+  animation: town-pose 5.6s step-end;
+}
+
+.town-actor-stand .town-pose-other {
+  animation-name: town-pose-other;
+}
+
+.town-actor-stroll .town-pose {
+  animation: town-pace 0.56s step-end 10;
+}
+
+.town-actor-stroll .town-pose-other {
+  animation-name: town-pace-other;
+}
+
+@keyframes town-stroll {
+  0% {
     transform: translateX(0);
   }
   49% {
-    transform: translateX(34px);
+    transform: translateX(var(--town-step));
   }
   50% {
-    transform: translateX(34px) scaleX(-1);
+    transform: translateX(var(--town-step)) scaleX(-1);
   }
-  98% {
+  99% {
     transform: translateX(0) scaleX(-1);
+  }
+}
+
+@keyframes town-sway {
+  0%,
+  20%,
+  52%,
+  100% {
+    transform: none;
+  }
+  28%,
+  40% {
+    transform: rotate(-4deg);
+  }
+  34%,
+  46% {
+    transform: rotate(4deg) translateY(-3%);
+  }
+}
+
+@keyframes town-pose {
+  0%,
+  13%,
+  34%,
+  46%,
+  83% {
+    opacity: 1;
+  }
+  10%,
+  28%,
+  40%,
+  80% {
+    opacity: 0;
+  }
+}
+
+@keyframes town-pose-other {
+  0%,
+  13%,
+  34%,
+  46%,
+  83% {
+    opacity: 0;
+  }
+  10%,
+  28%,
+  40%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes town-pace {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes town-pace-other {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -268,8 +399,7 @@
   }
 
   .town-islands,
-  .town-names,
-  .tw-stroll {
+  .town-names {
     animation: none;
   }
 }

@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { robotArt } from '../web/src/town/art/crew.js';
+import { thingArt } from '../web/src/town/art/places.js';
+import { tailorArt, townHallArt, toyMachineArt } from '../web/src/town/art/square.js';
 import { islandLayout, landings, mapLayout, shoreward, type MapIsland, type Spot } from '../web/src/town/layout.js';
 
 const sizes = (modules: number, goals: (i: number) => number, buildings = 3): Parameters<typeof mapLayout>[0] => [
@@ -211,6 +214,74 @@ test('a module with up to eight buildings draws them large', () => {
       const land = { seed, rx: at.rx, ry: at.ry, square: false, buildings, things: 5, crew: 3 };
       const least = Math.min(...islandLayout(land).buildings.map((spot) => spot.scale));
       assert.ok(least > 0.7, `${buildings} buildings shrink to ${least} with seed ${seed}`);
+    }
+  }
+});
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const boxOf = ({ x, y, scale }: Spot, { width, height }: { width: number; height: number }): Box => ({
+  left: x - (width / 2) * scale,
+  right: x + (width / 2) * scale,
+  top: y - height * scale,
+  bottom: y,
+});
+
+const meet = (one: Box, other: Box): boolean =>
+  one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
+
+test('nothing that grows on the square reaches the hall, the Tailor or the toy machine', () => {
+  const playground = thingArt('playground', 12, 'seaside');
+  const fountain = thingArt('fountain', 12, 'seaside');
+  for (const goals of [0, 17, 60, 200]) {
+    const at = mapLayout(sizes(4, () => goals)).islands[0];
+    assert.ok(at);
+    for (let things = 1; things <= 12; things++) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const land = { seed, rx: at.rx, ry: at.ry, square: true, buildings: 0, things, crew: 4 };
+        const layout = islandLayout(land);
+        assert.ok(layout.fixed);
+        const { hall, tailor, machine } = layout.fixed;
+        const shops = [boxOf(hall, townHallArt(goals)), boxOf(tailor, tailorArt()), boxOf(machine, toyMachineArt())];
+        for (const spot of layout.things) {
+          const grown = boxOf(spot, playground);
+          const inFront = shops.filter((shop) => grown.bottom > shop.bottom);
+          assert.ok(
+            !inFront.some((shop) => meet(grown, shop)),
+            `a playground covers a shop, ${things} with seed ${seed}`,
+          );
+        }
+        const [first, second] = layout.things;
+        if (things === 2 && first && second) {
+          assert.ok(!meet(boxOf(first, playground), boxOf(second, fountain)), `they run together with seed ${seed}`);
+        }
+      }
+    }
+  }
+});
+
+test('robots stand at least a robot apart', () => {
+  const robot = robotArt({ trade: 'builder', outfit: 'miner' }, 'stand');
+  for (let buildings = 0; buildings <= 6; buildings++) {
+    const at = mapLayout(sizes(1, () => buildings * 6, buildings)).islands[1];
+    assert.ok(at);
+    for (let seed = 1; seed <= 30; seed++) {
+      const land = { seed, rx: at.rx, ry: at.ry, square: false, buildings, things: 4, crew: 5 };
+      const { crew, keeper } = islandLayout(land);
+      const robots = [keeper, ...crew];
+      robots.forEach((one, i) =>
+        robots.slice(i + 1).forEach((other) => {
+          const apart = Math.hypot(one.x - other.x, one.y - other.y);
+          const width = (robot.width * (one.scale + other.scale)) / 2;
+          assert.ok(apart >= width, `two touch among ${buildings} buildings with seed ${seed}`);
+        }),
+      );
+      assert.ok(crew.every((spot) => spot.scale > 0.34));
     }
   }
 });

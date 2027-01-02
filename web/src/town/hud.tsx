@@ -62,7 +62,7 @@ export function TownCrew({ town, onOpen }: { town: TownView; onOpen: (open: Town
         {plural(home, 'robot')} at home{out === 0 ? '.' : `, ${out} out on a goal.`}
         {nextIn(town.nextRobotIn)}
       </p>
-      <ul>
+      <ul className="tw-still">
         {town.crew.map((robot) => (
           <Member key={robot.id} robot={robot} onOpen={onOpen} />
         ))}

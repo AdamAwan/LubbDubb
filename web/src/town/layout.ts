@@ -1,4 +1,7 @@
 import { noise, type Point } from './art/rig.js';
+import { QUAYS } from './mapLayout.js';
+
+export { landings, mapLayout, type Landing, type MapIsland, type MapLayout } from './mapLayout.js';
 
 // → docs/spec/robot-town.md#where-things-stand
 
@@ -15,27 +18,6 @@ export interface IslandShape {
   ry: number;
 }
 
-interface IslandSize {
-  id: string;
-  goals: number;
-  buildings: number;
-}
-
-export interface MapIsland {
-  id: string;
-  x: number;
-  y: number;
-  rx: number;
-  ry: number;
-}
-
-export interface MapLayout {
-  width: number;
-  height: number;
-  islands: MapIsland[];
-  bridges: [string, string][];
-}
-
 export interface IslandLayout {
   /** Oldest first, which are the smallest and furthest back. */
   buildings: Spot[];
@@ -46,32 +28,7 @@ export interface IslandLayout {
   fixed?: { hall: Spot; tailor: Spot; machine: Spot };
 }
 
-const SQUARE = 'square';
 const COAST_POINTS = 11;
-
-/** Where each module's island goes, from the middle of the Town Square, and which earlier one its bridge reaches. */
-const SLOTS: readonly { x: number; y: number; to: number }[] = [
-  { x: -790, y: -320, to: 0 },
-  { x: 785, y: 330, to: 0 },
-  { x: 890, y: -375, to: 0 },
-  { x: -790, y: 380, to: 0 },
-  { x: 50, y: -680, to: 1 },
-  { x: -1590, y: -860, to: 1 },
-  { x: -1685, y: -85, to: 1 },
-  { x: 940, y: -1075, to: 5 },
-  { x: -1730, y: 615, to: 4 },
-  { x: 1720, y: 130, to: 2 },
-  { x: -740, y: -1230, to: 5 },
-  { x: 1780, y: -625, to: 3 },
-];
-
-/** Past those, loose rows below the map. */
-const OVERFLOW = { across: 4, top: 1330, down: 800, joins: [9, 4, 2, 10] };
-
-/** What the map shows past the land: shallows at each side, roofs above, and a name or a giant's head below. */
-const EDGE = { side: 1.3, top: 290, bare: 130, bottom: 0.5, margin: 30 };
-const SMALLEST_MAP = { width: 960, height: 600 };
-const SHAPES = { least: 1.6, most: 1.95 };
 
 const coastReach = (seed: number, i: number): number => 0.88 + noise(seed * 17.31 + (i % COAST_POINTS)) * 0.26;
 
@@ -92,105 +49,24 @@ export const shoreward = ({ seed, rx, ry }: IslandShape, x: number, y: number): 
   return Math.hypot(u, v) / reach;
 };
 
-const towards = (size: number, half: number): number => size / (size + half);
-
-const islandSize = ({ id, goals, buildings }: IslandSize, alone: boolean): { rx: number; ry: number } => {
-  const size = goals + buildings * 1.5;
-  const square = id === SQUARE;
-  const grown = square ? 70 * towards(size, 20) + (alone ? 100 * towards(size, 60) : 0) : 140 * towards(size, 10);
-  const rx = Math.round((290 + grown) * 10) / 10;
-  return { rx, ry: Math.round(rx * (square ? 5.4 : 5)) / 10 };
-};
-
-const slotAt = (i: number): { x: number; y: number; to: number } => {
-  const slot = SLOTS[i];
-  if (slot) return slot;
-  const past = i - SLOTS.length;
-  const [row, column] = [Math.floor(past / OVERFLOW.across), past % OVERFLOW.across];
-  return {
-    x: -1650 + column * 1090 + (row % 2) * 150 + noise(i) * 50,
-    y: OVERFLOW.top + row * OVERFLOW.down + noise(i + 7) * 60,
-    to: row === 0 ? (OVERFLOW.joins[column] ?? 0) : i + 1 - OVERFLOW.across,
-  };
-};
-
-const frameOf = (
-  placed: readonly (MapIsland & { roofs: boolean })[],
-): { width: number; height: number; x: number; y: number } => {
-  const left = Math.min(...placed.map((island) => island.x - island.rx * EDGE.side)) - EDGE.margin;
-  const right = Math.max(...placed.map((island) => island.x + island.rx * EDGE.side)) + EDGE.margin;
-  const top = Math.min(...placed.map((island) => island.y - island.ry - (island.roofs ? EDGE.top : EDGE.bare)));
-  const bottom = Math.max(...placed.map((island) => island.y + island.ry + island.rx * EDGE.bottom)) + EDGE.margin;
-  const wide = Math.max(SMALLEST_MAP.width, right - left);
-  const height = Math.ceil(Math.max(SMALLEST_MAP.height, bottom - top, wide / SHAPES.most));
-  const width = Math.ceil(Math.max(wide, height * SHAPES.least));
-  return { width, height, x: (width - left - right) / 2, y: (height - top - bottom) / 2 };
-};
-
-/** The Town Square is in the middle; the rest keep the place they were given. */
-export const mapLayout = (sizes: readonly IslandSize[]): MapLayout => {
-  const square = sizes.find((island) => island.id === SQUARE);
-  const modules = sizes.filter((island) => island !== square);
-  const all = [square ?? { id: SQUARE, goals: 0, buildings: 0 }, ...modules];
-  const placed = all.map((island, i) => {
-    const at = i === 0 ? { x: 0, y: 0 } : slotAt(i - 1);
-    return { id: island.id, x: at.x, y: at.y, ...islandSize(island, modules.length === 0) };
-  });
-  const { width, height, x, y } = frameOf(
-    placed.map((island, i) => ({ ...island, roofs: (all[i]?.buildings ?? 0) > 0 })),
-  );
-  return {
-    width,
-    height,
-    islands: placed
-      .map((island) => ({ ...island, x: island.x + x, y: island.y + y }))
-      .filter((island) => square !== undefined || island.id !== SQUARE),
-    bridges: modules.map((island, i) => [all[slotAt(i).to]?.id ?? SQUARE, island.id]),
-  };
-};
-
-/** Where bridges may land, across and down an island, each facing out to sea. Nothing stands on one. */
-const QUAYS: readonly Point[] = [
-  [-0.82, 0.3],
-  [0.82, 0.3],
-  [-0.5, 0.72],
-  [0.5, 0.72],
-];
-
-export interface Landing {
-  at: Point;
-  /** Which way is out to sea, one long. */
-  out: Point;
-}
-
-const landingsOn = ({ x, y, rx, ry }: MapIsland): Landing[] =>
-  QUAYS.map(([u, v]) => {
-    const [dx, dy] = [u / rx, v / ry];
-    const length = Math.hypot(dx, dy);
-    return { at: [x + u * rx, y + v * ry], out: [dx / length, dy / length] };
-  });
-
-const detour = (from: Landing, to: Landing): number => {
-  const [dx, dy] = [to.at[0] - from.at[0], to.at[1] - from.at[1]];
-  const length = Math.hypot(dx, dy);
-  const turned = 2 - (from.out[0] * dx + from.out[1] * dy) / length + (to.out[0] * dx + to.out[1] * dy) / length;
-  return length * (1 + turned * 0.45);
-};
-
-/** The two landings that make the straightest way from one island to another. */
-export const landings = (from: MapIsland, to: MapIsland): { start: Landing; end: Landing } =>
-  landingsOn(from)
-    .flatMap((start) => landingsOn(to).map((end) => ({ start, end })))
-    .reduce((best, each) => (detour(each.start, each.end) < detour(best.start, best.end) ? each : best));
-
 /** A spot and the ground it keeps to itself: `a` to each side, `b` in front and behind, `tall` above. */
 interface Taken extends Spot {
   a: number;
   b: number;
   tall: number;
+  berth?: Berth;
+  boxy?: boolean;
+}
+
+interface Berth {
+  a: number;
+  b: number;
 }
 
 interface Kind {
+  berth?: Berth;
+  /** Two of these keep their corners apart too. */
+  boxy?: boolean;
   a: number;
   b: number;
   tall: number;
@@ -200,8 +76,12 @@ interface Kind {
 
 const BUILDING: Kind = { a: 76, b: 74, tall: 300, scale: 0.82, least: 0.24 };
 const THING: Kind = { a: 92, b: 44, tall: 60, scale: 0.8, least: 0.28 };
-const CREW: Kind = { a: 46, b: 64, tall: 190, scale: 0.54, least: 0.24 };
-const KEEPER: Kind = { a: 48, b: 46, tall: 170, scale: 0.66, least: 0.5 };
+/** As wide and as tall as the biggest of them, so that on the square none covers the hall, the Tailor or the machine. */
+const SQUARE_THING: Kind = { a: 113, b: 80, tall: 160, scale: 0.7, least: 0.2, boxy: true };
+/** `berth` is what a robot keeps clear of other robots: its whole box, so that two never touch. */
+const ROBOT = { berth: { a: 92, b: 100 }, tall: 204 };
+const CREW: Kind = { ...ROBOT, a: 46, b: 58, scale: 0.54, least: 0.24 };
+const KEEPER: Kind = { ...ROBOT, a: 48, b: 46, scale: 0.66, least: 0.5 };
 
 const take = (kind: Kind, x: number, y: number, scale: number): Taken => ({
   x,
@@ -210,6 +90,8 @@ const take = (kind: Kind, x: number, y: number, scale: number): Taken => ({
   a: kind.a * scale,
   b: kind.b * scale,
   tall: kind.tall * scale,
+  ...(kind.boxy && { boxy: true }),
+  ...(kind.berth && { berth: { a: kind.berth.a * scale, b: kind.berth.b * scale } }),
 });
 
 const spotOf = ({ x, y, scale }: Taken): Spot => ({
@@ -219,14 +101,24 @@ const spotOf = ({ x, y, scale }: Taken): Spot => ({
 });
 
 /** 1 is just touching. */
-const gap = (one: Taken, other: Taken): number =>
-  Math.hypot((one.x - other.x) / (one.a + other.a), (one.y - other.y) / (one.b + other.b));
+const gap = (one: Taken, other: Taken): number => {
+  const robots = one.berth !== undefined && other.berth !== undefined;
+  const p = robots ? (one.berth ?? one) : one;
+  const q = robots ? (other.berth ?? other) : other;
+  const [across, down] = [(one.x - other.x) / (p.a + q.a), (one.y - other.y) / (p.b + q.b)];
+  if (one.boxy && other.boxy) return Math.max(Math.abs(across), Math.abs(down));
+  return Math.sqrt(across * across + down * down);
+};
 
 const room = (one: Taken, others: readonly Taken[]): number =>
   others.reduce((least, other) => (other === one ? least : Math.min(least, gap(one, other))), 9);
 
 const hides = (front: Taken, back: Taken): boolean =>
   front.y > back.y && front.y - back.y < front.tall * 0.9 && Math.abs(front.x - back.x) < front.a * 0.8 + back.a * 0.5;
+
+/** Neither in front of it nor tall enough to reach it. */
+const leavesClear = (back: Taken, spot: Taken): boolean =>
+  spot.y < back.y - 1 || spot.y - spot.tall > back.y + 1 || Math.abs(spot.x - back.x) > back.a + spot.a + 1;
 
 const standsOnLand = (land: IslandShape, spot: Taken): boolean =>
   [-0.8, 0, 0.8].every((side) => shoreward(land, spot.x + spot.a * side, spot.y) < 0.95) &&
@@ -249,15 +141,24 @@ interface Wish {
   like: (u: number, v: number, i: number) => number;
   allowed: (spot: Taken, u: number, v: number) => boolean;
   size?: (i: number) => number;
+  /** How many different tries to make at each size. */
+  goes?: number;
 }
 
 const TRIES = 260;
 
-const bestSpot = (land: IslandShape, wish: Wish, taken: readonly Taken[], i: number, scale: number): Taken | null => {
+const bestSpot = (
+  land: IslandShape,
+  wish: Wish,
+  taken: readonly Taken[],
+  i: number,
+  scale: number,
+  go: number,
+): Taken | null => {
   let [best, bestScore]: [Taken | null, number] = [null, -Infinity];
   for (let t = 1; t <= TRIES; t++) {
-    const u = radicalInverse(t + i * 31 + (land.seed % 97), 2) * 2.2 - 1.1;
-    const v = radicalInverse(t + i * 31 + (land.seed % 89), 3) * 2.2 - 1.1;
+    const u = radicalInverse(t + (i + go * 9) * 31 + (land.seed % 97), 2) * 2.2 - 1.1;
+    const v = radicalInverse(t + (i + go * 9) * 31 + (land.seed % 89), 3) * 2.2 - 1.1;
     const spot = take(wish.kind, u * land.rx, v * land.ry, scale * (wish.size?.(i) ?? 1));
     if (!standsOnLand(land, spot) || !wish.allowed(spot, u, v)) continue;
     const space = room(spot, taken);
@@ -268,19 +169,41 @@ const bestSpot = (land: IslandShape, wish: Wish, taken: readonly Taken[], i: num
   return best;
 };
 
-/** One at a time, each in the best place left, and all of them smaller when they do not fit. */
-const settle = (land: IslandShape, wish: Wish, taken: readonly Taken[]): Taken[] => {
+/** One at a time, each in the best place left, and all of them smaller when they do not fit. May come back short. */
+const fit = (land: IslandShape, wish: Wish, taken: readonly Taken[]): Taken[] => {
   let found: Taken[] = [];
   for (let { scale } = wish.kind; scale >= wish.kind.least; scale *= 0.94) {
-    found = [];
-    for (let i = 0; i < wish.count; i++) {
-      const spot = bestSpot(land, wish, [...taken, ...found], i, scale);
-      if (!spot) break;
-      found.push(spot);
+    for (let go = 0; go < (wish.goes ?? 1); go++) {
+      found = [];
+      for (let i = 0; i < wish.count; i++) {
+        const spot = bestSpot(land, wish, [...taken, ...found], i, scale, go);
+        if (!spot) break;
+        found.push(spot);
+      }
+      if (found.length === wish.count) return found;
     }
+  }
+  return found;
+};
+
+const settle = (land: IslandShape, wish: Wish, taken: readonly Taken[]): Taken[] => {
+  const found = fit(land, wish, taken);
+  return [...found, ...squeezeIn(land, wish.kind, wish.count - found.length)];
+};
+
+/** Robots get a little smaller first, and only then stand closer together. */
+const settleCrew = (land: IslandShape, wish: Wish, taken: readonly Taken[]): Taken[] => {
+  const { kind } = wish;
+  const standing = (close: number): Kind => ({
+    ...kind,
+    berth: { a: ROBOT.berth.a * close, b: ROBOT.berth.b * close },
+  });
+  for (const close of [1, 0.88, 0.76, 0.64, 0.52]) {
+    const least = kind.scale * 0.66;
+    const found = fit(land, { ...wish, goes: 3, kind: { ...standing(close), least } }, taken);
     if (found.length === wish.count) return found;
   }
-  return [...found, ...squeezeIn(land, wish.kind, wish.count - found.length)];
+  return settle(land, { ...wish, kind: standing(0.5) }, taken);
 };
 
 const squeezeIn = (land: IslandShape, kind: Kind, count: number): Taken[] =>
@@ -369,7 +292,7 @@ const isOpen = (quay: Taken, building: Taken): boolean => gap(quay, building) >=
 const squareFixtures = (land: IslandShape): { hall: Taken; tailor: Taken; machine: Taken } => ({
   hall: { x: 0, y: -land.ry * 0.16, scale: 0.68, a: 134, b: 50, tall: 230 },
   tailor: { x: -land.rx * 0.5, y: land.ry * 0.3, scale: 0.52, a: 64, b: 36, tall: 96 },
-  machine: { x: land.rx * 0.54, y: land.ry * 0.28, scale: 0.54, a: 38, b: 34, tall: 125 },
+  machine: { x: land.rx * 0.54, y: land.ry * 0.28, scale: 0.54, a: 39, b: 34, tall: 131 },
 });
 
 const aroundTheSquare = (land: IslandShape, count: number, fixed: readonly Taken[], quays: readonly Taken[]): Taken[] =>
@@ -387,6 +310,31 @@ const aroundTheSquare = (land: IslandShape, count: number, fixed: readonly Taken
     },
     fixed,
   );
+
+/** On the square they go along the front edge while they fit there, and up the sides once they do not. */
+const settleThings = (
+  island: IslandShape & { square: boolean; things: number },
+  fixed: readonly Taken[],
+  inSight: (spot: Taken) => boolean,
+  taken: readonly Taken[],
+): Taken[] => {
+  const wish: Wish = {
+    kind: THING,
+    count: island.things,
+    like: (u, v) => v * 0.35 + Math.abs(u) * 0.3,
+    allowed: (spot, u, v) => (v > -0.05 || Math.abs(u) > 0.6) && inSight(spot),
+  };
+  if (!island.square) return settle(island, wish, taken);
+  const clear = (spot: Taken): boolean => inSight(spot) && fixed.every((each) => leavesClear(each, spot));
+  const front = fit(
+    island,
+    { ...wish, goes: 3, kind: { ...SQUARE_THING, least: 0.42 }, allowed: (spot, _, v) => v > 0 && clear(spot) },
+    taken,
+  );
+  if (front.length === wish.count) return front;
+  const allowed: Wish['allowed'] = (spot, u, v) => (v > -0.05 || Math.abs(u) > 0.4) && clear(spot);
+  return settle(island, { ...wish, goes: 3, kind: SQUARE_THING, allowed }, taken);
+};
 
 /** Where everything on one island stands. */
 export const islandLayout = (
@@ -407,22 +355,13 @@ export const islandLayout = (
     { kind: KEEPER, count: 1, like: front, allowed: (_, __, v) => v > 0 },
     [...tall, ...quays],
   );
-  const things = settle(
-    island,
-    {
-      kind: THING,
-      count: island.things,
-      like: (u, v) => v * 0.35 + Math.abs(u) * 0.3,
-      allowed: (spot, u, v) => (v > -0.05 || Math.abs(u) > 0.6) && inSight(spot),
-    },
-    [...tall, ...quays, keeper],
-  );
-  const crew = settle(
+  const things = settleThings(island, fixed, inSight, [...tall, ...quays, keeper]);
+  const crew = settleCrew(
     island,
     {
       kind: { ...CREW, scale: CREW.scale * Math.max(0.72, crowding(island.buildings)) },
       count: island.crew,
-      like: (_, v) => v * 0.06 - (v < -0.35 ? 0.4 : 0),
+      like: (_, v) => v * (v < 0 ? 0.6 : 0.15),
       allowed: inSight,
     },
     [...tall, ...quays, keeper, ...things],

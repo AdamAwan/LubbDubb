@@ -43,9 +43,14 @@ const PILL = { side: 16, height: 18, widest: 168 };
 const clear = (one: Name, other: Name): boolean =>
   Math.abs(one.x - other.x) * 2 > one.width + other.width || Math.abs(one.y - other.y) > PILL.height;
 
+const placed = ({ at }: IslandPlan, camera: Camera, spot: Spot): { left: number; top: number } => ({
+  left: camera.x + (at.x + spot.x) * camera.scale,
+  top: camera.y + (at.y + spot.y + 10 * spot.scale) * camera.scale,
+});
+
 /** The names there is room for. One that would cover another is left to its tooltip. */
 export function namesOn(plan: IslandPlan, camera: Camera): Name[] {
-  const { island, layout, at } = plan;
+  const { island, layout } = plan;
   const nameAt = (key: string, words: string, spot: Spot | undefined): Name[] =>
     spot === undefined
       ? []
@@ -53,8 +58,8 @@ export function namesOn(plan: IslandPlan, camera: Camera): Name[] {
           {
             key,
             words,
-            x: camera.x + (at.x + spot.x) * camera.scale,
-            y: camera.y + (at.y + spot.y + 10 * spot.scale) * camera.scale,
+            x: placed(plan, camera, spot).left,
+            y: placed(plan, camera, spot).top,
             width: Math.min(PILL.widest, words.length * LETTER + PILL.side),
           },
         ];
@@ -69,7 +74,17 @@ export function namesOn(plan: IslandPlan, camera: Camera): Name[] {
 }
 
 /** What is written over an island once you are on it. Everything here is also the name of something drawn. */
-export function IslandNames({ plan, camera }: { plan: IslandPlan; camera: Camera }): JSX.Element {
+export function IslandNames({
+  plan,
+  camera,
+  toy,
+}: {
+  plan: IslandPlan;
+  camera: Camera;
+  /** The toy being pointed at, which is only named then. */
+  toy: string | null;
+}): JSX.Element {
+  const pointed = plan.toys.find((each) => each.toy.id === toy);
   return (
     <div className="town-names" aria-hidden="true">
       {namesOn(plan, camera).map(({ key, words, x, y }) => (
@@ -77,6 +92,11 @@ export function IslandNames({ plan, camera }: { plan: IslandPlan; camera: Camera
           {words}
         </span>
       ))}
+      {pointed !== undefined && (
+        <span className="town-name town-name-toy" style={placed(plan, camera, pointed.spot)}>
+          {pointed.toy.name}
+        </span>
+      )}
     </div>
   );
 }

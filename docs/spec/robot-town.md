@@ -269,7 +269,13 @@ server's words.
 
 ### Motion
 
-The town moves only while it is in view, and is a still picture with reduced motion.
+The town moves only while it is in view, in a tab being looked at, and is a still picture with reduced motion.
+
+It is a decoration, so it may not cost much: **the big drawing never moves**. Every few seconds a few robots
+(two on the map, three on an island) stroll, wave or blink once. Each does it on a small layer of its own,
+over the drawing, by transform and opacity alone, and the drawing hides its own copy of that robot meanwhile.
+Only a robot with nothing standing in front of it is chosen. Nothing else moves: not the sea, a flag or a
+building.
 
 ### The drawings
 

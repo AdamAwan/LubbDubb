@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { TownView } from '../src/wire.js';
 import type { TownOpen } from '../web/src/town/open.js';
 import { parseOpen, readOpen } from '../web/src/town/open.js';
+import { actorsOn } from '../web/src/town/IslandScene.js';
+import { actingOn } from '../web/src/town/Lively.js';
 import { NOWHERE, placeQuery, readPlace } from '../web/src/cockpit/place.js';
 import { repoPath } from './support/paths.js';
 import { newTown, yearTown } from './support/townFixtures.js';
@@ -191,4 +193,21 @@ test('Drawn is the one place the cockpit puts markup on the page', () => {
     readFileSync(path, 'utf8').includes('dangerouslySetInnerHTML'),
   );
   assert.deepEqual(raw, [repoPath('web/src/town/Drawn.tsx')]);
+});
+
+test('only a few robots move at a time, in turn, and the big drawing never does', () => {
+  const town = yearTown();
+  const actors = planOf(town, false).islands.flatMap((each) => actorsOn(each, town.cards, town.goals));
+  assert.ok(actors.length > 2);
+  const seen = new Set<string>();
+  for (let turn = 0; turn < actors.length; turn++) {
+    const acting = actingOn(turn, actors, 2);
+    assert.equal(new Set(acting.map((actor) => actor.key)).size, 2);
+    for (const actor of acting) seen.add(actor.key);
+  }
+  assert.ok(seen.size > 2, 'not the same two every time');
+  assert.deepEqual(actingOn(4, [], 3), []);
+  const away = town.crew.filter((robot) => robot.out !== null).map((robot) => `/r${robot.id}`);
+  assert.ok(!actors.some((actor) => away.some((key) => actor.key.endsWith(key))));
+  assert.doesNotMatch(readFileSync('web/src/town/town.css', 'utf8'), /infinite/);
 });

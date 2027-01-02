@@ -63,7 +63,7 @@ const CURTAIN = '#d9485f';
 const FOLD = '#8f2440';
 
 /** One of a list, always the same one for the same seed. */
-export const pick = <T>(list: readonly T[], seed: number, salt: number): T =>
+const pick = <T>(list: readonly T[], seed: number, salt: number): T =>
   list[Math.floor(noise(seed * 1.37 + salt * 7.1) * list.length) % list.length] as T;
 
 export const colourOf = (seed: number): string => pick(COLOURS, seed, 3);
