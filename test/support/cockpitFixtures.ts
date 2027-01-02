@@ -2601,6 +2601,7 @@ export function buildFixtureState(): AppState {
         preparation: null,
       },
     ],
+    town: null,
     pets: {
       slots: 4,
       startedAt: '2026-05-02T09:00:00.000Z',

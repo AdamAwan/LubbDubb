@@ -163,7 +163,8 @@ A goal or pull request page is not a tab and keeps its own crumb and header.
 
 The bar is one line at 1440px wide. To fit, it is the one place controls stay compact: its
 buttons are 26px tall, its tabs pad 7px a side, the fleet gauge's cap stepper drops its "cap" label
-(Fleet already names it), the pull requests tab is named PRs, and the Needs you tab carries no "new"
+(Fleet already names it), the pull requests tab is named PRs, search is its
+icon and its keys without the word, and the Needs you tab carries no "new"
 tag, since it is the page the cockpit opens on. It
 still wraps rather than crops when it runs out of room on a narrower window, and grows to hold the
 second line rather than drawing it over the page.

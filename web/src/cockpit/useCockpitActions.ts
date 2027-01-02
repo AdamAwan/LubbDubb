@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
 import { goalMove, homeTab, openDrawer } from './place.js';
+import { TOWN_NOWHERE } from './townPlace.js';
 import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
@@ -240,7 +241,8 @@ function placeActions(go: Go) {
         prNumber === null ? { pr: null } : { ...overNeeds(current.tab), pr: prNumber, tab: homeTab(current.tab) },
       ),
     openPanel: (panel) => go({ panel }),
-    openTab: (next) => go(next === 'features' ? { tab: next, featureCard: null } : { tab: next }),
+    openTab: (next) => go({ tab: next, ...TOWN_NOWHERE, ...(next === 'features' ? { featureCard: null } : {}) }),
+    setTown: (next) => go({ tab: 'town', ...next }),
     openFeature: (featureCard) => go({ tab: 'features', featureCard, panel: null }),
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),

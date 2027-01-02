@@ -32,6 +32,7 @@ import { SupervisorLinks } from '../components/segmented.js';
 import { Page } from '../components/Page.js';
 import { Celebrations } from './celebrations.js';
 import { LineNewsProvider } from './lineNewsContext.js';
+import { CrewProvider } from './goalLineCrew.js';
 import { Bench } from './bench.js';
 
 // → docs/spec/needs-you.md
@@ -229,22 +230,24 @@ function Signals({
   return (
     <>
       <div className={shut ? 'cn-ny-split cn-ny-split-shut' : 'cn-ny-split'}>
-        <LineNewsProvider view={view} line={line} open={selected}>
-          <GoalLineStrip
-            line={line}
-            selected={selected}
-            pressed={pressed}
-            onPick={pick}
-            onFold={(key, open) => actions.setNeeds(lineToggle(view, key, open))}
-            onAgent={(id) => actions.select(id)}
-            onFeature={(n) => actions.openFeature(n)}
-            onGoal={(ref) => actions.selectGoal(ref)}
-            onSupervisor={(goal) => actions.filterFeed(goal)}
-            supervisors={supervisorsByGoal(view)}
-            hover={{ order, hovered, onHover: setHovered, now: view.now }}
-            corner={<PetPlatform view={view} actions={actions} />}
-          />
-        </LineNewsProvider>
+        <CrewProvider state={view.state}>
+          <LineNewsProvider view={view} line={line} open={selected}>
+            <GoalLineStrip
+              line={line}
+              selected={selected}
+              pressed={pressed}
+              onPick={pick}
+              onFold={(key, open) => actions.setNeeds(lineToggle(view, key, open))}
+              onAgent={(id) => actions.select(id)}
+              onFeature={(n) => actions.openFeature(n)}
+              onGoal={(ref) => actions.selectGoal(ref)}
+              onSupervisor={(goal) => actions.filterFeed(goal)}
+              supervisors={supervisorsByGoal(view)}
+              hover={{ order, hovered, onHover: setHovered, now: view.now }}
+              corner={<PetPlatform view={view} actions={actions} />}
+            />
+          </LineNewsProvider>
+        </CrewProvider>
         <AskRail
           rows={rail}
           shut={shut}

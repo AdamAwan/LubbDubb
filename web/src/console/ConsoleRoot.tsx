@@ -18,6 +18,7 @@ import { Crumb, type CrumbStep } from './Crumb.js';
 import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
 import { PetsPage } from '../components/PetsPage.js';
+import { TownPage } from '../town/TownPage.js';
 import { InsightsPage } from '../components/InsightsPage.js';
 import { WatchPage } from '../components/WatchPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
@@ -150,13 +151,17 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
       );
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
+    case 'town':
+      return <TownPage view={view} actions={actions} />;
+    case 'pets':
+      return <PetsTab view={view} actions={actions} />;
     default:
       return quieterTab(tab, view, actions);
   }
 }
 
 function quieterTab(
-  tab: Exclude<ConsoleTab, 'home' | 'needs' | 'insights' | 'tickets'>,
+  tab: Exclude<ConsoleTab, 'home' | 'needs' | 'insights' | 'tickets' | 'pets' | 'town'>,
   view: CockpitView,
   actions: CockpitActions,
 ): JSX.Element {
@@ -183,14 +188,6 @@ function quieterTab(
           <p className="muted">This deployment has no feature board.</p>
         </Page>
       );
-    case 'pets':
-      return view.state.pets === null ? (
-        <Page title="Pets">
-          <p className="muted">Pets are hidden on this deployment.</p>
-        </Page>
-      ) : (
-        <PetsPage pets={view.state.pets} now={view.now} blended={view.petsBlended} actions={actions} />
-      );
     case 'config':
       return <ConfigPage view={view} actions={actions} />;
     case 'outcomes':
@@ -198,6 +195,16 @@ function quieterTab(
     case 'local':
       return <LocalQueuePage onRunningLocally={() => actions.openPanel('localRun')} />;
   }
+}
+
+function PetsTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  return view.state.pets === null ? (
+    <Page title="Pets">
+      <p className="muted">Pets are hidden on this deployment.</p>
+    </Page>
+  ) : (
+    <PetsPage pets={view.state.pets} now={view.now} blended={view.petsBlended} actions={actions} />
+  );
 }
 
 function TicketsTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {

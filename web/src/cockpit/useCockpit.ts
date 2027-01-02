@@ -335,6 +335,8 @@ function stateView(
     needsAsk: place.needsAsk,
     needsFolded: place.needsFolded,
     prsOpen: place.prsOpen,
+    townIsland: place.townIsland,
+    townOpen: place.townOpen,
     needsOpen: place.needsOpen,
     needsShut: place.needsShut,
   });

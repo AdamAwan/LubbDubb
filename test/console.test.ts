@@ -240,6 +240,21 @@ test('with pets off the bar has no paw, and a saved Pets link reads as a page sa
   assert.ok(html.includes('Pets are hidden on this deployment.'));
 });
 
+test('the bar has a way to Robot Town where there is a town, and says so on the page where there is none', () => {
+  const button = 'aria-label="Robot Town"';
+  const none = view({ tab: 'town' });
+  none.state.town = null;
+  const without = render(none);
+  assert.ok(!without.includes(button));
+  assert.ok(without.includes('There is no town on this deployment.'));
+  const some = view();
+  some.state.town = { out: {}, crew: [], cogs: 0, freeGoes: 0, goals: 3, buildings: 1, picks: 2, paid: {} };
+  const html = render(some);
+  assert.ok(html.includes(button));
+  const inside = html.slice(html.indexOf(button)).split('</button>')[0] ?? '';
+  assert.ok(!/<b>|\d<\/span>/.test(inside), 'and puts no count on it');
+});
+
 test('a dropped socket draws no gauge and no situation area', () => {
   const html = render(view({ connected: false }));
   assert.ok(html.includes('Off the air'));
@@ -1668,6 +1683,7 @@ test('every tab is drawn in the one centred page, under one heading', () => {
     'errors',
     'insights',
     'pets',
+    'town',
     'config',
     'feed',
   ] as const;

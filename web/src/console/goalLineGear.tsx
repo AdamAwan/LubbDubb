@@ -127,6 +127,14 @@ const Magnifier = (): JSX.Element => (
   </g>
 );
 
+const Torch = (): JSX.Element => (
+  <g className="cn-gl-torch" transform="rotate(-8 120 91)">
+    <path className="cn-gear-beam" d="M153 78 L178 64 V122 L153 106Z" />
+    <rect className="cn-gear-torch cn-gear-edge" x="106" y="85" width="34" height="13" rx="4" />
+    <path className="cn-gear-gold cn-gear-edge" d="M138 85 L152 78 V106 L138 98Z" />
+  </g>
+);
+
 const Mitt = ({ x, y }: { x: number; y: number }): JSX.Element => (
   <circle className="cn-bot-red" cx={x} cy={y} r="8.5" />
 );
@@ -153,10 +161,10 @@ const TOOL: Readonly<Partial<Record<RobotJob, () => JSX.Element>>> = {
   test: Flask,
 };
 
-/** The tool its job puts in its hand, and the hand on it; its own two empty hands where the job has none. */
-export function Held({ job }: { job: RobotJob | null }): JSX.Element {
+/** The tool its job puts in its hand, and the hand on it; its own two empty hands where the job has none. `torch` gives an investigator one. */
+export function Held({ job, torch = false }: { job: RobotJob | null; torch?: boolean }): JSX.Element {
   if (job === 'plan') return <Sketch />;
-  const Tool = job === null ? undefined : TOOL[job];
+  const Tool = job === null ? undefined : torch && job === 'investigate' ? Torch : TOOL[job];
   return (
     <>
       {Tool !== undefined && <Tool />}

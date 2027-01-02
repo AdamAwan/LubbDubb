@@ -1,3 +1,5 @@
+import type { TownGlance } from '../types.js';
+import { plural } from './plural.js';
 import type { CockpitView } from './viewModel.js';
 
 // → docs/spec/needs-you.md#celebrations
@@ -47,6 +49,18 @@ export function newlyClosed(goals: readonly ClosedGoal[], last: LastLook | null,
     .filter((g) => !last.known.includes(g.ref) && Date.parse(g.closedAt) > lastAt - LATE_MS)
     .sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt));
   return { play, away: play.length > 0 && play.every((g) => Date.parse(g.closedAt) > lastAt), look };
+}
+
+/** What the town recorded these goals as earning, in words; null where it recorded nothing for any of them. */
+export function earnedBy(goals: readonly ClosedGoal[], town: TownGlance | null): string | null {
+  const paid = goals.flatMap(({ ref }) => town?.paid[ref] ?? []);
+  const cogs = paid.reduce((sum, goal) => sum + goal.cogs, 0);
+  const goes = paid.filter((goal) => goal.freeGo).length;
+  const said = [
+    ...(cogs === 0 ? [] : [`+${plural(cogs, 'cog')}`]),
+    ...(goes === 0 ? [] : [goes === 1 ? 'a free go' : `${String(goes)} free goes`]),
+  ];
+  return said.length === 0 ? null : said.join(' and ');
 }
 
 /** The stored look, or null where there is none or it cannot be read. */

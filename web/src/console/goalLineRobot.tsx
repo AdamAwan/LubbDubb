@@ -10,14 +10,27 @@ import { x } from './goalLineTracks.js';
 import { LineNewsContext, moving, useMove } from './lineNewsContext.js';
 import { HandsOver, useThanks } from './goalLineNews.js';
 import { Mascot } from './goalLineMascot.js';
+import { CrewContext, type CrewMember } from './goalLineCrew.js';
 
 // → docs/spec/needs-you.md#robots
 
-function titleOf(train: LineTrain, job: RobotJob | null, since: string | null, now: number): string {
+/** Who is out on a train: its first agent by name where the town knows it, and how many more. */
+function whoOf(count: number, crew: CrewMember | null): string {
+  if (crew === null) return `${plural(count, 'agent')} working`;
+  return count === 1 ? `${crew.name} working` : `${crew.name} and ${plural(count - 1, 'other agent')} working`;
+}
+
+function titleOf(
+  train: LineTrain,
+  job: RobotJob | null,
+  since: string | null,
+  now: number,
+  crew: CrewMember | null,
+): string {
   const count = train.working.length;
   const doing = job === null ? '' : `, ${count > 1 ? 'the first ' : ''}${JOB_WORD[job]}`;
   const waiting = since === null ? '' : `, waiting ${waitedFor(since, now)} for your answer`;
-  return `${plural(count, 'agent')} working on ${train.label}${doing}${waiting}${rainsOn(train) ? ', CI failing' : ''} — open ${count > 1 ? 'the first' : 'it'}`;
+  return `${whoOf(count, crew)} on ${train.label}${doing}${waiting}${rainsOn(train) ? ', CI failing' : ''} — open ${count > 1 ? 'the first' : 'it'}`;
 }
 
 interface Freed {
@@ -39,6 +52,16 @@ function useFreed(agent: string | undefined, mood: RobotMood | null, asks: LineT
   return next;
 }
 
+/** Its name beside it, while nothing else is there: an ask's sign, its thanks, its walk or the weather. */
+function Name({ crew, beside }: { crew: CrewMember | null; beside: readonly unknown[] }): JSX.Element | null {
+  if (crew === null || beside.some(Boolean)) return null;
+  return (
+    <span className="cn-gl-crew" aria-hidden="true">
+      {crew.name}
+    </span>
+  );
+}
+
 interface WorkerProps {
   train: LineTrain;
   y: number;
@@ -56,10 +79,12 @@ export function Worker({ train, y, at, priority, now, onAgent }: WorkerProps): J
   const { hop, answered } = useFreed(first, mood, train.asks);
   const thanks = useThanks(answered);
   const made = useMove(train);
+  const crewOf = useContext(CrewContext);
   if (first === undefined) return null;
   const count = train.working.length;
+  const crew = crewOf(first);
   const job = train.jobs[0] ?? null;
-  const title = titleOf(train, job, since, now);
+  const title = titleOf(train, job, since, now, crew);
   const move = at === undefined || at === x(train.at) ? made : null;
   const walk = move === null ? null : moving(move, x);
   const spot = { left: `${String((at ?? x(train.at)) / 10)}%`, top: y };
@@ -72,7 +97,16 @@ export function Worker({ train, y, at, priority, now, onAgent }: WorkerProps): J
       aria-label={title}
       onClick={() => onAgent(first)}
     >
-      <Mascot job={job} mood={mood} wet={rainsOn(train)} priority={priority} thanks={thanks} walking={walk !== null} />
+      <Mascot
+        job={job}
+        mood={mood}
+        wet={rainsOn(train)}
+        priority={priority}
+        thanks={thanks}
+        walking={walk !== null}
+        crew={crew}
+      />
+      <Name crew={crew} beside={[mood, thanks, walk, rainsOn(train)]} />
       {thanks && (
         <span className="cn-gl-thanks" aria-hidden="true">
           Thanks!

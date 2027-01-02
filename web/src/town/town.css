@@ -1,0 +1,275 @@
+/* → docs/spec/robot-town.md#the-page */
+
+.town-cogs {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.town-new {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.town-frame {
+  position: relative;
+}
+
+.town-stage {
+  position: relative;
+  height: max(460px, calc(100dvh - 268px));
+  overflow: hidden;
+  border-radius: var(--cn-r);
+  border: 1px solid var(--border);
+}
+
+.town-canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+.town-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.town-camera-moving {
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.town-world {
+  display: block;
+  overflow: visible;
+}
+
+.town-islands,
+.town-names {
+  position: absolute;
+  inset: 0;
+  animation: town-arrive 0.3s ease-out 0.45s backwards;
+}
+
+.town-names {
+  pointer-events: none;
+}
+
+@keyframes town-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.town-island {
+  position: absolute;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.town-island .town-plate {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: min(330px, 66vw);
+  transform: translateX(-50%);
+}
+
+.town-island:hover,
+.town-island:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.town-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.town-plate b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.town-plate span {
+  color: var(--muted);
+}
+
+.town-head {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.town-head > * {
+  pointer-events: auto;
+}
+
+.town-head .town-plate {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.town-name {
+  position: absolute;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.town-thing {
+  cursor: pointer;
+}
+
+.town-thing:focus {
+  outline: none;
+}
+
+.town-thing:hover {
+  filter: brightness(1.08) drop-shadow(0 0 4px var(--accent));
+}
+
+.town-thing:focus-visible {
+  filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 3px var(--accent));
+}
+
+.town-crew {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.town-crew p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.town-crew ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 64px;
+  padding: 4px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.town-member:hover,
+.town-member:focus-visible {
+  background: var(--panel-2);
+}
+
+.town-member svg {
+  width: 36px;
+  height: 34px;
+}
+
+.town-member span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.town-member-out {
+  color: var(--muted);
+}
+
+.town-member-out svg {
+  opacity: 0.35;
+}
+
+.tw-stroll {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tw-stroll 16s linear infinite;
+}
+
+@keyframes tw-stroll {
+  0%,
+  99% {
+    transform: translateX(0);
+  }
+  49% {
+    transform: translateX(34px);
+  }
+  50% {
+    transform: translateX(34px) scaleX(-1);
+  }
+  98% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+
+@media (max-width: 720px) {
+  .town-stage {
+    height: auto;
+    overflow-x: auto;
+  }
+
+  .town-head {
+    position: static;
+    margin-bottom: 8px;
+  }
+
+  .town-head .town-plate {
+    order: 3;
+    flex-basis: 100%;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-camera-moving {
+    transition: none;
+  }
+
+  .town-islands,
+  .town-names,
+  .tw-stroll {
+    animation: none;
+  }
+}

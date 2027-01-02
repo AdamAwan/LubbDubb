@@ -8,6 +8,7 @@ import type {
 } from '../web/src/types.js';
 import type { SupervisorFeedPage } from '../src/wire.js';
 import { demoPlans } from '../test/support/demoPlans.js';
+import { demoGlance, demoTown } from '../test/support/demoTown.js';
 import type { DemoRoutes } from '../test/support/demoRoutes.js';
 
 // → docs/spec/development.md#the-demo-cockpit
@@ -111,6 +112,9 @@ const CLOSED: readonly { number: number; title: string; days: number; parts: num
   { number: 335, title: 'Print a packing slip with every order', days: 8, parts: 3 },
   { number: 348, title: 'Say which edition is in stock', days: 4, parts: 0 },
 ];
+
+/** The fixture world's own closed goal, which the town paid for like the rest. */
+const CLOSED_BY_FIXTURE = { number: 357, parts: 0 };
 
 /** How long the operator has left an agent's question, so its robot's wait shows. */
 const OLD_ASKS: Readonly<Record<string, { hours: number; agent: string }>> = {
@@ -287,12 +291,15 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
       const old = OLD_ASKS[ask.id];
       return old === undefined ? ask : { ...ask, raisedAt: hoursAgo(old.hours) };
     });
+  const out = fleet(state);
+  const town = demoGlance(demoTown(out, Date.now()), [...CLOSED, CLOSED_BY_FIXTURE]);
   return demoPlans({
     ...state,
     config: { ...state.config, discussions: true },
     pets: null,
+    town,
     control: { ...state.control, cap: DEMO_CAP },
-    ...fleet(state),
+    ...out,
     ...closed(state),
     ...releaseWatch(state),
     ...orchestration(state, fixtures),
@@ -323,6 +330,8 @@ function worldAnswer(fixtures: DemoFixtures, method: string, url: URL): DemoAnsw
     };
   }
   if (url.pathname === '/api/state') return { status: 200, body: showcase(fixtures.buildFixtureState(), fixtures) };
+  if (url.pathname === '/api/town')
+    return { status: 200, body: demoTown(showcase(fixtures.buildFixtureState(), fixtures), Date.now()) };
   const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
   if (goal !== undefined) return { status: 200, body: fixtures.fixtureSupervisorGoal(Date.now(), Number(goal)) };
   const talk = /^\/api\/supervisor\/goal\/(\d+)\/transcript$/.exec(url.pathname)?.[1];

@@ -55,6 +55,7 @@ export type ConsoleTab =
   | 'watch'
   | 'local'
   | 'pets'
+  | 'town'
   | 'config'
   | 'feed';
 
@@ -220,6 +221,8 @@ export interface CockpitActions {
   setSupervisorView(view: SupervisorView, session?: string | null): void;
   /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
   setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
+  /** The island Robot Town is looking at, and what is open over it — a place, never a useState. */
+  setTown(next: Partial<Pick<Place, 'townIsland' | 'townOpen'>>): void;
   /** The search box, holding this text, or null to shut it. → docs/spec/search.md#the-box */
   openSearch(text: string | null): void;
   /** Needs you, with this ask in front and open. */
