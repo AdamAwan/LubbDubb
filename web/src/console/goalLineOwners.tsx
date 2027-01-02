@@ -54,12 +54,15 @@ function ownerName(head: Head, onFeature: (issueNumber: number) => void): JSX.El
 export function OwnerLabel({
   head,
   height,
+  room,
   waiting,
   onFeature,
   onFold,
 }: {
   head: Head;
   height: number;
+  /** What a robot on its folded row needs above the track. */
+  room: number;
   waiting: number;
   onFeature: (issueNumber: number) => void;
   onFold: (key: string, open: boolean) => void;
@@ -74,7 +77,7 @@ export function OwnerLabel({
         waiting > 0 && 'cn-gl-owner-asks',
         head.urgent && 'cn-gl-label-urgent',
       )}
-      style={{ height }}
+      style={{ height: height + room, paddingTop: room }}
     >
       <BareButton
         usage={head.folded ? 'escalation.expand' : 'escalation.close'}

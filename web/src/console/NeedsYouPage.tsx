@@ -211,8 +211,7 @@ function Signals({
           onAgent={(id) => actions.select(id)}
           onFeature={(n) => actions.openFeature(n)}
           onGoal={(ref) => actions.selectGoal(ref)}
-          hover={{ order, hovered, onHover: setHovered }}
-          now={view.now}
+          hover={{ order, hovered, onHover: setHovered, now: view.now }}
           corner={<PetPlatform view={view} actions={actions} />}
         />
         <AskRail

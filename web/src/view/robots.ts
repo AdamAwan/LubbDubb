@@ -65,3 +65,9 @@ export function robotMood(since: string | null, now: number): RobotMood | null {
   if (waited >= 4 * HOUR) return 'tea';
   return waited >= HOUR ? 'checking' : 'tapping';
 }
+
+/** Whether a robot stopped on these asks holds the first one's number up: until it has waited four hours. */
+export function holdsSign(asks: readonly Pick<NeedRow, 'raisedAt'>[], now: number): boolean {
+  const mood = robotMood(oldestAsk(asks), now);
+  return mood !== null && mood !== 'tea';
+}

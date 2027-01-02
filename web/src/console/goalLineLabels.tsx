@@ -22,6 +22,18 @@ const hasSub = (why: string | null, goal?: LineGoal): boolean =>
   why !== null || (goal !== undefined && (goal.held.length > 0 || goal.spend !== null || goal.releaseWatch !== null));
 export const rowHeight = (why: string | null, goal?: LineGoal): number => (hasSub(why, goal) ? TALL : ROW);
 
+/** What a robot or a ghost standing on a row's track needs above it, and more on a priority goal's rocket. */
+export const headroom = (train: LineTrain | null, priority = false): number => {
+  if (train === null) return 0;
+  if (train.working.length > 0) return priority ? 26 : 18;
+  return train.ghost === null ? 0 : 18;
+};
+
+const sized = (height: number, train: LineTrain, priority: boolean): { height: number; paddingTop: number } => {
+  const room = headroom(train, priority);
+  return { height: height + room, paddingTop: room };
+};
+
 export const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
   moving: 'moving',
@@ -131,7 +143,7 @@ function GoalLabel({
         goal.snoozed !== null && 'cn-gl-label-snoozed',
         gold(goal.priority, 'cn-gl-label-priority'),
       )}
-      style={{ height: rowHeight(why, goal) }}
+      style={sized(rowHeight(why, goal), goal, goal.priority)}
     >
       <span className="cn-gl-line">
         <GoalFold goal={goal} open={open} onFold={onFold} />
@@ -170,9 +182,19 @@ function Gates({ gates }: { gates: PrGates }): JSX.Element {
   );
 }
 
-function PartLabel({ part, why, on }: { part: LineTrain; why: string | null; on: boolean }): JSX.Element {
+function PartLabel({
+  part,
+  why,
+  on,
+  priority,
+}: {
+  part: LineTrain;
+  why: string | null;
+  on: boolean;
+  priority: boolean;
+}): JSX.Element {
   return (
-    <div className={classes('cn-gl-label cn-gl-part', on && 'cn-on')} style={{ height: rowHeight(why) }}>
+    <div className={classes('cn-gl-label cn-gl-part', on && 'cn-on')} style={sized(rowHeight(why), part, priority)}>
       <span className="cn-gl-line">
         <PartName part={part} />
         {(part.gates === null || part.state === 'stopped') && <em>{STATE_WORD[part.state]}</em>}
@@ -214,6 +236,7 @@ export function Labels({
               key={head.key}
               head={head}
               height={ROW}
+              room={headroom(head.train)}
               waiting={waiting.get(head.key) ?? 0}
               onFeature={onFeature}
               onFold={onFold}
@@ -223,13 +246,13 @@ export function Labels({
           {!row.hidden &&
             row.parts.map(({ part, why, more }) =>
               more ? (
-                <div key={part.key} className="cn-gl-label cn-gl-part" style={{ height: ROW }}>
+                <div key={part.key} className="cn-gl-label cn-gl-part" style={sized(ROW, part, row.goal.priority)}>
                   <span className="cn-gl-line">
                     <MoreParts part={part} onOpen={() => onFold(row.goal.ref, true)} />
                   </span>
                 </div>
               ) : (
-                <PartLabel key={part.key} part={part} why={why} on={has(part)} />
+                <PartLabel key={part.key} part={part} why={why} on={has(part)} priority={row.goal.priority} />
               ),
             )}
         </div>

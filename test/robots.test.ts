@@ -7,7 +7,7 @@ import { issueOriginFamilies, issueOriginRef } from '../src/issueOrigins.js';
 import { answersFixOrigin, answersOrigin } from '../src/pr/prAnswers.js';
 import { reviewOrigin, reviewTriageOrigin } from '../src/review/prReview.js';
 import { prCommentsOrigin } from '../src/dispatcher/reviewThreads.js';
-import { oldestAsk, robotJob, robotMood } from '../web/src/view/robots.js';
+import { holdsSign, oldestAsk, robotJob, robotMood } from '../web/src/view/robots.js';
 import { folded, goalLine, type LineGoal, type LineTrain } from '../web/src/view/goalLine.js';
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
 import { withAsks } from './support/asks.js';
@@ -16,7 +16,6 @@ import { withAsks } from './support/asks.js';
 
 const { Worker } = await import('../web/src/console/goalLineRobot.js');
 const { Asleep } = await import('../web/src/console/goalLineSnooze.js');
-const { Rocket } = await import('../web/src/console/goalLinePriority.js');
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 
 // → docs/spec/needs-you.md#robots
@@ -129,17 +128,22 @@ const asked = (minutes: number): LineTrain['asks'] => {
   return [{ ...ask, raisedAt: ago(minutes) }];
 };
 
-test('a badge wears its first agent’s job, and its title says it', () => {
+test('a robot is dressed for its first agent’s job, and its title says it', () => {
   const looks = {
+    plan: 'beret',
     build: 'hardhat',
     fix: 'hardhat',
     investigate: 'deerstalker',
-    review: 'magnifier',
-    test: 'coat',
+    review: 'glasses',
+    test: 'goggles',
   } as const;
   for (const [job, look] of Object.entries(looks))
     assert.match(worker({ jobs: [job as keyof typeof looks] }), new RegExp(`class="cn-gl-${look}"`));
-  assert.ok(!worker({ jobs: [null] }).includes('cn-gl-gear'), 'no job said, nothing worn');
+  const plain = worker({ jobs: [null] });
+  for (const look of Object.values(looks)) assert.ok(!plain.includes(`cn-gl-${look}`), 'no job said, nothing worn');
+  assert.ok(
+    worker({ jobs: ['build'] }).includes('cn-gl-toolbox') && worker({ jobs: ['review'] }).includes('cn-gl-magnifier'),
+  );
   const two = worker({ working: ['a', 'b'], jobs: ['review', 'build'] });
   assert.match(two, /title="2 agents working on A goal, the first reviewing — open the first"/);
   assert.ok(!two.includes('cn-gl-hardhat'));
@@ -150,23 +154,38 @@ test('a waiting robot shows how long, in its picture and its title', () => {
   assert.ok(feet.includes('cn-gl-feet') && !feet.includes('cn-gl-watch'));
   assert.match(feet, /title="1 agent working on A goal, building, waiting 10m for your answer — open it"/);
   const watch = worker({ jobs: ['test'], asks: asked(70) });
-  assert.ok(watch.includes('cn-gl-feet') && watch.includes('cn-gl-watch') && !watch.includes('cn-gl-flask'));
+  assert.ok(watch.includes('cn-gl-watch') && watch.includes('cn-gl-goggles') && !watch.includes('cn-gl-flask'));
   const tea = worker({ jobs: ['build'], asks: asked(300) });
   assert.ok(tea.includes('cn-gl-tea') && tea.includes('cn-gl-lids') && tea.includes('cn-gl-hardhat'));
   assert.match(tea, /waiting 5h for your answer/);
+  const slow = [feet, watch, tea].every((html) => html.includes('cn-bot-pulse-slow'));
+  assert.ok(slow && worker({}).includes('cn-bot-pulse-quick'), 'the heart slows while it waits');
 });
 
-test('a priority robot keeps its flame, and its propeller goes on the hat its job gives it', () => {
+test('a waiting robot holds up its first ask’s number, until it has waited long enough to sit down', () => {
+  const held = (minutes: number, priority = false): boolean => {
+    const asks = asked(minutes);
+    const sign = worker({ asks }, priority).includes('cn-gl-sign');
+    assert.equal(holdsSign(asks, NOW), sign, 'the stop puts the number where the stick is');
+    return sign;
+  };
+  assert.deepEqual([held(10), held(70), held(300)], [true, true, false]);
+  assert.ok(held(10, true), 'from its rocket too');
+  assert.equal(holdsSign([], NOW), false);
+  assert.ok(!worker({}).includes('cn-gl-sign'));
+});
+
+test('a priority robot rides its rocket, and its propeller goes on the hat its job gives it', () => {
   for (const job of ['build', 'investigate', 'review', 'test', null] as const) {
     const html = worker({ jobs: [job] }, true);
-    assert.ok(html.includes('cn-gl-flame') && html.includes('cn-gl-hat-blade'), String(job));
+    assert.ok(html.includes('cn-gear-flame') && html.includes('cn-gl-hat-blade'), String(job));
     const hatted = job === 'build' || job === 'investigate';
     assert.equal(html.includes('cn-gl-hat-dome'), !hatted, `${String(job)}: a beanie only where there is no hat`);
   }
-  assert.ok(renderToStaticMarkup(React.createElement(Rocket, { on: true })).includes('cn-gl-hat-dome'));
+  assert.ok(!worker({ jobs: ['build'] }).includes('cn-gear-flame'));
 });
 
-test('a snoozed goal is a sleeping robot, clear of the badge of an agent still out', () => {
+test('a snoozed goal is a sleeping robot, clear of an agent still out', () => {
   const goal: LineGoal = {
     ...goalWith('issue:399', {}),
     snoozed: { until: null },
@@ -176,6 +195,6 @@ test('a snoozed goal is a sleeping robot, clear of the badge of an agent still o
     renderToStaticMarkup(React.createElement(Asleep, { goal, y: 0, left: 10, beside, onGoal: () => {} }));
   const html = draw(false);
   assert.match(html, /^<button[^>]*title="[^"]*snoozed, 2 asks set aside\. Open the goal to wake it\."/);
-  assert.ok(html.includes('cn-gl-nightcap') && html.includes('cn-gl-lids') && html.includes('<b>2</b>'));
+  assert.ok(html.includes('cn-gl-nightcap') && html.includes('<b>2</b>'));
   assert.ok(!html.includes('cn-gl-asleep-beside') && draw(true).includes('cn-gl-asleep-beside'));
 });

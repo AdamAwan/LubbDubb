@@ -18,9 +18,10 @@ import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
 import { Icon } from '../components/icons.js';
 import { Asleep } from './goalLineSnooze.js';
-import { HEAD, Labels, ROW, STATE_WORD, rowHeight, type Placed } from './goalLineLabels.js';
+import { HEAD, Labels, ROW, STATE_WORD, headroom, rowHeight, type Placed } from './goalLineLabels.js';
 import { Peek } from './askRail.js';
 import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
+import { holdsSign } from '../view/robots.js';
 import { Worker } from './goalLineRobot.js';
 import { Haunt, Sky } from './goalLineTroubles.js';
 import { Lighthouse } from './goalLinePlaces.js';
@@ -44,18 +45,19 @@ function ownerHead(
   fold: string,
   shut: boolean,
   order: ReadonlyMap<string, number>,
-  y: number,
+  top: number,
 ): Head {
   const feature = kind === 'feature' ? whole.feature : null;
   const label = kind === 'module' ? (whole.module ?? 'In no module') : (feature?.title ?? 'No feature');
+  const train = shut ? foldedOwner(fold, label, mine, order) : null;
   return {
     kind,
     key: kind === 'module' ? `module:${whole.module ?? ''}` : `feature:${String(feature?.number ?? 0)}`,
     fold,
     folded: shut,
-    y,
+    y: top + headroom(train),
     count: mine.length,
-    train: shut ? foldedOwner(fold, label, mine, order) : null,
+    train,
     urgent: mine.some((g) => g.urgent),
     label,
     ref: feature === null || feature === undefined ? null : `issue:${String(feature.number)}`,
@@ -75,14 +77,17 @@ function place(
   let lastFeature: string | null = null;
   const rows = goals.map((whole): Placed => {
     const heads: Head[] = [];
+    const head = (next: Head): void => {
+      heads.push(next);
+      y = next.y + ROW;
+    };
     const moduleFold = moduleFoldKey(whole);
     const featureFold = featureFoldKey(whole);
     const moduleShut = pressed.get(moduleFold) === false;
     const featureShut = pressed.get(featureFold) === false;
     if (moduleKey(whole) !== lastModule) {
       const mine = byModule.get(moduleKey(whole)) ?? [];
-      heads.push(ownerHead('module', whole, mine, moduleFold, moduleShut, order, y));
-      y += ROW;
+      head(ownerHead('module', whole, mine, moduleFold, moduleShut, order, y));
       lastModule = moduleKey(whole);
       lastFeature = null;
     }
@@ -90,8 +95,7 @@ function place(
       lastFeature = featureKey(whole);
       if (!moduleShut) {
         const mine = byFeature.get(featureKey(whole)) ?? [];
-        heads.push(ownerHead('feature', whole, mine, featureFold, featureShut, order, y));
-        y += ROW;
+        head(ownerHead('feature', whole, mine, featureFold, featureShut, order, y));
       }
     }
     if (moduleShut || featureShut) {
@@ -102,12 +106,14 @@ function place(
     const goal = open ? whole : folded(whole);
     const why = reasonOf(goal);
     const tall = rowHeight(why, goal);
+    y += headroom(goal, goal.priority);
     const at = y + (tall - ROW) / 2;
     y += tall;
     const more = open ? hiddenParts(whole, shown) : null;
     const parts = [...shown, ...(more === null ? [] : [more])].map((part) => {
       const partWhy = reasonOf(part);
       const h = rowHeight(partWhy);
+      y += headroom(part, goal.priority);
       const row = { part, y: y + (h - ROW) / 2, why: partWhy, more: part === more };
       y += h;
       return row;
@@ -122,6 +128,7 @@ const signalClass = (on: boolean, busy: boolean, urgent: boolean): string =>
 
 /** The queue's number for each ask, the ask under the pointer, and how the pointer reports it. */
 interface Hover {
+  now: number;
   order: ReadonlyMap<string, number>;
   hovered: string | null;
   onHover: (id: string | null) => void;
@@ -136,6 +143,7 @@ function Train({
   order,
   hovered,
   onHover,
+  now,
 }: {
   train: LineTrain;
   y: number;
@@ -168,7 +176,14 @@ function Train({
     );
   }
   return (
-    <span className={classes('cn-gl-stops', busy && 'cn-gl-stops-busy')} style={style}>
+    <span
+      className={classes(
+        'cn-gl-stops',
+        busy && 'cn-gl-stops-busy',
+        busy && holdsSign(train.asks, now) && 'cn-gl-stops-held',
+      )}
+      style={style}
+    >
       {train.asks.map((ask, k) => {
         const on = ask.id === selected;
         const kindShown = train.asks[k + 1]?.kind !== ask.kind;
@@ -187,7 +202,6 @@ function Train({
             onMouseLeave={() => onHover(null)}
             onClick={() => onPick(ask)}
           >
-            {busy && k === 0 && <i className="cn-gl-dot cn-gl-stopped" />}
             <i className="cn-gl-num">{order.get(ask.id)}</i>
             {kindShown && <span className="cn-gl-kind">{KIND_LABEL[ask.kind]}</span>}
             <span className="cn-gl-peek" role="tooltip">
@@ -239,7 +253,6 @@ interface StripProps {
   onFeature: (issueNumber: number) => void;
   onGoal: (ref: string) => void;
   hover: Hover;
-  now: number;
   /** What sits beside the Watch heading, in the header band. */
   corner: ReactNode;
 }
@@ -254,7 +267,6 @@ export function GoalLineStrip({
   onFeature,
   onGoal,
   hover,
-  now,
   corner,
 }: StripProps): JSX.Element {
   const { rows, height } = useMemo(() => place(line.goals, pressed, hover.order), [line.goals, pressed, hover.order]);
@@ -293,7 +305,6 @@ export function GoalLineStrip({
                         onPick={onPick}
                         onAgent={onAgent}
                         hover={hover}
-                        now={now}
                       />
                     ),
                 )}
@@ -305,7 +316,6 @@ export function GoalLineStrip({
                     onAgent={onAgent}
                     onGoal={onGoal}
                     hover={hover}
-                    now={now}
                   />
                 )}
               </span>
@@ -335,7 +345,6 @@ function GoalRow({
   onAgent,
   onGoal,
   hover,
-  now,
 }: {
   row: Placed;
   selected: string | null;
@@ -343,7 +352,6 @@ function GoalRow({
   onAgent: (id: string) => void;
   onGoal: (ref: string) => void;
   hover: Hover;
-  now: number;
 }): JSX.Element {
   return (
     <>
@@ -366,7 +374,7 @@ function GoalRow({
         y={row.y}
         at={trainX(row)}
         priority={row.goal.priority}
-        now={now}
+        now={hover.now}
         onAgent={onAgent}
       />
       <Trouble
@@ -374,7 +382,7 @@ function GoalRow({
         train={row.goal}
         y={row.y}
         at={trainX(row)}
-        now={now}
+        now={hover.now}
         onAgent={onAgent}
       />
       {row.parts.map(({ part, y }) => {
@@ -382,8 +390,8 @@ function GoalRow({
         return (
           <span key={part.key}>
             <Train train={part} y={y} selected={selected} onPick={onPick} {...hover} {...at} />
-            <Worker train={part} y={y} priority={row.goal.priority} now={now} onAgent={onAgent} {...at} />
-            <Trouble train={part} y={y} now={now} onAgent={onAgent} {...at} />
+            <Worker train={part} y={y} priority={row.goal.priority} now={hover.now} onAgent={onAgent} {...at} />
+            <Trouble train={part} y={y} now={hover.now} onAgent={onAgent} {...at} />
           </span>
         );
       })}
@@ -399,7 +407,6 @@ function FoldedOwner({
   onPick,
   onAgent,
   hover,
-  now,
 }: {
   train: LineTrain;
   y: number;
@@ -407,13 +414,12 @@ function FoldedOwner({
   onPick: (row: NeedRow) => void;
   onAgent: (id: string) => void;
   hover: Hover;
-  now: number;
 }): JSX.Element {
   return (
     <>
       <Train train={train} y={y} selected={selected} onPick={onPick} {...hover} />
-      <Worker key={train.state} train={train} y={y} priority={false} now={now} onAgent={onAgent} />
-      <Trouble train={train} y={y} now={now} onAgent={onAgent} />
+      <Worker key={train.state} train={train} y={y} priority={false} now={hover.now} onAgent={onAgent} />
+      <Trouble train={train} y={y} now={hover.now} onAgent={onAgent} />
     </>
   );
 }

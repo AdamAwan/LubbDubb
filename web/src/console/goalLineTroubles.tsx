@@ -5,6 +5,7 @@ import { rainsOn, weatherNext, weatherOf, type Ghost } from '../view/troubles.js
 import { BareButton } from '../components/button.js';
 import { waitedFor } from '../components/util.js';
 import { x } from './goalLineTracks.js';
+import { Spirit } from './goalLineMascot.js';
 
 // → docs/spec/needs-you.md#trouble-on-the-line
 
@@ -18,20 +19,6 @@ const spot = ({ train, y, at }: SpotProps): { left: string; top: number } => ({
   left: `${String((at ?? x(train.at)) / 10)}%`,
   top: y,
 });
-
-function Sheet(): JSX.Element {
-  return (
-    <svg aria-hidden="true" width="24" height="29" viewBox="0 0 24 29">
-      <path className="cn-ghost-aerial" d="M12 5V2" />
-      <circle className="cn-ghost-bulb" cx="12" cy="1.8" r="1.8" />
-      <path
-        className="cn-ghost-sheet"
-        d="M2 15C2 1.5 22 1.5 22 15V28L18.6 24.8L15.4 28.4L12 24.8L8.6 28.4L5.4 24.8L2 28Z"
-      />
-      <path className="cn-ghost-face" d="M6.8 12.5h3.4v4.4H6.8ZM13.8 12.5h3.4v4.4h-3.4ZM10.4 19.2h3.2v3.6h-3.2Z" />
-    </svg>
-  );
-}
 
 /** The ghost that just left because an agent took the train over, until it has drifted off. */
 function useLeaving(ghost: Ghost | null, taken: boolean): [Ghost | null, () => void] {
@@ -51,7 +38,7 @@ export function Haunt({
   if (ghost === null)
     return leaving === null ? null : (
       <span className="cn-gl-ghost cn-gl-ghost-leaving" style={spot(place)} aria-hidden="true" onAnimationEnd={gone}>
-        <Sheet />
+        <Spirit />
       </span>
     );
   const since = waitedFor(ghost.diedAt, now);
@@ -65,7 +52,7 @@ export function Haunt({
       aria-label={title}
       onClick={() => onAgent(ghost.agent)}
     >
-      <Sheet />
+      <Spirit />
       <span className="cn-gl-ghost-said">agent died {since} ago</span>
     </BareButton>
   );
