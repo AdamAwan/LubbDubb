@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { islandLayout, mapLayout, shoreward, type MapIsland, type Spot } from '../web/src/town/layout.js';
+import { islandLayout, landings, mapLayout, shoreward, type MapIsland, type Spot } from '../web/src/town/layout.js';
 
 const sizes = (modules: number, goals: (i: number) => number, buildings = 3): Parameters<typeof mapLayout>[0] => [
   { id: 'square', goals: goals(99), buildings: 0 },
@@ -11,7 +11,7 @@ const sizes = (modules: number, goals: (i: number) => number, buildings = 3): Pa
 const covers = (island: MapIsland, x: number, y: number): boolean => {
   const inWater = Math.hypot((x - island.x) / (island.rx * 1.16), (y - island.y) / (island.ry * 1.16)) < 1;
   const inHead =
-    Math.abs(x - island.x) < island.rx * 0.84 && y > island.y && y < island.y + island.ry + island.rx * 0.5;
+    Math.abs(x - island.x) < island.rx * 0.76 && y > island.y && y < island.y + island.ry + island.rx * 0.5;
   return inWater || inHead;
 };
 
@@ -23,9 +23,9 @@ const outline = (island: MapIsland): [number, number][] => {
   const head = Array.from({ length: 9 }, (_, i): [number, number][] => {
     const chin = island.ry + island.rx * 0.5;
     return [
-      [island.x + (i / 4 - 1) * island.rx * 0.84, island.y + chin],
-      [island.x - island.rx * 0.84, island.y + (i / 8) * chin],
-      [island.x + island.rx * 0.84, island.y + (i / 8) * chin],
+      [island.x + (i / 4 - 1) * island.rx * 0.76, island.y + chin],
+      [island.x - island.rx * 0.76, island.y + (i / 8) * chin],
+      [island.x + island.rx * 0.76, island.y + (i / 8) * chin],
     ];
   });
   return [...round, ...head.flat()];
@@ -33,7 +33,7 @@ const outline = (island: MapIsland): [number, number][] => {
 
 test('no two islands on the map overlap, whatever their size', () => {
   const growths: ((i: number) => number)[] = [() => 0, () => 5000, (i) => (i * 37) % 90, (i) => (i % 2 ? 400 : 1)];
-  for (let modules = 0; modules <= 12; modules++) {
+  for (let modules = 0; modules <= 24; modules++) {
     for (const goals of growths) {
       const { width, height, islands } = mapLayout(sizes(modules, goals, 30));
       assert.equal(islands.length, modules + 1);
@@ -167,4 +167,50 @@ test('older buildings are smaller and further back once there are many', () => {
 test('the same island is laid out the same way every time', () => {
   const land = { seed: 12, rx: 380, ry: 190, square: false, buildings: 7, things: 9, crew: 4 };
   assert.deepEqual(islandLayout(land), islandLayout(land));
+});
+
+test('a bridge lands on open shore, with no building on it or in front of it', () => {
+  const { islands, bridges } = mapLayout(sizes(14, (i) => (i * 13) % 70, 8));
+  for (const [from, to] of bridges) {
+    const [one, other] = [from, to].map((id) => islands.find((island) => island.id === id));
+    assert.ok(one && other);
+    const { start, end } = landings(one, other);
+    for (const [island, { at }] of [
+      [one, start],
+      [other, end],
+    ] as const) {
+      for (const buildings of [1, 4, 8, 15, 30]) {
+        for (const seed of [1, 8, 37, 96]) {
+          const square = island.id === 'square';
+          const land = { seed, rx: island.rx, ry: island.ry, square, buildings, things: 6, crew: 4 };
+          const [x, y] = [at[0] - island.x, at[1] - island.y];
+          assert.ok(shoreward(land, x, y) < 1, 'a bridge ends in the sea');
+          const covered = islandLayout(land).buildings.some(
+            (spot) =>
+              Math.abs(spot.x - x) < 64 * spot.scale && spot.y > y - 20 * spot.scale && spot.y - y < 240 * spot.scale,
+          );
+          assert.ok(!covered, `a building covers the bridge on ${island.id} with ${buildings} buildings`);
+        }
+      }
+    }
+  }
+});
+
+test('the map keeps the shape of a screen while there are few modules', () => {
+  for (let modules = 0; modules <= 6; modules++) {
+    const { width, height } = mapLayout(sizes(modules, () => 25));
+    assert.ok(width / height > 1.55 && width / height < 2, `${modules} modules make it ${width} by ${height}`);
+  }
+});
+
+test('a module with up to eight buildings draws them large', () => {
+  for (let buildings = 1; buildings <= 8; buildings++) {
+    const at = mapLayout(sizes(1, () => buildings * 5, buildings)).islands[1];
+    assert.ok(at);
+    for (let seed = 1; seed <= 20; seed++) {
+      const land = { seed, rx: at.rx, ry: at.ry, square: false, buildings, things: 5, crew: 3 };
+      const least = Math.min(...islandLayout(land).buildings.map((spot) => spot.scale));
+      assert.ok(least > 0.7, `${buildings} buildings shrink to ${least} with seed ${seed}`);
+    }
+  }
 });

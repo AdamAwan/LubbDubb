@@ -29,7 +29,7 @@ const SQUARE_COLOUR = '#e9646a';
 
 /** The size every measure of the head is written in. */
 const SIZE = 407;
-const HALF_HEAD = 296;
+const HALF_HEAD = 264;
 const CHIN = 136;
 
 type Mood = KeeperMood | 'content';
@@ -60,8 +60,8 @@ const face = (mood: Exclude<Mood, 'away'>): Art =>
 
 /** A head with nobody in: plates and rivets, and no face to read anything from. */
 const hull = (): Art =>
-  line('M-98 -60 V84 M98 -60 V84 M-280 30 H280', '#8a91a3', 5) +
-  [-262, -116, -80, 80, 116, 262].flatMap((x) => [8, 52].map((y) => circle(x, y, 5, '#8a91a3'))).join('');
+  line('M-98 -60 V84 M98 -60 V84 M-246 30 H246', '#8a91a3', 5) +
+  [-230, -116, -80, 80, 116, 230].flatMap((x) => [8, 52].map((y) => circle(x, y, 5, '#8a91a3'))).join('');
 
 const question = (): Art =>
   path(
@@ -90,14 +90,14 @@ const head = (mood: Mood, colour: string, brim: number): Art => {
       12,
       `stroke="${DARK}" stroke-width="6"`,
     );
-  const waterline = `q-24 18 -49.333 0${' t-49.333 0'.repeat(11)}`;
+  const waterline = `q-24 18 -44 0${' t-44 0'.repeat(11)}`;
   return (
     ear(-HALF_HEAD - 44) +
     ear(HALF_HEAD - 16) +
     path(`M${-HALF_HEAD} ${CHIN - 46} V${-brim} H${HALF_HEAD} V${CHIN - 46} ${waterline}Z`, skin) +
     path(`M${-HALF_HEAD} ${CHIN - 46} V${-brim} M${HALF_HEAD} ${-brim} V${CHIN - 46}`, 'none', outline) +
     (mood === 'away' ? hull() : face(mood)) +
-    place(0, CHIN - 46, 1, line(waves(-HALF_HEAD - 64, 14), '#c9f0f5', 7))
+    place(0, CHIN - 46, 1, line(waves(-HALF_HEAD - 72, 13), '#c9f0f5', 7))
   );
 };
 

@@ -1,5 +1,5 @@
 import type { KeeperMood, ThemeId } from '../../types.js';
-import { coast, shoreward, type IslandShape, type MapIsland } from '../layout.js';
+import { coast, landings, shoreward, type IslandShape, type Landing, type MapIsland } from '../layout.js';
 import { giantArms, giantBack, giantFront } from './giants.js';
 import { circuitBack, growthLine, moonBack, sweetsBack, underseaBack, underseaFront } from './groundThemes.js';
 import {
@@ -171,12 +171,6 @@ export const islandArt = (look: IslandLook): IslandArt => {
   };
 };
 
-const shoreToward = (from: MapIsland, to: MapIsland, out: number): Point => {
-  const [u, v] = [(to.x - from.x) / from.rx, (to.y - from.y) / from.ry];
-  const length = Math.hypot(u, v) || 1;
-  return [from.x + (u / length) * from.rx * out, from.y + (v / length) * from.ry * out];
-};
-
 const cableCar = (start: Point, end: Point): Art => {
   const middle: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + 30];
   const cable = curve([[start[0], start[1] - 58], middle, [end[0], end[1] - 58]]);
@@ -203,9 +197,16 @@ const PLANKS: Readonly<Record<Exclude<ThemeId, 'circuit' | 'giants'>, { side: st
   sweets: { side: RED, deck: WHITE, dash: '13 9' },
 };
 
-const planks = (start: Point, end: Point, { side, deck, dash }: { side: string; deck: string; dash: string }): Art => {
-  const [dx, dy] = [end[0] - start[0], end[1] - start[1]];
-  const way = curve([start, [start[0] + dx / 2 + Math.abs(dy) * 0.05, start[1] + dy / 2 - Math.abs(dx) * 0.07], end]);
+const planks = (
+  start: Landing,
+  end: Landing,
+  { side, deck, dash }: { side: string; deck: string; dash: string },
+): Art => {
+  const reach = Math.hypot(end.at[0] - start.at[0], end.at[1] - start.at[1]) * 0.36;
+  const bend = ({ at, out }: Landing): string =>
+    `${(at[0] + out[0] * reach).toFixed(1)} ${(at[1] + out[1] * reach * 0.8).toFixed(1)}`;
+  const point = ({ at }: Landing): string => `${at[0].toFixed(1)} ${at[1].toFixed(1)}`;
+  const way = `M${point(start)} C${bend(start)} ${bend(end)} ${point(end)}`;
   return (
     path(way, 'none', `stroke="${side}" stroke-width="34"`) +
     path(way, 'none', `stroke="${deck}" stroke-width="25" stroke-dasharray="${dash}"`)
@@ -215,6 +216,6 @@ const planks = (start: Point, end: Point, { side, deck, dash }: { side: string; 
 /** What joins two islands on the map, in the map's own coordinates. Drawn over the land and under what stands on it. */
 export const bridgeArt = (from: MapIsland, to: MapIsland, theme: ThemeId): Art => {
   if (theme === 'giants') return giantArms(from, to);
-  const [start, end] = [shoreToward(from, to, 0.86), shoreToward(to, from, 0.86)];
-  return theme === 'circuit' ? cableCar(start, end) : planks(start, end, PLANKS[theme]);
+  const { start, end } = landings(from, to);
+  return theme === 'circuit' ? cableCar(start.at, end.at) : planks(start, end, PLANKS[theme]);
 };
