@@ -206,7 +206,7 @@ The postcard's facts are copied when the goal finishes because their sources are
 
 Each can ship alone, and each is worth having if the next never comes.
 
-1. **The town.** Islands, features, floors and lights, the crew, the Home strip, and the pets moving in.
+1. **The town.** Islands, features, floors and lights, the crew, the Home strip.
    Small things are picked for you. Seaside only.
 2. **Postcards, and pick one of three.**
 3. **Cogs, the Tailor and the toy machine.** Cogs count from moving day, so goals finished during
