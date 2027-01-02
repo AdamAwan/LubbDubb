@@ -1,0 +1,170 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { islandLayout, mapLayout, shoreward, type MapIsland, type Spot } from '../web/src/town/layout.js';
+
+const sizes = (modules: number, goals: (i: number) => number, buildings = 3): Parameters<typeof mapLayout>[0] => [
+  { id: 'square', goals: goals(99), buildings: 0 },
+  ...Array.from({ length: modules }, (_, i) => ({ id: `module:${i}`, goals: goals(i), buildings })),
+];
+
+/** The beach and shallows all round, and a giant's head below. */
+const covers = (island: MapIsland, x: number, y: number): boolean => {
+  const inWater = Math.hypot((x - island.x) / (island.rx * 1.16), (y - island.y) / (island.ry * 1.16)) < 1;
+  const inHead =
+    Math.abs(x - island.x) < island.rx * 0.84 && y > island.y && y < island.y + island.ry + island.rx * 0.5;
+  return inWater || inHead;
+};
+
+const outline = (island: MapIsland): [number, number][] => {
+  const round = Array.from({ length: 48 }, (_, i): [number, number] => {
+    const angle = (i / 48) * Math.PI * 2;
+    return [island.x + Math.cos(angle) * island.rx * 1.16, island.y + Math.sin(angle) * island.ry * 1.16];
+  });
+  const head = Array.from({ length: 9 }, (_, i): [number, number][] => {
+    const chin = island.ry + island.rx * 0.5;
+    return [
+      [island.x + (i / 4 - 1) * island.rx * 0.84, island.y + chin],
+      [island.x - island.rx * 0.84, island.y + (i / 8) * chin],
+      [island.x + island.rx * 0.84, island.y + (i / 8) * chin],
+    ];
+  });
+  return [...round, ...head.flat()];
+};
+
+test('no two islands on the map overlap, whatever their size', () => {
+  const growths: ((i: number) => number)[] = [() => 0, () => 5000, (i) => (i * 37) % 90, (i) => (i % 2 ? 400 : 1)];
+  for (let modules = 0; modules <= 12; modules++) {
+    for (const goals of growths) {
+      const { width, height, islands } = mapLayout(sizes(modules, goals, 30));
+      assert.equal(islands.length, modules + 1);
+      for (const island of islands) {
+        for (const [x, y] of outline(island)) {
+          assert.ok(x > 0 && x < width && y > 0 && y < height, `${island.id} is off the map`);
+          const hit = islands.find((other) => other !== island && covers(other, x, y));
+          assert.equal(hit, undefined, `${island.id} overlaps ${hit?.id ?? ''} with ${modules} modules`);
+        }
+      }
+    }
+  }
+});
+
+test('islands never line up in rows or columns', () => {
+  const { islands } = mapLayout(sizes(12, () => 20));
+  for (const one of islands) {
+    for (const other of islands) {
+      if (one === other) continue;
+      assert.ok(Math.abs(one.x - other.x) > 4 || Math.abs(one.y - other.y) > 4);
+      assert.ok(islands.filter((each) => Math.abs(each.y - one.y) < 20).length <= 2);
+    }
+  }
+});
+
+const fromSquare = (islands: readonly MapIsland[]): Map<string, string> => {
+  const square = islands[0];
+  assert.ok(square);
+  return new Map(
+    islands.map((each) => [each.id, `${(each.x - square.x).toFixed(3)} ${(each.y - square.y).toFixed(3)}`]),
+  );
+};
+
+test('an island keeps its place when one grows or another is added', () => {
+  const before = fromSquare(mapLayout(sizes(5, () => 10)).islands);
+  const grown = fromSquare(mapLayout(sizes(5, (i) => (i === 2 ? 300 : 10))).islands);
+  const added = fromSquare(mapLayout(sizes(6, () => 10)).islands);
+  for (const [id, at] of before) {
+    assert.equal(grown.get(id), at);
+    assert.equal(added.get(id), at);
+  }
+});
+
+test('every island can be reached from the square', () => {
+  const { bridges } = mapLayout(sizes(14, () => 10));
+  const reached = new Set(['square']);
+  for (const [from, to] of bridges) {
+    assert.ok(reached.has(from), `${to} is joined to ${from}, which nothing reaches`);
+    reached.add(to);
+  }
+  assert.equal(reached.size, 15);
+});
+
+test('every goal moves the coast out, by less and less', () => {
+  const reach = [0, 1, 2, 10, 11, 100, 101].map(
+    (goals) => mapLayout([{ id: 'm', goals, buildings: 2 }]).islands[0]?.rx ?? 0,
+  );
+  const [none = 0, one = 0, two = 0, ten = 0, eleven = 0, hundred = 0, more = 0] = reach;
+  assert.ok(one > none && two > one && eleven > ten && more > hundred);
+  assert.ok(one - none > eleven - ten && eleven - ten > more - hundred);
+});
+
+const everyIsland = (
+  run: (layout: ReturnType<typeof islandLayout>, land: Parameters<typeof islandLayout>[0]) => void,
+): void => {
+  for (const square of [false, true]) {
+    for (const buildings of [0, 1, 6, 12, 30]) {
+      for (const things of [0, 3, 20]) {
+        for (const seed of [1, 8, 37, 96]) {
+          const at = mapLayout([{ id: square ? 'square' : 'm', goals: buildings * 3 + things, buildings }]).islands[0];
+          assert.ok(at);
+          const land = { seed, rx: at.rx, ry: at.ry, square, buildings, things, crew: 6 };
+          run(islandLayout(land), land);
+        }
+      }
+    }
+  }
+};
+
+test('everything stands on the land, and there is a place for each', () => {
+  everyIsland((layout, land) => {
+    assert.equal(layout.buildings.length, land.buildings);
+    assert.equal(layout.things.length, land.things);
+    assert.equal(layout.crew.length, land.crew);
+    assert.equal(layout.fixed !== undefined, land.square);
+    const all = [
+      ...layout.buildings,
+      ...layout.things,
+      ...layout.crew,
+      layout.keeper,
+      ...Object.values(layout.fixed ?? {}),
+    ];
+    for (const { x, y, scale } of all) {
+      assert.ok([x, y, scale].every(Number.isFinite) && scale > 0);
+      assert.ok(shoreward(land, x, y) < 1, `(${x}, ${y}) is in the sea`);
+    }
+  });
+});
+
+const closest = (spots: readonly Spot[], width: number, depth: number): number => {
+  let least = Infinity;
+  spots.forEach((one, i) =>
+    spots.slice(i + 1).forEach((other) => {
+      const size = (one.scale + other.scale) / 2;
+      least = Math.min(least, Math.hypot((one.x - other.x) / (width * size), (one.y - other.y) / (depth * size)));
+    }),
+  );
+  return least;
+};
+
+test('nothing stands on top of its neighbour', () => {
+  everyIsland(({ buildings, things, crew }, { square, buildings: count }) => {
+    assert.ok(
+      closest(buildings, 120, 90) > 0.85,
+      `buildings are too close with ${count} on ${square ? 'the square' : 'a module'}`,
+    );
+    assert.ok(closest(things, 120, 50) > 0.85, `small things are too close with ${count} buildings`);
+    assert.ok(closest(crew, 70, 60) > 0.85, `robots are too close with ${count} buildings`);
+  });
+});
+
+test('older buildings are smaller and further back once there are many', () => {
+  const { buildings } = islandLayout({ seed: 5, rx: 440, ry: 220, square: false, buildings: 30, things: 5, crew: 3 });
+  const mean = (spots: readonly Spot[], of: (spot: Spot) => number): number =>
+    spots.reduce((sum, spot) => sum + of(spot), 0) / spots.length;
+  const [old, recent] = [buildings.slice(0, 10), buildings.slice(-10)];
+  assert.ok(mean(old, (spot) => spot.y) < mean(recent, (spot) => spot.y) - 40);
+  assert.ok(mean(old, (spot) => spot.scale) < mean(recent, (spot) => spot.scale));
+});
+
+test('the same island is laid out the same way every time', () => {
+  const land = { seed: 12, rx: 380, ry: 190, square: false, buildings: 7, things: 9, crew: 4 };
+  assert.deepEqual(islandLayout(land), islandLayout(land));
+});
