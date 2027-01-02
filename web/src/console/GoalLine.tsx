@@ -21,6 +21,7 @@ import { Icon } from '../components/icons.js';
 import { Asleep } from './goalLineSnooze.js';
 import { HEAD, Labels, ROW, STATE_WORD, headroom, rowHeight, type Placed } from './goalLineLabels.js';
 import { Peek } from './askRail.js';
+import { Comets } from './goalLineComets.js';
 import { BEND, JOIN, Tracks, isSplit, trainX, x } from './goalLineTracks.js';
 import { holdsSign } from '../view/robots.js';
 import { Worker } from './goalLineRobot.js';
@@ -285,6 +286,7 @@ export function GoalLineStrip({
           />
           <div className="cn-gl-map" style={{ height }}>
             <Tracks rows={rows} height={height} />
+            <Comets rows={rows} />
             {LINE_STATIONS.map((name, i) => (
               <span key={name} className="cn-gl-name" style={{ left: `${String(x(i) / 10)}%` }}>
                 {name}

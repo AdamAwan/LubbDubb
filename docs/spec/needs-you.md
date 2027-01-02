@@ -217,7 +217,8 @@ Tickets lists every goal. A saved `?tab=inflight` link opens Needs you.
   Hovering one shows its headline and why it is yours; pressing it opens it in [the modal](#the-modal).
 - **A worker** is the LubbDubb [robot](#robots), standing on the track where a train's dot would be, drawn
   wherever an agent is out on that train, with a count (_×2_) where more than one is. It stands in a pool of its
-  state's light and the train's run glows, with a light running along it toward the robot, so the fleet's live work is
+  state's light and the train's run glows, with a light running along it toward the robot
+  (`Comets`; none while the robot is [walking](#what-moved)), so the fleet's live work is
   the one thing on the line that moves. Motion stops where the operator's system asks for reduced
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull

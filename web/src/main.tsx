@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
+import { ignoreLoopEvents } from './cockpit/loopEvents.js';
 import { applyTheme, loadThemePrefs } from './cockpit/theme.js';
 import '@mantine/core/styles/UnstyledButton.css';
 import '@mantine/core/styles/Text.css';
@@ -32,6 +33,8 @@ import './theme.css';
 // → docs/spec/cockpit.md
 
 applyTheme(loadThemePrefs(), document.documentElement);
+
+ignoreLoopEvents(EventTarget.prototype);
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -20,6 +20,8 @@ import type { RobotJob, RobotMood } from '../view/robots.js';
 // Drawn in a box where 60 is the middle and 172 the track, four units to a pixel.
 
 const BEAT = 'M47 120 H53 L57 111 L62 129 L66 120 H74';
+/** The beat in the pieces that light one after another. */
+const RUN = ['M47 120 H53 L57 111', 'M57 111 L62 129', 'M62 129 L66 120 H74'];
 
 type Eyes = 'open' | 'happy' | 'down' | 'tired' | 'shut' | 'crossed';
 type Beat = 'quick' | 'slow' | 'flat';
@@ -90,7 +92,9 @@ export function Torso({ beat }: { beat: Beat }): JSX.Element {
       ) : (
         <>
           <path className="cn-bot-trace" d={BEAT} />
-          <path className={`cn-bot-trace cn-bot-pulse cn-bot-pulse-${beat}`} pathLength="100" d={BEAT} />
+          {RUN.map((d) => (
+            <path key={d} className={`cn-bot-trace cn-bot-pulse cn-bot-pulse-${beat}`} d={d} />
+          ))}
         </>
       )}
     </>

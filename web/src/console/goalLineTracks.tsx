@@ -1,7 +1,6 @@
-import type { CSSProperties, JSX, ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { isUrgent } from '../view/needsYou.js';
 import { LINE_JOIN, LINE_PLAN, LINE_STATIONS, type LineGoal, type LineTrain } from '../view/goalLine.js';
-import { classes } from '../components/classes.js';
 import { moving, useMove } from './lineNewsContext.js';
 import { HEAD, type Placed } from './goalLineLabels.js';
 
@@ -10,9 +9,9 @@ import { HEAD, type Placed } from './goalLineLabels.js';
 const WIDTH = 1000;
 const STEP = WIDTH / LINE_STATIONS.length;
 export const x = (station: number): number => (station + 0.5) * STEP;
-const START = x(0);
+export const START = x(0);
 const END = x(LINE_STATIONS.length - 1);
-const FORK = x(LINE_PLAN) + 30;
+export const FORK = x(LINE_PLAN) + 30;
 export const JOIN = x(LINE_JOIN) - 30;
 export const BEND = 20;
 
@@ -28,30 +27,9 @@ function branch(yGoal: number, yPart: number, to: number | null): string {
   return `${out} H${JOIN - 2 * BEND} C${JOIN - BEND},${yPart} ${JOIN - BEND},${yGoal} ${JOIN},${yGoal}`;
 }
 
-/** A run with an agent out on it glows, and a comet runs along it toward its train. */
-function Pulse({
-  train,
-  d,
-  length,
-  priority,
-}: {
-  train: LineTrain;
-  d: string;
-  length: number;
-  priority: boolean;
-}): JSX.Element | null {
-  if (train.working.length === 0) return null;
-  const style = { '--cn-gl-len': `${String(Math.round(length) + 40)}px` } as CSSProperties;
-  return (
-    <>
-      <path className={`cn-gl-glow cn-gl-${train.state}`} d={d} />
-      <path
-        className={classes(`cn-gl-comet cn-gl-${train.state}`, priority && 'cn-gl-comet-priority')}
-        d={d}
-        style={style}
-      />
-    </>
-  );
+/** A run with an agent out on it glows. Its comet is `Comets`. */
+function Glow({ train, d }: { train: LineTrain; d: string }): JSX.Element | null {
+  return train.working.length === 0 ? null : <path className={`cn-gl-glow cn-gl-${train.state}`} d={d} />;
 }
 
 /** A run lit only as far as its robot has walked, while it walks. */
@@ -92,7 +70,7 @@ function Stretch({
       {end > from && (
         <Lit train={goal} still={train !== x(goal.at)}>
           <path className={`cn-gl-run cn-gl-${tone}`} d={run} />
-          {train <= to && <Pulse priority={goal.priority} train={goal} d={run} length={end - from} />}
+          {train <= to && <Glow train={goal} d={run} />}
         </Lit>
       )}
     </>
@@ -117,14 +95,13 @@ function GoalTrack({ row }: { row: Placed }): JSX.Element {
       {parts.map(({ part, y: yPart }) => {
         const to = part.state === 'done' ? null : x(part.at);
         const run = branch(y, yPart, to);
-        const length = (to ?? JOIN) - FORK + Math.abs(yPart - y);
         return (
           <g key={part.key}>
             <path className="cn-gl-track" d={branch(y, yPart, null)} />
             {planned && (
               <Lit train={part} still={false}>
                 <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
-                <Pulse priority={goal.priority} train={part} d={run} length={length} />
+                <Glow train={part} d={run} />
               </Lit>
             )}
           </g>

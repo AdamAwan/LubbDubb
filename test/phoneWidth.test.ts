@@ -1,33 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { COCKPIT_PAGES } from './support/cockpitPages.js';
 import { onDrawnDemo } from './support/runDemo.js';
 
 // → docs/spec/look.md#phone
-
-const PAGES = [
-  'home',
-  'needs',
-  'prs',
-  'tickets',
-  'features',
-  'bots',
-  'handled',
-  'inbox',
-  'errors',
-  'insights',
-  'pets',
-  'town',
-  'config',
-  'feed',
-].map((tab) => `?tab=${tab}`);
-const GOAL_PAGES = ['?tab=home&goal=issue:364', '?goal=issue:333', '?goal=issue:390'];
 
 test('on a phone no cockpit page is wider than the screen', { timeout: 180_000 }, (t) =>
   onDrawnDemo(t, async (browser, url) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const wider: string[] = [];
     const cut: string[] = [];
-    for (const query of [...PAGES, ...GOAL_PAGES]) {
+    for (const query of COCKPIT_PAGES) {
       await page.goto(`${url}/${query}`);
       await page.waitForLoadState('networkidle');
       const { scroll, screen } = await page.evaluate(() => ({

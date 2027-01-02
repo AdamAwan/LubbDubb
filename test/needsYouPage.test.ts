@@ -582,9 +582,7 @@ test('only the agents on a priority goal are rockets, on its parts too, and its 
       ),
     );
   const drawn = (html: string): string[] =>
-    (/<svg class="cn-gl-svg".*?<\/svg>/s.exec(html)?.[0].match(/<path class="[^"]*"/g) ?? [])
-      .map((path) => path.replace(' cn-gl-comet-priority', ''))
-      .sort();
+    (/<svg class="cn-gl-svg".*?<\/svg>/s.exec(html)?.[0].match(/<path class="[^"]*"/g) ?? []).sort();
   for (const open of [true, false]) {
     assert.ok(rockets(draw(true, open)) > 0);
     assert.equal(rockets(draw(false, open)), 0);
