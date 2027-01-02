@@ -94,7 +94,7 @@ test('a goal’s release is watched only while a window with checks is open on a
 
 test('a release watch says where, until when, and what it has read, and any regression is the whole answer', () => {
   const calm = onLine(view(watched({ settlesAt: '2026-03-05T12:30:00' }))).releaseWatch;
-  assert.equal(calm?.regressed, false);
+  assert.equal(calm?.reading, 'clean');
   assert.match(
     calm?.said[0] ?? '',
     /^Watching the release on staging until Thu,? 5 Mar.* 12:30, 2 checks — clean so far$/,
@@ -103,14 +103,17 @@ test('a release watch says where, until when, and what it has read, and any regr
   const state = buildFixtureState();
   const window = openWindow(state);
   const unread = window.checks.map((c) => ({ ...c, reading: null }));
-  const both = releaseWatches({
-    config: state.config,
-    goalWatchWindows: [
-      { ...window, checks: regress(window) },
-      { ...window, checks: unread },
-    ],
-  }).get(window.goalRef);
-  assert.equal(both?.regressed, true, 'a second window does not hide the first’s regression');
+  const both = releaseWatches(
+    {
+      config: state.config,
+      goalWatchWindows: [
+        { ...window, checks: regress(window) },
+        { ...window, checks: unread },
+      ],
+    },
+    Date.now(),
+  ).get(window.goalRef);
+  assert.equal(both?.reading, 'regressed', 'a second window does not hide the first’s regression');
   assert.ok(both.said[0]?.endsWith(`regressed: ${window.checks[0]?.title ?? ''}`), 'the check is named');
   assert.ok(both.said[1]?.endsWith('not every check has a reading yet'), 'unread is never said to be clean');
 });
@@ -135,15 +138,85 @@ test('a lighthouse ahead of its train colours no track and says where the goal i
   const { at } = onLine(v);
   assert.ok(at < LINE_WATCH);
   assert.ok(html.includes(`The goal itself is at ${LINE_STATIONS[at] ?? ''}`));
-  const runs = (page: string): string[] => page.match(/class="cn-gl-run [^>]*>/g) ?? [];
+  const runs = (page: string): string[] =>
+    (page.match(/class="cn-gl-run [^>]*>/g) ?? []).map((run) => run.replace(/,[\d.]+/g, ''));
   assert.deepEqual(runs(html), runs(render(view((state) => void (state.goalWatchWindows = [])))));
 });
 
 test('a regressed watch is drawn apart from a calm one', () => {
   assert.ok(!render(view(watched())).includes('cn-gl-light-regressed'));
+  assert.ok(render(view(watched())).includes('cn-gl-light-clean'));
   const red = render(view((state) => watched({ checks: regress(openWindow(state)) })(state)));
   assert.ok(red.includes('cn-gl-light-regressed'));
   assert.match(red, /title="Watching the release[^"]*regressed: /);
+});
+
+test('the lighthouse measures its watch: the share of checks clean and the share of its time gone', () => {
+  const state = buildFixtureState();
+  const window = openWindow(state);
+  const now = Date.parse('2026-03-05T12:00:00Z');
+  const at = (hours: number): string => new Date(now + hours * 3_600_000).toISOString();
+  const read = (...windows: Partial<Window>[]) => {
+    const goalWatchWindows = windows.map((w) => ({ ...window, openedAt: at(-12), settlesAt: at(36), ...w }));
+    const watch = releaseWatches({ config: state.config, goalWatchWindows }, now).get(window.goalRef);
+    assert.ok(watch !== undefined);
+    return watch;
+  };
+  const unread = (from: number): Window['checks'] =>
+    window.checks.map((c, i) => (i >= from ? { ...c, reading: null } : c));
+
+  const calm = read({});
+  assert.deepEqual([calm.clean, calm.passed, calm.short], [1, 0.25, 'release clean so far · 36h left']);
+  const half = read({ checks: unread(1) });
+  assert.deepEqual(
+    [half.reading, half.clean, half.short],
+    ['not read', 0.5, 'release: 1 of 2 checks clean · 36h left'],
+  );
+  const none = read({ checks: unread(0) });
+  assert.deepEqual([none.clean, none.short], [0, 'release not read yet · 36h left']);
+  assert.equal(read({ checks: regress(window) }).short, 'release regressed · 36h left');
+  const over = read({ settlesAt: at(-1) });
+  assert.deepEqual([over.passed, over.short], [1, 'release clean so far · due to end'], 'over, and not settled yet');
+  const two = read({ settlesAt: at(1) }, { settlesAt: at(12), checks: unread(0) });
+  assert.deepEqual([two.reading, two.clean, two.passed], ['not read', 0.5, 0.5], 'the worst, and the last to end');
+});
+
+test('the lamp is unlit with no beam until a check reads clean', () => {
+  const dark = render(
+    view((state) => watched({ checks: openWindow(state).checks.map((c) => ({ ...c, reading: null })) })(state)),
+  );
+  assert.ok(dark.includes('cn-gl-light-unread') && !dark.includes('cn-gl-beam'));
+  assert.ok(render(view(watched())).includes('cn-gl-beam'));
+});
+
+test('a finished goal stays last on the line while its release is watched, and leaves when the watch ends', () => {
+  const DONE = 'issue:398';
+  const quiet = (state: State): void =>
+    void (state.asks = state.asks.filter((a) => a.goalRef !== DONE && a.originRef !== DONE));
+  const open = view(quiet);
+  const goals = goalLine(open).goals;
+  const done = goals.find((g) => g.ref === DONE);
+  assert.ok(done !== undefined, 'delivered, with no ask, pull request or agent');
+  assert.deepEqual([done.resting, done.idle, done.held], [true, false, []], 'not waiting on anything');
+  const beside = goals.filter((g) => g.module === done.module && g.feature?.number === done.feature?.number);
+  assert.ok(beside.slice(beside.indexOf(done)).every((g) => g.resting || g.snoozed !== null));
+  assert.ok(render(open).includes(done.releaseWatch?.short ?? 'no watch'));
+
+  const settled = view((state) => {
+    quiet(state);
+    openWindow(state).settledAt = new Date().toISOString();
+  });
+  assert.ok(!goalLine(settled).goals.some((g) => g.ref === DONE));
+
+  const closed = view((state) => {
+    quiet(state);
+    const issue = state.world.issues.find((i) => i.number === 398);
+    assert.ok(issue !== undefined);
+    state.world.issues = state.world.issues.filter((i) => i !== issue);
+    state.retainedRuns = [{ ...issue, state: 'closed', pickup: { ...issue.pickup, status: 'retained' } }];
+  });
+  const kept = goalLine(closed).goals.find((g) => g.ref === DONE);
+  assert.equal(kept?.resting, true, 'closed in the tracker and still watched');
 });
 
 test('the pet on the platform is one out of its shell: put out first, then named, then the last opened', () => {

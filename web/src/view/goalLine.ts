@@ -78,6 +78,8 @@ export interface LineGoal extends LineTrain {
   module: string | null;
   /** A story under its feature that nothing is moving, drawn so the feature shows why. */
   idle: boolean;
+  /** Its work is over: it is on the line only until its release's watch ends. */
+  resting: boolean;
   /** The goal's release being watched right now; null unless a watch window is open. → docs/spec/needs-you.md#the-lighthouse */
   releaseWatch: ReleaseWatch | null;
 }
@@ -251,6 +253,7 @@ function lineGoal(work: GoalWork, snoozedAsks: NeedRow[], reads: Reads): LineGoa
   const own = work.prs.filter((pr) => !prs.has(pr.number));
   const ran = (reads.runs.get(work.ref) ?? []).filter((run) => !runs.has(run));
   const snoozed = work.issue?.snoozed ?? null;
+  const resting = !hasWork(work, snoozedAsks);
   return {
     key: work.ref,
     ref: work.ref,
@@ -272,7 +275,8 @@ function lineGoal(work: GoalWork, snoozedAsks: NeedRow[], reads: Reads): LineGoa
     spend: work.issue?.spend?.costUsd ?? null,
     feature,
     module: moduleOfGoal(work, feature, moduleOf, placedIn),
-    idle: !inFlight(work) && work.asks.length === 0,
+    idle: !resting && !inFlight(work) && work.asks.length === 0,
+    resting,
     releaseWatch: reads.watches.get(work.ref) ?? null,
   };
 }
@@ -312,9 +316,9 @@ function grouped(goals: readonly LineGoal[]): LineGoal[] {
     .map(({ g }) => g);
 }
 
-/** A goal is drawn while it is in flight, holds an ask, set aside or not, or is a story waiting under its feature. */
-const onTheLine = (work: GoalWork, issue: NonNullable<GoalWork['issue']>, asleep: readonly NeedRow[]): boolean =>
-  inFlight(work) || work.asks.length > 0 || asleep.length > 0 || waitingStory(issue);
+/** In flight, holding an ask, set aside or not, or a story waiting under its feature. */
+const hasWork = (work: GoalWork, asleep: readonly NeedRow[]): boolean =>
+  inFlight(work) || work.asks.length > 0 || asleep.length > 0 || waitingStory(work.issue);
 
 /** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/snooze.md#its-asks */
 function snoozedByGoal(view: CockpitView): Map<string, NeedRow[]> {
@@ -346,19 +350,19 @@ export function goalLine(view: CockpitView): GoalLine {
     moduleOf,
     titleOf,
     placedIn,
-    watches: releaseWatches(view.state),
+    watches: releaseWatches(view.state, view.now),
     runs: runsByGoal(view, originOf),
     readying: new Set(view.state.readying.flatMap((r) => (r.originRef === null ? [] : [r.originRef]))),
   };
-  for (const work of goalsOfWork(view)) {
+  for (const work of goalsOfWork(view, reads.watches.keys())) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     const asleep = snoozedAsks.get(work.ref) ?? [];
-    if (!onTheLine(work, work.issue, asleep)) continue;
+    if (!hasWork(work, asleep) && !reads.watches.has(work.ref)) continue;
     goals.push(lineGoal(work, asleep, reads));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {
-    goals: grouped(goals),
+    goals: grouped([...goals.filter((g) => !g.resting), ...goals.filter((g) => g.resting)]),
     loose: view.needsYou.filter((row) => !onLine.has(row.id)),
     waiting,
   };

@@ -12,28 +12,40 @@ import { x } from './goalLineTracks.js';
 
 // → docs/spec/needs-you.md#places-on-the-line
 
+const LAMP = { clean: 'clean', 'not read': 'unread', regressed: 'regressed' } as const;
+
+/** The tower is 14 tall, from 24 up to 10, and narrows as it rises. */
+function filled(passed: number): string {
+  const top = 24 - 14 * passed;
+  const half = 3 + (top - 10) / 7;
+  return `M${String(9 - half)} ${String(top)}H${String(9 + half)}L14 24H4Z`;
+}
+
 /** At the Watch station while a goal's release is being watched, wherever the goal's own train stands. */
 export function Lighthouse({ goal, y }: { goal: LineGoal; y: number }): JSX.Element | null {
   const stands = lightStands(goal);
   if (stands === null || goal.releaseWatch === null) return null;
-  const { said, regressed } = goal.releaseWatch;
+  const { said, reading, clean, passed } = goal.releaseWatch;
   const title = [
     ...said,
+    `${String(Math.floor(passed * 100))}% of the watch has passed`,
     ...(stands === 'ahead' ? [`The goal itself is at ${LINE_STATIONS[goal.at] ?? ''}`] : []),
   ].join('\n');
   return (
     <span
-      className={classes('cn-gl-light', `cn-gl-light-${stands}`, regressed && 'cn-gl-light-regressed')}
+      className={classes('cn-gl-light', `cn-gl-light-${stands}`, `cn-gl-light-${LAMP[reading]}`)}
       style={{ left: `${String(x(LINE_WATCH) / 10)}%`, top: y }}
       role="img"
       aria-label={title}
       title={title}
     >
-      <i className="cn-gl-beam" />
+      {(clean > 0 || reading === 'regressed') && (
+        <i className="cn-gl-beam" style={reading === 'not read' ? { width: 14 + 30 * clean } : undefined} />
+      )}
       <svg aria-hidden="true" width="18" height="26" viewBox="0 0 18 26">
-        <path className="cn-gl-light-tower" d="M6 9.5H12L14 24H4Z" />
-        <path className="cn-gl-light-band" d="M5.7 12H12.3L12.9 16H5.1ZM4.6 19.5H13.4L14 23.5H4Z" />
-        <path className="cn-gl-light-lamp" d="M6 5H12V9.5H6Z" />
+        <path className="cn-gl-light-tower" d="M6 10H12L14 24H4Z" />
+        <path className="cn-gl-light-band" d={filled(passed)} />
+        <path className="cn-gl-light-lamp" d="M6 5H12V10H6Z" />
         <path className="cn-gl-light-band" d="M4.5 5.3L9 1L13.5 5.3Z" />
         <path className="cn-gl-light-base" d="M2 23.5H16V26H2Z" />
       </svg>
